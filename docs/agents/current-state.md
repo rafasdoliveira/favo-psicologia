@@ -10,7 +10,7 @@ Rules for this file:
 
 ## Frontend brought from the prototype
 
-- `apps/web` is the prototype's frontend: besides the sign-up screens of SPEC-001, it calls endpoints the new API does not have yet (`/api/auth/login`, `/api/atendimentos`, `/api/pacientes`...), so signing in does not work until SPEC-002. Each screen is adapted when its user story is implemented.
+- `apps/web` is the prototype's frontend: the sign-up and sign-in screens use the new API (SPEC-001, SPEC-002), but the dashboard still calls endpoints it does not have yet (`/api/atendimentos`, `/api/pacientes`...), so its tabs answer with errors. Each screen is adapted when its user story is implemented.
 - It identifies the patient by the name text and shows the platform admin every anamnesis and patient: both go against the glossary and ADR-023 and are replaced with the patients and access rules of the new API.
 - It keeps the session token in `localStorage` (`psycho:token`) until the authentication story (ADR-024).
 - The code is in Portuguese (components, types, hooks) and is renamed to the glossary as each feature is rewritten.
@@ -19,7 +19,8 @@ Rules for this file:
 
 ## API and database
 
-- `/api/auth` has sign-up and e-mail confirmation (SPEC-001); sign-in comes with SPEC-002, so a confirmed user cannot enter yet.
+- `/api/auth` has sign-up, e-mail confirmation, sign-in, refresh and sign-out (SPEC-001, SPEC-002); every other route requires the access token (`AccessTokenGuard`). The platform admin role does not exist yet (US-008), so `isAdmin` is always false in the web.
+- The API needs `JWT_SECRET` (see `.env.example`); the e2e tests set a fake one in `apps/api/test/support/env.ts`.
 - The attempt limits (`RateLimiter`) count in the memory of the API: with more than one instance they move to a shared store (PostgreSQL or Redis), to be decided with the deploy.
 - `pnpm dev` does not rebuild `packages/shared`: after changing it, run `pnpm --filter @favo/shared build` (or `pnpm install`), or the API and the web keep the old `dist`.
 - The sign-up with a registered CRP points to a support ticket, which needs a signed-in user: a public support channel is pending before production (SPEC-001, risks).
