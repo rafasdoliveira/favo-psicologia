@@ -1,0 +1,23 @@
+# Secrets: only .env.example is versioned
+.env
+.env.*
+!.env.example
+.env_*
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Local files
+logs/
+*.log
+*.db
+*.sqlite3
+.DS_Store
+Thumbs.db
+
+# Personal AI tool settings
+.claude/settings.local.json
+.claude/*.local.*
+
+# FILL IN: the stack's dependencies and build artifacts (node_modules/, dist/, venv/, target/, bin/, obj/...)

@@ -1,0 +1,12 @@
+# Files Gemini CLI must not read (AGENTS.md, "Don't").
+# .env.example stays allowed: it is the reference for the variables.
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+.env_*
+*.pem
+*.key
+logs/

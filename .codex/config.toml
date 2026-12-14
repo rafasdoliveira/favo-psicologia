@@ -1,0 +1,38 @@
+# Codex project settings (equivalent to the read permissions in .claude/settings.json).
+# Codex only loads this file, and .codex/rules/, when the project is marked as trusted.
+# approval_policy, sandbox_mode and sandbox_workspace_write are not accepted in the project layer:
+# the approval mode stays in each developer's settings (~/.codex/config.toml).
+# Permission profiles do not combine with sandbox_mode: if ~/.codex/config.toml sets
+# sandbox_mode, remove it so this profile takes effect.
+
+# The default AGENTS.md limit is 32 KiB; above it Codex truncates the file. AGENTS.md stays below
+# 48 KB, with room to spare under this limit; anything beyond goes to docs/agents/ (ADR-002).
+project_doc_max_bytes = 65536
+
+default_permissions = "project"
+
+[permissions.project]
+extends = ":workspace"
+
+# Secrets and logs may not be read (AGENTS.md, "Don't").
+[permissions.project.filesystem.":workspace_roots"]
+# .env.example stays allowed: it is the reference for the variables
+".env" = "deny"
+".env.local" = "deny"
+".env.*.local" = "deny"
+".env.development" = "deny"
+".env.production" = "deny"
+".env.test" = "deny"
+".env_*" = "deny"
+"**/.env" = "deny"
+"**/.env.local" = "deny"
+"**/.env.*.local" = "deny"
+"**/.env.development" = "deny"
+"**/.env.production" = "deny"
+"**/.env.test" = "deny"
+"**/.env_*" = "deny"
+"*.pem" = "deny"
+"**/*.pem" = "deny"
+"*.key" = "deny"
+"**/*.key" = "deny"
+"logs" = "deny"

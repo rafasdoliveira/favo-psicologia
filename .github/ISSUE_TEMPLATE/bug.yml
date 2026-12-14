@@ -1,0 +1,41 @@
+name: Bug
+description: Something does not work as it should (fix)
+title: 'fix: '
+labels: [fix]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Title in the `fix: <summary>` format, lowercase and without a final period.
+        Do not paste personal data or tokens: use fake data.
+  - type: textarea
+    id: current
+    attributes:
+      label: Current behavior
+      description: What happens. Include the error message, the HTTP status or a screenshot, if any.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Step by step, with the environment, user role and data used.
+      value: |
+        1.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] The expected behavior happens
+        - [ ] A test reproduces the bug
+    validations:
+      required: true

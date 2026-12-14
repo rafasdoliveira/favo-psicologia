@@ -1,0 +1,62 @@
+# Repository CI. The "scripts" job tests the template conventions (scripts/ and labels.json);
+# the "project" job is where the chosen stack's lint, tests and build go.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    name: Repository scripts
+    # A private repository spends the plan minutes on GitHub runners; with a self-hosted runner,
+    # replace it with [self-hosted, <label>] in every workflow
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Script tests
+        run: node --test "scripts/*.test.mjs"
+
+      - name: Validate labels.json
+        run: node scripts/labels.mjs validate
+
+      # The three AI tools make the same decision for the examples in .agents/permissions.json
+      - name: Equivalent permissions
+        run: node scripts/permissions.mjs
+
+      - name: Documentation references
+        run: node scripts/check-docs.mjs
+
+      - name: AGENTS.md size
+        # Above 48 KB Codex may cut off the end of the file (ADR-002)
+        run: |
+          size=$(wc -c < AGENTS.md)
+          echo "AGENTS.md: $size bytes"
+          test "$size" -le 49152 || { echo "AGENTS.md is over 48 KB: move details to docs/agents/"; exit 1; }
+
+  # FILL IN: the project's lint, type check, tests and build. Example:
+  # project:
+  #   name: Lint, tests and build
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v7
+  #     - run: <install>
+  #     - run: <lint>
+  #     - run: <tests>
+  #     - run: <build>

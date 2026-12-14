@@ -1,0 +1,6 @@
+#!/bin/sh
+# Blocks .env files, keys, local databases and known tokens in the added lines.
+node scripts/block-secrets.mjs --git || exit 1
+
+# FILL IN: fast project checks over the staged files (formatting, lint, related tests).
+# E.g. npx lint-staged, pre-commit run, dotnet format --verify-no-changes.

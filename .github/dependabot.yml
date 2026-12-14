@@ -1,0 +1,19 @@
+# Updates the workflow actions every Monday, with a PR to develop.
+# FILL IN: add the project's ecosystem (npm, pip, maven, nuget, docker...).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+      include: scope
+    labels:
+      - ci
+      - dependencies
+    groups:
+      actions:
+        patterns: ['*']

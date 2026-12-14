@@ -1,0 +1,3 @@
+#!/bin/sh
+# Message in the <type>(#<N>): <description> format, without AI co-authorship (AGENTS.md, "5. Commits").
+node scripts/git-conventions.mjs commit "$1"

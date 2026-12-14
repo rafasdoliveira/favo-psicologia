@@ -1,0 +1,41 @@
+name: Feature
+description: New feature or behavior change (feat)
+title: 'feat: '
+labels: [feat]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Title in the `feat: <summary>` format, lowercase and without a final period. The branch
+        comes from the issue: `gh issue develop <N> --base develop --name <N>-<slug> --checkout`.
+        A feature with several rules starts with a spec (`docs/README.md`).
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why this is needed. Cite the spec, screen, endpoint or related issue.
+    validations:
+      required: true
+  - type: textarea
+    id: what-to-do
+    attributes:
+      label: What to do
+      description: What changes, from the user's point of view.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: Verifiable, as a checklist.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What does not go in this issue (it becomes another issue, if needed).
+    validations:
+      required: false

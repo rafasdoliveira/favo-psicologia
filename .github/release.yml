@@ -1,0 +1,36 @@
+# Sections of the notes generated in the GitHub Release, by the type labels pr-labels.yml applies
+# to the PRs. The PR from develop to main is left out of the notes.
+changelog:
+  exclude:
+    labels:
+      - release
+  categories:
+    - title: Breaking changes
+      labels:
+        - breaking
+    - title: New features
+      labels:
+        - feat
+    - title: Fixes
+      labels:
+        - fix
+        - hotfix
+    - title: Performance
+      labels:
+        - perf
+    - title: Documentation and specs
+      labels:
+        - docs
+        - spec
+    - title: Dependencies, CI and maintenance
+      labels:
+        - chore
+        - ci
+        - build
+        - refactor
+        - style
+        - test
+        - revert
+    - title: Other changes
+      labels:
+        - '*'
