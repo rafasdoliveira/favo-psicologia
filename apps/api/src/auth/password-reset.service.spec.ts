@@ -36,9 +36,9 @@ describe('PasswordResetService.forgotPassword', () => {
 
     // Act
     const answer = service.forgotPassword(EMAIL)
+    await service.whenIdle()
 
     // Assert
-    await service.whenIdle()
     expect(answer).toEqual({ message: PASSWORD_RESET_MESSAGES.sent(EMAIL) })
     expect(error).toHaveBeenCalledWith('Failed to issue the reset link (Error)')
     expect(JSON.stringify(error.mock.calls)).not.toContain(EMAIL)

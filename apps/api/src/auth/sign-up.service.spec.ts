@@ -29,17 +29,29 @@ describe('SignUpService.resendConfirmation', () => {
     expect(answer).toEqual({ message: AUTH_MESSAGES.resendSent(EMAIL) })
   })
 
-  it('AC-7 · answers the same when the database fails, logging no address', async () => {
+  it('AC-7 · answers the same when the database fails', async () => {
+    // Arrange
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {})
+    const service = serviceWith(() => Promise.reject(new Error('connection lost')))
+
+    // Act
+    const answer = service.resendConfirmation(EMAIL)
+    await service.whenIdle()
+
+    // Assert
+    expect(answer).toEqual({ message: AUTH_MESSAGES.resendSent(EMAIL) })
+  })
+
+  it('AC-14 · logs a database failure of the resend without the address', async () => {
     // Arrange
     const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {})
     const service = serviceWith(() => Promise.reject(new Error(`connection lost for ${EMAIL}`)))
 
     // Act
-    const answer = service.resendConfirmation(EMAIL)
+    service.resendConfirmation(EMAIL)
+    await service.whenIdle()
 
     // Assert
-    await service.whenIdle()
-    expect(answer).toEqual({ message: AUTH_MESSAGES.resendSent(EMAIL) })
     expect(error).toHaveBeenCalledWith('Failed to issue the confirmation link (Error)')
     expect(JSON.stringify(error.mock.calls)).not.toContain(EMAIL)
   })

@@ -101,15 +101,15 @@ Branch `21-create-an-account-and-confirm-the-email` (#21).
 | AC-4 | `sign-up.e2e-spec.ts` · AC-4; `ConfirmEmailPage.test.tsx` · AC-4 (2) | ✅ |
 | AC-5 | `sign-up.e2e-spec.ts` · AC-5; `ConfirmEmailPage.test.tsx` · AC-5 (2) | ✅ |
 | AC-6 | `sign-up.e2e-spec.ts` · AC-6 (2); `ConfirmEmailPage.test.tsx` · AC-6 (2) | ✅ |
-| AC-7 | `sign-up.e2e-spec.ts` · AC-7 (4, one with concurrent resends); `ResendConfirmationPage.test.tsx` · AC-7 | ✅ |
+| AC-7 | `sign-up.e2e-spec.ts` · AC-7 (4, one with concurrent resends); `ResendConfirmationPage.test.tsx` · AC-7; `apps/api/src/auth/sign-up.service.spec.ts` · AC-7 (2) | ✅ |
 | AC-8 | `sign-up.e2e-spec.ts` · AC-8 (2) | ✅ |
 | AC-9 | `auth.test.ts` · AC-9; `sign-up.e2e-spec.ts` · AC-9 (3); `SignUpPage.test.tsx` · AC-9 | ✅ |
 | AC-10 | `packages/shared/src/auth.test.ts` · AC-10 (2); `sign-up.e2e-spec.ts` · AC-10 (2) | ✅ |
 | AC-11 | `auth.test.ts` · AC-11; `sign-up.e2e-spec.ts` · AC-11; `SignUpPage.test.tsx` · AC-11 (2) | ✅ |
 | AC-12 | `sign-up.e2e-spec.ts` · AC-12; `SignUpPage.test.tsx` · AC-12; `ResendConfirmationPage.test.tsx` · AC-12 | ✅ |
 | AC-13 | `sign-up.e2e-spec.ts` · AC-13 (2) | ✅ |
-| AC-14 | `sign-up.e2e-spec.ts` · AC-14 (3, one per route) | ✅ |
+| AC-14 | `sign-up.e2e-spec.ts` · AC-14 (3, one per route); `sign-up.service.spec.ts` · AC-14 | ✅ |
 
 Manual check on 2026-12-14: with the API built and the web dev server, a sign-up through the `/api` proxy delivered the e-mail to Mailpit and its link confirmed the e-mail; the API log had no e-mail address.
 
-Fix #29 (2026-12-14): `/resend-confirmation` answers before looking up the e-mail and issues the link in the background, so its time and status are the same with or without an account waiting for confirmation (AC-7); proven by `apps/api/src/auth/sign-up.service.spec.ts` · AC-7 (2).
+Fix #29 (2026-12-14): `/resend-confirmation` answers before looking up the e-mail and issues the link in the background, so its time and status are the same with or without an account waiting for confirmation (AC-7); proven by `apps/api/src/auth/sign-up.service.spec.ts` · AC-7 (2) and AC-14.

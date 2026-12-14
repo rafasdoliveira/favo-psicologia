@@ -18,8 +18,8 @@ export class BackgroundWork {
     void running.finally(() => this.pending.delete(running))
   }
 
-  /** Resolves once the work started so far is done; the shutdown waits for it. */
+  /** Resolves once no work is left, including work started while waiting; the shutdown waits for it. */
   async whenIdle() {
-    await Promise.all(this.pending)
+    while (this.pending.size) await Promise.all(this.pending)
   }
 }

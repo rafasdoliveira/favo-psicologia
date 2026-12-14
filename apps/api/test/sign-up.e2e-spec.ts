@@ -269,7 +269,11 @@ describe('sign-up and e-mail confirmation', () => {
       // Arrange
       const ip = fakeIp()
       for (let i = 0; i < 3; i++) await post('/api/auth/sign-up', signUpData(), ip).expect(201)
-      for (let i = 0; i < 2; i++) await resend(fakeEmail(), ip)
+      for (let i = 0; i < 2; i++) {
+        const answer = await resend(fakeEmail(), ip)
+        // The resends must have counted, or the test would not prove the shared counter
+        if (answer.status !== 200) throw new Error(`resend answered ${answer.status}`)
+      }
       const data = signUpData()
 
       // Act
@@ -415,9 +419,9 @@ describe('sign-up and e-mail confirmation', () => {
 
       // Act
       await Promise.all(Array.from({ length: 4 }, () => post('/api/auth/resend-confirmation', { email: data.email })))
+      await t.app.get(SignUpService).whenIdle()
 
       // Assert
-      await t.app.get(SignUpService).whenIdle()
       const valid = await t.prisma.emailConfirmationToken.count({ where: { userId: user!.id, usedAt: null } })
       expect(valid).toBe(1)
     })

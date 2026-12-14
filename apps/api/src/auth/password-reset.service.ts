@@ -4,7 +4,6 @@ import { MessageResponse, PASSWORD_RESET_MESSAGES } from '@favo/shared'
 import { hash } from '@node-rs/argon2'
 import { MailService } from '../mail/mail.service'
 import { BackgroundWork } from '../common/background-work'
-import { sendInBackground } from '../mail/send-in-background'
 import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { passwordChangedEmail, passwordResetEmail } from './auth-emails'
@@ -38,7 +37,7 @@ export class PasswordResetService implements OnModuleDestroy {
     return { message: PASSWORD_RESET_MESSAGES.sent(email) }
   }
 
-  /** Resolves once every link being issued is done; the shutdown waits for it. */
+  /** Resolves once every link and e-mail in the background is done; the shutdown waits for it. */
   whenIdle() {
     return this.background.whenIdle()
   }
@@ -80,7 +79,7 @@ export class PasswordResetService implements OnModuleDestroy {
     if (!email) throw invalidLink()
 
     const notice = passwordChangedEmail(email, now, `${this.appUrl}/forgot-password`)
-    sendInBackground(this.mail, this.logger, notice, 'password-changed e-mail')
+    this.background.run('send the password-changed e-mail', () => this.mail.send(notice))
     return { message: PASSWORD_RESET_MESSAGES.passwordChanged }
   }
 
@@ -106,7 +105,7 @@ export class PasswordResetService implements OnModuleDestroy {
     })
     if (!created) return
     const link = `${this.appUrl}/reset-password?token=${token}`
-    sendInBackground(this.mail, this.logger, passwordResetEmail(email, link), 'reset e-mail')
+    this.background.run('send the reset e-mail', () => this.mail.send(passwordResetEmail(email, link)))
   }
 }
 

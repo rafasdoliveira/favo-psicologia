@@ -23,6 +23,7 @@ Rules for this file:
 - Browsers without `navigator.locks` (Safari before 15.4) can refresh two tabs at once, which ends the session by the reuse rule (SPEC-002, AC-6); the person signs in again.
 - `sessions` and `refresh_tokens` are never cleaned up; a periodic removal of ended and expired sessions is pending.
 - After a sign-out or a password reset, the access token already issued keeps working until it expires (at most 15 minutes, ADR-024).
+- `/sign-up` with the e-mail of an account waiting for confirmation still awaits the new link before answering, so its time can tell such accounts apart; `/resend-confirmation` and `/forgot-password` already answer first (#32).
 - `Referrer-Policy: no-referrer` comes from the `<meta>` of `index.html` and the Vite dev and preview servers; in production the header comes with the deploy (SPEC-003, AC-10).
 - The API needs `JWT_SECRET` (see `.env.example`); the e2e tests set a fake one in `apps/api/test/support/env.ts`.
 - The attempt limits (`RateLimiter`) count in the memory of the API: with more than one instance they move to a shared store (PostgreSQL or Redis), to be decided with the deploy.

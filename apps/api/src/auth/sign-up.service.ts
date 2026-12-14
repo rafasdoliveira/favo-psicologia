@@ -13,7 +13,6 @@ import { hash } from '@node-rs/argon2'
 import { Prisma } from '../generated/prisma/client'
 import { BackgroundWork } from '../common/background-work'
 import { MailService } from '../mail/mail.service'
-import { sendInBackground } from '../mail/send-in-background'
 import { PrismaService } from '../prisma/prisma.service'
 import { accountExistsEmail, confirmationEmail } from './auth-emails'
 import { hashToken, newToken } from './tokens'
@@ -66,7 +65,7 @@ export class SignUpService implements OnModuleDestroy {
       if (await this.warnIfRegistered(data.email)) return sent
       throw error
     }
-    sendInBackground(this.mail, this.logger, confirmationEmail(data.email, this.confirmationLink(token)), 'confirmation e-mail')
+    this.sendConfirmation(data.email, token)
     return sent
   }
 
@@ -103,7 +102,7 @@ export class SignUpService implements OnModuleDestroy {
     return { message: AUTH_MESSAGES.resendSent(email) }
   }
 
-  /** Resolves once every link being issued is done; the shutdown waits for it. */
+  /** Resolves once every link and e-mail in the background is done; the shutdown waits for it. */
   whenIdle() {
     return this.background.whenIdle()
   }
@@ -117,7 +116,8 @@ export class SignUpService implements OnModuleDestroy {
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, emailConfirmedAt: true } })
     if (!user) return false
     if (user.emailConfirmedAt) {
-      sendInBackground(this.mail, this.logger, accountExistsEmail(email, `${this.appUrl}/sign-in`), 'account-exists e-mail')
+      const warning = accountExistsEmail(email, `${this.appUrl}/sign-in`)
+      this.background.run('send the account-exists e-mail', () => this.mail.send(warning))
     } else {
       await this.sendNewLink(user.id, email)
     }
@@ -141,7 +141,13 @@ export class SignUpService implements OnModuleDestroy {
       await tx.emailConfirmationToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } })
       await tx.emailConfirmationToken.create({ data: { userId, tokenHash, expiresAt: this.linkExpiry() } })
     })
-    sendInBackground(this.mail, this.logger, confirmationEmail(email, this.confirmationLink(token)), 'confirmation e-mail')
+    this.sendConfirmation(email, token)
+  }
+
+  /** Not awaited, so the answer takes the same time whether an e-mail goes out or not (AC-7, AC-8). */
+  private sendConfirmation(email: string, token: string) {
+    const message = confirmationEmail(email, this.confirmationLink(token))
+    this.background.run('send the confirmation e-mail', () => this.mail.send(message))
   }
 
   private confirmationLink(token: string) {
