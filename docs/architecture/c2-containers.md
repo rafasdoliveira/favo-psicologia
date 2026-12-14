@@ -3,7 +3,7 @@
 - **Level:** 2 containers
 - **Scope:** the whole system
 - **Updated on:** 2026-12-14
-- **Related:** ADR-020, ADR-021, ADR-024; [C1 · Context](c1-context.md)
+- **Related:** ADR-020, ADR-021, ADR-024, ADR-025; [C1 · Context](c1-context.md)
 
 ## Purpose
 
@@ -24,11 +24,13 @@ C4Container
   }
 
   System_Ext(calendar, "Google Calendar (planned)", "Calendar of each psychologist")
+  System_Ext(resend, "Resend (planned)", "E-mail delivery")
 
   Rel(user, web, "uses", "HTTPS")
   Rel(web, api, "calls /api", "REST/JSON")
   Rel(api, db, "reads and writes", "SQL (Prisma, pg adapter)")
   Rel(api, calendar, "syncs appointments (planned)", "REST/JSON")
+  Rel(api, resend, "sends e-mails (planned)", "HTTPS/JSON")
 ```
 
 ## Elements
@@ -38,6 +40,7 @@ C4Container
 | Web app | Container | React 18, Vite 7, Tailwind, TanStack Query and Table | Interface; hides what the profile cannot do, without being the access control | `apps/web` |
 | API | Container | NestJS 12, Prisma 7 | Every rule and every access decision; `GET /health` and, under `/api`, the feature routes | `apps/api` |
 | Database | Container | PostgreSQL 17 | Persistent data; schema and migrations only through Prisma | `apps/api/prisma/`, `docker-compose.yml` locally |
+| Resend (planned) | External system | Resend e-mail API | E-mail delivery in production; Mailpit (SMTP container) replaces it locally and in the e2e tests | ADR-025, SPEC-001 |
 | Google Calendar (planned) | External system | Google Calendar API | Optional calendar sync | After the MVP |
 
 ## Relationships worth a note
