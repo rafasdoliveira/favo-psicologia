@@ -30,7 +30,7 @@ describe('ResendConfirmationPage', () => {
     expect(resend).toHaveBeenCalledWith('ana.souza@exemplo.com')
   })
 
-  it('AC-11 · shows the message of an invalid e-mail without calling the API', async () => {
+  it('shows the message of an invalid e-mail without calling the API', async () => {
     // Arrange
     const resend = vi.spyOn(authApi, 'resendConfirmation')
     const { user } = renderPage()
@@ -42,6 +42,24 @@ describe('ResendConfirmationPage', () => {
     // Assert
     expect(screen.getByLabelText('E-mail')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.email)
     expect(resend).not.toHaveBeenCalled()
+  })
+
+  it('shows under the e-mail the message the API answered with 400', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'resendConfirmation').mockRejectedValue(
+      new ApiRequestError(400, AUTH_MESSAGES.invalidData, {
+        message: AUTH_MESSAGES.invalidData,
+        fields: { email: SIGN_UP_MESSAGES.email },
+      }),
+    )
+    const { user } = renderPage()
+    await user.type(screen.getByLabelText('E-mail'), 'ana.souza@exemplo.com')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Enviar novo link' }))
+
+    // Assert
+    expect(await screen.findByLabelText('E-mail')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.email)
   })
 
   it('AC-12 · shows that there were too many attempts', async () => {

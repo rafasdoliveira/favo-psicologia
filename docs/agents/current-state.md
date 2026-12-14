@@ -21,6 +21,7 @@ Rules for this file:
 
 - `/api/auth` has sign-up and e-mail confirmation (SPEC-001); sign-in comes with SPEC-002, so a confirmed user cannot enter yet.
 - The attempt limits (`RateLimiter`) count in the memory of the API: with more than one instance they move to a shared store (PostgreSQL or Redis), to be decided with the deploy.
+- `pnpm dev` does not rebuild `packages/shared`: after changing it, run `pnpm --filter @favo/shared build` (or `pnpm install`), or the API and the web keep the old `dist`.
 - `/terms` and `/privacy` show a provisional text; the owner provides the final one, which also has to name Resend as an operator (LGPD), before production.
 
 ## Pending decisions

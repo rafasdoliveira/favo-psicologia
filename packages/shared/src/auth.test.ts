@@ -68,6 +68,22 @@ describe('signUpSchema', () => {
     expect(errors).toEqual({})
   })
 
+  it('AC-11 · rejects a name over 200 characters', () => {
+    // Act
+    const errors = errorsOf({ ...valid, name: 'A'.repeat(201) })
+
+    // Assert
+    expect(errors).toEqual({ name: SIGN_UP_MESSAGES.name })
+  })
+
+  it('AC-11 · rejects an e-mail over 254 characters', () => {
+    // Act
+    const errors = errorsOf({ ...valid, email: `${'a'.repeat(64)}@${'b'.repeat(186)}.com` })
+
+    // Assert
+    expect(errors).toEqual({ email: SIGN_UP_MESSAGES.email })
+  })
+
   it('AC-11 · rejects an invalid e-mail', () => {
     // Act
     const errors = errorsOf({ ...valid, email: 'ana.souza@' })

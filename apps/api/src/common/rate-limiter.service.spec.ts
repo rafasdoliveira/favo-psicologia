@@ -51,4 +51,17 @@ describe('RateLimiter', () => {
     // Assert
     expect(count).toBe(0)
   })
+
+  it('keeps the events of a longer window when a shorter one triggers the periodic cleanup', () => {
+    // Arrange
+    const limiter = new RateLimiter()
+    limiter.consume('long', 5, WINDOW, 0)
+    for (let i = 0; i < 1000; i++) limiter.consume(`short:${i}`, 5, 1000, 5000)
+
+    // Act
+    const count = limiter.count('long', WINDOW, 5000)
+
+    // Assert
+    expect(count).toBe(1)
+  })
 })

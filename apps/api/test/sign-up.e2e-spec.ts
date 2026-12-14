@@ -44,11 +44,28 @@ describe('sign-up and e-mail confirmation', () => {
     return data
   }
 
+  async function signUpConfirmed() {
+    const data = await signUp()
+    await post('/api/auth/confirm-email', { token: t.mail.lastLinkTo(data.email) }).expect(200)
+    return data
+  }
+
   function findUser(email: string) {
     return t.prisma.user.findUnique({
       where: { email },
       include: { memberships: { include: { account: true } }, confirmationTokens: true },
     })
+  }
+
+  async function isUsable(token: string) {
+    const stored = await t.prisma.emailConfirmationToken.findUnique({
+      where: { tokenHash: createHash('sha256').update(token).digest('hex') },
+    })
+    return Boolean(stored && !stored.usedAt && stored.expiresAt > new Date())
+  }
+
+  function expectNoSecrets(text: string, secrets: string[]) {
+    for (const secret of secrets) expect(text).not.toContain(secret)
   }
 
   describe('POST /api/auth/sign-up', () => {
@@ -107,9 +124,8 @@ describe('sign-up and e-mail confirmation', () => {
 
     it('AC-8 · answers like a new sign-up and warns the owner of a confirmed e-mail already registered', async () => {
       // Arrange
-      const existing = await signUp()
-      const token = t.mail.lastLinkTo(existing.email)
-      await post('/api/auth/confirm-email', { token }).expect(200)
+      const existing = await signUpConfirmed()
+      const accounts = await t.prisma.account.count()
 
       // Act
       const response = await post('/api/auth/sign-up', signUpData({ email: existing.email, name: 'Outra Pessoa' }))
@@ -118,6 +134,7 @@ describe('sign-up and e-mail confirmation', () => {
       expect(response.status).toBe(201)
       expect(response.body).toEqual({ message: AUTH_MESSAGES.signUpSent(existing.email) })
       expect(await t.prisma.user.count({ where: { email: existing.email } })).toBe(1)
+      expect(await t.prisma.account.count()).toBe(accounts)
       expect(t.mail.to(existing.email).at(-1)?.subject).toBe('Alguém tentou criar uma conta com seu e-mail')
     })
 
@@ -125,6 +142,7 @@ describe('sign-up and e-mail confirmation', () => {
       // Arrange
       const existing = await signUp()
       const firstToken = t.mail.lastLinkTo(existing.email)
+      const accounts = await t.prisma.account.count()
 
       // Act
       const response = await post('/api/auth/sign-up', signUpData({ email: existing.email }))
@@ -133,15 +151,18 @@ describe('sign-up and e-mail confirmation', () => {
       expect(response.status).toBe(201)
       expect(response.body).toEqual({ message: AUTH_MESSAGES.signUpSent(existing.email) })
       expect(await t.prisma.user.count({ where: { email: existing.email } })).toBe(1)
+      expect(await t.prisma.account.count()).toBe(accounts)
       const secondToken = t.mail.lastLinkTo(existing.email)
       expect(secondToken).not.toBe(firstToken)
-      await post('/api/auth/confirm-email', { token: firstToken }).expect(400)
+      expect(await isUsable(firstToken)).toBe(false)
+      expect(await isUsable(secondToken)).toBe(true)
     })
 
     it('AC-9 · rejects a CRP already registered with 409 and creates nothing', async () => {
       // Arrange
       const existing = await signUp()
       const data = signUpData({ crp: existing.crp })
+      const accounts = await t.prisma.account.count()
 
       // Act
       const response = await post('/api/auth/sign-up', data)
@@ -153,26 +174,51 @@ describe('sign-up and e-mail confirmation', () => {
         fields: { crp: SIGN_UP_MESSAGES.crpTaken },
       })
       expect(await findUser(data.email)).toBeNull()
+      expect(await t.prisma.account.count()).toBe(accounts)
     })
 
-    it('AC-10 · stores the e-mail without spaces and in lowercase, and treats other capitals as the same address', async () => {
+    it('AC-9 · answers a taken CRP the same way whether the e-mail is registered or not', async () => {
       // Arrange
-      const email = fakeEmail()
-      created.push(email)
-      await signUp({ email: ` ${email.toUpperCase()} ` })
+      const existing = await signUp()
+      const other = await signUp()
 
       // Act
-      const response = await post('/api/auth/sign-up', signUpData({ email: email.replace('teste', 'TESTE') }))
+      const response = await post('/api/auth/sign-up', signUpData({ email: other.email, crp: existing.crp }))
+
+      // Assert
+      expect(response.status).toBe(409)
+      expect(response.body.message).toBe(SIGN_UP_MESSAGES.crpTaken)
+    })
+
+    it('AC-10 · stores the e-mail without spaces and in lowercase', async () => {
+      // Arrange
+      const email = fakeEmail()
+      const data = signUpData({ email: ` ${email.toUpperCase()} ` })
+
+      // Act
+      await post('/api/auth/sign-up', data)
+
+      // Assert
+      expect(await t.prisma.user.count({ where: { email } })).toBe(1)
+    })
+
+    it('AC-10 · treats the same address with other capitals as already registered', async () => {
+      // Arrange
+      const existing = await signUp()
+
+      // Act
+      const response = await post('/api/auth/sign-up', signUpData({ email: existing.email.replace('teste', 'TESTE') }))
 
       // Assert
       expect(response.status).toBe(201)
-      expect(await t.prisma.user.count({ where: { email } })).toBe(1)
-      expect(t.mail.to(email)).toHaveLength(2)
+      expect(await t.prisma.user.count({ where: { email: existing.email } })).toBe(1)
+      expect(t.mail.to(existing.email)).toHaveLength(2)
     })
 
     it('AC-11 · answers 400 with one message per invalid field and creates nothing', async () => {
       // Arrange
       const data = signUpData({ name: 'Al', crp: '25/1234', email: 'ana@', password: 'fraca', acceptedTerms: false })
+      const accounts = await t.prisma.account.count()
 
       // Act
       const response = await post('/api/auth/sign-up', data)
@@ -189,7 +235,7 @@ describe('sign-up and e-mail confirmation', () => {
           acceptedTerms: SIGN_UP_MESSAGES.acceptedTerms,
         },
       })
-      expect(await t.prisma.user.count({ where: { crp: '25/1234' } })).toBe(0)
+      expect(await t.prisma.account.count()).toBe(accounts)
     })
 
     it('AC-12 · answers 429 to the sixth sign-up or resend from the same IP in 15 minutes', async () => {
@@ -224,6 +270,24 @@ describe('sign-up and e-mail confirmation', () => {
       expect(failure.length).toBeGreaterThan(0)
       expect(failure.join('\n')).not.toContain(data.email)
     })
+
+    it('AC-14 · the answer and the log of a sign-up carry no password, hash, token, CRP or e-mail', async () => {
+      // Arrange
+      const data = signUpData()
+      t.mail.failing = true
+      t.logger.lines.length = 0
+
+      // Act
+      const response = await post('/api/auth/sign-up', data)
+
+      // Assert
+      const user = await findUser(data.email)
+      const [stored] = user!.confirmationTokens
+      expectNoSecrets(JSON.stringify(response.body), [data.password, user!.passwordHash, stored.tokenHash])
+      const logs = t.logger.lines.join('\n')
+      expect(logs).not.toBe('')
+      expectNoSecrets(logs, [data.password, user!.passwordHash, stored.tokenHash, data.crp, data.email])
+    })
   })
 
   describe('POST /api/auth/confirm-email', () => {
@@ -239,8 +303,7 @@ describe('sign-up and e-mail confirmation', () => {
       expect(response.status).toBe(200)
       expect(response.body).toEqual({ result: 'confirmed', message: AUTH_MESSAGES.emailConfirmed })
       expect((await findUser(data.email))?.emailConfirmedAt).toBeInstanceOf(Date)
-      const again = await post('/api/auth/confirm-email', { token })
-      expect(again.body.result).toBe('invalid')
+      expect(await isUsable(token)).toBe(false)
     })
 
     it('AC-5 · answers that a link older than 24 hours expired and does not confirm the e-mail', async () => {
@@ -262,6 +325,20 @@ describe('sign-up and e-mail confirmation', () => {
       expect((await findUser(data.email))?.emailConfirmedAt).toBeNull()
     })
 
+    it('AC-6 · answers that a link already used is not valid', async () => {
+      // Arrange
+      const data = await signUp()
+      const token = t.mail.lastLinkTo(data.email)
+      await post('/api/auth/confirm-email', { token }).expect(200)
+
+      // Act
+      const response = await post('/api/auth/confirm-email', { token })
+
+      // Assert
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({ result: 'invalid', message: AUTH_MESSAGES.linkInvalid })
+    })
+
     it('AC-6 · answers that a token that does not exist is not valid', async () => {
       // Act
       const response = await post('/api/auth/confirm-email', { token: 'nao-existe' })
@@ -269,6 +346,20 @@ describe('sign-up and e-mail confirmation', () => {
       // Assert
       expect(response.status).toBe(400)
       expect(response.body).toEqual({ result: 'invalid', message: AUTH_MESSAGES.linkInvalid })
+    })
+
+    it('AC-14 · the answer and the log of a confirmation carry no token or e-mail', async () => {
+      // Arrange
+      const data = await signUp()
+      const token = t.mail.lastLinkTo(data.email)
+      t.logger.lines.length = 0
+
+      // Act
+      const response = await post('/api/auth/confirm-email', { token })
+
+      // Assert
+      expectNoSecrets(JSON.stringify(response.body), [token])
+      expectNoSecrets(t.logger.lines.join('\n'), [token, data.email])
     })
   })
 
@@ -286,8 +377,21 @@ describe('sign-up and e-mail confirmation', () => {
       expect(response.body).toEqual({ message: AUTH_MESSAGES.resendSent(data.email) })
       const secondToken = t.mail.lastLinkTo(data.email)
       expect(secondToken).not.toBe(firstToken)
-      expect((await post('/api/auth/confirm-email', { token: firstToken })).body.result).toBe('invalid')
-      expect((await post('/api/auth/confirm-email', { token: secondToken })).body.result).toBe('confirmed')
+      expect(await isUsable(firstToken)).toBe(false)
+      expect(await isUsable(secondToken)).toBe(true)
+    })
+
+    it('AC-7 · leaves a single valid link when several resends arrive together', async () => {
+      // Arrange
+      const data = await signUp()
+      const user = await findUser(data.email)
+
+      // Act
+      await Promise.all(Array.from({ length: 4 }, () => post('/api/auth/resend-confirmation', { email: data.email })))
+
+      // Assert
+      const valid = await t.prisma.emailConfirmationToken.count({ where: { userId: user!.id, usedAt: null } })
+      expect(valid).toBe(1)
     })
 
     it('AC-7 · gives the same answer and sends nothing for an e-mail without an account', async () => {
@@ -305,8 +409,7 @@ describe('sign-up and e-mail confirmation', () => {
 
     it('AC-7 · sends nothing to an e-mail already confirmed', async () => {
       // Arrange
-      const data = await signUp()
-      await post('/api/auth/confirm-email', { token: t.mail.lastLinkTo(data.email) }).expect(200)
+      const data = await signUpConfirmed()
 
       // Act
       const response = await post('/api/auth/resend-confirmation', { email: data.email })
@@ -316,7 +419,7 @@ describe('sign-up and e-mail confirmation', () => {
       expect(t.mail.to(data.email)).toHaveLength(1)
     })
 
-    it('AC-13 · sends the link on a later resend after the e-mail service failed at the sign-up', async () => {
+    it('AC-13 · sends a usable link on a later resend after the e-mail service failed at the sign-up', async () => {
       // Arrange
       t.mail.failing = true
       const data = await signUp()
@@ -326,34 +429,25 @@ describe('sign-up and e-mail confirmation', () => {
       await post('/api/auth/resend-confirmation', { email: data.email })
 
       // Assert
-      const token = t.mail.lastLinkTo(data.email)
-      expect((await post('/api/auth/confirm-email', { token })).body.result).toBe('confirmed')
+      expect(await isUsable(t.mail.lastLinkTo(data.email))).toBe(true)
     })
-  })
 
-  it('AC-14 · no response or log line carries the password, its hash, the token, the CRP or the e-mail', async () => {
-    // Arrange
-    const data = signUpData()
-    const responses: string[] = []
-    t.logger.lines.length = 0
+    it('AC-14 · the answer and the log of a resend carry no token or e-mail', async () => {
+      // Arrange
+      const data = await signUp()
+      t.mail.failing = true
+      t.logger.lines.length = 0
 
-    // Act
-    responses.push(JSON.stringify((await post('/api/auth/sign-up', data)).body))
-    const token = t.mail.lastLinkTo(data.email)
-    responses.push(JSON.stringify((await post('/api/auth/resend-confirmation', { email: data.email })).body))
-    t.mail.failing = true
-    responses.push(JSON.stringify((await post('/api/auth/resend-confirmation', { email: data.email })).body))
-    responses.push(JSON.stringify((await post('/api/auth/confirm-email', { token: t.mail.lastLinkTo(data.email) })).body))
-    responses.push(JSON.stringify((await post('/api/auth/sign-up', { ...data, name: 'Outra Pessoa' })).body))
+      // Act
+      const response = await post('/api/auth/resend-confirmation', { email: data.email })
 
-    // Assert
-    const user = await findUser(data.email)
-    const output = responses.join('\n')
-    for (const secret of [data.password, user!.passwordHash, token]) expect(output).not.toContain(secret)
-    const logs = t.logger.lines.join('\n')
-    expect(logs).not.toBe('')
-    for (const secret of [data.password, user!.passwordHash, token, data.crp, data.email]) {
-      expect(logs).not.toContain(secret)
-    }
+      // Assert
+      const user = await findUser(data.email)
+      const hashes = user!.confirmationTokens.map((token) => token.tokenHash)
+      expectNoSecrets(JSON.stringify(response.body), hashes)
+      const logs = t.logger.lines.join('\n')
+      expect(logs).not.toBe('')
+      expectNoSecrets(logs, [...hashes, data.email])
+    })
   })
 })

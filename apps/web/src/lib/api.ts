@@ -272,7 +272,6 @@ async function request<T>(url: string, body: unknown): Promise<T> {
     response = await fetch(`${API_BASE_URL}${url}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify(body),
     })
   } catch {

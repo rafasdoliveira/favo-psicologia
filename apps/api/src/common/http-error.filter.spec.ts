@@ -47,4 +47,33 @@ describe('HttpErrorFilter', () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain('ana@exemplo.com')
     log.mockRestore()
   })
+
+  it('logs no line of a message that runs over several lines, as the Prisma validation errors do', () => {
+    // Arrange
+    const { argumentsHost } = host()
+    const log = jest.spyOn(Logger.prototype, 'error').mockImplementation()
+    const error = new Error('Invalid prisma.user.create() invocation:\n{\n  data: {\n    email: "ana@exemplo.com",\n    crp: "06/123456"\n  }\n}')
+
+    // Act
+    new HttpErrorFilter().catch(error, argumentsHost)
+
+    // Assert
+    const logged = JSON.stringify(log.mock.calls)
+    expect(logged).not.toContain('ana@exemplo.com')
+    expect(logged).not.toContain('06/123456')
+    log.mockRestore()
+  })
+
+  it('answers a client error of the request parser with its status and a generic message', () => {
+    // Arrange
+    const { argumentsHost, response } = host()
+    const tooLarge = Object.assign(new Error('request entity too large'), { status: 413, type: 'entity.too.large' })
+
+    // Act
+    new HttpErrorFilter().catch(tooLarge, argumentsHost)
+
+    // Assert
+    expect(response.status).toHaveBeenCalledWith(413)
+    expect(response.json).toHaveBeenCalledWith({ message: 'Requisição inválida.' })
+  })
 })

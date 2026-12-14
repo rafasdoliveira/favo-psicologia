@@ -59,7 +59,7 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/api/src/health/`                | `GET /health`: `HealthService` checks the database, the controller answers |
 | `apps/api/src/auth/`                  | `/api/auth`: sign-up, e-mail confirmation and resend (`SignUpService`, SPEC-001), link tokens and the e-mails' texts |
 | `apps/api/src/mail/`                  | `MailService` and its drivers (Mailpit locally, Resend in production), chosen by `MAIL_DRIVER` (ADR-025) |
-| `apps/api/src/common/`                | Error filter (`{ message, fields? }` in pt-BR, generic 500), validation pipe with the `@favo/shared` schemas, `@RateLimit` per IP and the in-memory `RateLimiter` |
+| `apps/api/src/common/`                | Error filter (`{ message, fields? }` in pt-BR, generic 500), `SchemaValidationPipe` with the `@favo/shared` schemas, `@RateLimit` per IP and the in-memory `RateLimiter` |
 | `apps/api/prisma/schema.prisma`       | Database schema: users, accounts, memberships and e-mail confirmation tokens |
 | `apps/api/prisma/migrations/`         | Migrations created by `prisma migrate dev`, applied in CI by `prisma:deploy` |
 | `apps/api/prisma.config.ts`           | Prisma CLI configuration (schema, migrations, `DATABASE_URL`)      |

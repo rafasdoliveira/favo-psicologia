@@ -2,7 +2,7 @@ import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common'
 import { confirmEmailSchema, emailOnlySchema, signUpSchema, validate } from '@favo/shared'
 import type { EmailOnlyInput, SignUpData } from '@favo/shared'
 import { RateLimit } from '../common/rate-limit.guard'
-import { ValidationPipe } from '../common/validation.pipe'
+import { SchemaValidationPipe } from '../common/schema-validation.pipe'
 import { SignUpService } from './sign-up.service'
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000
@@ -15,7 +15,7 @@ export class AuthController {
 
   @Post('sign-up')
   @RateLimit(SIGN_UP_LIMIT)
-  signUp(@Body(new ValidationPipe((body) => validate(signUpSchema, body))) body: SignUpData) {
+  signUp(@Body(new SchemaValidationPipe((body) => validate(signUpSchema, body))) body: SignUpData) {
     return this.signUpService.signUp(body)
   }
 
@@ -30,7 +30,7 @@ export class AuthController {
   @Post('resend-confirmation')
   @HttpCode(HttpStatus.OK)
   @RateLimit(SIGN_UP_LIMIT)
-  resendConfirmation(@Body(new ValidationPipe((body) => validate(emailOnlySchema, body))) body: EmailOnlyInput) {
+  resendConfirmation(@Body(new SchemaValidationPipe((body) => validate(emailOnlySchema, body))) body: EmailOnlyInput) {
     return this.signUpService.resendConfirmation(body.email)
   }
 }

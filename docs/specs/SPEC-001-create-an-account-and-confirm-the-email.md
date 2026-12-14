@@ -79,6 +79,8 @@ Interface texts in pt-BR, as they must appear. `{email}` is the address typed, n
 - Decided on 2026-12-14: CRP required, checked only by format; terms acceptance recorded with date and version; e-mails through Resend (ADR-025).
 - Decided on 2026-12-14: the password has 8 to 128 characters with at least one uppercase letter, one lowercase letter, one digit and one special character (AC-11).
 - Decided on 2026-12-14, with the approval of the spec as written: CRP regions 01 to 24 (AC-11), and a CRP already registered is rejected with a message (AC-9), because the CRP is public in the councils' registry.
+- Decided in the implementation on 2026-12-14 (to confirm with the owner): the CRP is checked before the e-mail, so a CRP already registered answers `409` even when the e-mail is registered too; checked the other way, sending a known CRP would tell which e-mails have an account, against AC-8.
+- Open: `06/1234` and `06/001234` count as different CRPs, so a CRP can be registered twice with leading zeros; to confirm with the owner whether the number is stored without the leading zeros (AC-9).
 - The sender address of the e-mails and the domain verified in Resend are not set yet; locally Mailpit captures every e-mail (blocks the production use of AC-3, not the tests).
 
 ## Pending on other teams
@@ -96,14 +98,14 @@ Branch `21-create-an-account-and-confirm-the-email` (#21).
 | AC-3 | `sign-up.e2e-spec.ts` · AC-3 | ✅ |
 | AC-4 | `sign-up.e2e-spec.ts` · AC-4; `ConfirmEmailPage.test.tsx` · AC-4 (2) | ✅ |
 | AC-5 | `sign-up.e2e-spec.ts` · AC-5; `ConfirmEmailPage.test.tsx` · AC-5 (2) | ✅ |
-| AC-6 | `sign-up.e2e-spec.ts` · AC-6; `ConfirmEmailPage.test.tsx` · AC-6 (2) | ✅ |
-| AC-7 | `sign-up.e2e-spec.ts` · AC-7 (3); `ResendConfirmationPage.test.tsx` · AC-7 | ✅ |
+| AC-6 | `sign-up.e2e-spec.ts` · AC-6 (2); `ConfirmEmailPage.test.tsx` · AC-6 (2) | ✅ |
+| AC-7 | `sign-up.e2e-spec.ts` · AC-7 (4, one with concurrent resends); `ResendConfirmationPage.test.tsx` · AC-7 | ✅ |
 | AC-8 | `sign-up.e2e-spec.ts` · AC-8 (2) | ✅ |
-| AC-9 | `sign-up.e2e-spec.ts` · AC-9; `SignUpPage.test.tsx` · AC-9 | ✅ |
-| AC-10 | `packages/shared/src/auth.test.ts` · AC-10 (2); `sign-up.e2e-spec.ts` · AC-10 | ✅ |
-| AC-11 | `auth.test.ts` · AC-11; `sign-up.e2e-spec.ts` · AC-11; `SignUpPage.test.tsx` · AC-11 (2); `ResendConfirmationPage.test.tsx` · AC-11 | ✅ |
+| AC-9 | `sign-up.e2e-spec.ts` · AC-9 (2); `SignUpPage.test.tsx` · AC-9 | ✅ |
+| AC-10 | `packages/shared/src/auth.test.ts` · AC-10 (2); `sign-up.e2e-spec.ts` · AC-10 (2) | ✅ |
+| AC-11 | `auth.test.ts` · AC-11; `sign-up.e2e-spec.ts` · AC-11; `SignUpPage.test.tsx` · AC-11 (2) | ✅ |
 | AC-12 | `sign-up.e2e-spec.ts` · AC-12; `SignUpPage.test.tsx` · AC-12; `ResendConfirmationPage.test.tsx` · AC-12 | ✅ |
 | AC-13 | `sign-up.e2e-spec.ts` · AC-13 (2) | ✅ |
-| AC-14 | `sign-up.e2e-spec.ts` · AC-14 | ✅ |
+| AC-14 | `sign-up.e2e-spec.ts` · AC-14 (3, one per route) | ✅ |
 
 Manual check on 2026-12-14: with the API built and the web dev server, a sign-up through the `/api` proxy delivered the e-mail to Mailpit and its link confirmed the e-mail; the API log had no e-mail address.

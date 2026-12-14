@@ -23,7 +23,11 @@ export function ResendConfirmationPage() {
     }
     setFieldError(undefined)
     resend.mutate(email, {
-      onError: (error) => setFormError(error instanceof ApiRequestError ? error.message : AUTH_MESSAGES.unexpected),
+      onError: (error) => {
+        if (!(error instanceof ApiRequestError)) return setFormError(AUTH_MESSAGES.unexpected)
+        if (error.fields.email) return setFieldError(error.fields.email)
+        setFormError(error.message)
+      },
     })
   }
 

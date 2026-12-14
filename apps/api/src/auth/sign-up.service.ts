@@ -35,8 +35,10 @@ export class SignUpService {
     const sent = { message: AUTH_MESSAGES.signUpSent(data.email) }
     // Hashed before looking up the e-mail, so a registered address takes as long as a new one (AC-8)
     const passwordHash = await hash(data.password)
-    if (await this.warnIfRegistered(data.email)) return sent
+    // The CRP comes first: checked after the e-mail, a taken CRP would answer 409 only for e-mails
+    // without an account, telling which e-mails are registered (AC-8)
     await this.rejectTakenCrp(data.crp)
+    if (await this.warnIfRegistered(data.email)) return sent
 
     const { token, tokenHash } = newToken()
     try {
@@ -55,11 +57,11 @@ export class SignUpService {
     } catch (error) {
       if (!isUniqueViolation(error)) throw error
       // Another sign-up with the same e-mail or CRP was stored between the checks and the insert
-      if (await this.warnIfRegistered(data.email)) return sent
       await this.rejectTakenCrp(data.crp)
+      if (await this.warnIfRegistered(data.email)) return sent
       throw error
     }
-    await this.sendSafely(confirmationEmail(data.email, this.confirmationLink(token)), 'confirmation e-mail')
+    this.sendInBackground(confirmationEmail(data.email, this.confirmationLink(token)), 'confirmation e-mail')
     return sent
   }
 
@@ -95,7 +97,7 @@ export class SignUpService {
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, emailConfirmedAt: true } })
     if (!user) return false
     if (user.emailConfirmedAt) {
-      await this.sendSafely(accountExistsEmail(email, `${this.appUrl}/sign-in`), 'account-exists e-mail')
+      this.sendInBackground(accountExistsEmail(email, `${this.appUrl}/sign-in`), 'account-exists e-mail')
     } else {
       await this.sendNewLink(user.id, email)
     }
@@ -113,20 +115,23 @@ export class SignUpService {
   private async sendNewLink(userId: string, email: string) {
     const { token, tokenHash } = newToken()
     const now = new Date()
-    await this.prisma.$transaction([
-      this.prisma.emailConfirmationToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } }),
-      this.prisma.emailConfirmationToken.create({ data: { userId, tokenHash, expiresAt: this.linkExpiry() } }),
-    ])
-    await this.sendSafely(confirmationEmail(email, this.confirmationLink(token)), 'confirmation e-mail')
+    await this.prisma.$transaction(async (tx) => {
+      // Locks the user so two requests at once do not each void only the links they see (AC-7)
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`
+      await tx.emailConfirmationToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } })
+      await tx.emailConfirmationToken.create({ data: { userId, tokenHash, expiresAt: this.linkExpiry() } })
+    })
+    this.sendInBackground(confirmationEmail(email, this.confirmationLink(token)), 'confirmation e-mail')
   }
 
-  /** AC-13: a failure of the e-mail provider does not undo the sign-up; the log never names the recipient. */
-  private async sendSafely(message: MailMessage, kind: string) {
-    try {
-      await this.mail.send(message)
-    } catch (error) {
+  /**
+   * Not awaited, so the answer takes the same time whether an e-mail goes out or not (AC-7, AC-8). A failure
+   * of the provider does not undo the sign-up, and its log never names the recipient (AC-13).
+   */
+  private sendInBackground(message: MailMessage, kind: string) {
+    this.mail.send(message).catch((error: unknown) => {
       this.logger.error(`Failed to send the ${kind} (${error instanceof Error ? error.name : 'unknown'})`)
-    }
+    })
   }
 
   private confirmationLink(token: string) {

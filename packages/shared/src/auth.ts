@@ -36,10 +36,10 @@ export function isStrongPassword(password: string) {
 const email = z
   .string({ error: SIGN_UP_MESSAGES.email })
   .transform(normalizeEmail)
-  .pipe(z.email({ error: SIGN_UP_MESSAGES.email }))
+  .pipe(z.email({ error: SIGN_UP_MESSAGES.email }).max(254, { error: SIGN_UP_MESSAGES.email }))
 
 export const signUpSchema = z.object({
-  name: z.string({ error: SIGN_UP_MESSAGES.name }).trim().min(3, { error: SIGN_UP_MESSAGES.name }),
+  name: z.string({ error: SIGN_UP_MESSAGES.name }).trim().min(3, { error: SIGN_UP_MESSAGES.name }).max(200, { error: SIGN_UP_MESSAGES.name }),
   crp: z.string({ error: SIGN_UP_MESSAGES.crp }).trim().regex(CRP_PATTERN, { error: SIGN_UP_MESSAGES.crp }),
   email,
   password: z

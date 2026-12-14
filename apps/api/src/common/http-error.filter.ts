@@ -24,14 +24,29 @@ export class HttpErrorFilter implements ExceptionFilter {
       response.status(status).json(this.body(status, exception.getResponse()))
       return
     }
-    // Only the name and the call stack: the message of a database error may carry the values of the query
+    const clientStatus = clientErrorStatus(exception)
+    if (clientStatus) {
+      response.status(clientStatus).json(this.body(clientStatus, { statusCode: clientStatus }))
+      return
+    }
+    // Only the name and the stack frames: the message of a database error, over several lines, may carry
+    // the values of the query (e-mails, CRPs, hashes)
     const error = exception instanceof Error ? exception : new Error('Non-error thrown')
-    this.logger.error(`Unexpected ${error.name}`, error.stack?.split('\n').slice(1).join('\n'))
+    const frames = (error.stack ?? '').split('\n').filter((line) => /^\s+at /.test(line))
+    this.logger.error(`Unexpected ${error.name}`, frames.join('\n'))
     response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({ message: AUTH_MESSAGES.unexpected })
   }
 
   private body(status: number, body: string | object) {
     if (typeof body === 'object' && !('statusCode' in body)) return body
-    return { message: DEFAULT_MESSAGES[status] ?? AUTH_MESSAGES.unexpected }
+    const fallback = status >= 500 ? AUTH_MESSAGES.unexpected : DEFAULT_MESSAGES[HttpStatus.BAD_REQUEST]
+    return { message: DEFAULT_MESSAGES[status] ?? fallback }
   }
+}
+
+/** The 4xx status of an error of the request parser (a body too large, a wrong charset), if it is one. */
+function clientErrorStatus(exception: unknown) {
+  if (typeof exception !== 'object' || exception === null) return undefined
+  const { status } = exception as { status?: unknown }
+  return typeof status === 'number' && status >= 400 && status < 500 ? status : undefined
 }
