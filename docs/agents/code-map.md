@@ -58,8 +58,8 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/api/src/prisma/`                | `PrismaService` (Prisma client with the PostgreSQL adapter), global module |
 | `apps/api/src/health/`                | `GET /health`: `HealthService` checks the database, the controller answers |
 | `apps/api/src/auth/`                  | `/api/auth`: sign-up, e-mail confirmation and resend (`SignUpService`, SPEC-001); sign-in, refresh, sign-out and `me` (`SessionService`, `SignInAttempts`, refresh cookie, SPEC-002); forgot and reset password (`PasswordResetService`, SPEC-003); the global `AccessTokenGuard` with `@Public()` and `@Auth()` |
-| `apps/api/src/mail/`                  | `MailService` and its drivers (Mailpit locally, Resend in production), chosen by `MAIL_DRIVER` (ADR-025); `sendInBackground`, which sends without making the answer wait |
-| `apps/api/src/common/`                | Error filter (`{ message, fields? }` in pt-BR, generic 500), `SchemaValidationPipe` with the `@favo/shared` schemas, `@RateLimit` per IP and the in-memory `RateLimiter` |
+| `apps/api/src/mail/`                  | `MailService` and its drivers (Mailpit locally, Resend in production), chosen by `MAIL_DRIVER` (ADR-025) |
+| `apps/api/src/common/`                | Error filter (`{ message, fields? }` in pt-BR, generic 500), `SchemaValidationPipe` with the `@favo/shared` schemas, `@RateLimit` per IP and the in-memory `RateLimiter`, and `BackgroundWork` (work done after the answer, awaited on shutdown) |
 | `apps/api/prisma/schema.prisma`       | Database schema: users (CRP compared through `crp_key`), accounts, memberships, e-mail confirmation tokens, sessions, refresh tokens and password reset tokens |
 | `apps/api/prisma/migrations/`         | Migrations created by `prisma migrate dev`, applied in CI by `prisma:deploy` |
 | `apps/api/prisma.config.ts`           | Prisma CLI configuration (schema, migrations, `DATABASE_URL`)      |

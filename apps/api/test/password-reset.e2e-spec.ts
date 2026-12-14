@@ -210,9 +210,9 @@ describe('reset a forgotten password', () => {
 
       // Act
       await Promise.all(Array.from({ length: 6 }, () => post('/api/auth/forgot-password', { email })))
+      await t.app.get(PasswordResetService).whenIdle()
 
       // Assert
-      await t.app.get(PasswordResetService).whenIdle()
       expect(resetEmailsTo(email)).toHaveLength(3)
     })
 
@@ -227,7 +227,6 @@ describe('reset a forgotten password', () => {
 
       // Assert
       expect(response.body).toEqual({ message: PASSWORD_RESET_MESSAGES.sent(email) })
-      await new Promise((resolve) => setImmediate(resolve))
       const logs = t.logger.lines.join('\n')
       expect(logs).toContain('Failed to send the reset e-mail')
       expect(logs).not.toContain(email)

@@ -1,4 +1,4 @@
-import { ConflictException, GoneException, BadRequestException, Injectable, Logger } from '@nestjs/common'
+import { ConflictException, GoneException, BadRequestException, Injectable, Logger, OnModuleDestroy } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import {
   AUTH_MESSAGES,
@@ -11,8 +11,8 @@ import {
 } from '@favo/shared'
 import { hash } from '@node-rs/argon2'
 import { Prisma } from '../generated/prisma/client'
+import { BackgroundWork } from '../common/background-work'
 import { MailService } from '../mail/mail.service'
-import { sendInBackground } from '../mail/send-in-background'
 import { PrismaService } from '../prisma/prisma.service'
 import { accountExistsEmail, confirmationEmail } from './auth-emails'
 import { hashToken, newToken } from './tokens'
@@ -21,9 +21,10 @@ const LINK_VALIDITY_MS = 24 * 60 * 60 * 1000
 
 /** SPEC-001: sign-up, the e-mail confirmation link and its resending. */
 @Injectable()
-export class SignUpService {
+export class SignUpService implements OnModuleDestroy {
   private readonly logger = new Logger(SignUpService.name)
   private readonly appUrl: string
+  private readonly background = new BackgroundWork(this.logger)
 
   constructor(
     private readonly prisma: PrismaService,
@@ -64,7 +65,7 @@ export class SignUpService {
       if (await this.warnIfRegistered(data.email)) return sent
       throw error
     }
-    sendInBackground(this.mail, this.logger, confirmationEmail(data.email, this.confirmationLink(token)), 'confirmation e-mail')
+    this.sendConfirmation(data.email, token)
     return sent
   }
 
@@ -89,10 +90,25 @@ export class SignUpService {
     return { result: 'confirmed', message: AUTH_MESSAGES.emailConfirmed }
   }
 
-  async resendConfirmation(email: string): Promise<MessageResponse> {
-    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, emailConfirmedAt: true } })
-    if (user && !user.emailConfirmedAt) await this.sendNewLink(user.id, email)
+  /**
+   * Answers before the account is even looked up: awaiting the lookup and the new link would make the answer
+   * slower, or a database failure a 500, only for accounts waiting for confirmation (AC-7).
+   */
+  resendConfirmation(email: string): MessageResponse {
+    this.background.run('issue the confirmation link', async () => {
+      const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, emailConfirmedAt: true } })
+      if (user && !user.emailConfirmedAt) await this.sendNewLink(user.id, email)
+    })
     return { message: AUTH_MESSAGES.resendSent(email) }
+  }
+
+  /** Resolves once every link and e-mail in the background is done; the shutdown waits for it. */
+  whenIdle() {
+    return this.background.whenIdle()
+  }
+
+  onModuleDestroy() {
+    return this.whenIdle()
   }
 
   /** AC-8: a registered e-mail gets the answer of a new sign-up, and its owner gets an e-mail instead. */
@@ -100,7 +116,8 @@ export class SignUpService {
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, emailConfirmedAt: true } })
     if (!user) return false
     if (user.emailConfirmedAt) {
-      sendInBackground(this.mail, this.logger, accountExistsEmail(email, `${this.appUrl}/sign-in`), 'account-exists e-mail')
+      const warning = accountExistsEmail(email, `${this.appUrl}/sign-in`)
+      this.background.run('send the account-exists e-mail', () => this.mail.send(warning))
     } else {
       await this.sendNewLink(user.id, email)
     }
@@ -124,7 +141,13 @@ export class SignUpService {
       await tx.emailConfirmationToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } })
       await tx.emailConfirmationToken.create({ data: { userId, tokenHash, expiresAt: this.linkExpiry() } })
     })
-    sendInBackground(this.mail, this.logger, confirmationEmail(email, this.confirmationLink(token)), 'confirmation e-mail')
+    this.sendConfirmation(email, token)
+  }
+
+  /** Not awaited, so the answer takes the same time whether an e-mail goes out or not (AC-7, AC-8). */
+  private sendConfirmation(email: string, token: string) {
+    const message = confirmationEmail(email, this.confirmationLink(token))
+    this.background.run('send the confirmation e-mail', () => this.mail.send(message))
   }
 
   private confirmationLink(token: string) {

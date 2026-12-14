@@ -1,6 +1,7 @@
 import { AUTH_MESSAGES, SIGN_UP_MESSAGES, TERMS_VERSION, TOO_MANY_ATTEMPTS } from '@favo/shared'
 import { createHash, randomUUID } from 'node:crypto'
 import request from 'supertest'
+import { SignUpService } from '../src/auth/sign-up.service'
 import { createTestApp, deleteUsers, fakeCrp, fakeEmail, fakeIp, TestApp } from './support/test-app'
 
 // SPEC-001 · Create an account and confirm the e-mail (needs the database from docker-compose.yml)
@@ -36,6 +37,13 @@ describe('sign-up and e-mail confirmation', () => {
 
   function post(path: string, body: object, ip = fakeIp()) {
     return request(t.app.getHttpServer()).post(path).set('X-Forwarded-For', ip).send(body)
+  }
+
+  /** Asks for a new link and waits for the work the answer does not wait for (AC-7). */
+  async function resend(email: string, ip = fakeIp()) {
+    const response = await post('/api/auth/resend-confirmation', { email }, ip)
+    await t.app.get(SignUpService).whenIdle()
+    return response
   }
 
   async function signUp(overrides: Record<string, unknown> = {}) {
@@ -261,7 +269,11 @@ describe('sign-up and e-mail confirmation', () => {
       // Arrange
       const ip = fakeIp()
       for (let i = 0; i < 3; i++) await post('/api/auth/sign-up', signUpData(), ip).expect(201)
-      for (let i = 0; i < 2; i++) await post('/api/auth/resend-confirmation', { email: fakeEmail() }, ip).expect(200)
+      for (let i = 0; i < 2; i++) {
+        const answer = await resend(fakeEmail(), ip)
+        // The resends must have counted, or the test would not prove the shared counter
+        if (answer.status !== 200) throw new Error(`resend answered ${answer.status}`)
+      }
       const data = signUpData()
 
       // Act
@@ -389,7 +401,7 @@ describe('sign-up and e-mail confirmation', () => {
       const firstToken = t.mail.lastLinkTo(data.email)
 
       // Act
-      const response = await post('/api/auth/resend-confirmation', { email: ` ${data.email.toUpperCase()}` })
+      const response = await resend(` ${data.email.toUpperCase()}`)
 
       // Assert
       expect(response.status).toBe(200)
@@ -407,6 +419,7 @@ describe('sign-up and e-mail confirmation', () => {
 
       // Act
       await Promise.all(Array.from({ length: 4 }, () => post('/api/auth/resend-confirmation', { email: data.email })))
+      await t.app.get(SignUpService).whenIdle()
 
       // Assert
       const valid = await t.prisma.emailConfirmationToken.count({ where: { userId: user!.id, usedAt: null } })
@@ -418,7 +431,7 @@ describe('sign-up and e-mail confirmation', () => {
       const email = fakeEmail()
 
       // Act
-      const response = await post('/api/auth/resend-confirmation', { email })
+      const response = await resend(email)
 
       // Assert
       expect(response.status).toBe(200)
@@ -431,7 +444,7 @@ describe('sign-up and e-mail confirmation', () => {
       const data = await signUpConfirmed()
 
       // Act
-      const response = await post('/api/auth/resend-confirmation', { email: data.email })
+      const response = await resend(data.email)
 
       // Assert
       expect(response.status).toBe(200)
@@ -445,7 +458,7 @@ describe('sign-up and e-mail confirmation', () => {
       t.mail.failing = false
 
       // Act
-      await post('/api/auth/resend-confirmation', { email: data.email })
+      await resend(data.email)
 
       // Assert
       expect(await isUsable(t.mail.lastLinkTo(data.email))).toBe(true)
@@ -458,7 +471,7 @@ describe('sign-up and e-mail confirmation', () => {
       t.logger.lines.length = 0
 
       // Act
-      const response = await post('/api/auth/resend-confirmation', { email: data.email })
+      const response = await resend(data.email)
 
       // Assert
       const user = await findUser(data.email)
