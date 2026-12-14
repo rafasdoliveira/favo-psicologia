@@ -1,4 +1,4 @@
-import { parseOrigins } from './app.setup'
+import { parseOrigins, parseTrustProxy } from './app.setup'
 
 describe('parseOrigins', () => {
   it('ignores the spaces around each origin', () => {
@@ -15,5 +15,20 @@ describe('parseOrigins', () => {
 
     // Assert
     expect(origins).toEqual(['http://localhost:5173'])
+  })
+})
+
+describe('parseTrustProxy', () => {
+  it.each([
+    ['true', true],
+    ['false', false],
+    ['', false],
+    ['1', 1],
+  ])('reads %p as %p', (value, expected) => {
+    // Act
+    const trust = parseTrustProxy(value)
+
+    // Assert
+    expect(trust).toBe(expected)
   })
 })

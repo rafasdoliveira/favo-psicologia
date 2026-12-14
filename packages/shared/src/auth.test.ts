@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest'
+import { fieldErrors, normalizeEmail, signUpSchema, SIGN_UP_MESSAGES } from './auth.js'
+
+const valid = {
+  name: 'Ana Souza',
+  crp: '06/123456',
+  email: 'ana.souza@exemplo.com',
+  password: 'Segura#2026',
+  acceptedTerms: true,
+}
+
+function errorsOf(input: unknown) {
+  const result = signUpSchema.safeParse(input)
+  return result.success ? {} : fieldErrors(result.error)
+}
+
+describe('normalizeEmail', () => {
+  it('AC-10 · removes the spaces around and lowers the capitals', () => {
+    // Act
+    const email = normalizeEmail(' Ana.Souza@Exemplo.com ')
+
+    // Assert
+    expect(email).toBe('ana.souza@exemplo.com')
+  })
+})
+
+describe('signUpSchema', () => {
+  it('AC-10 · stores the e-mail normalized', () => {
+    // Act
+    const result = signUpSchema.parse({ ...valid, email: ' Ana.Souza@Exemplo.com ' })
+
+    // Assert
+    expect(result.email).toBe('ana.souza@exemplo.com')
+  })
+
+  it('accepts a complete and valid sign-up', () => {
+    // Act
+    const errors = errorsOf(valid)
+
+    // Assert
+    expect(errors).toEqual({})
+  })
+
+  it('AC-11 · rejects a name with fewer than 3 characters after trimming', () => {
+    // Act
+    const errors = errorsOf({ ...valid, name: '  Al ' })
+
+    // Assert
+    expect(errors).toEqual({ name: SIGN_UP_MESSAGES.name })
+  })
+
+  it.each(['6/12345', '00/12345', '25/12345', '06/123', '06/1234567', '06-12345'])(
+    'AC-11 · rejects the CRP %s',
+    (crp) => {
+      // Act
+      const errors = errorsOf({ ...valid, crp })
+
+      // Assert
+      expect(errors).toEqual({ crp: SIGN_UP_MESSAGES.crp })
+    },
+  )
+
+  it.each(['01/1234', '24/123456', '13/98765'])('AC-11 · accepts the CRP %s', (crp) => {
+    // Act
+    const errors = errorsOf({ ...valid, crp })
+
+    // Assert
+    expect(errors).toEqual({})
+  })
+
+  it('AC-11 · rejects an invalid e-mail', () => {
+    // Act
+    const errors = errorsOf({ ...valid, email: 'ana.souza@' })
+
+    // Assert
+    expect(errors).toEqual({ email: SIGN_UP_MESSAGES.email })
+  })
+
+  it.each([
+    ['shorter than 8', 'Ab#1234'],
+    ['longer than 128', `Ab#1${'a'.repeat(125)}`],
+    ['without uppercase', 'segura#2026'],
+    ['without lowercase', 'SEGURA#2026'],
+    ['without digit', 'Segura#Senha'],
+    ['without special character', 'Segura2026'],
+    ['with only a space as special character', 'Segura 2026'],
+  ])('AC-11 · rejects a password %s', (_case, password) => {
+    // Act
+    const errors = errorsOf({ ...valid, password })
+
+    // Assert
+    expect(errors).toEqual({ password: SIGN_UP_MESSAGES.password })
+  })
+
+  it('AC-11 · accepts a password with accented letters and 128 characters', () => {
+    // Act
+    const errors = errorsOf({ ...valid, password: `Ção#1${'a'.repeat(123)}` })
+
+    // Assert
+    expect(errors).toEqual({})
+  })
+
+  it('AC-11 · rejects the sign-up without accepting the terms', () => {
+    // Act
+    const errors = errorsOf({ ...valid, acceptedTerms: false })
+
+    // Assert
+    expect(errors).toEqual({ acceptedTerms: SIGN_UP_MESSAGES.acceptedTerms })
+  })
+
+  it('AC-11 · reports every missing field with its own message', () => {
+    // Act
+    const errors = errorsOf({})
+
+    // Assert
+    expect(errors).toEqual({
+      name: SIGN_UP_MESSAGES.name,
+      crp: SIGN_UP_MESSAGES.crp,
+      email: SIGN_UP_MESSAGES.email,
+      password: SIGN_UP_MESSAGES.password,
+      acceptedTerms: SIGN_UP_MESSAGES.acceptedTerms,
+    })
+  })
+})

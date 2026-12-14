@@ -15,7 +15,8 @@ Self-sign-up (US-001) needs the system to send e-mails: the confirmation link (S
 
 - In production the API sends e-mails through Resend's HTTP API, with the key in an environment variable (`RESEND_API_KEY`) and the sender in `MAIL_FROM`, never in the repository.
 - The sending is behind an interface of the API's `mail` module (`MailService.send`), so the rest of the code does not know the provider; a failure of the provider is logged without the recipient's address and does not undo what was saved (SPEC-001, AC-13).
-- Locally and in the e2e tests the same interface sends through SMTP to Mailpit (a container in `docker-compose.yml`), which captures every e-mail and offers an API for the tests to read the links; with `MAIL_DRIVER=smtp` the API never calls Resend.
+- Locally the same interface sends through the HTTP API of Mailpit (a container in `docker-compose.yml`), which captures every e-mail and shows it in its web interface; with `MAIL_DRIVER=mailpit`, the default, the API never calls Resend. Both drivers use the `fetch` of Node, without an SMTP or SDK dependency.
+- The e2e tests replace `MailService` with a fake that keeps the messages in memory, so they read the links without Mailpit running and CI needs no other container.
 - E-mails carry no clinical data, nor patient names.
 
 ## Alternatives considered
@@ -26,7 +27,7 @@ Self-sign-up (US-001) needs the system to send e-mails: the confirmation link (S
 
 ## Consequences
 
-- **We gain:** a simple HTTP integration for production, and tests that check the e-mails actually sent without touching the network.
+- **We gain:** a simple HTTP integration for production, and tests that check the e-mails the API sends without touching the network.
 - **We pay:** a second external system to watch (Resend), its free-tier limits and one more container locally; personal data (the recipient's e-mail address) is processed by Resend, which has to be listed in the privacy policy as an operator (LGPD).
 - **Revisit when:** the deploy decision brings AWS and SES becomes cheaper or simpler, or the volume passes Resend's plan.
-- **Rule in the code:** the `mail` module of `apps/api` (created with SPEC-001), `docker-compose.yml` (Mailpit), `.env.example` (`MAIL_DRIVER`, `RESEND_API_KEY`, `MAIL_FROM`), [C1](../architecture/c1-context.md) and [C2](../architecture/c2-containers.md).
+- **Rule in the code:** the `mail` module of `apps/api` (created with SPEC-001), `docker-compose.yml` (Mailpit), `.env.example` (`MAIL_DRIVER`, `MAILPIT_URL`, `RESEND_API_KEY`, `MAIL_FROM`), [C1](../architecture/c1-context.md) and [C2](../architecture/c2-containers.md).

@@ -1,0 +1,105 @@
+import { z } from 'zod'
+
+/** Version of the terms of use and privacy policy a sign-up accepts (SPEC-001, AC-2). */
+export const TERMS_VERSION = '2026-12-14'
+
+export const SIGN_UP_MESSAGES = {
+  name: 'Informe seu nome completo.',
+  crp: 'Informe o CRP no formato 00/000000.',
+  email: 'Informe um e-mail válido.',
+  password:
+    'A senha deve ter de 8 a 128 caracteres, com letra maiúscula, letra minúscula, número e caractere especial.',
+  acceptedTerms: 'Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.',
+  crpTaken: 'Este CRP já está cadastrado. Se a conta é sua, entre ou recupere a senha.',
+} as const
+
+export const TOO_MANY_ATTEMPTS = 'Muitas tentativas. Tente novamente em alguns minutos.'
+
+// Regional councils 01 to 24, a slash and 4 to 6 digits (SPEC-001, AC-11)
+const CRP_PATTERN = /^(0[1-9]|1\d|2[0-4])\/\d{4,6}$/
+
+export function normalizeEmail(email: string) {
+  return email.trim().toLowerCase()
+}
+
+export function isStrongPassword(password: string) {
+  return (
+    password.length >= 8 &&
+    password.length <= 128 &&
+    /\p{Lu}/u.test(password) &&
+    /\p{Ll}/u.test(password) &&
+    /\d/.test(password) &&
+    /[^\p{L}\d\s]/u.test(password)
+  )
+}
+
+const email = z
+  .string({ error: SIGN_UP_MESSAGES.email })
+  .transform(normalizeEmail)
+  .pipe(z.email({ error: SIGN_UP_MESSAGES.email }))
+
+export const signUpSchema = z.object({
+  name: z.string({ error: SIGN_UP_MESSAGES.name }).trim().min(3, { error: SIGN_UP_MESSAGES.name }),
+  crp: z.string({ error: SIGN_UP_MESSAGES.crp }).trim().regex(CRP_PATTERN, { error: SIGN_UP_MESSAGES.crp }),
+  email,
+  password: z
+    .string({ error: SIGN_UP_MESSAGES.password })
+    .refine(isStrongPassword, { error: SIGN_UP_MESSAGES.password }),
+  acceptedTerms: z.literal(true, { error: SIGN_UP_MESSAGES.acceptedTerms }),
+})
+
+export type SignUpInput = z.input<typeof signUpSchema>
+export type SignUpData = z.output<typeof signUpSchema>
+
+export const emailOnlySchema = z.object({ email })
+export type EmailOnlyInput = z.input<typeof emailOnlySchema>
+
+export const confirmEmailSchema = z.object({ token: z.string().min(1).max(200) })
+export type ConfirmEmailInput = z.input<typeof confirmEmailSchema>
+
+export type ConfirmEmailResult = 'confirmed' | 'expired' | 'invalid'
+
+/** Body of every error answered by the API: a message for the person and, for invalid data, one per field. */
+export interface ApiError {
+  message: string
+  fields?: Record<string, string>
+}
+
+/** The first message of each field, as the API and the forms show them. */
+export function fieldErrors(error: z.ZodError) {
+  const fields: Record<string, string> = {}
+  for (const issue of error.issues) {
+    const field = String(issue.path[0] ?? '')
+    if (field && !fields[field]) fields[field] = issue.message
+  }
+  return fields
+}
+
+export const AUTH_MESSAGES = {
+  signUpSent: (email: string) =>
+    `Enviamos um link de confirmação para ${email}. Abra o e-mail para ativar sua conta.`,
+  emailConfirmed: 'E-mail confirmado. Agora você já pode entrar.',
+  linkExpired: 'Este link expirou. Peça um novo link de confirmação.',
+  linkInvalid: 'Este link não é válido. Se você já confirmou seu e-mail, é só entrar.',
+  resendSent: (email: string) =>
+    `Se houver uma conta aguardando confirmação para ${email}, enviamos um novo link.`,
+  invalidData: 'Confira os campos destacados.',
+  unexpected: 'Algo deu errado. Tente novamente em instantes.',
+} as const
+
+export interface MessageResponse {
+  message: string
+}
+
+export interface ConfirmEmailResponse {
+  result: ConfirmEmailResult
+  message: string
+}
+
+export type ValidationResult<T> = { success: true; data: T } | { success: false; fields: Record<string, string> }
+
+/** Parses a request body with one of the schemas above, giving the first message of each invalid field. */
+export function validate<S extends z.ZodType>(schema: S, value: unknown): ValidationResult<z.output<S>> {
+  const result = schema.safeParse(value)
+  return result.success ? { success: true, data: result.data } : { success: false, fields: fieldErrors(result.error) }
+}

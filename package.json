@@ -22,6 +22,7 @@
   },
   "lint-staged": {
     "apps/api/{src,test}/**/*.ts": "oxlint --type-aware -c apps/api/.oxlintrc.json",
-    "apps/web/src/**/*.{ts,tsx}": "oxlint -c apps/web/.oxlintrc.json"
+    "apps/web/src/**/*.{ts,tsx}": "oxlint -c apps/web/.oxlintrc.json",
+    "packages/shared/src/**/*.ts": "oxlint"
   }
 }

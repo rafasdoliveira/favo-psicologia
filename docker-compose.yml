@@ -1,4 +1,5 @@
-# Local PostgreSQL for development and the API e2e tests. Fake credentials, local use only.
+# Local services for development: PostgreSQL (also used by the API e2e tests) and Mailpit, which
+# captures every e-mail the API sends (web interface on http://localhost:8025). Fake credentials, local use only.
 services:
   postgres:
     image: postgres:17-alpine
@@ -15,6 +16,11 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - '8025:8025'
 
 volumes:
   postgres-data:
