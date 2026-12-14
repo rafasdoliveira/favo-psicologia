@@ -1,9 +1,9 @@
 # SPEC-005 · Schedule appointments and see the schedule
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-14
 - **Date:** 2026-12-14
 - **User story:** US-003 (#13)
 - **Issue:** —
