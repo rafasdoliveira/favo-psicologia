@@ -10,3 +10,7 @@
 *.pem
 *.key
 logs/
+
+# >>> profile: node (scripts/apply-profile.mjs)
+.npmrc
+# <<< profile: node

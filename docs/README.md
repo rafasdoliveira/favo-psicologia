@@ -49,11 +49,9 @@ A decision that affects more than one part of the system, depends on another tea
 
 Who accepts ADRs and approves specs (ADR-012). One member is enough, and it may be the author, without waiting for a colleague to read it; the **Accepted by** field (ADR) or **Approved by** (spec) records the login and the date. The agent checks who asked with `gh api user --jq .login`. Joining or leaving this list is the owner's decision, in a PR that only changes this section.
 
-<!-- FILL IN: the people who accept ADRs and approve specs. With only the owner, keep one row. -->
-
 | Person          | Login    |
 | --------------- | -------- |
-| <name> (owner)  | @<login> |
+| Rafael Oliveira (owner) | @rafasdoliveira |
 
 Merging PRs and setting the priority of user stories remain the owner's.
 

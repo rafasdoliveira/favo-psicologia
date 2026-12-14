@@ -2,8 +2,6 @@
 
 How the system is put together, in [C4 model](https://c4model.com) diagrams: from the context, for someone who does not know the project, down to the components of a container, for someone about to change it. The diagrams are Mermaid inside markdown, which GitHub renders without extra tools and which changes in the same PR as the code (ADR-013). The template is in [`docs/templates/c4.md`](../templates/c4.md).
 
-<!-- FILL IN: when the project has code, create c1-context.md and c2-containers.md from the template and add them to the table below. Until then, this folder only holds this README. -->
-
 ## Levels
 
 | Level           | Answers                                                                       | When it exists                                                                 | File                          |
@@ -27,3 +25,5 @@ New diagram: copy the template, use the level's name and add the row here.
 
 | Level | Diagram | Updated on |
 | ----- | ------- | ---------- |
+| 1 · Context | [c1-context.md](c1-context.md) | 2026-12-14 |
+| 2 · Containers | [c2-containers.md](c2-containers.md) | 2026-12-14 |

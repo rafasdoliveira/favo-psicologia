@@ -8,10 +8,21 @@ Rules for this file:
 - Only what the code does not show by itself: a mock in place of an endpoint that does not exist yet, a rule that differs from the specification, a half-done migration
 - A resolved item leaves this file in the same PR that resolves it
 
-<!-- FILL IN: one heading per topic. Example:
+## Frontend brought from the prototype
 
-## Payments
+- `apps/web` is the prototype's frontend as it was: it calls endpoints the new API does not have yet (`/api/auth`, `/api/atendimentos`, `/api/pacientes`...), so only the login screen opens. Each screen is adapted when its user story is implemented.
+- It identifies the patient by the name text and shows the platform admin every anamnesis and patient: both go against the glossary and ADR-023 and are replaced with the patients and access rules of the new API.
+- It keeps the session token in `localStorage` (`psycho:token`) until the authentication story (ADR-024).
+- The code is in Portuguese (components, types, hooks) and is renamed to the glossary as each feature is rewritten.
+- Lint: 13 oxlint warnings came with the code (accessibility labels, `setState` in effects, a hook dependency in `AuthContext.tsx`); tracked in #4. The build warns that the bundle is over 500 kB (no code splitting yet).
 
-- Checkout uses the `services/payments.mock.ts` mock until the API delivers `POST /payments` (backend#42).
-- Partial refunds differ from the specification (rule 12): see ADR-007.
--->
+## API and database
+
+- Only `GET /health` exists; the Prisma schema has no models and there are no migrations until the first user story.
+- Errors still use Nest's default responses; the error format and the generic 500 described in AGENTS.md come with the first feature.
+
+## Pending decisions
+
+- Code language (English, with the pt-BR glossary) is applied in AGENTS.md as recommended in the plan and awaits the owner's confirmation.
+- The GitHub Projects board is not configured (`.github/board.json` without `owner`): the board steps are skipped.
+- Deploy (AWS, probably) and the record retention policy (LGPD, CFP) still need an ADR.

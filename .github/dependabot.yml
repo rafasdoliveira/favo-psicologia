@@ -1,5 +1,4 @@
-# Updates the workflow actions every Monday, with a PR to develop.
-# FILL IN: add the project's ecosystem (npm, pip, maven, nuget, docker...).
+# Updates the workflow actions and the pnpm workspace dependencies every Monday, with a PR to develop.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -17,3 +16,21 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+# >>> profile: node (scripts/apply-profile.mjs)
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+      include: scope
+    labels:
+      - chore
+      - dependencies
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+# <<< profile: node

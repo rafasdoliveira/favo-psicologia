@@ -2,5 +2,9 @@
 # Blocks .env files, keys, local databases and known tokens in the added lines.
 node scripts/block-secrets.mjs --git || exit 1
 
-# FILL IN: fast project checks over the staged files (formatting, lint, related tests).
-# E.g. npx lint-staged, pre-commit run, dotnet format --verify-no-changes.
+# >>> profile: node (scripts/apply-profile.mjs)
+# Format and lint only the staged files, if the project uses lint-staged
+if [ -x node_modules/.bin/lint-staged ]; then
+  npx --no -- lint-staged || exit 1
+fi
+# <<< profile: node

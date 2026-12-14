@@ -27,7 +27,6 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `scripts/user-stories.mjs`  | Next `US-NNN` and numbering of the user stories opened without one               |
 | `scripts/board.mjs`         | Moves issues on the board and fills in their fields                              |
 | `scripts/version.mjs`       | Reads the project version, checks it on the PR to `main` and publishes the release |
-| `VERSION`                   | The template version; in a project, delete it if the version lives in the manifest |
 | `scripts/github.mjs`        | GitHub API calls through `fetch`                                                 |
 | `scripts/permissions.mjs`   | Checks that the three AI tools decide the same (`.agents/permissions.json`)      |
 | `scripts/check-docs.mjs`    | Checks that every file cited in the documentation exists                         |
@@ -39,4 +38,43 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 
 ## Project code
 
-<!-- FILL IN: one table per area (feature, module, app or package). -->
+### Workspace
+
+| Path                  | What it is                                                                 |
+| --------------------- | -------------------------------------------------------------------------- |
+| `package.json`        | Project version, pnpm version, the scripts that run in every package and lint-staged |
+| `pnpm-workspace.yaml` | The workspace packages and the dependencies allowed to run build scripts   |
+| `docker-compose.yml`  | Local PostgreSQL for development and the API e2e tests                     |
+| `.env.example`        | Environment variables of the API and the web, without real values          |
+
+### API (`apps/api`)
+
+| Path                                  | What it is                                                         |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| `apps/api/src/main.ts`                | Bootstrap: `/api` prefix (except `/health`), CORS, port              |
+| `apps/api/src/app.module.ts`          | Root module: configuration, Prisma and the feature modules         |
+| `apps/api/src/prisma/`                | `PrismaService` (Prisma client with the PostgreSQL adapter), global module |
+| `apps/api/src/health/`                | `GET /health`: API up and database reachable                       |
+| `apps/api/prisma/schema.prisma`       | Database schema; migrations in the `migrations` folder of `apps/api/prisma/` when the first model arrives |
+| `apps/api/prisma.config.ts`           | Prisma CLI configuration (schema, migrations, `DATABASE_URL`)      |
+| `apps/api/test/`                      | e2e tests and their Jest configuration                             |
+
+### Web (`apps/web`, brought from the prototype)
+
+| Path                              | What it is                                                             |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| `apps/web/src/main.tsx`, `App.tsx` | Providers (TanStack Query, router, auth) and the routes                 |
+| `apps/web/src/pages/`             | Login and the dashboard with the tabs of each module                   |
+| `apps/web/src/components/`        | Screens of each module (appointments, patients, anamnesis, support, admin) |
+| `apps/web/src/components/ui/`     | Base components (shadcn/ui style), sidebar and data table              |
+| `apps/web/src/hooks/`             | TanStack Query hooks: `queries/`, `mutations/` and `queryKeys.ts`     |
+| `apps/web/src/lib/api.ts`         | HTTP client of the API (the prototype's endpoints for now)            |
+| `apps/web/src/lib/utils.ts`       | Formatting of money and dates, recurrence dates                        |
+| `apps/web/src/contexts/AuthContext.tsx` | Session of the logged user                                       |
+| `apps/web/src/types/`             | Types of the prototype's domain, including the anamnesis template    |
+
+### Shared (`packages/shared`)
+
+| Path                          | What it is                         |
+| ----------------------------- | ---------------------------------- |
+| `packages/shared/src/index.ts` | API contract types (`HealthResponse`) |

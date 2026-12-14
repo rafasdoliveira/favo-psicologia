@@ -1,0 +1,10 @@
+// The domain models arrive with each user story. Until then the schema only sets up the client.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}

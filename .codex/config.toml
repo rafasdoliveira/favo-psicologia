@@ -36,3 +36,8 @@ extends = ":workspace"
 "*.key" = "deny"
 "**/*.key" = "deny"
 "logs" = "deny"
+
+# >>> profile: node (scripts/apply-profile.mjs)
+".npmrc" = "deny"
+"**/.npmrc" = "deny"
+# <<< profile: node

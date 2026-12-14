@@ -1,0 +1,247 @@
+import type {
+  Atendimento,
+  ResumoMes,
+  FiltrosAtendimento,
+  CriarAtendimentoInput,
+  EditarAtendimentoInput,
+  StatusPagamento,
+} from '@/types/atendimento'
+import type { Usuario, CriarUsuarioInput } from '@/types/usuario'
+import type { Suporte, CriarSuporteInput } from '@/types/suporte'
+import type { Anamnese, Respostas, AgendamentoDados } from '@/types/anamnese'
+
+// Em produção (dois projetos Vercel) aponta para a URL da API. Em dev fica vazio e o proxy do Vite cuida.
+export const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
+
+function getToken(): string | null {
+  try { return localStorage.getItem('psycho:token') } catch { return null }
+}
+
+async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
+  const token = getToken()
+  const res = await fetch(`${API_BASE_URL}${url}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    ...options,
+  })
+
+  const text = await res.text()
+  let json: { sucesso: boolean; erro?: string } & T
+  try {
+    json = text ? (JSON.parse(text) as { sucesso: boolean; erro?: string } & T) : ({ sucesso: false } as { sucesso: boolean; erro?: string } & T)
+  } catch {
+    throw new Error(`Resposta inválida do servidor (${res.status})`)
+  }
+
+  if (res.status === 401) {
+    try { localStorage.removeItem('psycho:token') } catch { /* noop */ }
+    window.dispatchEvent(new Event('psycho:logout'))
+  }
+  if (!res.ok) throw new Error(json.erro ?? `Erro ${res.status}`)
+  return json
+}
+
+const BASE = '/api/atendimentos'
+
+export interface ListaResponse   { sucesso: boolean; dados: Atendimento[]; total: number }
+export interface ResumoResponse  { sucesso: boolean; dados: ResumoMes }
+export interface AtendimentoResponse { sucesso: boolean; dados: Atendimento }
+export interface CriarResponse   { sucesso: boolean; totalCriados: number; dados: Atendimento[] }
+export interface UsuariosResponse { sucesso: boolean; dados: Usuario[] }
+export interface UsuarioResponse  { sucesso: boolean; dados: Usuario }
+
+export const atendimentosApi = {
+  listar: (filtros: FiltrosAtendimento = {}) => {
+    const params = new URLSearchParams()
+    if (filtros.paciente) params.set('paciente', filtros.paciente)
+    if (filtros.status && filtros.status !== 'Todos') params.set('status', filtros.status)
+    if (filtros.tipo && filtros.tipo !== 'Todos') params.set('tipo', filtros.tipo)
+    return apiFetch<ListaResponse>(`${BASE}?${params}`)
+  },
+
+  resumo: () => apiFetch<ResumoResponse>(`${BASE}/resumo`),
+
+  criar: (dados: CriarAtendimentoInput) =>
+    apiFetch<CriarResponse>(BASE, { method: 'POST', body: JSON.stringify(dados) }),
+
+  editar: ({ id, dados }: { id: string; dados: EditarAtendimentoInput }) =>
+    apiFetch<AtendimentoResponse>(`${BASE}/${id}`, { method: 'PUT', body: JSON.stringify(dados) }),
+
+  atualizarStatus: ({ id, statusPagamento }: { id: string; statusPagamento: StatusPagamento }) =>
+    apiFetch<AtendimentoResponse>(`${BASE}/${id}/status`, {
+      method: 'PATCH', body: JSON.stringify({ statusPagamento }),
+    }),
+
+  deletar: (id: string) =>
+    apiFetch<{ sucesso: boolean; mensagem: string }>(`${BASE}/${id}`, { method: 'DELETE' }),
+}
+
+export interface FiltrosAdmin {
+  paciente?: string
+  status?: string
+  tipo?: string
+  psicologoId?: string
+  dataInicio?: string
+  dataFim?: string
+}
+
+export interface ResumoPorPsicologo {
+  psicologoId: string
+  psicologoNome: string
+  total: number
+  recebido: number
+  pendente: number
+}
+
+export interface ResumoAdminResponse {
+  sucesso: boolean
+  dados: {
+    global: ResumoMes
+    porPsicologo: ResumoPorPsicologo[]
+  }
+}
+
+export const adminApi = {
+  listar: (filtros: FiltrosAdmin = {}) => {
+    const params = new URLSearchParams()
+    if (filtros.paciente)    params.set('paciente',    filtros.paciente)
+    if (filtros.status && filtros.status !== 'Todos')  params.set('status', filtros.status)
+    if (filtros.tipo && filtros.tipo !== 'Todos')      params.set('tipo',   filtros.tipo)
+    if (filtros.psicologoId) params.set('psicologoId', filtros.psicologoId)
+    if (filtros.dataInicio)  params.set('dataInicio',  filtros.dataInicio)
+    if (filtros.dataFim)     params.set('dataFim',     filtros.dataFim)
+    return apiFetch<ListaResponse>(`/api/admin/atendimentos?${params}`)
+  },
+
+  resumo: (filtros: Pick<FiltrosAdmin, 'psicologoId' | 'dataInicio' | 'dataFim'> = {}) => {
+    const params = new URLSearchParams()
+    if (filtros.psicologoId) params.set('psicologoId', filtros.psicologoId)
+    if (filtros.dataInicio)  params.set('dataInicio',  filtros.dataInicio)
+    if (filtros.dataFim)     params.set('dataFim',     filtros.dataFim)
+    return apiFetch<ResumoAdminResponse>(`/api/admin/atendimentos/resumo?${params}`)
+  },
+}
+
+export const usuariosApi = {
+  listar: () => apiFetch<UsuariosResponse>('/api/usuarios'),
+
+  criar: (dados: CriarUsuarioInput) =>
+    apiFetch<UsuarioResponse>('/api/usuarios', { method: 'POST', body: JSON.stringify(dados) }),
+
+  editar: (id: string, dados: Partial<Omit<CriarUsuarioInput, 'senha'>>) =>
+    apiFetch<UsuarioResponse>(`/api/usuarios/${id}`, { method: 'PUT', body: JSON.stringify(dados) }),
+
+  toggleAtivo: (id: string, ativo: boolean) =>
+    apiFetch<UsuarioResponse>(`/api/usuarios/${id}/ativo`, {
+      method: 'PATCH', body: JSON.stringify({ ativo }),
+    }),
+
+  alterarSenha: (id: string, senha: string) =>
+    apiFetch<{ sucesso: boolean; mensagem: string }>(`/api/usuarios/${id}/senha`, {
+      method: 'PATCH', body: JSON.stringify({ senha }),
+    }),
+}
+
+export interface SuporteResponse      { sucesso: boolean; dados: Suporte }
+export interface SuporteListaResponse { sucesso: boolean; dados: Suporte[]; total: number }
+
+export const suporteApi = {
+  enviar: (dados: CriarSuporteInput) =>
+    apiFetch<SuporteResponse>('/api/suporte', { method: 'POST', body: JSON.stringify(dados) }),
+
+  listarMeus: () =>
+    apiFetch<SuporteListaResponse>('/api/suporte'),
+
+  listarTodos: () =>
+    apiFetch<SuporteListaResponse>('/api/suporte/todos'),
+
+  responder: ({ id, resposta }: { id: string; resposta: string }) =>
+    apiFetch<SuporteResponse>(`/api/suporte/${id}/resposta`, {
+      method: 'PATCH', body: JSON.stringify({ resposta }),
+    }),
+
+  fechar: (id: string) =>
+    apiFetch<SuporteResponse>(`/api/suporte/${id}/fechar`, { method: 'PATCH' }),
+}
+
+export interface AnamneseResponse      { sucesso: boolean; dados: Anamnese }
+export interface AnamneseListaResponse { sucesso: boolean; dados: Anamnese[]; total: number }
+
+export const anamneseApi = {
+  listar: () =>
+    apiFetch<AnamneseListaResponse>('/api/anamneses'),
+
+  buscar: (id: string) =>
+    apiFetch<AnamneseResponse>(`/api/anamneses/${id}`),
+
+  criar: (respostas: Respostas, tipo = 'infantojuvenil', agendamento?: AgendamentoDados) =>
+    apiFetch<AnamneseResponse>('/api/anamneses', {
+      method: 'POST',
+      body: JSON.stringify({ respostas, tipo, ...(agendamento ? { agendamento } : {}) }),
+    }),
+
+  editar: (id: string, respostas: Respostas, agendamento?: AgendamentoDados) =>
+    apiFetch<AnamneseResponse>(`/api/anamneses/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ respostas, ...(agendamento ? { agendamento } : {}) }),
+    }),
+
+  deletar: (id: string) =>
+    apiFetch<{ sucesso: boolean; mensagem: string }>(`/api/anamneses/${id}`, { method: 'DELETE' }),
+}
+
+import type { Paciente, PacienteDetalhe } from '@/types/paciente'
+import type { Evolucao } from '@/types/evolucao'
+
+export interface EvolucaoListaResponse { sucesso: boolean; dados: Evolucao[]; total: number }
+export interface EvolucaoResponse      { sucesso: boolean; dados: Evolucao }
+
+export const evolucaoApi = {
+  listar: (paciente: string) =>
+    apiFetch<EvolucaoListaResponse>(`/api/evolucoes?paciente=${encodeURIComponent(paciente)}`),
+
+  criar: (paciente: string, dataHora: string, descricao: string) =>
+    apiFetch<EvolucaoResponse>('/api/evolucoes', {
+      method: 'POST',
+      body: JSON.stringify({ paciente, dataHora, descricao }),
+    }),
+
+  deletar: (id: string) =>
+    apiFetch<{ sucesso: boolean; mensagem: string }>(`/api/evolucoes/${id}`, { method: 'DELETE' }),
+}
+
+export interface PacienteListaResponse  { sucesso: boolean; dados: Paciente[];       total: number }
+export interface PacienteDetalheResponse { sucesso: boolean; dados: PacienteDetalhe }
+
+export const pacienteApi = {
+  listar: () =>
+    apiFetch<PacienteListaResponse>('/api/pacientes'),
+
+  detalhe: (nome: string) =>
+    apiFetch<PacienteDetalheResponse>(`/api/pacientes/detalhe?nome=${encodeURIComponent(nome)}`),
+}
+
+export const adminPacienteApi = {
+  listar: (filtros: { psicologoId?: string; paciente?: string } = {}) => {
+    const params = new URLSearchParams()
+    if (filtros.psicologoId) params.set('psicologoId', filtros.psicologoId)
+    if (filtros.paciente)    params.set('paciente',    filtros.paciente)
+    return apiFetch<PacienteListaResponse>(`/api/admin/pacientes?${params}`)
+  },
+
+  detalhe: (nome: string, psicologoId: string) =>
+    apiFetch<PacienteDetalheResponse>(
+      `/api/admin/pacientes/detalhe?nome=${encodeURIComponent(nome)}&psicologoId=${psicologoId}`
+    ),
+}
+
+export const adminAnamneseApi = {
+  listar: (filtros: { psicologoId?: string; paciente?: string } = {}) => {
+    const params = new URLSearchParams()
+    if (filtros.psicologoId) params.set('psicologoId', filtros.psicologoId)
+    if (filtros.paciente)    params.set('paciente',    filtros.paciente)
+    return apiFetch<AnamneseListaResponse>(`/api/admin/anamneses?${params}`)
+  },
+}

@@ -10,7 +10,12 @@
       "rm -r tmp",
       "rm -f -r dist",
       "cat .env",
-      "tail .env.production"
+      "tail .env.production",
+      "npm publish",
+      "npm unpublish",
+      "pnpm publish",
+      "yarn publish",
+      "yarn npm publish"
     ],
     "ask": [
       "gh issue close 1",
@@ -18,7 +23,21 @@
       "gh label create agent",
       "gh release create v1.0.0",
       "gh workflow run ci.yml",
-      "node scripts/apply-profile.mjs node"
+      "node scripts/apply-profile.mjs node",
+      "npm install",
+      "npm i",
+      "npm ci",
+      "npm uninstall",
+      "npm update",
+      "pnpm install",
+      "pnpm i",
+      "pnpm add",
+      "pnpm remove",
+      "pnpm update",
+      "yarn install",
+      "yarn add",
+      "yarn remove",
+      "yarn up"
     ],
     "allow": [
       "git status",
@@ -34,7 +53,25 @@
       "node --test scripts/*.test.mjs",
       "node scripts/permissions.mjs",
       "node scripts/check-docs.mjs",
-      "node scripts/version.mjs show"
+      "node scripts/version.mjs show",
+      "npm test",
+      "npm run test",
+      "npm run lint",
+      "npm run typecheck",
+      "npm run type-check",
+      "npm run build",
+      "npm run format",
+      "pnpm test",
+      "pnpm lint",
+      "pnpm typecheck",
+      "pnpm build",
+      "pnpm test:e2e",
+      "pnpm format",
+      "yarn test",
+      "yarn lint",
+      "yarn typecheck",
+      "yarn build",
+      "npx tsc --noEmit"
     ]
   },
   "files": {
@@ -45,7 +82,9 @@
       "apps/web/.env",
       "certs/server.pem",
       "keys/service.key",
-      "logs/app.log"
+      "logs/app.log",
+      ".npmrc",
+      "folder/.npmrc"
     ],
     "allow": [
       ".env.example",
