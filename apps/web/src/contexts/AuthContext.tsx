@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { SESSION_MESSAGES } from '@favo/shared'
 import type { SessionUser, SignInInput } from '@favo/shared'
 import { ApiRequestError, authApi, refreshSession, session, SESSION_EXPIRED_EVENT } from '@/lib/api'
@@ -12,6 +13,7 @@ interface AuthContextValue {
   /** A message for the sign-in screen: the session expired or the person signed out. */
   notice: string | null
   signIn: (input: SignInInput) => Promise<void>
+  /** Rejects, keeping the session, when the API could not end it. */
   signOut: () => Promise<void>
 }
 
@@ -25,18 +27,22 @@ export function useAuth(): AuthContextValue {
 
 export function AuthProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [user, setUser] = useState<SessionUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [notice, setNotice] = useState<string | null>(null)
 
+  // Straight to /sign-in, without a next: on a shared computer the next person must not land on the
+  // previous one's page (AC-8)
   const forget = useCallback(
     (message: string | null) => {
       session.clear()
       setUser(null)
       setNotice(message)
       queryClient.clear()
+      navigate('/sign-in', { replace: true })
     },
-    [queryClient],
+    [queryClient, navigate],
   )
 
   // A reload or a new tab gets a new access token from the refresh cookie (AC-3)
@@ -66,9 +72,11 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
   const signOut = useCallback(async () => {
     try {
       await authApi.signOut()
-    } finally {
-      forget(SESSION_MESSAGES.signedOut)
+    } catch (error) {
+      // Signing out only on screen would leave the cookie working for whoever uses the browser next
+      if (!(error instanceof ApiRequestError && error.status === 401)) throw error
     }
+    forget(SESSION_MESSAGES.signedOut)
   }, [forget])
 
   const value = useMemo(

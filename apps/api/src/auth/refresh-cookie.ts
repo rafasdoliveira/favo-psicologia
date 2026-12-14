@@ -16,7 +16,13 @@ export function clearRefreshCookie(response: Response) {
 export function readRefreshCookie(request: Request) {
   for (const part of (request.headers.cookie ?? '').split(';')) {
     const [name, ...value] = part.trim().split('=')
-    if (name === REFRESH_COOKIE) return decodeURIComponent(value.join('='))
+    if (name !== REFRESH_COOKIE) continue
+    try {
+      return decodeURIComponent(value.join('='))
+    } catch {
+      // A malformed cookie is no session, not a server error
+      return undefined
+    }
   }
   return undefined
 }

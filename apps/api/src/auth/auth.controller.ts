@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Post, Req, Res } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Post, Req, Res, UnauthorizedException } from '@nestjs/common'
 import { confirmEmailSchema, emailOnlySchema, signInSchema, signUpSchema, validate } from '@favo/shared'
 import type { EmailOnlyInput, SignUpData } from '@favo/shared'
 import type { Request, Response } from 'express'
@@ -13,6 +13,9 @@ import { SignUpService } from './sign-up.service'
 const FIFTEEN_MINUTES = 15 * 60 * 1000
 // Sign-ups and resends share one counter per IP (SPEC-001, AC-12)
 const SIGN_UP_LIMIT = { bucket: 'sign-up', limit: 5, windowMs: FIFTEEN_MINUTES }
+// ADR-024: the refresh is limited per IP too; generous, since a clinic's computers may share one IP and each
+// tab refreshes about every 15 minutes
+const REFRESH_LIMIT = { bucket: 'refresh', limit: 120, windowMs: FIFTEEN_MINUTES }
 
 @Controller('auth')
 export class AuthController {
@@ -61,11 +64,13 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
+  @RateLimit(REFRESH_LIMIT)
   async refresh(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
     try {
       return withCookie(response, await this.sessions.refresh(readRefreshCookie(request)))
     } catch (error) {
-      clearRefreshCookie(response)
+      // Only an ended session loses the cookie; a passing failure of the server keeps it
+      if (error instanceof UnauthorizedException) clearRefreshCookie(response)
       throw error
     }
   }

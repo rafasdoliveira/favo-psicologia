@@ -8,6 +8,8 @@ import { SignInAttempts } from './sign-in-attempts'
 import { hashToken, newToken } from './tokens'
 
 export const ACCESS_TOKEN_SECONDS = 15 * 60
+// The JWT secret may sign other tokens later (e.g. password reset): the guard accepts only this type
+export const ACCESS_TOKEN_TYPE = 'access'
 const IDLE_LIMIT_MS = 12 * 60 * 60 * 1000
 const SESSION_LIMIT_MS = 30 * 24 * 60 * 60 * 1000
 
@@ -35,16 +37,15 @@ export class SessionService {
   ) {}
 
   async signIn(email: string, password: string, ip: string): Promise<IssuedSession> {
-    if (this.attempts.isBlocked(email, ip)) {
-      throw new HttpException({ message: SESSION_MESSAGES.tooManySignIns }, HttpStatus.TOO_MANY_REQUESTS)
-    }
+    const ticket = this.attempts.reserve(email, ip)
+    if (!ticket) throw new HttpException({ message: SESSION_MESSAGES.tooManySignIns }, HttpStatus.TOO_MANY_REQUESTS)
     const user = await this.prisma.user.findUnique({ where: { email }, include: USER_WITH_ACCOUNT })
     const matches = await verify(user?.passwordHash ?? (await this.dummyHash), password)
     if (!user || !matches) {
-      this.attempts.recordFailure(email, ip)
+      this.attempts.fail(ticket)
       throw new UnauthorizedException({ message: SESSION_MESSAGES.wrongCredentials })
     }
-    this.attempts.clear(email)
+    this.attempts.succeed(ticket)
 
     if (!user.emailConfirmedAt) throw refused(SESSION_MESSAGES.emailNotConfirmed, 'email-not-confirmed')
     const account = user.memberships[0]?.account
@@ -103,8 +104,9 @@ export class SessionService {
   }
 
   async me(userId: string, accountId: string): Promise<SessionUser> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } })
-    const account = await this.prisma.account.findUniqueOrThrow({ where: { id: accountId } })
+    const user = await this.prisma.user.findUnique({ where: { id: userId } })
+    const account = await this.prisma.account.findUnique({ where: { id: accountId } })
+    if (!user || !account) throw new UnauthorizedException({ message: SESSION_MESSAGES.signInRequired })
     return toSessionUser(user, account)
   }
 
@@ -114,7 +116,7 @@ export class SessionService {
     refreshToken: string,
   ): Promise<IssuedSession> {
     const accessToken = await this.jwt.signAsync(
-      { sub: session.userId, acc: session.accountId, sid: session.id },
+      { sub: session.userId, acc: session.accountId, sid: session.id, typ: ACCESS_TOKEN_TYPE },
       { expiresIn: ACCESS_TOKEN_SECONDS },
     )
     return {

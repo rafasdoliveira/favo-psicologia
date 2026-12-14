@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt'
 import { SESSION_MESSAGES } from '@favo/shared'
 import type { Request } from 'express'
 import { IS_PUBLIC } from './public.decorator'
+import { ACCESS_TOKEN_TYPE } from './session.service'
 
 /** Who is calling, from the access token: the API never takes these ids from the request body (AGENTS.md). */
 export interface AuthContext {
@@ -16,6 +17,7 @@ interface AccessTokenPayload {
   sub: string
   acc: string
   sid: string
+  typ?: string
 }
 
 type AuthenticatedRequest = Request & { auth?: AuthContext }
@@ -39,6 +41,7 @@ export class AccessTokenGuard implements CanActivate {
     if (scheme !== 'Bearer' || !token) throw new UnauthorizedException({ message: SESSION_MESSAGES.signInRequired })
     try {
       const payload = await this.jwt.verifyAsync<AccessTokenPayload>(token)
+      if (payload.typ !== ACCESS_TOKEN_TYPE) throw new Error('Not an access token')
       request.auth = { userId: payload.sub, accountId: payload.acc, sessionId: payload.sid }
       return true
     } catch {

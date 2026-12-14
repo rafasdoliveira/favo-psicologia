@@ -1,22 +1,23 @@
 import { SESSION_MESSAGES } from '@favo/shared'
 import type { SessionResponse } from '@favo/shared'
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiRequestError, authApi, session } from '@/lib/api'
+import { ApiRequestError, authApi, authorizedFetch, session } from '@/lib/api'
 import { renderApp } from '@/test/render-app'
 
+// The prototype's dashboard calls endpoints the API does not have yet; a stand-in keeps its real sidebar
 vi.mock('@/pages/Dashboard', async () => {
   const { useAuth } = await import('@/contexts/AuthContext')
+  const { AppSidebar } = await import('@/components/AppSidebar')
+  const { SidebarProvider } = await import('@/components/ui/sidebar')
   return {
-    Dashboard: function FakeDashboard() {
-      const { user, signOut } = useAuth()
+    Dashboard: function StandInDashboard() {
+      const { user } = useAuth()
       return (
-        <div>
+        <SidebarProvider>
+          <AppSidebar aba="cadastro" onChangeAba={() => {}} />
           <p>Painel de {user?.name}</p>
-          <button type="button" onClick={() => void signOut()}>
-            Sair
-          </button>
-        </div>
+        </SidebarProvider>
       )
     },
   }
@@ -102,37 +103,55 @@ describe('App · sign in and out', () => {
     const signOut = vi.spyOn(authApi, 'signOut').mockResolvedValue({})
     const { user } = renderApp('/')
 
+    await user.click(await screen.findByTitle('Sair'))
+
     // Act
     await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
     // Assert
     expect(await screen.findByText(SESSION_MESSAGES.signedOut)).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/sign-in')
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in$/)
     expect(signOut).toHaveBeenCalledTimes(1)
     expect(session.get()).toBeNull()
   })
 
-  it('AC-9 · sends a route that needs a session to the sign-in, keeping where to return', async () => {
+  it('AC-8 · keeps the session and says so when signing out fails', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'refresh').mockResolvedValue(signedIn)
+    vi.spyOn(authApi, 'signOut').mockRejectedValue(new ApiRequestError(0, 'x', { message: 'x' }))
+    const { user } = renderApp('/')
+    await user.click(await screen.findByTitle('Sair'))
+
     // Act
-    renderApp('/dashboard')
+    await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
     // Assert
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/sign-in?next=%2Fdashboard'))
+    expect(await screen.findByText('Não foi possível sair. Verifique sua conexão e tente de novo.')).toBeInTheDocument()
+    expect(screen.getByText('Painel de Ana Souza')).toBeInTheDocument()
+    expect(session.get()).toBe('token-acesso')
+  })
+
+  it('AC-9 · sends a route that needs a session to the sign-in, keeping where to return', async () => {
+    // Act
+    renderApp('/patients')
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in\?next=\/patients$/))
   })
 
   it('AC-9 · after the sign-in opens the route the person asked for', async () => {
     // Arrange
     vi.spyOn(authApi, 'signIn').mockResolvedValue(signedIn)
-    const { user } = renderApp('/sign-in?next=%2Fdashboard')
+    const { user } = renderApp('/sign-in?next=/patients')
 
     // Act
     await signInWith(user)
 
     // Assert
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/dashboard$/))
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/patients$/))
   })
 
-  it.each(['https://example.com', '//example.com', '/\\example.com'])('AC-9 · ignores the next %s and opens /', async (next) => {
+  it.each(['https://example.com', '//example.com', '/\\example.com', '/\t/example.com', '/\n/example.com'])('AC-9 · ignores the next %s and opens /', async (next) => {
     // Arrange
     vi.spyOn(authApi, 'signIn').mockResolvedValue(signedIn)
     const { user } = renderApp(`/sign-in?next=${encodeURIComponent(next)}`)
@@ -142,6 +161,23 @@ describe('App · sign in and out', () => {
 
     // Assert
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/))
+  })
+
+  it('AC-14 · opens the sign-in when the session ends during use', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'refresh')
+      .mockResolvedValueOnce(signedIn)
+      .mockRejectedValue(refused(401, SESSION_MESSAGES.sessionExpired, 'session-expired'))
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 401 }))
+    renderApp('/patients')
+    await screen.findByText('Painel de Ana Souza')
+
+    // Act
+    await act(() => authorizedFetch('/api/pacientes'))
+
+    // Assert
+    expect(await screen.findByText(SESSION_MESSAGES.sessionExpired)).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in$/)
   })
 
   it('AC-10 · shows the generic message, keeps the e-mail and clears the password', async () => {

@@ -19,7 +19,8 @@ import type { Usuario, CriarUsuarioInput } from '@/types/usuario'
 import type { Suporte, CriarSuporteInput } from '@/types/suporte'
 import type { Anamnese, Respostas, AgendamentoDados } from '@/types/anamnese'
 
-// Em produção (dois projetos Vercel) aponta para a URL da API. Em dev fica vazio e o proxy do Vite cuida.
+// Empty in development, where the Vite proxy serves /api. In production the API must be on the same site as the
+// web app (e.g. app.<domain> and api.<domain>): the refresh cookie is SameSite=Strict (SPEC-002)
 export const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
@@ -328,6 +329,7 @@ function oneTabAtATime<T>(task: () => Promise<T>): Promise<T> {
 
 /** fetch with the access token; on a 401 it refreshes the session once and repeats the request (AC-4). */
 export async function authorizedFetch(url: string, init: RequestInit = {}) {
+  const sentToken = session.get()
   const send = () => {
     const token = session.get()
     return fetch(`${API_BASE_URL}${url}`, {
@@ -337,11 +339,16 @@ export async function authorizedFetch(url: string, init: RequestInit = {}) {
   }
   const response = await send()
   if (response.status !== 401 || !session.get()) return response
+  // Another request already refreshed while this one was on its way
+  if (session.get() !== sentToken) return send()
   try {
     await refreshSession()
-  } catch {
-    session.clear()
-    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  } catch (error) {
+    // Only a refused refresh ends the session; a network failure leaves it for the next try
+    if (error instanceof ApiRequestError && error.status === 401) {
+      session.clear()
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+    }
     return response
   }
   return send()

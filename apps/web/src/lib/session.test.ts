@@ -60,7 +60,7 @@ describe('session of the API client', () => {
     session.set('token-velho')
     vi.spyOn(authApi, 'refresh').mockResolvedValue(sessionResponse('token-novo'))
     fetchMock.mockImplementation((_url: unknown, init?: RequestInit) =>
-      Promise.resolve(respond((init?.headers as Record<string, string>).Authorization === 'Bearer token-novo' ? 200 : 401)),
+      Promise.resolve(respond(new Headers(init?.headers).get('Authorization') === 'Bearer token-novo' ? 200 : 401)),
     )
 
     // Act
@@ -77,7 +77,7 @@ describe('session of the API client', () => {
       new ApiRequestError(401, 'Sua sessão expirou. Entre novamente.', { message: 'x', reason: 'session-expired' }),
     )
     fetchMock.mockResolvedValue(respond(401))
-    const ended = vi.fn()
+    const ended = vi.fn<() => void>()
     window.addEventListener(SESSION_EXPIRED_EVENT, ended)
 
     // Act

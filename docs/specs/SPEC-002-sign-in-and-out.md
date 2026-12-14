@@ -84,23 +84,25 @@ Branch `24-sign-in-and-out` (#24), stacked on the SPEC-001 branch.
 | Criterion | Test | Status |
 | --------- | ---- | ------ |
 | AC-1 | `apps/api/test/session.e2e-spec.ts` · AC-1; `apps/web/src/App.test.tsx` · AC-1 | ✅ |
-| AC-2 | `session.e2e-spec.ts` · AC-2 | ✅ |
+| AC-2 | `session.e2e-spec.ts` · AC-2 (2, one refusing a token of another type) | ✅ |
 | AC-3 | `session.e2e-spec.ts` · AC-3; `App.test.tsx` · AC-3; `apps/web/src/lib/session.test.ts` · AC-3 | ✅ |
 | AC-4 | `session.e2e-spec.ts` · AC-4; `session.test.ts` · AC-4 (2) | ✅ |
 | AC-5 | `session.e2e-spec.ts` · AC-5 | ✅ |
 | AC-6 | `session.e2e-spec.ts` · AC-6 | ✅ |
-| AC-7 | `session.e2e-spec.ts` · AC-7 (3); `App.test.tsx` · AC-7 (2); `session.test.ts` · AC-7 | ✅ |
-| AC-8 | `session.e2e-spec.ts` · AC-8; `App.test.tsx` · AC-8 | ✅ |
-| AC-9 | `App.test.tsx` · AC-9 (5) | ✅ |
-| AC-10 | `session.e2e-spec.ts` · AC-10; `App.test.tsx` · AC-10 | ✅ |
-| AC-11 | `apps/api/src/auth/sign-in-attempts.spec.ts` · AC-11 (5); `session.e2e-spec.ts` · AC-11 (2); `App.test.tsx` · AC-11 | ✅ |
+| AC-7 | `session.e2e-spec.ts` · AC-7 (4); `App.test.tsx` · AC-7 (2); `session.test.ts` · AC-7 | ✅ |
+| AC-8 | `session.e2e-spec.ts` · AC-8; `App.test.tsx` · AC-8 (2, one with the sign-out failing) | ✅ |
+| AC-9 | `App.test.tsx` · AC-9 (7) | ✅ |
+| AC-10 | `session.e2e-spec.ts` · AC-10 (2); `App.test.tsx` · AC-10 | ✅ |
+| AC-11 | `apps/api/src/auth/sign-in-attempts.spec.ts` · AC-11 (5); `session.e2e-spec.ts` · AC-11 (3, one with simultaneous attempts); `App.test.tsx` · AC-11 | ✅ |
 | AC-12 | `session.e2e-spec.ts` · AC-12; `App.test.tsx` · AC-12 | ✅ |
 | AC-13 | `session.e2e-spec.ts` · AC-13 (2); `App.test.tsx` · AC-13 | ✅ |
-| AC-14 | `session.e2e-spec.ts` · AC-14 (2) | ✅ |
+| AC-14 | `session.e2e-spec.ts` · AC-14 (2); `App.test.tsx` · AC-14 | ✅ |
 | AC-15 | `packages/shared/src/session.test.ts` · AC-15; `session.e2e-spec.ts` · AC-15; `App.test.tsx` · AC-15 | ✅ |
-| AC-16 | `session.e2e-spec.ts` · AC-16 | ✅ |
+| AC-16 | `session.e2e-spec.ts` · AC-16 (4) | ✅ |
 
 Notes:
 
 - Two tabs share the refresh cookie, so the web app refreshes one tab at a time (`navigator.locks`); otherwise the second would send a replaced token and end the session (AC-6).
-- The "Sair" button of the prototype's sidebar calls the same `signOut` the AC-8 test uses through a stand-in dashboard. Manual check on 2026-12-14, with the built API and the Vite dev server: sign-up, confirmation, sign-in, refresh with the cookie, `me` and sign-out worked through the `/api` proxy, and the API log had no e-mail address.
+- Each sign-in is counted before the password check and taken back when it is right, so simultaneous attempts cannot pass the limit of AC-11.
+- A sign-out that the API could not complete keeps the session and says so, instead of only leaving the screen (AC-8).
+- The AC-8 tests click the real "Sair" of the prototype's sidebar, inside a stand-in dashboard. Manual check on 2026-12-14, with the built API and the Vite dev server: sign-up, confirmation, sign-in, refresh with the cookie, `me` and sign-out worked through the `/api` proxy, and the API log had no e-mail address.

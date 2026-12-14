@@ -89,19 +89,40 @@ describe('sign in and out', () => {
       expect(cookie).toMatch(/Path=\/api\/auth/)
     })
 
-    it('AC-10 · answers 401 with the same message to a wrong password and to an e-mail without an account', async () => {
+    it('AC-10 · answers 401 with the generic message to a wrong password', async () => {
       // Arrange
       const email = await createUser()
-      const unknownEmail = await post('/api/auth/sign-in', { email: fakeEmail(), password: PASSWORD })
 
       // Act
-      const wrongPassword = await post('/api/auth/sign-in', { email, password: 'Outra#2026' })
+      const response = await post('/api/auth/sign-in', { email, password: 'Outra#2026' })
 
       // Assert
-      expect(wrongPassword.status).toBe(401)
-      expect(unknownEmail.status).toBe(401)
-      expect(wrongPassword.body).toEqual({ message: SESSION_MESSAGES.wrongCredentials })
-      expect(unknownEmail.body).toEqual(wrongPassword.body)
+      expect(response.status).toBe(401)
+      expect(response.body).toEqual({ message: SESSION_MESSAGES.wrongCredentials })
+    })
+
+    it('AC-10 · answers 401 with the same generic message to an e-mail without an account', async () => {
+      // Act
+      const response = await post('/api/auth/sign-in', { email: fakeEmail(), password: PASSWORD })
+
+      // Assert
+      expect(response.status).toBe(401)
+      expect(response.body).toEqual({ message: SESSION_MESSAGES.wrongCredentials })
+    })
+
+    it('AC-11 · lets at most 5 of 8 simultaneous wrong sign-ins for one e-mail be checked', async () => {
+      // Arrange
+      const email = await createUser()
+
+      // Act
+      const responses = await Promise.all(
+        Array.from({ length: 8 }, () => post('/api/auth/sign-in', { email, password: 'Errada#2026' })),
+      )
+
+      // Assert
+      const statuses = responses.map((response) => response.status)
+      expect(statuses.filter((status) => status === 401).length).toBeLessThanOrEqual(5)
+      expect(statuses.filter((status) => status === 429).length).toBeGreaterThanOrEqual(3)
     })
 
     it('AC-11 · answers 429 after 5 failed sign-ins for the same e-mail, even with the right password', async () => {
@@ -211,12 +232,27 @@ describe('sign in and out', () => {
       const { accessToken } = await signIn(email)
       const payload = t.app.get(JwtService).decode<Record<string, unknown>>(accessToken)
       const expired = t.app.get(JwtService).sign(
-        { sub: payload.sub, acc: payload.acc, sid: payload.sid },
+        { sub: payload.sub, acc: payload.acc, sid: payload.sid, typ: 'access' },
         { expiresIn: -1 },
       )
 
       // Act
       const response = await http().get('/api/auth/me').set('Authorization', `Bearer ${expired}`)
+
+      // Assert
+      expect(response.status).toBe(401)
+    })
+
+    it('AC-2 · refuses a signed token that is not an access token', async () => {
+      // Arrange
+      const email = await createUser()
+      const { accessToken } = await signIn(email)
+      const jwt = t.app.get(JwtService)
+      const payload = jwt.decode<Record<string, unknown>>(accessToken)
+      const other = jwt.sign({ sub: payload.sub, acc: payload.acc, sid: payload.sid, typ: 'password-reset' })
+
+      // Act
+      const response = await http().get('/api/auth/me').set('Authorization', `Bearer ${other}`)
 
       // Assert
       expect(response.status).toBe(401)
@@ -311,6 +347,15 @@ describe('sign in and out', () => {
       expect(response.body.reason).toBe('session-expired')
     })
 
+    it('AC-7 · answers that there is no session to a malformed refresh cookie', async () => {
+      // Act
+      const response = await refresh('favo_refresh=%E0%A4%A')
+
+      // Assert
+      expect(response.status).toBe(401)
+      expect(response.body.reason).toBe('no-session')
+    })
+
     it('AC-7 · answers that there is no session when the browser has no refresh cookie', async () => {
       // Act
       const response = await refresh()
@@ -382,5 +427,55 @@ describe('sign in and out', () => {
     expect(JSON.stringify(response.body)).not.toContain(token)
     const logs = t.logger.lines.join('\n')
     for (const secret of [PASSWORD, token, response.body.accessToken as string, email]) expect(logs).not.toContain(secret)
+  })
+
+  it('AC-16 · the refresh answer carries only the new access token, never a refresh token', async () => {
+    // Arrange
+    const email = await createUser()
+    const { cookie } = await signIn(email)
+    t.logger.lines.length = 0
+
+    // Act
+    const response = await refresh(cookie)
+
+    // Assert
+    const tokens = [cookie, refreshCookie(response)].map((c) => decodeURIComponent(c.split('=')[1]))
+    for (const token of tokens) {
+      expect(JSON.stringify(response.body)).not.toContain(token)
+      expect(t.logger.lines.join('\n')).not.toContain(token)
+    }
+    expect(t.logger.lines.join('\n')).not.toContain(email)
+  })
+
+  it('AC-16 · the answers of me and sign-out carry no token', async () => {
+    // Arrange
+    const email = await createUser()
+    const { accessToken, cookie } = await signIn(email)
+    const me = await http().get('/api/auth/me').set('Authorization', `Bearer ${accessToken}`)
+
+    // Act
+    const signOut = await http().post('/api/auth/sign-out').set('Cookie', cookie)
+
+    // Assert
+    const token = decodeURIComponent(cookie.split('=')[1])
+    for (const body of [JSON.stringify(me.body), signOut.text]) {
+      expect(body).not.toContain(token)
+      expect(body).not.toContain(accessToken)
+    }
+  })
+
+  it('AC-16 · refused sign-ins log no password or e-mail', async () => {
+    // Arrange
+    const unconfirmed = await createUser({ confirmed: false })
+    const wrong = await createUser()
+    t.logger.lines.length = 0
+    await post('/api/auth/sign-in', { email: unconfirmed, password: PASSWORD }).expect(403)
+
+    // Act
+    await post('/api/auth/sign-in', { email: wrong, password: 'Errada#2026' })
+
+    // Assert
+    const logs = t.logger.lines.join('\n')
+    for (const secret of [PASSWORD, 'Errada#2026', unconfirmed, wrong]) expect(logs).not.toContain(secret)
   })
 })
