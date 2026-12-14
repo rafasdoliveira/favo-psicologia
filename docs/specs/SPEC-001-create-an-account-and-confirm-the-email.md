@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-14
 - **Date:** 2026-12-14
 - **User story:** US-001 (#11)
-- **Issue:** —
+- **Issue:** #21
 - **Type:** feat
 - **Area:** `apps/api` (`auth`, `accounts`), `apps/web` (sign-up and e-mail confirmation screens)
 - **Source:** conversation with the owner on 2026-12-14 (self-sign-up, CRP required, terms acceptance recorded, e-mails through Resend)
