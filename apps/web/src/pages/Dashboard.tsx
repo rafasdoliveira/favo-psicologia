@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { Brain, PlusCircle, ClipboardList, Users, LayoutList, MessageCircle, Headphones, FileText } from 'lucide-react'
 import { FormAtendimento } from '@/components/FormAtendimento'
 import { TabelaAtendimentos } from '@/components/TabelaAtendimentos'
@@ -8,7 +10,6 @@ import { SuportePsicologo } from '@/components/SuportePsicologo'
 import { AdminSuporte } from '@/components/AdminSuporte'
 import { Anamneses } from '@/components/Anamneses'
 import { AdminAnamneses } from '@/components/AdminAnamneses'
-import { Pacientes } from '@/components/Pacientes'
 import { AdminPacientes } from '@/components/AdminPacientes'
 import type { Anamnese } from '@/types/anamnese'
 import { useCriarAtendimento } from '@/hooks/mutations/useCriarAtendimento'
@@ -63,24 +64,22 @@ function Toast({ message, type, onClose }: Readonly<ToastState & { onClose: () =
 
 export function Dashboard() {
   const { isAdmin } = useAuth()
-  const [aba, setAba] = useState<AbaId>(isAdmin ? 'todos-atendimentos' : 'cadastro')
+  const [tab, setTab] = useState<AbaId>(isAdmin ? 'todos-atendimentos' : 'cadastro')
+  const location = useLocation()
+  const navigate = useNavigate()
+  // The patients have their own routes (SPEC-004); the other tabs are still the prototype's
+  const onPatients = location.pathname === '/patients' || location.pathname.startsWith('/patients/')
+  const aba: AbaId = onPatients && !isAdmin ? 'pacientes' : tab
+  const setAba = (id: AbaId) => {
+    if (id === 'pacientes' && !isAdmin) return navigate('/patients')
+    setTab(id)
+    if (onPatients) navigate('/')
+  }
   const [toast, setToast] = useState<ToastState>({ message: '', type: 'ok' })
   const [pacienteParaAnamnese, setPacienteParaAnamnese] = useState<string | null>(null)
   const [anamneseParaEditar, setAnamneseParaEditar] = useState<Anamnese | null>(null)
 
   const criarMutation = useCriarAtendimento()
-
-  const irParaAnamnese = (paciente: string) => {
-    setPacienteParaAnamnese(paciente)
-    setAnamneseParaEditar(null)
-    setAba('anamnese')
-  }
-
-  const editarAnamnese = (anamnese: Anamnese) => {
-    setAnamneseParaEditar(anamnese)
-    setPacienteParaAnamnese(null)
-    setAba('anamnese')
-  }
 
   const concluidaAnamnese = () => {
     setPacienteParaAnamnese(null)
@@ -143,12 +142,7 @@ export function Dashboard() {
             <FormAtendimento onSalvar={handleSalvar} loading={criarMutation.isPending} />
           )}
           {aba === 'lista' && <TabelaAtendimentos />}
-          {aba === 'pacientes' && !isAdmin && (
-            <Pacientes
-              onCriarAnamnese={irParaAnamnese}
-              onEditarAnamnese={editarAnamnese}
-            />
-          )}
+          {aba === 'pacientes' && !isAdmin && <PatientRoutes />}
           {aba === 'anamnese' && !isAdmin && (
             <Anamneses
               pacienteInicial={pacienteParaAnamnese ?? undefined}

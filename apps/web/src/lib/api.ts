@@ -3,6 +3,11 @@ import type {
   ApiError,
   ConfirmEmailResponse,
   MessageResponse,
+  Patient,
+  PatientCreated,
+  PatientInput,
+  PatientList,
+  PatientListQuery,
   ResetPasswordInput,
   SessionResponse,
   SignInInput,
@@ -355,4 +360,40 @@ export async function authorizedFetch(url: string, init: RequestInit = {}) {
     return response
   }
   return send()
+}
+
+// ── Patients (SPEC-004) ─────────────────────────────────────────────────────
+
+/** A JSON request with the access token, failing with ApiRequestError like `request`. */
+async function authorizedJson<T>(url: string, method: string, body?: unknown): Promise<T> {
+  let response: Response
+  try {
+    response = await authorizedFetch(url, {
+      method,
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })
+  }
+  const json = (await response.json().catch(() => ({}))) as Partial<ApiError> & Record<string, unknown>
+  if (!response.ok) {
+    const message = json.message ?? AUTH_MESSAGES.unexpected
+    throw new ApiRequestError(response.status, message, { ...json, message })
+  }
+  return json as T
+}
+
+export const patientsApi = {
+  list: (query: PatientListQuery) => {
+    const params = new URLSearchParams({ status: query.status, page: String(query.page), size: String(query.size) })
+    if (query.search) params.set('search', query.search)
+    return authorizedJson<PatientList>(`/api/patients?${params}`, 'GET')
+  },
+  get: (id: string) => authorizedJson<Patient>(`/api/patients/${encodeURIComponent(id)}`, 'GET'),
+  create: (input: PatientInput) => authorizedJson<PatientCreated>('/api/patients', 'POST', input),
+  update: (id: string, input: PatientInput) =>
+    authorizedJson<Patient>(`/api/patients/${encodeURIComponent(id)}`, 'PUT', input),
+  setActive: (id: string, active: boolean) =>
+    authorizedJson<Patient>(`/api/patients/${encodeURIComponent(id)}/status`, 'PATCH', { active }),
 }
