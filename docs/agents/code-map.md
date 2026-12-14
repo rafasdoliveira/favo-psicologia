@@ -44,7 +44,7 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | --------------------- | -------------------------------------------------------------------------- |
 | `package.json`        | Project version, pnpm version, the scripts that run in every package and lint-staged |
 | `pnpm-workspace.yaml` | The workspace packages and the dependencies allowed to run build scripts   |
-| `docker-compose.yml`  | Local PostgreSQL for development and the API e2e tests                     |
+| `docker-compose.yml`  | Local PostgreSQL (also for the API e2e tests) and Mailpit, which captures the e-mails |
 | `.env.example`        | Environment variables of the API and the web, without real values          |
 | `.nvmrc`              | Node.js version (24) used locally and in CI                                |
 
@@ -53,13 +53,18 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | Path                                  | What it is                                                         |
 | ------------------------------------- | ------------------------------------------------------------------ |
 | `apps/api/src/main.ts`                | Bootstrap: creates the app, applies `configureApp` and listens on the port |
-| `apps/api/src/app.setup.ts`           | `configureApp`: `/api` prefix (except `/health`), CORS and shutdown hooks, shared with the e2e tests |
+| `apps/api/src/app.setup.ts`           | `configureApp`: `/api` prefix (except `/health`), CORS, trust proxy, the error filter and shutdown hooks, shared with the e2e tests |
 | `apps/api/src/app.module.ts`          | Root module: configuration, Prisma and the feature modules         |
 | `apps/api/src/prisma/`                | `PrismaService` (Prisma client with the PostgreSQL adapter), global module |
 | `apps/api/src/health/`                | `GET /health`: `HealthService` checks the database, the controller answers |
-| `apps/api/prisma/schema.prisma`       | Database schema; migrations in the `migrations` folder of `apps/api/prisma/` when the first model arrives |
+| `apps/api/src/auth/`                  | `/api/auth`: sign-up, e-mail confirmation and resend (`SignUpService`, SPEC-001), link tokens and the e-mails' texts |
+| `apps/api/src/mail/`                  | `MailService` and its drivers (Mailpit locally, Resend in production), chosen by `MAIL_DRIVER` (ADR-025) |
+| `apps/api/src/common/`                | Error filter (`{ message, fields? }` in pt-BR, generic 500), `SchemaValidationPipe` with the `@favo/shared` schemas, `@RateLimit` per IP and the in-memory `RateLimiter` |
+| `apps/api/prisma/schema.prisma`       | Database schema: users (CRP compared through `crp_key`), accounts, memberships and e-mail confirmation tokens |
+| `apps/api/prisma/migrations/`         | Migrations created by `prisma migrate dev`, applied in CI by `prisma:deploy` |
 | `apps/api/prisma.config.ts`           | Prisma CLI configuration (schema, migrations, `DATABASE_URL`)      |
 | `apps/api/test/`                      | e2e tests and their Jest configuration                             |
+| `apps/api/test/support/`              | `createTestApp` (app with a fake `MailService` and a log that keeps every line) and fake data |
 | `apps/api/jest.config.js`             | Jest for the unit tests (maps the `.js` imports of the generated Prisma client) |
 | `apps/api/nest-cli.json`, `tsconfig.json`, `tsconfig.build.json` | Nest CLI build and TypeScript (CommonJS, `nodenext`) |
 | `apps/api/.oxlintrc.json`             | oxlint rules of the API (type-aware)                                |
@@ -69,15 +74,17 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | Path                              | What it is                                                             |
 | --------------------------------- | ---------------------------------------------------------------------- |
 | `apps/web/src/main.tsx`, `App.tsx` | Providers (TanStack Query, router, auth) and the routes                 |
-| `apps/web/src/pages/`             | Login and the dashboard with the tabs of each module                   |
+| `apps/web/src/pages/`             | Login, sign-up, e-mail confirmation and resend, terms and privacy (provisional) and the dashboard with the tabs of each module |
 | `apps/web/src/components/`        | Screens of each module (appointments, patients, anamnesis, support, admin) |
 | `apps/web/src/components/ui/`     | Base components (shadcn/ui style), sidebar and data table              |
+| `apps/web/src/components/auth/`   | Frame of the screens before signing in, alerts and the text field with its error |
 | `apps/web/src/hooks/`             | TanStack Query hooks: `queries/`, `mutations/` and `queryKeys.ts`     |
-| `apps/web/src/lib/api.ts`         | HTTP client of the API (the prototype's endpoints for now)            |
+| `apps/web/src/lib/api.ts`         | HTTP client: `authApi` and `ApiRequestError` for the new API, the rest still the prototype's endpoints |
 | `apps/web/src/lib/utils.ts`       | Formatting of money and dates, recurrence dates                        |
 | `apps/web/src/contexts/AuthContext.tsx` | Session of the logged user                                       |
 | `apps/web/src/types/`             | Types of the prototype's domain, including the anamnesis template    |
 | `apps/web/vite.config.js`         | Vite: `@` alias, `/api` proxy to the API, Vitest setup                 |
+| `apps/web/src/test/`              | Vitest setup and `renderAt`, which renders a page with the app's providers |
 | `apps/web/tsconfig.json`, `tailwind.config.js`, `.oxlintrc.json` | TypeScript, Tailwind theme and oxlint rules of the web app |
 
 ### Shared (`packages/shared`)
@@ -86,3 +93,5 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | ----------------------------- | ---------------------------------- |
 | `packages/shared/src/index.ts` | Exports the API contract types       |
 | `packages/shared/src/health.ts` | `HealthResponse` of `GET /health`  |
+| `packages/shared/src/auth.ts` | Sign-up schemas (zod) and messages, `validate`, `TERMS_VERSION` and the auth response types |
+| `packages/shared/package.json`, `tsconfig.build.json` | Built to `dist` (ESM) by `prepare` on `pnpm install`, and by `build` |

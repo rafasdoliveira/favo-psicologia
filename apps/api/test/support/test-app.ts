@@ -1,0 +1,61 @@
+import { ConsoleLogger, INestApplication } from '@nestjs/common'
+import { Test } from '@nestjs/testing'
+import { randomInt, randomUUID } from 'node:crypto'
+import { AppModule } from '../../src/app.module'
+import { configureApp } from '../../src/app.setup'
+import { MailService } from '../../src/mail/mail.service'
+import { PrismaService } from '../../src/prisma/prisma.service'
+import { FakeMailService } from './fake-mail.service'
+
+/** Keeps every line the API logs, to prove what never reaches the log. */
+export class CapturingLogger extends ConsoleLogger {
+  readonly lines: string[] = []
+
+  protected printMessages(messages: unknown[], context?: string, logLevel?: string) {
+    this.lines.push(`${logLevel} ${context} ${messages.map((m) => (m instanceof Error ? m.stack : String(m))).join(' ')}`)
+  }
+}
+
+export interface TestApp {
+  app: INestApplication
+  mail: FakeMailService
+  prisma: PrismaService
+  logger: CapturingLogger
+}
+
+export async function createTestApp(): Promise<TestApp> {
+  // The tests send X-Forwarded-For to act as different clients for the per-IP limits
+  process.env.TRUST_PROXY = 'true'
+  const mail = new FakeMailService()
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(MailService)
+    .useValue(mail)
+    .compile()
+  const logger = new CapturingLogger()
+  const app = moduleRef.createNestApplication({ logger })
+  configureApp(app)
+  await app.init()
+  return { app, mail, prisma: app.get(PrismaService), logger }
+}
+
+export function fakeEmail() {
+  return `teste.${randomUUID()}@exemplo.com`
+}
+
+export function fakeCrp() {
+  return `${String(randomInt(1, 25)).padStart(2, '0')}/${randomInt(100000, 1000000)}`
+}
+
+export function fakeIp() {
+  return `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`
+}
+
+export async function deleteUsers(prisma: PrismaService, emails: string[]) {
+  const users = await prisma.user.findMany({
+    where: { email: { in: emails } },
+    select: { memberships: { select: { accountId: true } } },
+  })
+  const accountIds = users.flatMap((user) => user.memberships.map((m) => m.accountId))
+  await prisma.user.deleteMany({ where: { email: { in: emails } } })
+  await prisma.account.deleteMany({ where: { id: { in: accountIds } } })
+}
