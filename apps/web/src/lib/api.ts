@@ -1,3 +1,5 @@
+import { AUTH_MESSAGES } from '@favo/shared'
+import type { ApiError, ConfirmEmailResponse, MessageResponse, SignUpInput } from '@favo/shared'
 import type {
   Atendimento,
   ResumoMes,
@@ -244,4 +246,48 @@ export const adminAnamneseApi = {
     if (filtros.paciente)    params.set('paciente',    filtros.paciente)
     return apiFetch<AnamneseListaResponse>(`/api/admin/anamneses?${params}`)
   },
+}
+
+// ── Auth (API of favo-psicologia, SPEC-001) ──────────────────────────────────
+
+/** An answer of the API outside 2xx, with the body it sent (`{ message, fields?, ... }`). */
+export class ApiRequestError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly body: ApiError & Record<string, unknown>,
+  ) {
+    super(message)
+    this.name = 'ApiRequestError'
+  }
+
+  get fields() {
+    return this.body.fields ?? {}
+  }
+}
+
+async function request<T>(url: string, body: unknown): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}${url}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })
+  }
+  const json = (await response.json().catch(() => ({}))) as Partial<ApiError> & Record<string, unknown>
+  if (!response.ok) {
+    const message = json.message ?? AUTH_MESSAGES.unexpected
+    throw new ApiRequestError(response.status, message, { ...json, message })
+  }
+  return json as T
+}
+
+export const authApi = {
+  signUp: (input: SignUpInput) => request<MessageResponse>('/api/auth/sign-up', input),
+  confirmEmail: (token: string) => request<ConfirmEmailResponse>('/api/auth/confirm-email', { token }),
+  resendConfirmation: (email: string) => request<MessageResponse>('/api/auth/resend-confirmation', { email }),
 }

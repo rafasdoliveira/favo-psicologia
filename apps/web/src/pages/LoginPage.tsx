@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Brain, Eye, EyeOff } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button, Input, Label, Card, CardContent } from '@/components/ui/index'
 
@@ -31,7 +32,7 @@ export function LoginPage() {
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-verde-claro mb-3">
             <Brain className="h-6 w-6 text-verde" />
           </div>
-          <h1 className="text-2xl font-semibold text-slate-900">Psycho</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">Favo</h1>
           <p className="text-sm text-slate-500 mt-1">Agenda Psicológica</p>
         </div>
 
@@ -83,6 +84,13 @@ export function LoginPage() {
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? 'Entrando...' : 'Entrar'}
               </Button>
+
+              <p className="text-center text-sm text-slate-500">
+                Ainda não tem conta?{' '}
+                <Link to="/sign-up" className="text-verde hover:underline">
+                  Criar conta
+                </Link>
+              </p>
             </form>
           </CardContent>
         </Card>

@@ -3,6 +3,10 @@ import { Loader2 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { LoginPage } from '@/pages/LoginPage'
 import { Dashboard } from '@/pages/Dashboard'
+import { SignUpPage } from '@/pages/SignUpPage'
+import { ConfirmEmailPage } from '@/pages/ConfirmEmailPage'
+import { ResendConfirmationPage } from '@/pages/ResendConfirmationPage'
+import { PrivacyPage, TermsPage } from '@/pages/LegalPages'
 import '@/index.css'
 
 function LoadingScreen() {
@@ -25,6 +29,13 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/sign-up" element={<SignUpPage />} />
+      <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+      <Route path="/resend-confirmation" element={<ResendConfirmationPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      {/* TODO: SPEC-002 replaces the prototype's sign-in at / with its own /sign-in */}
+      <Route path="/sign-in" element={usuario ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
       <Route
         path="/"
         element={usuario ? <Navigate to="/dashboard" replace /> : <LoginPage />}
