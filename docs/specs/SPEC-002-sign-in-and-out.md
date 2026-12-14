@@ -1,9 +1,9 @@
 # SPEC-002 · Sign in and out
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-14
 - **Date:** 2026-12-14
 - **User story:** US-001 (#11)
 - **Issue:** —
@@ -73,6 +73,6 @@ Interface texts in pt-BR, as they must appear. The e-mail is normalized as in SP
 
 ## Risks and questions
 
-- The durations (access token 15 minutes, 12 hours without use, 30 days in all) and the limits (5 failures per e-mail and 20 per IP in 15 minutes) are proposals following ADR-024; to confirm with the owner (they change the numbers of AC-4, AC-7 and AC-11, not the behavior).
-- The deactivated account message (AC-13) does not name a support contact, because a deactivated person cannot open a ticket (US-007) and there is no support e-mail yet; when one exists, the message gains it.
+- Decided on 2026-12-14, with the approval of the spec as written: access token 15 minutes, session ending after 12 hours without use and 30 days in all, and limits of 5 failed sign-ins per e-mail and 20 per IP in 15 minutes (AC-4, AC-7, AC-11).
+- The deactivated account message (AC-13) does not name a support contact, because a deactivated person cannot open a ticket (US-007) and there is no support e-mail yet; approved on 2026-12-14 without a contact, which a later change adds when there is one.
 - `Secure` cookies need HTTPS; locally the web dev server proxies `/api` on the same origin, and browsers accept `Secure` cookies on `localhost`.
