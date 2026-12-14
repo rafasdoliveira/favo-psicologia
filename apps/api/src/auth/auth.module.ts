@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core'
 import { JwtModule } from '@nestjs/jwt'
 import { AccessTokenGuard } from './access-token.guard'
 import { AuthController } from './auth.controller'
+import { PasswordResetService } from './password-reset.service'
 import { SessionService } from './session.service'
 import { SignInAttempts } from './sign-in-attempts'
 import { SignUpService } from './sign-up.service'
@@ -16,6 +17,6 @@ import { SignUpService } from './sign-up.service'
     }),
   ],
   controllers: [AuthController],
-  providers: [SignUpService, SessionService, SignInAttempts, { provide: APP_GUARD, useClass: AccessTokenGuard }],
+  providers: [SignUpService, SessionService, PasswordResetService, SignInAttempts, { provide: APP_GUARD, useClass: AccessTokenGuard }],
 })
 export class AuthModule {}

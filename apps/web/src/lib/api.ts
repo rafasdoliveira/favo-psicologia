@@ -3,6 +3,7 @@ import type {
   ApiError,
   ConfirmEmailResponse,
   MessageResponse,
+  ResetPasswordInput,
   SessionResponse,
   SignInInput,
   SignUpInput,
@@ -287,6 +288,8 @@ export const authApi = {
   signIn: (input: SignInInput) => request<SessionResponse>('/api/auth/sign-in', input),
   refresh: () => request<SessionResponse>('/api/auth/refresh', {}),
   signOut: () => request<unknown>('/api/auth/sign-out', {}),
+  forgotPassword: (email: string) => request<MessageResponse>('/api/auth/forgot-password', { email }),
+  resetPassword: (input: ResetPasswordInput) => request<MessageResponse>('/api/auth/reset-password', input),
 }
 
 // ── Session (SPEC-002, ADR-024) ─────────────────────────────────────────────

@@ -1,12 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AUTH_MESSAGES } from '@favo/shared'
-import { AuthLayout, FormAlert, Notice } from '@/components/auth/AuthLayout'
+import { AuthLayout, FormAlert, Notice, buttonLink } from '@/components/auth/AuthLayout'
 import { useConfirmEmail } from '@/hooks/mutations/useConfirmEmail'
 import { ApiRequestError } from '@/lib/api'
-
-const buttonLink =
-  'inline-flex h-9 w-full items-center justify-center rounded-lg bg-verde px-4 text-sm font-medium text-white hover:bg-verde-escuro'
 
 export function ConfirmEmailPage() {
   const [params] = useSearchParams()

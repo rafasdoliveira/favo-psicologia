@@ -3,9 +3,11 @@ import { Loader2 } from 'lucide-react'
 import { RequireAuth } from '@/components/auth/RequireAuth'
 import { useAuth } from '@/contexts/AuthContext'
 import { ConfirmEmailPage } from '@/pages/ConfirmEmailPage'
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage'
 import { Dashboard } from '@/pages/Dashboard'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPages'
 import { ResendConfirmationPage } from '@/pages/ResendConfirmationPage'
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { SignInPage } from '@/pages/SignInPage'
 import { SignUpPage } from '@/pages/SignUpPage'
 import '@/index.css'
@@ -34,6 +36,8 @@ export default function App() {
       <Route path="/sign-up" element={<SignUpPage />} />
       <Route path="/confirm-email" element={<ConfirmEmailPage />} />
       <Route path="/resend-confirmation" element={<ResendConfirmationPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route

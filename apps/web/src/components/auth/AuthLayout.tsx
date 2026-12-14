@@ -37,3 +37,7 @@ export function Notice({ children }: Readonly<{ children: ReactNode }>) {
     </output>
   )
 }
+
+/** A link that looks like the main button of these screens. */
+export const buttonLink =
+  'inline-flex h-9 w-full items-center justify-center rounded-lg bg-verde px-4 text-sm font-medium text-white hover:bg-verde-escuro'

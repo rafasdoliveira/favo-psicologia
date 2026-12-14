@@ -1,4 +1,4 @@
-import { SESSION_MESSAGES } from '@favo/shared'
+import { PASSWORD_RESET_MESSAGES, SESSION_MESSAGES } from '@favo/shared'
 import type { SessionResponse } from '@favo/shared'
 import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -243,5 +243,41 @@ describe('App · sign in and out', () => {
     // Assert
     expect(await screen.findByRole('alert')).toHaveTextContent(SESSION_MESSAGES.missingCredentials)
     expect(signIn).not.toHaveBeenCalled()
+  })
+})
+
+describe('App · reset a forgotten password', () => {
+  beforeEach(() => {
+    vi.spyOn(authApi, 'refresh').mockRejectedValue(refused(401, SESSION_MESSAGES.sessionExpired, 'no-session'))
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('AC-1 · the sign-in leads to /forgot-password through "Esqueci minha senha"', async () => {
+    // Arrange
+    const { user } = renderApp('/sign-in')
+
+    // Act
+    await user.click(await screen.findByRole('link', { name: 'Esqueci minha senha' }))
+
+    // Assert
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/forgot-password$/)
+  })
+
+  it('AC-3 · after the new password, the sign-in says that it changed', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'resetPassword').mockResolvedValue({ message: PASSWORD_RESET_MESSAGES.passwordChanged })
+    const { user } = renderApp('/reset-password?token=token-do-link')
+    await user.type(await screen.findByLabelText('Nova senha'), 'Nova#Senha2026')
+    await user.type(screen.getByLabelText('Repita a nova senha'), 'Nova#Senha2026')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Salvar nova senha' }))
+
+    // Assert
+    expect(await screen.findByText(PASSWORD_RESET_MESSAGES.passwordChanged)).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in$/)
   })
 })
