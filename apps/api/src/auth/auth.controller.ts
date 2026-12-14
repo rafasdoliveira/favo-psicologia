@@ -1,8 +1,13 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common'
-import { confirmEmailSchema, emailOnlySchema, signUpSchema, validate } from '@favo/shared'
+import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Post, Req, Res } from '@nestjs/common'
+import { confirmEmailSchema, emailOnlySchema, signInSchema, signUpSchema, validate } from '@favo/shared'
 import type { EmailOnlyInput, SignUpData } from '@favo/shared'
+import type { Request, Response } from 'express'
 import { RateLimit } from '../common/rate-limit.guard'
 import { SchemaValidationPipe } from '../common/schema-validation.pipe'
+import { Auth, type AuthContext } from './access-token.guard'
+import { Public } from './public.decorator'
+import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refresh-cookie'
+import { IssuedSession, SessionService } from './session.service'
 import { SignUpService } from './sign-up.service'
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000
@@ -11,14 +16,19 @@ const SIGN_UP_LIMIT = { bucket: 'sign-up', limit: 5, windowMs: FIFTEEN_MINUTES }
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly signUpService: SignUpService) {}
+  constructor(
+    private readonly signUpService: SignUpService,
+    private readonly sessions: SessionService,
+  ) {}
 
+  @Public()
   @Post('sign-up')
   @RateLimit(SIGN_UP_LIMIT)
   signUp(@Body(new SchemaValidationPipe((body) => validate(signUpSchema, body))) body: SignUpData) {
     return this.signUpService.signUp(body)
   }
 
+  @Public()
   @Post('confirm-email')
   @HttpCode(HttpStatus.OK)
   confirmEmail(@Body() body: unknown) {
@@ -27,10 +37,54 @@ export class AuthController {
     return this.signUpService.confirmEmail(parsed.success ? parsed.data.token : '')
   }
 
+  @Public()
   @Post('resend-confirmation')
   @HttpCode(HttpStatus.OK)
   @RateLimit(SIGN_UP_LIMIT)
-  resendConfirmation(@Body(new SchemaValidationPipe((body) => validate(emailOnlySchema, body))) body: EmailOnlyInput) {
+  resendConfirmation(
+    @Body(new SchemaValidationPipe((body) => validate(emailOnlySchema, body))) body: EmailOnlyInput,
+  ) {
     return this.signUpService.resendConfirmation(body.email)
   }
+
+  @Public()
+  @Post('sign-in')
+  @HttpCode(HttpStatus.OK)
+  async signIn(
+    @Body(new SchemaValidationPipe((body) => validate(signInSchema, body))) body: { email: string; password: string },
+    @Ip() ip: string,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return withCookie(response, await this.sessions.signIn(body.email, body.password, ip))
+  }
+
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  async refresh(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    try {
+      return withCookie(response, await this.sessions.refresh(readRefreshCookie(request)))
+    } catch (error) {
+      clearRefreshCookie(response)
+      throw error
+    }
+  }
+
+  @Public()
+  @Post('sign-out')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async signOut(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    await this.sessions.signOut(readRefreshCookie(request))
+    clearRefreshCookie(response)
+  }
+
+  @Get('me')
+  me(@Auth() auth: AuthContext) {
+    return this.sessions.me(auth.userId, auth.accountId)
+  }
+}
+
+function withCookie(response: Response, issued: IssuedSession) {
+  setRefreshCookie(response, issued.refreshToken, issued.expires)
+  return issued.response
 }
