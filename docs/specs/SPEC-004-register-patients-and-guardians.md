@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-14
 - **Date:** 2026-12-14
 - **User story:** US-002 (#12)
-- **Issue:** —
+- **Issue:** #34
 - **Type:** feat
 - **Area:** `apps/api` (new `patients` module), `packages/shared` (patient schemas), `apps/web` (patient list, record and form)
 - **Source:** US-002 (#12); conversation with the owner on 2026-12-14 (required phone, optional social name)
