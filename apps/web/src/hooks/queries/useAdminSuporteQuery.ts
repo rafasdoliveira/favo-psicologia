@@ -4,10 +4,10 @@ import { suporteKeys } from '@/hooks/queryKeys'
 import { useAuth } from '@/contexts/AuthContext'
 
 export function useAdminSuporteQuery() {
-  const { usuario } = useAuth()
+  const { user } = useAuth()
   return useQuery({
     queryKey: suporteKeys.todos(),
     queryFn: suporteApi.listarTodos,
-    enabled: !!usuario,
+    enabled: !!user,
   })
 }

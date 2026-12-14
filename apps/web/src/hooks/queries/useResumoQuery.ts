@@ -4,10 +4,10 @@ import { atendimentoKeys } from '@/hooks/queryKeys'
 import { useAuth } from '@/contexts/AuthContext'
 
 export function useResumoQuery() {
-  const { usuario } = useAuth()
+  const { user } = useAuth()
   return useQuery({
-    queryKey: [...atendimentoKeys.resumo(), usuario?.id],
+    queryKey: [...atendimentoKeys.resumo(), user?.id],
     queryFn: atendimentosApi.resumo,
-    enabled: !!usuario,
+    enabled: !!user,
   })
 }

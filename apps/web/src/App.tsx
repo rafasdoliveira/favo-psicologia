@@ -1,12 +1,13 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
+import { RequireAuth } from '@/components/auth/RequireAuth'
 import { useAuth } from '@/contexts/AuthContext'
-import { LoginPage } from '@/pages/LoginPage'
-import { Dashboard } from '@/pages/Dashboard'
-import { SignUpPage } from '@/pages/SignUpPage'
 import { ConfirmEmailPage } from '@/pages/ConfirmEmailPage'
-import { ResendConfirmationPage } from '@/pages/ResendConfirmationPage'
+import { Dashboard } from '@/pages/Dashboard'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPages'
+import { ResendConfirmationPage } from '@/pages/ResendConfirmationPage'
+import { SignInPage } from '@/pages/SignInPage'
+import { SignUpPage } from '@/pages/SignUpPage'
 import '@/index.css'
 
 function LoadingScreen() {
@@ -23,30 +24,25 @@ function LoadingScreen() {
 }
 
 export default function App() {
-  const { usuario, isLoading } = useAuth()
+  const { isLoading } = useAuth()
 
   if (isLoading) return <LoadingScreen />
 
   return (
     <Routes>
+      <Route path="/sign-in" element={<SignInPage />} />
       <Route path="/sign-up" element={<SignUpPage />} />
       <Route path="/confirm-email" element={<ConfirmEmailPage />} />
       <Route path="/resend-confirmation" element={<ResendConfirmationPage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
-      {/* TODO: SPEC-002 replaces the prototype's sign-in at / with its own /sign-in */}
-      <Route path="/sign-in" element={usuario ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
-      <Route
-        path="/"
-        element={usuario ? <Navigate to="/dashboard" replace /> : <LoginPage />}
-      />
-      <Route
-        path="/dashboard"
-        element={usuario ? <Dashboard /> : <Navigate to="/" replace />}
-      />
       <Route
         path="*"
-        element={<Navigate to={usuario ? '/dashboard' : '/'} replace />}
+        element={
+          <RequireAuth>
+            <Dashboard />
+          </RequireAuth>
+        }
       />
     </Routes>
   )

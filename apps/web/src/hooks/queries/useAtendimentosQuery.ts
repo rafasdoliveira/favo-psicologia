@@ -5,10 +5,10 @@ import { useAuth } from '@/contexts/AuthContext'
 import type { FiltrosAtendimento } from '@/types/atendimento'
 
 export function useAtendimentosQuery(filtros: FiltrosAtendimento = {}) {
-  const { usuario } = useAuth()
+  const { user } = useAuth()
   return useQuery({
-    queryKey: [...atendimentoKeys.list(filtros), usuario?.id],
+    queryKey: [...atendimentoKeys.list(filtros), user?.id],
     queryFn: () => atendimentosApi.listar(filtros),
-    enabled: !!usuario,
+    enabled: !!user,
   })
 }

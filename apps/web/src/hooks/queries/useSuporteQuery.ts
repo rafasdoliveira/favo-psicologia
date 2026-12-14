@@ -4,10 +4,10 @@ import { suporteKeys } from '@/hooks/queryKeys'
 import { useAuth } from '@/contexts/AuthContext'
 
 export function useSuporteQuery() {
-  const { usuario } = useAuth()
+  const { user } = useAuth()
   return useQuery({
     queryKey: suporteKeys.meus(),
     queryFn: suporteApi.listarMeus,
-    enabled: !!usuario,
+    enabled: !!user,
   })
 }
