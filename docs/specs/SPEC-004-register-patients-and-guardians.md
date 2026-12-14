@@ -101,7 +101,7 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
-- Decided by the owner on 2026-12-14: the phone is required (the guardian's covers an underage patient) and the e-mail is optional; the patient has an optional social name, shown in place of the full name (AC-1, AC-3, AC-10).
-- Proposed by the author, to confirm on approval: up to 4 guardians; the relationship is free text; the guardian has no CPF field yet (it comes with receipts, US-004, if needed); 50 patients per page by default, from 1 to 100 (AC-2, AC-18, AC-19).
+- Decided by the owner on 2026-12-14: the phone is required (the guardian's covers an underage patient) and the e-mail is optional; the patient has an optional social name, shown in place of the full name (AC-1, AC-3, AC-10); the list takes the page size (`size`), 50 when absent (AC-18, AC-19).
+- Proposed by the author, to confirm on approval: up to 4 guardians; the relationship is free text; the guardian has no CPF field yet (it comes with receipts, US-004, if needed) (AC-2).
 - A patient who turns 18 keeps their guardians; a phone becomes required only on the next edit (AC-10). Whether a patient under 18 may be registered with their own phone only (an emancipated adolescent) is left to the owner; today a guardian is required (AC-11).
 - CPF, phone and date of birth are personal data and the guardians are third parties: they follow the LGPD rules of `AGENTS.md` (AC-22). The legal basis for keeping the guardian's data (art. 7 and art. 14 of the LGPD for minors) goes into the privacy text before production.
