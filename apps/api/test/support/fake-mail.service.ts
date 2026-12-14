@@ -14,10 +14,11 @@ export class FakeMailService extends MailService {
     return this.sent.filter((message) => message.to === address)
   }
 
-  lastLinkTo(address: string) {
-    const last = this.to(address).at(-1)
-    const match = last?.text.match(/\/confirm-email\?token=([\w-]+)/)
-    if (!match) throw new Error('No confirmation link sent to this address')
+  /** The token of the last link to `path` sent to the address. */
+  lastLinkTo(address: string, path = 'confirm-email') {
+    const pattern = new RegExp(`/${path}\\?token=([\\w-]+)`)
+    const match = this.to(address).findLast((message) => pattern.test(message.text))?.text.match(pattern)
+    if (!match) throw new Error(`No ${path} link sent to this address`)
     return match[1]
   }
 }

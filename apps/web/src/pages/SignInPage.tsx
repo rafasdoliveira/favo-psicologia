@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { AUTH_MESSAGES, SESSION_MESSAGES, signInSchema, validate } from '@favo/shared'
 import { AuthLayout, FormAlert, Notice } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
@@ -16,6 +16,8 @@ interface FormError {
 export function SignInPage() {
   const { user, notice, signIn } = useAuth()
   const [params] = useSearchParams()
+  // A screen that sends the person here may leave a message, e.g. the password just changed (SPEC-003, AC-3)
+  const arrivedWith = (useLocation().state as { notice?: string } | null)?.notice
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<FormError | null>(null)
@@ -46,7 +48,7 @@ export function SignInPage() {
   return (
     <AuthLayout title="Entrar">
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        {notice && !error && <Notice>{notice}</Notice>}
+        {(arrivedWith ?? notice) && !error && <Notice>{arrivedWith ?? notice}</Notice>}
         <TextField
           label="E-mail"
           type="email"
@@ -61,6 +63,11 @@ export function SignInPage() {
           onChange={(event) => setPassword(event.target.value)}
           autoComplete="current-password"
         />
+        <p className="text-right text-sm">
+          <Link to="/forgot-password" className="text-verde hover:underline">
+            Esqueci minha senha
+          </Link>
+        </p>
         {error && (
           <FormAlert>
             {error.message}

@@ -11,7 +11,8 @@ import {
 } from '@favo/shared'
 import { hash } from '@node-rs/argon2'
 import { Prisma } from '../generated/prisma/client'
-import { MailMessage, MailService } from '../mail/mail.service'
+import { MailService } from '../mail/mail.service'
+import { sendInBackground } from '../mail/send-in-background'
 import { PrismaService } from '../prisma/prisma.service'
 import { accountExistsEmail, confirmationEmail } from './auth-emails'
 import { hashToken, newToken } from './tokens'
@@ -63,7 +64,7 @@ export class SignUpService {
       if (await this.warnIfRegistered(data.email)) return sent
       throw error
     }
-    this.sendInBackground(confirmationEmail(data.email, this.confirmationLink(token)), 'confirmation e-mail')
+    sendInBackground(this.mail, this.logger, confirmationEmail(data.email, this.confirmationLink(token)), 'confirmation e-mail')
     return sent
   }
 
@@ -99,7 +100,7 @@ export class SignUpService {
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, emailConfirmedAt: true } })
     if (!user) return false
     if (user.emailConfirmedAt) {
-      this.sendInBackground(accountExistsEmail(email, `${this.appUrl}/sign-in`), 'account-exists e-mail')
+      sendInBackground(this.mail, this.logger, accountExistsEmail(email, `${this.appUrl}/sign-in`), 'account-exists e-mail')
     } else {
       await this.sendNewLink(user.id, email)
     }
@@ -123,17 +124,7 @@ export class SignUpService {
       await tx.emailConfirmationToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } })
       await tx.emailConfirmationToken.create({ data: { userId, tokenHash, expiresAt: this.linkExpiry() } })
     })
-    this.sendInBackground(confirmationEmail(email, this.confirmationLink(token)), 'confirmation e-mail')
-  }
-
-  /**
-   * Not awaited, so the answer takes the same time whether an e-mail goes out or not (AC-7, AC-8). A failure
-   * of the provider does not undo the sign-up, and its log never names the recipient (AC-13).
-   */
-  private sendInBackground(message: MailMessage, kind: string) {
-    this.mail.send(message).catch((error: unknown) => {
-      this.logger.error(`Failed to send the ${kind} (${error instanceof Error ? error.name : 'unknown'})`)
-    })
+    sendInBackground(this.mail, this.logger, confirmationEmail(email, this.confirmationLink(token)), 'confirmation e-mail')
   }
 
   private confirmationLink(token: string) {
