@@ -1,9 +1,9 @@
 # SPEC-001 · Create an account and confirm the e-mail
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-14
 - **Date:** 2026-12-14
 - **User story:** US-001 (#11)
 - **Issue:** —
