@@ -60,6 +60,6 @@ Interface texts in pt-BR, as they must appear. The e-mail is normalized as in SP
 
 ## Risks and questions
 
-- The durations and limits (link of 1 hour; 5 requests per IP in 15 minutes; 3 links per e-mail per hour) are proposals following SPEC-001 and SPEC-002; to confirm with the owner (they change the numbers of AC-2, AC-6 and AC-9, not the behavior).
+- Decided by the owner on 2026-12-14: link of 1 hour, 5 requests per IP in 15 minutes and 3 links per e-mail per hour (AC-2, AC-6, AC-9).
 - Confirming the e-mail on reset (AC-3) is safe because the link proves control of the address; it lets a person whose confirmation link expired get in through "Esqueci minha senha".
 - AC-10 depends on how the web app is served; with the Vite dev server it is checked on the page's `<meta name="referrer">`, and in production the header comes with the deploy (ADR pending).
