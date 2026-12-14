@@ -1,0 +1,86 @@
+# SPEC-001 · Create an account and confirm the e-mail
+
+- **Status:** draft
+- **Owner:** @rafasdoliveira
+- **Author:** @rafasdoliveira
+- **Approved by:** —
+- **Date:** 2026-12-14
+- **User story:** US-001 (#11)
+- **Issue:** —
+- **Type:** feat
+- **Area:** `apps/api` (`auth`, `accounts`), `apps/web` (sign-up and e-mail confirmation screens)
+- **Source:** conversation with the owner on 2026-12-14 (self-sign-up, CRP required, terms acceptance recorded, e-mails through Resend)
+- **Related ADRs:** ADR-022, ADR-024, ADR-025
+
+## Problem
+
+A psychologist who finds favo-psicologia has no way to start using it: in the prototype `psycho` only the admin created users, by hand. The owner decided on 2026-12-14 that the SaaS has self-sign-up, so the psychologist must be able to create her own account, proving she controls the e-mail she gives, and the platform must know she is a registered professional (CRP) and that she accepted the terms of use and the privacy policy.
+
+## Users
+
+- **Visitor:** a psychologist without an account, on a computer or a phone, once.
+- **Psychologist with an account not yet confirmed:** opens the confirmation e-mail or asks for a new one.
+
+## Contracts and integrations
+
+The routes below are created by this spec in `apps/api` (they do not exist yet; the API only has `GET /health`). The request and response types go to `packages/shared`.
+
+| Method | Path | Use |
+| ------ | ---- | --- |
+| POST | `/api/auth/sign-up` | Creates the user and her account and sends the confirmation e-mail |
+| POST | `/api/auth/confirm-email` | Confirms the e-mail with the token of the link |
+| POST | `/api/auth/resend-confirmation` | Sends a new confirmation link |
+| — | Resend (e-mail API) | Sends the e-mails (ADR-025); Mailpit replaces it locally and in the e2e tests |
+
+Web routes: `/sign-up` (form), `/confirm-email?token=<token>` (link of the e-mail), `/resend-confirmation` (form), `/terms` and `/privacy` (provisional pages).
+
+## Acceptance criteria
+
+Interface texts in pt-BR, as they must appear. `{email}` is the address typed, normalized as in AC-10.
+
+**Main path**
+
+- **AC-1** · Given a visitor on `/sign-up`, when she fills in name, CRP, e-mail and password, checks "Li e aceito os Termos de Uso e a Política de Privacidade" and sends the form, then the API answers `201`, and the screen shows "Enviamos um link de confirmação para {email}. Abra o e-mail para ativar sua conta.".
+- **AC-2** · Given the sign-up of AC-1, when it is stored, then there is a user with the name, the normalized e-mail, the CRP, the password stored only as a hash (argon2id), the e-mail not confirmed, the date and time of the terms acceptance and the terms version `2026-12-14`; and an account (practice) named after the user, with the user as its `owner` (ADR-022).
+- **AC-3** · Given the sign-up of AC-1, when it is stored, then one e-mail goes to {email} with the subject "Confirme seu e-mail no Favo" and a link to `/confirm-email?token=<token>`, valid for 24 hours; the token is stored only as a hash.
+- **AC-4** · Given a valid link not used yet, when the psychologist opens it, then her e-mail becomes confirmed, the link stops working, and the screen shows "E-mail confirmado. Agora você já pode entrar." with a button "Entrar".
+
+**Confirmation link**
+
+- **AC-5** · Given a link older than 24 hours, when it is opened, then the e-mail is not confirmed and the screen shows "Este link expirou. Peça um novo link de confirmação." with a button "Enviar novo link" that leads to `/resend-confirmation`.
+- **AC-6** · Given a link already used, or with a token that does not exist, when it is opened, then nothing changes and the screen shows "Este link não é válido. Se você já confirmou seu e-mail, é só entrar.".
+- **AC-7** · Given `/resend-confirmation`, when an e-mail is sent, then the screen always shows "Se houver uma conta aguardando confirmação para {email}, enviamos um novo link." and, only if that e-mail belongs to an unconfirmed user, a new link (AC-3) is sent and every earlier link of that user stops working.
+
+**Errors and edges**
+
+- **AC-8** · Given an e-mail that already belongs to a user, when the sign-up is sent with it, then no user or account is created, the screen shows the same message of AC-1, and the existing user receives instead the e-mail "Alguém tentou criar uma conta com seu e-mail" (if confirmed) or a new confirmation link (if not confirmed).
+- **AC-9** · Given a CRP already registered by another user, when the sign-up is sent, then the API answers `409`, nothing is created, and the screen shows under the CRP field "Este CRP já está cadastrado. Se a conta é sua, entre ou recupere a senha.".
+- **AC-10** · Given an e-mail typed as " Ana.Souza@Exemplo.com ", when the sign-up is sent, then it is stored and compared as "ana.souza@exemplo.com", so the same address with other capitals or spaces counts as already registered (AC-8).
+- **AC-11** · Given the form with invalid data, when it is sent, then nothing is created, the API answers `400`, and the screen shows under each field, keeping what was typed except the password:
+  - name with fewer than 3 characters after removing the spaces at the start and the end: "Informe seu nome completo.";
+  - CRP outside the format two digits of the region from 01 to 24, a slash and 4 to 6 digits (e.g. `06/123456`): "Informe o CRP no formato 00/000000.";
+  - e-mail invalid: "Informe um e-mail válido.";
+  - password with fewer than 8 or more than 128 characters: "A senha deve ter entre 8 e 128 caracteres.";
+  - terms not accepted: "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.".
+- **AC-12** · Given an IP that already made 5 sign-ups or resend requests in the last 15 minutes, when it makes another, then the API answers `429` and the screen shows "Muitas tentativas. Tente novamente em alguns minutos.".
+- **AC-13** · Given the e-mail service failing when the sign-up is stored, when the visitor sends the form, then the user and the account are created, the screen shows the message of AC-1, the server log records the failure without the e-mail address, and a later request on `/resend-confirmation` sends the link.
+- **AC-14** · Given any of these routes, when it answers, then no response carries the password, its hash or the confirmation token, and no log line carries the password, the token, the CRP or the e-mail address.
+
+## Out of scope
+
+- Signing in and out, the session, the limit of sign-in attempts and the deactivated account: SPEC-002 of this story.
+- Resetting a forgotten password: SPEC-003 of this story.
+- The final text of the terms of use and the privacy policy: the owner provides it before production; until then `/terms` and `/privacy` show a provisional text.
+- Checking the CRP with the regional council (there is no official public API), invitations to a clinic and accounts with more than one person.
+- Deleting unconfirmed accounts after some time.
+
+## Risks and questions
+
+- Decided on 2026-12-14: CRP required, checked only by format; terms acceptance recorded with date and version; e-mails through Resend (ADR-025).
+- The CRP region range 01-24 assumes the current 24 regional councils; to confirm with the owner (blocks AC-11 only).
+- Rejecting a CRP already registered (AC-9) reveals that it exists on the platform; accepted because the CRP is public in the councils' registry, but the owner may prefer the anti-enumeration behavior of AC-8 (blocks AC-9 only).
+- The sender address of the e-mails and the domain verified in Resend are not set yet; locally Mailpit captures every e-mail (blocks the production use of AC-3, not the tests).
+
+## Pending on other teams
+
+- The owner: the Resend account, the sender domain verified there and the API key, set in the deploy environment (not in the repository).

@@ -26,3 +26,4 @@ ADRs 001 to 019 are reserved for the template and apply to every project created
 | [022](ADR-022-multi-tenant-accounts-and-roles.md) | Isolate data by account and give users roles in each account | proposed |
 | [023](ADR-023-platform-admin-without-access-to-clinical-data.md) | Keep the platform admin away from patient and clinical data | proposed |
 | [024](ADR-024-short-access-token-and-refresh-cookie.md) | Authenticate with a short access token and a refresh token in an httpOnly cookie | proposed |
+| [025](ADR-025-send-e-mails-through-resend.md) | Send the system's e-mails through Resend, with Mailpit locally | proposed |

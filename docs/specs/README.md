@@ -6,3 +6,4 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 
 | Spec | Title | User story | Status | Issue |
 | ---- | ----- | ---------- | ------ | ----- |
+| [SPEC-001](SPEC-001-create-an-account-and-confirm-the-email.md) | Create an account and confirm the e-mail | US-001 (#11) | draft | — |
