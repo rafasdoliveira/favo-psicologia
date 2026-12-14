@@ -60,7 +60,7 @@ Interface texts in pt-BR, as they must appear. `{email}` is the address typed, n
   - name with fewer than 3 characters after removing the spaces at the start and the end: "Informe seu nome completo.";
   - CRP outside the format two digits of the region from 01 to 24, a slash and 4 to 6 digits (e.g. `06/123456`): "Informe o CRP no formato 00/000000.";
   - e-mail invalid: "Informe um e-mail válido.";
-  - password with fewer than 8 or more than 128 characters: "A senha deve ter entre 8 e 128 caracteres.";
+  - password with fewer than 8 or more than 128 characters, or without at least one uppercase letter, one lowercase letter, one digit and one special character (any character that is not a letter, a digit or a space, e.g. `! @ # $ % & *`): "A senha deve ter de 8 a 128 caracteres, com letra maiúscula, letra minúscula, número e caractere especial.";
   - terms not accepted: "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.".
 - **AC-12** · Given an IP that already made 5 sign-ups or resend requests in the last 15 minutes, when it makes another, then the API answers `429` and the screen shows "Muitas tentativas. Tente novamente em alguns minutos.".
 - **AC-13** · Given the e-mail service failing when the sign-up is stored, when the visitor sends the form, then the user and the account are created, the screen shows the message of AC-1, the server log records the failure without the e-mail address, and a later request on `/resend-confirmation` sends the link.
@@ -77,8 +77,8 @@ Interface texts in pt-BR, as they must appear. `{email}` is the address typed, n
 ## Risks and questions
 
 - Decided on 2026-12-14: CRP required, checked only by format; terms acceptance recorded with date and version; e-mails through Resend (ADR-025).
-- The CRP region range 01-24 assumes the current 24 regional councils; to confirm with the owner (blocks AC-11 only).
-- Rejecting a CRP already registered (AC-9) reveals that it exists on the platform; accepted because the CRP is public in the councils' registry, but the owner may prefer the anti-enumeration behavior of AC-8 (blocks AC-9 only).
+- Decided on 2026-12-14: the password has 8 to 128 characters with at least one uppercase letter, one lowercase letter, one digit and one special character (AC-11).
+- Decided on 2026-12-14, with the approval of the spec as written: CRP regions 01 to 24 (AC-11), and a CRP already registered is rejected with a message (AC-9), because the CRP is public in the councils' registry.
 - The sender address of the e-mails and the domain verified in Resend are not set yet; locally Mailpit captures every e-mail (blocks the production use of AC-3, not the tests).
 
 ## Pending on other teams
