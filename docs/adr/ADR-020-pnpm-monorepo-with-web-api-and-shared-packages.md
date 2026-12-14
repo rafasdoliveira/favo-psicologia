@@ -14,7 +14,7 @@ favo-psicologia has a React web app and an API that change together: almost ever
 ## Decision
 
 - One repository with pnpm workspaces (`pnpm-workspace.yaml`): `apps/web`, `apps/api` and `packages/shared`. The pnpm version is pinned in `packageManager` in the root `package.json`.
-- `packages/shared` holds the API contract types; `apps/web` and `apps/api` import from it and never from each other.
+- `packages/shared` holds the API contract types and the zod schemas of its inputs, with their pt-BR messages, so the API and the forms validate with the same rules; `apps/web` and `apps/api` import from it and never from each other. It is built to `dist` as ESM by `prepare` on `pnpm install`, and the CommonJS API loads it through Node's `require` of ES modules (Node 24.9+).
 - The root scripts (`pnpm lint`, `typecheck`, `test`, `build`) run the script of every package, and CI runs them once for the whole workspace.
 - Dependency build scripts only run for the packages listed in `allowBuilds` (pnpm 11).
 

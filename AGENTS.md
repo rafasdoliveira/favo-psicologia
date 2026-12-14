@@ -4,7 +4,7 @@
 
 favo-psicologia is a SaaS for psychologists in Brazil: patients, schedule, clinical records (anamnesis and progress notes) and the finances of each appointment, plus, for psychologists who own a clinic, the sublet of their rooms by the hour or shift. It rebuilds the prototype `rafasdoliveira/psycho` (private, test data only): its business rules are requirements, its React frontend lives in `apps/web`, and the backend is rewritten in NestJS. Today the API only has `GET /health`; each feature arrives through a user story and a spec, and the frontend still calls the prototype's endpoints (see `docs/agents/current-state.md`).
 
-The API contract is the code of `apps/api` and the shared types in `packages/shared`: the agent does not invent fields or endpoints, it checks them there and in the approved spec. External systems: PostgreSQL only; Google Calendar comes after the MVP, connected per psychologist.
+The API contract is the code of `apps/api` and the shared types and schemas in `packages/shared`: the agent does not invent fields or endpoints, it checks them there and in the approved spec. External systems: PostgreSQL and Resend (e-mails, ADR-025); Google Calendar comes after the MVP, connected per psychologist.
 
 | Term (code)        | pt-BR (interface)           | Meaning |
 | ------------------ | --------------------------- | ------- |
@@ -30,18 +30,18 @@ The API contract is the code of `apps/api` and the shared types in `packages/sha
 - API (`apps/api`): NestJS 12 compiled to CommonJS (`module: nodenext`), `@nestjs/config` for environment variables
 - Database: PostgreSQL 17 (`docker-compose.yml` locally), Prisma 7 with the `prisma-client` generator and the `@prisma/adapter-pg` driver adapter; the client is generated into the `generated` folder of `apps/api/src/` (ignored by git, created by `postinstall`)
 - Web (`apps/web`): React 18, Vite 7, Tailwind CSS 3 with shadcn/ui-style components on Radix UI, TanStack Query 5 (server state) and TanStack Table 8, React Router 7, lucide-react icons
-- Shared (`packages/shared`): TypeScript types of the API contract, imported by `apps/api` and, as features arrive, by `apps/web`
+- Shared (`packages/shared`): types of the API contract and the zod schemas and messages of its inputs, imported by `apps/api` and `apps/web`; built to `dist` as ESM (the CommonJS API loads it through Node's `require` of ES modules) by `prepare` on `pnpm install`
 - Tests: Jest 30 + ts-jest + supertest in the API (unit and e2e), Vitest 4 + Testing Library + jsdom in the web
 - Lint: oxlint (type-aware in the API); lint-staged runs it on the staged files in the pre-commit hook
 
 ## Structure
 
 ```
-apps/api/            NestJS: one module per domain context in src/<context>/ (controller, service, dto, *.spec.ts)
+apps/api/            NestJS: one module per domain context in src/<context>/ (controller, service, *.spec.ts); common/ holds the error filter, validation pipe and rate limit
   prisma/            schema.prisma and migrations (only through prisma migrate, never SQL by hand)
   test/              e2e tests (*.e2e-spec.ts), against the PostgreSQL of docker-compose.yml
 apps/web/src/        components/, pages/, hooks/queries and hooks/mutations (TanStack Query), lib/api.ts (HTTP client), types/
-packages/shared/src/ API contract types
+packages/shared/src/ API contract types, input schemas (zod) and their pt-BR messages
 docs/                specs, ADRs, C4 architecture, postmortems, agent references
 ```
 
@@ -81,9 +81,9 @@ Run from the repository root; `pnpm --filter @favo/api <script>` (or `@favo/web`
 ## Code conventions
 
 - Code, routes, tables, columns and commit messages in English, with the terms of the glossary in "Overview"; text the user reads (screens, API error messages) in Brazilian Portuguese. The code brought from the prototype into `apps/web` is still in Portuguese and is renamed as each feature is rewritten
-- Files in kebab-case with the Nest suffix (`patients.service.ts`, `create-patient.dto.ts`); classes in PascalCase; Prisma models in PascalCase mapped to snake_case tables (`@@map`)
+- Files in kebab-case with the Nest suffix (`patients.service.ts`, `patients.controller.ts`); classes in PascalCase; Prisma models in PascalCase mapped to snake_case tables (`@@map`)
 - Every query is filtered by the account of the authenticated user in the service; a route never trusts an account or user id sent by the client
-- Input is validated in the API (DTOs); the web may validate too, only for the user's convenience
+- Input is validated in the API with the schema of `packages/shared` (`SchemaValidationPipe`), which answers `400` with `{ message, fields }`; the web validates with the same schema, only for the user's convenience. After changing `packages/shared`, run `pnpm --filter @favo/shared build` so the API and the web see it
 - Errors: services throw Nest HTTP exceptions with a message for the user; an unexpected error reaches the client as a generic 500, with the detail only in the server log (without personal data)
 - Dates are stored in UTC (`timestamptz`) and shown in `America/Sao_Paulo`; money is `Decimal` in the database and is never a float in calculations
 

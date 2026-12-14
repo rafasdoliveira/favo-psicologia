@@ -1,4 +1,3 @@
-// The domain models arrive with each user story. Until then the schema only sets up the client.
 generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
@@ -7,4 +6,76 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+/// A person who signs in. Belongs to accounts through memberships (ADR-022).
+model User {
+  id               String    @id @default(uuid()) @db.Uuid
+  name             String
+  email            String    @unique
+  /// As typed, leading zeros included
+  crp              String
+  /// The CRP without the leading zeros of its number, unique (SPEC-001, AC-9)
+  crpKey           String    @unique @map("crp_key")
+  passwordHash     String    @map("password_hash")
+  emailConfirmedAt DateTime? @map("email_confirmed_at") @db.Timestamptz
+  termsAcceptedAt  DateTime  @map("terms_accepted_at") @db.Timestamptz
+  termsVersion     String    @map("terms_version")
+  active           Boolean   @default(true)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  memberships        Membership[]
+  confirmationTokens EmailConfirmationToken[]
+
+  @@map("users")
+}
+
+/// The tenant: a psychologist's practice or a clinic (ADR-022).
+model Account {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  memberships Membership[]
+
+  @@map("accounts")
+}
+
+enum MembershipRole {
+  owner
+  member
+
+  @@map("membership_role")
+}
+
+model Membership {
+  userId    String         @map("user_id") @db.Uuid
+  accountId String         @map("account_id") @db.Uuid
+  role      MembershipRole
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([userId, accountId])
+  @@index([accountId])
+  @@map("memberships")
+}
+
+/// Link sent to confirm the e-mail. Only the SHA-256 of the token is stored (SPEC-001, AC-3).
+model EmailConfirmationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_confirmation_tokens")
 }
