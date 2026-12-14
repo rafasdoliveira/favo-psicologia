@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config'
 import { MessageResponse, PASSWORD_RESET_MESSAGES } from '@favo/shared'
 import { hash } from '@node-rs/argon2'
 import { MailService } from '../mail/mail.service'
+import { BackgroundWork } from '../common/background-work'
 import { sendInBackground } from '../mail/send-in-background'
 import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
@@ -18,7 +19,7 @@ const LINKS_PER_EMAIL_PER_HOUR = 3
 export class PasswordResetService implements OnModuleDestroy {
   private readonly logger = new Logger(PasswordResetService.name)
   private readonly appUrl: string
-  private readonly pending = new Set<Promise<void>>()
+  private readonly background = new BackgroundWork(this.logger)
 
   constructor(
     private readonly prisma: PrismaService,
@@ -33,17 +34,13 @@ export class PasswordResetService implements OnModuleDestroy {
    * make the answer slower, or a database failure a 500, only for e-mails with an account (AC-1, AC-5, AC-9).
    */
   forgotPassword(email: string): MessageResponse {
-    const work = this.issueLink(email).catch((error: unknown) => {
-      this.logger.error(`Failed to issue the reset link (${error instanceof Error ? error.name : 'unknown'})`)
-    })
-    this.pending.add(work)
-    void work.finally(() => this.pending.delete(work))
+    this.background.run('issue the reset link', () => this.issueLink(email))
     return { message: PASSWORD_RESET_MESSAGES.sent(email) }
   }
 
   /** Resolves once every link being issued is done; the shutdown waits for it. */
-  async whenIdle() {
-    await Promise.all(this.pending)
+  whenIdle() {
+    return this.background.whenIdle()
   }
 
   onModuleDestroy() {

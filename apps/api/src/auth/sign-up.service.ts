@@ -1,4 +1,4 @@
-import { ConflictException, GoneException, BadRequestException, Injectable, Logger } from '@nestjs/common'
+import { ConflictException, GoneException, BadRequestException, Injectable, Logger, OnModuleDestroy } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import {
   AUTH_MESSAGES,
@@ -11,6 +11,7 @@ import {
 } from '@favo/shared'
 import { hash } from '@node-rs/argon2'
 import { Prisma } from '../generated/prisma/client'
+import { BackgroundWork } from '../common/background-work'
 import { MailService } from '../mail/mail.service'
 import { sendInBackground } from '../mail/send-in-background'
 import { PrismaService } from '../prisma/prisma.service'
@@ -21,9 +22,10 @@ const LINK_VALIDITY_MS = 24 * 60 * 60 * 1000
 
 /** SPEC-001: sign-up, the e-mail confirmation link and its resending. */
 @Injectable()
-export class SignUpService {
+export class SignUpService implements OnModuleDestroy {
   private readonly logger = new Logger(SignUpService.name)
   private readonly appUrl: string
+  private readonly background = new BackgroundWork(this.logger)
 
   constructor(
     private readonly prisma: PrismaService,
@@ -89,10 +91,25 @@ export class SignUpService {
     return { result: 'confirmed', message: AUTH_MESSAGES.emailConfirmed }
   }
 
-  async resendConfirmation(email: string): Promise<MessageResponse> {
-    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, emailConfirmedAt: true } })
-    if (user && !user.emailConfirmedAt) await this.sendNewLink(user.id, email)
+  /**
+   * Answers before the account is even looked up: awaiting the lookup and the new link would make the answer
+   * slower, or a database failure a 500, only for accounts waiting for confirmation (AC-7).
+   */
+  resendConfirmation(email: string): MessageResponse {
+    this.background.run('issue the confirmation link', async () => {
+      const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, emailConfirmedAt: true } })
+      if (user && !user.emailConfirmedAt) await this.sendNewLink(user.id, email)
+    })
     return { message: AUTH_MESSAGES.resendSent(email) }
+  }
+
+  /** Resolves once every link being issued is done; the shutdown waits for it. */
+  whenIdle() {
+    return this.background.whenIdle()
+  }
+
+  onModuleDestroy() {
+    return this.whenIdle()
   }
 
   /** AC-8: a registered e-mail gets the answer of a new sign-up, and its owner gets an e-mail instead. */

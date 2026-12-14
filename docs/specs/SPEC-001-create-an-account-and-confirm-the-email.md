@@ -111,3 +111,5 @@ Branch `21-create-an-account-and-confirm-the-email` (#21).
 | AC-14 | `sign-up.e2e-spec.ts` · AC-14 (3, one per route) | ✅ |
 
 Manual check on 2026-12-14: with the API built and the web dev server, a sign-up through the `/api` proxy delivered the e-mail to Mailpit and its link confirmed the e-mail; the API log had no e-mail address.
+
+Fix #29 (2026-12-14): `/resend-confirmation` answers before looking up the e-mail and issues the link in the background, so its time and status are the same with or without an account waiting for confirmation (AC-7); proven by `apps/api/src/auth/sign-up.service.spec.ts` · AC-7 (2).

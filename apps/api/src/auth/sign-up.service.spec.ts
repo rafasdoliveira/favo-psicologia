@@ -1,0 +1,46 @@
+import { Logger } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
+import { AUTH_MESSAGES } from '@favo/shared'
+import { MailService } from '../mail/mail.service'
+import { PrismaService } from '../prisma/prisma.service'
+import { SignUpService } from './sign-up.service'
+
+const EMAIL = 'ana.souza@exemplo.com'
+
+function serviceWith(findUnique: () => Promise<unknown>) {
+  const prisma = { user: { findUnique } } as unknown as PrismaService
+  const mail = { send: jest.fn<Promise<void>, []>() } as unknown as MailService
+  return new SignUpService(prisma, mail, new ConfigService())
+}
+
+describe('SignUpService.resendConfirmation', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('AC-7 · answers without waiting for the lookup of the account', () => {
+    // Arrange
+    const service = serviceWith(() => new Promise(() => {}))
+
+    // Act
+    const answer = service.resendConfirmation(EMAIL)
+
+    // Assert
+    expect(answer).toEqual({ message: AUTH_MESSAGES.resendSent(EMAIL) })
+  })
+
+  it('AC-7 · answers the same when the database fails, logging no address', async () => {
+    // Arrange
+    const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {})
+    const service = serviceWith(() => Promise.reject(new Error(`connection lost for ${EMAIL}`)))
+
+    // Act
+    const answer = service.resendConfirmation(EMAIL)
+
+    // Assert
+    await service.whenIdle()
+    expect(answer).toEqual({ message: AUTH_MESSAGES.resendSent(EMAIL) })
+    expect(error).toHaveBeenCalledWith('Failed to issue the confirmation link (Error)')
+    expect(JSON.stringify(error.mock.calls)).not.toContain(EMAIL)
+  })
+})
