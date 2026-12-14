@@ -246,6 +246,23 @@ describe('App · sign in and out', () => {
   })
 })
 
+describe('App · patients', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('AC-16 · a patient page without a session opens the sign-in, keeping where to return', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'refresh').mockRejectedValue(refused(401, SESSION_MESSAGES.sessionExpired, 'no-session'))
+
+    // Act
+    renderApp('/patients/p1')
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in\?next=\/patients\/p1$/))
+  })
+})
+
 describe('App · reset a forgotten password', () => {
   beforeEach(() => {
     vi.spyOn(authApi, 'refresh').mockRejectedValue(refused(401, SESSION_MESSAGES.sessionExpired, 'no-session'))

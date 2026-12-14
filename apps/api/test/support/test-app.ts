@@ -46,6 +46,16 @@ export function fakeCrp() {
   return `${String(randomInt(1, 25)).padStart(2, '0')}/${randomInt(100000, 1000000)}`
 }
 
+/** A made-up CPF with valid check digits. */
+export function fakeCpf() {
+  const digits = Array.from({ length: 9 }, () => randomInt(10))
+  for (const length of [9, 10]) {
+    const sum = digits.reduce((total, digit, i) => total + digit * (length + 1 - i), 0)
+    digits.push(((sum * 10) % 11) % 10)
+  }
+  return digits.join('')
+}
+
 export function fakeIp() {
   return `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`
 }
@@ -57,5 +67,7 @@ export async function deleteUsers(prisma: PrismaService, emails: string[]) {
   })
   const accountIds = users.flatMap((user) => user.memberships.map((m) => m.accountId))
   await prisma.user.deleteMany({ where: { email: { in: emails } } })
+  // Patients are never deleted by the app (SPEC-004); the tests remove their own before the account
+  await prisma.patient.deleteMany({ where: { accountId: { in: accountIds } } })
   await prisma.account.deleteMany({ where: { id: { in: accountIds } } })
 }

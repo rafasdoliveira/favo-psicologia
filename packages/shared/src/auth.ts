@@ -68,7 +68,10 @@ export type ConfirmEmailInput = z.input<typeof confirmEmailSchema>
 
 export type ConfirmEmailResult = 'confirmed' | 'expired' | 'invalid'
 
-/** Body of every error answered by the API: a message for the person and, for invalid data, one per field. */
+/**
+ * Body of every error answered by the API: a message for the person and, for invalid data, one per field.
+ * The key of a nested field is its path with dots, as `guardians.0.name`.
+ */
 export interface ApiError {
   message: string
   fields?: Record<string, string>
@@ -78,7 +81,7 @@ export interface ApiError {
 export function fieldErrors(error: z.ZodError) {
   const fields: Record<string, string> = {}
   for (const issue of error.issues) {
-    const field = String(issue.path[0] ?? '')
+    const field = issue.path.map(String).join('.')
     if (field && !fields[field]) fields[field] = issue.message
   }
   return fields

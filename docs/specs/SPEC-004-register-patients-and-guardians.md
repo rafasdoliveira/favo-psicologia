@@ -1,12 +1,12 @@
 # SPEC-004 · Register patients and their guardians
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-14
 - **Date:** 2026-12-14
 - **User story:** US-002 (#12)
-- **Issue:** —
+- **Issue:** #34
 - **Type:** feat
 - **Area:** `apps/api` (new `patients` module), `packages/shared` (patient schemas), `apps/web` (patient list, record and form)
 - **Source:** US-002 (#12); conversation with the owner on 2026-12-14 (required phone, optional social name)
@@ -105,3 +105,41 @@ Interface texts in pt-BR, as they must appear.
 - Proposed by the author and accepted with the approval on 2026-12-14, which also kept the 22 criteria in one spec: up to 4 guardians; the relationship is free text; the guardian has no CPF field yet (it comes with receipts, US-004, if needed) (AC-2).
 - A patient who turns 18 keeps their guardians; a phone becomes required only on the next edit (AC-10). Whether a patient under 18 may be registered with their own phone only (an emancipated adolescent) is left to the owner; today a guardian is required (AC-11).
 - CPF, phone and date of birth are personal data and the guardians are third parties: they follow the LGPD rules of `AGENTS.md` (AC-22). The legal basis for keeping the guardian's data (art. 7 and art. 14 of the LGPD for minors) goes into the privacy text before production.
+
+## Implementation
+
+Branch `34-register-patients-and-guardians` (#34).
+
+| Criterion | Test | Status |
+| --------- | ---- | ------ |
+| AC-1 | `apps/api/test/patients.e2e-spec.ts` · AC-1; `packages/shared/src/patients.test.ts` · AC-1; `apps/web/src/pages/patients/PatientFormPage.test.tsx` · AC-1; `apps/web/src/pages/patients/PatientRecordPage.test.tsx` · AC-1 | ✅ |
+| AC-2 | `patients.e2e-spec.ts` · AC-2; `patients.test.ts` · AC-2; `PatientFormPage.test.tsx` · AC-2; `PatientRecordPage.test.tsx` · AC-2 | ✅ |
+| AC-3 | `patients.e2e-spec.ts` · AC-3; `PatientRecordPage.test.tsx` · AC-3 | ✅ |
+| AC-4 | `patients.e2e-spec.ts` · AC-4 (2); `patients.test.ts` · AC-4; `apps/web/src/pages/patients/PatientsPage.test.tsx` · AC-4 (2) | ✅ |
+| AC-5 | `patients.e2e-spec.ts` · AC-5 (8 searches, with `%` and `_` and one across the two names); `patients.test.ts` · AC-5 (2); `PatientsPage.test.tsx` · AC-5 (2) | ✅ |
+| AC-6 | `patients.e2e-spec.ts` · AC-6 (2, one with four edits at once); `PatientFormPage.test.tsx` · AC-6; `PatientRecordPage.test.tsx` · AC-6 | ✅ |
+| AC-7 | `patients.e2e-spec.ts` · AC-7 (2); `PatientRecordPage.test.tsx` · AC-7 (2) | ✅ |
+| AC-8 | `patients.e2e-spec.ts` · AC-8; `PatientsPage.test.tsx` · AC-8 | ✅ |
+| AC-9 | `patients.e2e-spec.ts` · AC-9 (2); `PatientRecordPage.test.tsx` · AC-9 | ✅ |
+| AC-10 | `patients.e2e-spec.ts` · AC-10; `patients.test.ts` · AC-10 (fields, guardians, the 120-year limit, the social name); `PatientFormPage.test.tsx` · AC-10 (4) | ✅ |
+| AC-11 | `patients.e2e-spec.ts` · AC-11; `patients.test.ts` · AC-11; `PatientFormPage.test.tsx` · AC-11 | ✅ |
+| AC-12 | `patients.e2e-spec.ts` · AC-12 (3); `apps/api/src/patients/patients.service.spec.ts` · AC-12 (2); `PatientFormPage.test.tsx` · AC-12 | ✅ |
+| AC-13 | `patients.e2e-spec.ts` · AC-13 (2) | ✅ |
+| AC-14 | `patients.e2e-spec.ts` · AC-14 (the three routes on another account's patient, on a nonexistent and on an invalid id, and the list); `PatientRecordPage.test.tsx` · AC-14 | ✅ |
+| AC-15 | `patients.e2e-spec.ts` · AC-15 (2); `patients.test.ts` · AC-15 | ✅ |
+| AC-16 | `patients.e2e-spec.ts` · AC-16 (5 routes); `apps/web/src/App.test.tsx` · AC-16 | ✅ |
+| AC-17 | `PatientsPage.test.tsx` · AC-17 | ✅ |
+| AC-18 | `patients.e2e-spec.ts` · AC-18; `patients.test.ts` · AC-18; `PatientsPage.test.tsx` · AC-18 (2) | ✅ |
+| AC-19 | `patients.e2e-spec.ts` · AC-19 (3); `patients.test.ts` · AC-19 | ✅ |
+| AC-20 | `patients.test.ts` · AC-20 (3, one on the 18th birthday after midnight UTC) | ✅ |
+| AC-21 | `PatientFormPage.test.tsx` · AC-21 (API and network failure) | ✅ |
+| AC-22 | `patients.e2e-spec.ts` · AC-22 (4 refused attempts) | ✅ |
+
+Notes:
+
+- The search and the order use the columns `search_key` and `sort_key`, kept without accents and in lowercase by the API, so no PostgreSQL extension is needed. `search_key` holds the full and the social name on separate lines, so a search cannot match across the two.
+- An edit locks the patient's row before replacing the guardians, so two edits at once save one after the other; only the CPF index answers 409 "Já existe um paciente com este CPF.".
+- The `fields` of a nested input are keyed by the path with dots (`guardians.0.phone`), as shown under each guardian's field.
+- `page` goes up to 1,000,000, a limit not in the spec, so the offset sent to the database stays small.
+- The screens live in the prototype's dashboard, under `/patients`, `/patients/new`, `/patients/:id` and `/patients/:id/edit`; the prototype's patients tab, which identified the patient by the name text, was removed with its shortcut to the anamnesis (back with US-005).
+- Manual check on 2026-12-14, with the built API and the Vite dev server: register a minor with a guardian, search, deactivate and the empty default list worked through the `/api` proxy, and the API log carried no personal data. The screens were checked by their tests, not in a browser.

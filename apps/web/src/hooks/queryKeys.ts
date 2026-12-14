@@ -41,3 +41,10 @@ export const adminAnamneseKeys = {
   all:   ['admin-anamneses'] as const,
   lists: (filtros?: object) => [...adminAnamneseKeys.all, 'list', filtros ?? {}] as const,
 }
+
+export const patientKeys = {
+  all: ['patients'] as const,
+  lists: () => [...patientKeys.all, 'list'] as const,
+  list: (filters: { search: string; status: string; size: number }) => [...patientKeys.lists(), filters] as const,
+  detail: (id: string) => [...patientKeys.all, 'detail', id] as const,
+}

@@ -60,7 +60,8 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/api/src/auth/`                  | `/api/auth`: sign-up, e-mail confirmation and resend (`SignUpService`, SPEC-001); sign-in, refresh, sign-out and `me` (`SessionService`, `SignInAttempts`, refresh cookie, SPEC-002); forgot and reset password (`PasswordResetService`, SPEC-003); the global `AccessTokenGuard` with `@Public()` and `@Auth()` |
 | `apps/api/src/mail/`                  | `MailService` and its drivers (Mailpit locally, Resend in production), chosen by `MAIL_DRIVER` (ADR-025) |
 | `apps/api/src/common/`                | Error filter (`{ message, fields? }` in pt-BR, generic 500), `SchemaValidationPipe` with the `@favo/shared` schemas, `@RateLimit` per IP and the in-memory `RateLimiter`, and `BackgroundWork` (work done after the answer, awaited on shutdown) |
-| `apps/api/prisma/schema.prisma`       | Database schema: users (CRP compared through `crp_key`), accounts, memberships, e-mail confirmation tokens, sessions, refresh tokens and password reset tokens |
+| `apps/api/src/patients/`              | `/api/patients`: list, register, record, edit and status of the account's patients and their guardians (`PatientsService`, SPEC-004) |
+| `apps/api/prisma/schema.prisma`       | Database schema: users (CRP compared through `crp_key`), accounts, memberships, e-mail confirmation tokens, sessions, refresh tokens, password reset tokens, patients (with `sort_key` and `search_key` without accents) and guardians |
 | `apps/api/prisma/migrations/`         | Migrations created by `prisma migrate dev`, applied in CI by `prisma:deploy` |
 | `apps/api/prisma.config.ts`           | Prisma CLI configuration (schema, migrations, `DATABASE_URL`)      |
 | `apps/api/test/`                      | e2e tests and their Jest configuration                             |
@@ -75,11 +76,12 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | --------------------------------- | ---------------------------------------------------------------------- |
 | `apps/web/src/main.tsx`, `App.tsx` | Providers (TanStack Query, router, auth) and the routes                 |
 | `apps/web/src/pages/`             | Sign-in, sign-up, e-mail confirmation and resend, forgot and reset password, terms and privacy (provisional) and the dashboard with the tabs of each module |
-| `apps/web/src/components/`        | Screens of each module (appointments, patients, anamnesis, support, admin) |
+| `apps/web/src/pages/patients/`    | Patient list, record and form (SPEC-004), routed by `PatientRoutes` inside the dashboard under `/patients`; `format.ts` and the test `fixtures.ts` |
+| `apps/web/src/components/`        | Screens of the prototype's modules (appointments, anamnesis, support, admin) |
 | `apps/web/src/components/ui/`     | Base components (shadcn/ui style), sidebar and data table              |
 | `apps/web/src/components/auth/`   | Frame of the screens before signing in, alerts, `buttonLink`, the text field with its error and `RequireAuth` |
-| `apps/web/src/hooks/`             | TanStack Query hooks: `queries/`, `mutations/` and `queryKeys.ts`     |
-| `apps/web/src/lib/api.ts`         | HTTP client: `authApi`, `ApiRequestError`, the in-memory access token, `refreshSession` (one tab at a time) and `authorizedFetch` (refresh once on 401); the rest still the prototype's endpoints |
+| `apps/web/src/hooks/`             | TanStack Query hooks: `queries/`, `mutations/` and `queryKeys.ts` (`usePatients` and `usePatientMutations` for SPEC-004) |
+| `apps/web/src/lib/api.ts`         | HTTP client: `authApi`, `ApiRequestError`, the in-memory access token, `refreshSession` (one tab at a time) and `authorizedFetch` (refresh once on 401), `patientsApi`; the rest still the prototype's endpoints |
 | `apps/web/src/lib/safe-next.ts`   | The path to open after the sign-in, only inside the app |
 | `apps/web/src/lib/utils.ts`       | Formatting of money and dates, recurrence dates                        |
 | `apps/web/src/contexts/AuthContext.tsx` | Session: the signed-in user, sign-in, sign-out and the notice for the sign-in screen |
@@ -97,4 +99,5 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `packages/shared/src/auth.ts` | Sign-up schemas (zod) and messages, `validate`, `crpKey`, `TERMS_VERSION` and the auth response types |
 | `packages/shared/src/session.ts` | Sign-in schema, the session messages and types (`SessionResponse`, `SessionUser`) |
 | `packages/shared/src/password-reset.ts` | New password schema and the messages of SPEC-003 |
+| `packages/shared/src/patients.ts` | Patient schemas, messages and types of SPEC-004; `todayInSaoPaulo`, `ageOn`, `searchKey`, `patientSearchKey`, CPF and phone helpers |
 | `packages/shared/package.json`, `tsconfig.build.json` | Built to `dist` (ESM) by `prepare` on `pnpm install`, and by `build` |
