@@ -98,11 +98,11 @@ export function SignUpPage() {
             />
             <label htmlFor={termsId} className="text-sm text-slate-700">
               Li e aceito os{' '}
-              <Link to="/terms" target="_blank" className="text-verde hover:underline">
+              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-verde hover:underline">
                 Termos de Uso
               </Link>{' '}
               e a{' '}
-              <Link to="/privacy" target="_blank" className="text-verde hover:underline">
+              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-verde hover:underline">
                 Política de Privacidade
               </Link>
             </label>
