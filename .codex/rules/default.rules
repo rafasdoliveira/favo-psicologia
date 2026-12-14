@@ -139,51 +139,75 @@ prefix_rule(
 # FILL IN: allow the project's check commands here (lint, tests, build) and ask for
 # confirmation (decision = "prompt") for those that install packages, as in .claude/settings.json.
 
-# >>> autonomy: supervised
+# >>> autonomy: autonomous
 # Written by node scripts/autonomy.mjs from the mode in .agents/autonomy.json (ADR-011).
 # Do not edit by hand: change the mode in scripts/autonomy.mjs.
+# Push is allowed, except what rewrites or deletes history and what goes straight to main. The
+# rules are by prefix: the pre-push hook rejects main in any position.
 prefix_rule(
-    pattern = ["git", "push"],
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--delete", "-d", "--mirror"]],
     decision = "forbidden",
-    justification = "Supervised mode: the agent does not push. Give the user the command to run.",
-    match = ["git push", "git push -u origin 21-search", "git push --force"],
+    justification = "Force push and deleting a remote branch are forbidden. Ask the user.",
+    match = ["git push --force", "git push -f origin 21-search", "git push --delete origin 21-search"],
+    not_match = ["git push -u origin 21-search"],
 )
 
 prefix_rule(
-    pattern = ["git", "commit"],
-    decision = "prompt",
-    justification = "Supervised mode: confirm the commit with the user.",
-    match = ["git commit -F msg.txt"],
+    pattern = ["git", "push", "origin", ["main", "HEAD:main", "+main"]],
+    decision = "forbidden",
+    justification = "main only receives the PR from develop or hotfix/*: no direct push to it.",
+    match = ["git push origin main", "git push origin HEAD:main"],
+    not_match = ["git push origin develop", "git push -u origin 21-search"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", "-u", "origin", ["main", "HEAD:main", "+main"]],
+    decision = "forbidden",
+    justification = "main only receives the PR from develop or hotfix/*: no direct push to it.",
+    match = ["git push -u origin main"],
+    not_match = ["git push -u origin 21-search"],
+)
+
+prefix_rule(
+    pattern = ["git", ["add", "commit", "push", "fetch", "pull", "switch"]],
+    decision = "allow",
+    justification = "Autonomous mode: the agent commits, pushes its branch and updates it.",
+    match = ["git commit -F msg.txt", "git push -u origin 21-search", "git switch develop"],
 )
 
 prefix_rule(
     pattern = ["gh", "issue", ["create", "develop", "comment", "edit"]],
-    decision = "prompt",
-    justification = "Supervised mode: creates or changes something on GitHub, confirm with the user.",
+    decision = "allow",
+    justification = "Autonomous mode: the agent creates and updates issues and user stories.",
     match = ["gh issue create --title x", "gh issue comment 1 --body-file x"],
-    not_match = ["gh issue list", "gh issue view 1"],
 )
 
 prefix_rule(
     pattern = ["gh", "pr", ["create", "edit", "comment", "ready"]],
-    decision = "prompt",
-    justification = "Supervised mode: creates or changes something on GitHub, confirm with the user.",
+    decision = "allow",
+    justification = "Autonomous mode: the agent opens and updates the PR; the merge stays with people.",
     match = ["gh pr create --base develop", "gh pr ready 3"],
-    not_match = ["gh pr view 1", "gh pr diff 1"],
 )
 
 prefix_rule(
-    pattern = ["gh", "project", ["item-add", "item-edit"]],
-    decision = "prompt",
-    justification = "Supervised mode: moving a card changes the board, confirm with the user.",
+    pattern = ["gh", "project", ["view", "field-list", "item-list", "item-add", "item-edit"]],
+    decision = "allow",
+    justification = "Autonomous mode: the agent moves the cards on the board.",
     match = ["gh project item-add 2 --owner x --url y"],
 )
 
 prefix_rule(
-    pattern = ["node", "scripts/board.mjs"],
-    decision = "prompt",
-    justification = "Supervised mode: moving a card changes the board, confirm with the user.",
-    match = ["node scripts/board.mjs move 12 in-progress"],
+    pattern = ["node", ["scripts/board.mjs", "scripts/user-stories.mjs"]],
+    decision = "allow",
+    justification = "Autonomous mode: the agent moves the cards and numbers the user stories.",
+    match = ["node scripts/board.mjs move 12 in-progress", "node scripts/user-stories.mjs next"],
+)
+
+prefix_rule(
+    pattern = ["gh", "api", "user"],
+    decision = "allow",
+    justification = "Who asked: checked before recording an approval (ADR-012).",
+    match = ["gh api user --jq .login"],
 )
 
 prefix_rule(
