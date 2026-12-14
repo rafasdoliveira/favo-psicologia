@@ -10,7 +10,7 @@ export const SIGN_UP_MESSAGES = {
   password:
     'A senha deve ter de 8 a 128 caracteres, com letra maiúscula, letra minúscula, número e caractere especial.',
   acceptedTerms: 'Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.',
-  crpTaken: 'Este CRP já está cadastrado. Se a conta é sua, entre ou recupere a senha.',
+  crpTaken: 'Não foi possível concluir o cadastro com este CRP. Abra um chamado para o suporte do Favo.',
 } as const
 
 export const TOO_MANY_ATTEMPTS = 'Muitas tentativas. Tente novamente em alguns minutos.'
@@ -20,6 +20,15 @@ const CRP_PATTERN = /^(0[1-9]|1\d|2[0-4])\/\d{4,6}$/
 
 export function normalizeEmail(email: string) {
   return email.trim().toLowerCase()
+}
+
+/**
+ * The CRP to compare: leading zeros only pad the same registration (CRP-SP writes 06/000470, CRP-RS pads to
+ * five digits), so they are dropped here; the CRP is stored as typed (SPEC-001, AC-9).
+ */
+export function crpKey(crp: string) {
+  const [region, number] = crp.trim().split('/')
+  return `${region}/${number.replace(/^0+(?=\d)/, '')}`
 }
 
 export function isStrongPassword(password: string) {

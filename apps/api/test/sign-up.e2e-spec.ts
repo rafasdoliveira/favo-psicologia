@@ -190,6 +190,20 @@ describe('sign-up and e-mail confirmation', () => {
       expect(response.body.message).toBe(SIGN_UP_MESSAGES.crpTaken)
     })
 
+    it('AC-9 · treats the same CRP with leading zeros as already registered, and keeps it as typed', async () => {
+      // Arrange
+      const [region, number] = fakeCrp().split('/')
+      const existing = await signUp({ crp: `${region}/00${number.slice(0, 4)}` })
+      const data = signUpData({ crp: `${region}/${number.slice(0, 4)}` })
+
+      // Act
+      const response = await post('/api/auth/sign-up', data)
+
+      // Assert
+      expect(response.status).toBe(409)
+      expect((await findUser(existing.email))?.crp).toBe(existing.crp)
+    })
+
     it('AC-10 · stores the e-mail without spaces and in lowercase', async () => {
       // Arrange
       const email = fakeEmail()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fieldErrors, normalizeEmail, signUpSchema, SIGN_UP_MESSAGES } from './auth.js'
+import { crpKey, fieldErrors, normalizeEmail, signUpSchema, SIGN_UP_MESSAGES } from './auth.js'
 
 const valid = {
   name: 'Ana Souza',
@@ -21,6 +21,22 @@ describe('normalizeEmail', () => {
 
     // Assert
     expect(email).toBe('ana.souza@exemplo.com')
+  })
+})
+
+describe('crpKey', () => {
+  it.each([
+    ['06/000470', '06/470'],
+    ['06/470', '06/470'],
+    ['07/08721', '07/8721'],
+    ['06/123456', '06/123456'],
+    ['06/0000', '06/0'],
+  ])('AC-9 · compares %s as %s', (crp, key) => {
+    // Act
+    const result = crpKey(crp)
+
+    // Assert
+    expect(result).toBe(key)
   })
 })
 

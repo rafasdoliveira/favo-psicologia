@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config'
 import {
   AUTH_MESSAGES,
   ConfirmEmailResponse,
+  crpKey,
   MessageResponse,
   SIGN_UP_MESSAGES,
   SignUpData,
@@ -47,6 +48,7 @@ export class SignUpService {
           name: data.name,
           email: data.email,
           crp: data.crp,
+          crpKey: crpKey(data.crp),
           passwordHash,
           termsAcceptedAt: new Date(),
           termsVersion: TERMS_VERSION,
@@ -105,7 +107,7 @@ export class SignUpService {
   }
 
   private async rejectTakenCrp(crp: string) {
-    const taken = await this.prisma.user.count({ where: { crp } })
+    const taken = await this.prisma.user.count({ where: { crpKey: crpKey(crp) } })
     if (taken) {
       throw new ConflictException({ message: SIGN_UP_MESSAGES.crpTaken, fields: { crp: SIGN_UP_MESSAGES.crpTaken } })
     }
