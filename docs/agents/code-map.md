@@ -57,10 +57,10 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/api/src/app.module.ts`          | Root module: configuration, Prisma and the feature modules         |
 | `apps/api/src/prisma/`                | `PrismaService` (Prisma client with the PostgreSQL adapter), global module |
 | `apps/api/src/health/`                | `GET /health`: `HealthService` checks the database, the controller answers |
-| `apps/api/src/auth/`                  | `/api/auth`: sign-up, e-mail confirmation and resend (`SignUpService`, SPEC-001), link tokens and the e-mails' texts |
+| `apps/api/src/auth/`                  | `/api/auth`: sign-up, e-mail confirmation and resend (`SignUpService`, SPEC-001); sign-in, refresh, sign-out and `me` (`SessionService`, `SignInAttempts`, refresh cookie, SPEC-002); the global `AccessTokenGuard` with `@Public()` and `@Auth()` |
 | `apps/api/src/mail/`                  | `MailService` and its drivers (Mailpit locally, Resend in production), chosen by `MAIL_DRIVER` (ADR-025) |
 | `apps/api/src/common/`                | Error filter (`{ message, fields? }` in pt-BR, generic 500), `SchemaValidationPipe` with the `@favo/shared` schemas, `@RateLimit` per IP and the in-memory `RateLimiter` |
-| `apps/api/prisma/schema.prisma`       | Database schema: users (CRP compared through `crp_key`), accounts, memberships and e-mail confirmation tokens |
+| `apps/api/prisma/schema.prisma`       | Database schema: users (CRP compared through `crp_key`), accounts, memberships, e-mail confirmation tokens, sessions and refresh tokens |
 | `apps/api/prisma/migrations/`         | Migrations created by `prisma migrate dev`, applied in CI by `prisma:deploy` |
 | `apps/api/prisma.config.ts`           | Prisma CLI configuration (schema, migrations, `DATABASE_URL`)      |
 | `apps/api/test/`                      | e2e tests and their Jest configuration                             |
@@ -74,17 +74,18 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | Path                              | What it is                                                             |
 | --------------------------------- | ---------------------------------------------------------------------- |
 | `apps/web/src/main.tsx`, `App.tsx` | Providers (TanStack Query, router, auth) and the routes                 |
-| `apps/web/src/pages/`             | Login, sign-up, e-mail confirmation and resend, terms and privacy (provisional) and the dashboard with the tabs of each module |
+| `apps/web/src/pages/`             | Sign-in, sign-up, e-mail confirmation and resend, terms and privacy (provisional) and the dashboard with the tabs of each module |
 | `apps/web/src/components/`        | Screens of each module (appointments, patients, anamnesis, support, admin) |
 | `apps/web/src/components/ui/`     | Base components (shadcn/ui style), sidebar and data table              |
-| `apps/web/src/components/auth/`   | Frame of the screens before signing in, alerts and the text field with its error |
+| `apps/web/src/components/auth/`   | Frame of the screens before signing in, alerts, the text field with its error and `RequireAuth` |
 | `apps/web/src/hooks/`             | TanStack Query hooks: `queries/`, `mutations/` and `queryKeys.ts`     |
-| `apps/web/src/lib/api.ts`         | HTTP client: `authApi` and `ApiRequestError` for the new API, the rest still the prototype's endpoints |
+| `apps/web/src/lib/api.ts`         | HTTP client: `authApi`, `ApiRequestError`, the in-memory access token, `refreshSession` (one tab at a time) and `authorizedFetch` (refresh once on 401); the rest still the prototype's endpoints |
+| `apps/web/src/lib/safe-next.ts`   | The path to open after the sign-in, only inside the app |
 | `apps/web/src/lib/utils.ts`       | Formatting of money and dates, recurrence dates                        |
-| `apps/web/src/contexts/AuthContext.tsx` | Session of the logged user                                       |
+| `apps/web/src/contexts/AuthContext.tsx` | Session: the signed-in user, sign-in, sign-out and the notice for the sign-in screen |
 | `apps/web/src/types/`             | Types of the prototype's domain, including the anamnesis template    |
 | `apps/web/vite.config.js`         | Vite: `@` alias, `/api` proxy to the API, Vitest setup                 |
-| `apps/web/src/test/`              | Vitest setup and `renderAt`, which renders a page with the app's providers |
+| `apps/web/src/test/`              | Vitest setup, `renderAt` (a page with the app's providers) and `renderApp` (the whole app) |
 | `apps/web/tsconfig.json`, `tailwind.config.js`, `.oxlintrc.json` | TypeScript, Tailwind theme and oxlint rules of the web app |
 
 ### Shared (`packages/shared`)
@@ -93,5 +94,6 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | ----------------------------- | ---------------------------------- |
 | `packages/shared/src/index.ts` | Exports the API contract types       |
 | `packages/shared/src/health.ts` | `HealthResponse` of `GET /health`  |
-| `packages/shared/src/auth.ts` | Sign-up schemas (zod) and messages, `validate`, `TERMS_VERSION` and the auth response types |
+| `packages/shared/src/auth.ts` | Sign-up schemas (zod) and messages, `validate`, `crpKey`, `TERMS_VERSION` and the auth response types |
+| `packages/shared/src/session.ts` | Sign-in schema, the session messages and types (`SessionResponse`, `SessionUser`) |
 | `packages/shared/package.json`, `tsconfig.build.json` | Built to `dist` (ESM) by `prepare` on `pnpm install`, and by `build` |

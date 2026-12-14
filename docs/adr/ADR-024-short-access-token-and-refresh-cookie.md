@@ -15,7 +15,7 @@ The prototype signed a JWT valid for 7 days, stored it in the browser's `localSt
 
 - Login with e-mail and password, hashed with a slow algorithm (argon2id, or bcrypt with cost 12 or more).
 - The API returns a short-lived **access token** (15 minutes) in the response body, which the web app keeps only in memory and sends in the `Authorization` header.
-- A **refresh token** goes in a `Secure`, `HttpOnly`, `SameSite=Strict` cookie restricted to the refresh route; it is stored hashed in the database, rotated on every use, and revoked on logout, password change and user deactivation. Reusing an old refresh token revokes the whole session family.
+- A **refresh token** goes in a `Secure`, `HttpOnly`, `SameSite=Strict` cookie restricted to the auth routes (`/api/auth`, which hold the refresh and the sign-out); it is stored hashed in the database, rotated on every use, and revoked on logout, password change and user deactivation. Reusing an old refresh token revokes the whole session family.
 - Login and refresh have a rate limit per IP and per e-mail.
 
 ## Alternatives considered

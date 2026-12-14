@@ -1,5 +1,5 @@
 import { AUTH_MESSAGES, SIGN_UP_MESSAGES, TERMS_VERSION, TOO_MANY_ATTEMPTS } from '@favo/shared'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import request from 'supertest'
 import { createTestApp, deleteUsers, fakeCrp, fakeEmail, fakeIp, TestApp } from './support/test-app'
 
@@ -64,6 +64,11 @@ describe('sign-up and e-mail confirmation', () => {
     return Boolean(stored && !stored.usedAt && stored.expiresAt > new Date())
   }
 
+  /** A name no other test uses, to count the accounts created with it while other suites run. */
+  function uniqueName() {
+    return `Pessoa ${randomUUID().slice(0, 8)}`
+  }
+
   function expectNoSecrets(text: string, secrets: string[]) {
     for (const secret of secrets) expect(text).not.toContain(secret)
   }
@@ -125,16 +130,16 @@ describe('sign-up and e-mail confirmation', () => {
     it('AC-8 · answers like a new sign-up and warns the owner of a confirmed e-mail already registered', async () => {
       // Arrange
       const existing = await signUpConfirmed()
-      const accounts = await t.prisma.account.count()
+      const name = uniqueName()
 
       // Act
-      const response = await post('/api/auth/sign-up', signUpData({ email: existing.email, name: 'Outra Pessoa' }))
+      const response = await post('/api/auth/sign-up', signUpData({ email: existing.email, name }))
 
       // Assert
       expect(response.status).toBe(201)
       expect(response.body).toEqual({ message: AUTH_MESSAGES.signUpSent(existing.email) })
       expect(await t.prisma.user.count({ where: { email: existing.email } })).toBe(1)
-      expect(await t.prisma.account.count()).toBe(accounts)
+      expect(await t.prisma.account.count({ where: { name } })).toBe(0)
       expect(t.mail.to(existing.email).at(-1)?.subject).toBe('Alguém tentou criar uma conta com seu e-mail')
     })
 
@@ -142,16 +147,16 @@ describe('sign-up and e-mail confirmation', () => {
       // Arrange
       const existing = await signUp()
       const firstToken = t.mail.lastLinkTo(existing.email)
-      const accounts = await t.prisma.account.count()
+      const name = uniqueName()
 
       // Act
-      const response = await post('/api/auth/sign-up', signUpData({ email: existing.email }))
+      const response = await post('/api/auth/sign-up', signUpData({ email: existing.email, name }))
 
       // Assert
       expect(response.status).toBe(201)
       expect(response.body).toEqual({ message: AUTH_MESSAGES.signUpSent(existing.email) })
       expect(await t.prisma.user.count({ where: { email: existing.email } })).toBe(1)
-      expect(await t.prisma.account.count()).toBe(accounts)
+      expect(await t.prisma.account.count({ where: { name } })).toBe(0)
       const secondToken = t.mail.lastLinkTo(existing.email)
       expect(secondToken).not.toBe(firstToken)
       expect(await isUsable(firstToken)).toBe(false)
@@ -161,8 +166,8 @@ describe('sign-up and e-mail confirmation', () => {
     it('AC-9 · rejects a CRP already registered with 409 and creates nothing', async () => {
       // Arrange
       const existing = await signUp()
-      const data = signUpData({ crp: existing.crp })
-      const accounts = await t.prisma.account.count()
+      const name = uniqueName()
+      const data = signUpData({ crp: existing.crp, name })
 
       // Act
       const response = await post('/api/auth/sign-up', data)
@@ -174,7 +179,7 @@ describe('sign-up and e-mail confirmation', () => {
         fields: { crp: SIGN_UP_MESSAGES.crpTaken },
       })
       expect(await findUser(data.email)).toBeNull()
-      expect(await t.prisma.account.count()).toBe(accounts)
+      expect(await t.prisma.account.count({ where: { name } })).toBe(0)
     })
 
     it('AC-9 · answers a taken CRP the same way whether the e-mail is registered or not', async () => {
@@ -231,8 +236,8 @@ describe('sign-up and e-mail confirmation', () => {
 
     it('AC-11 · answers 400 with one message per invalid field and creates nothing', async () => {
       // Arrange
-      const data = signUpData({ name: 'Al', crp: '25/1234', email: 'ana@', password: 'fraca', acceptedTerms: false })
-      const accounts = await t.prisma.account.count()
+      const name = 'Al'
+      const data = signUpData({ name, crp: '25/1234', email: 'ana@', password: 'fraca', acceptedTerms: false })
 
       // Act
       const response = await post('/api/auth/sign-up', data)
@@ -249,7 +254,7 @@ describe('sign-up and e-mail confirmation', () => {
           acceptedTerms: SIGN_UP_MESSAGES.acceptedTerms,
         },
       })
-      expect(await t.prisma.account.count()).toBe(accounts)
+      expect(await t.prisma.account.count({ where: { name } })).toBe(0)
     })
 
     it('AC-12 · answers 429 to the sixth sign-up or resend from the same IP in 15 minutes', async () => {

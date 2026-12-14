@@ -8,7 +8,8 @@ export function configureApp(app: INestApplication) {
   const config = app.get(ConfigService)
 
   app.setGlobalPrefix('api', { exclude: ['health'] })
-  app.enableCors({ origin: parseOrigins(config.get<string>('CORS_ORIGIN', 'http://localhost:5173')) })
+  // credentials: the web app on another origin sends the refresh cookie (SPEC-002)
+  app.enableCors({ origin: parseOrigins(config.get<string>('CORS_ORIGIN', 'http://localhost:5173')), credentials: true })
   // Behind a load balancer the client's IP, used by the attempt limits, comes in X-Forwarded-For
   ;(app as NestExpressApplication).set('trust proxy', parseTrustProxy(config.get<string>('TRUST_PROXY', 'false')))
   app.useGlobalFilters(new HttpErrorFilter())

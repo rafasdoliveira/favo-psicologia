@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Brain, PlusCircle, ClipboardList, Users, LogOut, LayoutList, MessageCircle, Headphones, FileText } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -73,11 +74,17 @@ interface AppSidebarProps {
 
 export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
   const { open } = useSidebar()
-  const { usuario, isAdmin, logout } = useAuth()
+  const { user, isAdmin, signOut } = useAuth()
+  const [signOutFailed, setSignOutFailed] = useState(false)
+
+  const handleSignOut = () => {
+    setSignOutFailed(false)
+    signOut().catch(() => setSignOutFailed(true))
+  }
 
   const nav = isAdmin ? NAV_ADMIN : NAV_BASE
-  const inicialNome = usuario?.nome?.charAt(0)?.toUpperCase() ?? 'U'
-  const perfilLabel = usuario?.role === 'admin' ? 'Administrador' : 'Psicólogo'
+  const inicialNome = user?.name.charAt(0).toUpperCase() ?? 'U'
+  const perfilLabel = isAdmin ? 'Administrador' : 'Psicólogo'
 
   return (
     <Sidebar>
@@ -132,7 +139,7 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
               open ? 'w-auto opacity-100' : 'w-0 opacity-0'
             )}
           >
-            <p className="text-xs font-medium text-slate-700 whitespace-nowrap truncate">{usuario?.nome}</p>
+            <p className="text-xs font-medium text-slate-700 whitespace-nowrap truncate">{user?.name}</p>
             <p className="text-[10px] text-slate-400 whitespace-nowrap truncate">{perfilLabel}</p>
           </div>
           {open && (
@@ -160,7 +167,7 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
                   </AlertDialogCancel>
                   <AlertDialogAction asChild>
                     <button
-                      onClick={logout}
+                      onClick={handleSignOut}
                       className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 transition-colors"
                     >
                       Sair
@@ -171,6 +178,11 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
             </AlertDialog>
           )}
         </div>
+        {signOutFailed && (
+          <p role="alert" className="px-3 pb-2 text-xs text-red-600">
+            Não foi possível sair. Verifique sua conexão e tente de novo.
+          </p>
+        )}
       </SidebarFooter>
     </Sidebar>
   )

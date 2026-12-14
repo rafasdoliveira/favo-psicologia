@@ -1,5 +1,12 @@
 import { AUTH_MESSAGES } from '@favo/shared'
-import type { ApiError, ConfirmEmailResponse, MessageResponse, SignUpInput } from '@favo/shared'
+import type {
+  ApiError,
+  ConfirmEmailResponse,
+  MessageResponse,
+  SessionResponse,
+  SignInInput,
+  SignUpInput,
+} from '@favo/shared'
 import type {
   Atendimento,
   ResumoMes,
@@ -12,22 +19,12 @@ import type { Usuario, CriarUsuarioInput } from '@/types/usuario'
 import type { Suporte, CriarSuporteInput } from '@/types/suporte'
 import type { Anamnese, Respostas, AgendamentoDados } from '@/types/anamnese'
 
-// Em produção (dois projetos Vercel) aponta para a URL da API. Em dev fica vazio e o proxy do Vite cuida.
+// Empty in development, where the Vite proxy serves /api. In production the API must be on the same site as the
+// web app (e.g. app.<domain> and api.<domain>): the refresh cookie is SameSite=Strict (SPEC-002)
 export const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 
-function getToken(): string | null {
-  try { return localStorage.getItem('psycho:token') } catch { return null }
-}
-
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
-  const token = getToken()
-  const res = await fetch(`${API_BASE_URL}${url}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    ...options,
-  })
+  const res = await authorizedFetch(url, { ...options, headers: { 'Content-Type': 'application/json' } })
 
   const text = await res.text()
   let json: { sucesso: boolean; erro?: string } & T
@@ -37,10 +34,6 @@ async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
     throw new Error(`Resposta inválida do servidor (${res.status})`)
   }
 
-  if (res.status === 401) {
-    try { localStorage.removeItem('psycho:token') } catch { /* noop */ }
-    window.dispatchEvent(new Event('psycho:logout'))
-  }
   if (!res.ok) throw new Error(json.erro ?? `Erro ${res.status}`)
   return json
 }
@@ -272,6 +265,8 @@ async function request<T>(url: string, body: unknown): Promise<T> {
     response = await fetch(`${API_BASE_URL}${url}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      // The refresh cookie travels only on /api/auth (SPEC-002)
+      credentials: 'include',
       body: JSON.stringify(body),
     })
   } catch {
@@ -289,4 +284,72 @@ export const authApi = {
   signUp: (input: SignUpInput) => request<MessageResponse>('/api/auth/sign-up', input),
   confirmEmail: (token: string) => request<ConfirmEmailResponse>('/api/auth/confirm-email', { token }),
   resendConfirmation: (email: string) => request<MessageResponse>('/api/auth/resend-confirmation', { email }),
+  signIn: (input: SignInInput) => request<SessionResponse>('/api/auth/sign-in', input),
+  refresh: () => request<SessionResponse>('/api/auth/refresh', {}),
+  signOut: () => request<unknown>('/api/auth/sign-out', {}),
+}
+
+// ── Session (SPEC-002, ADR-024) ─────────────────────────────────────────────
+
+/** Fired when the session ends while the person uses the app (a refresh refused). */
+export const SESSION_EXPIRED_EVENT = 'favo:session-expired'
+
+// Only in memory: never in localStorage, sessionStorage or a cookie scripts can read (AC-3)
+let accessToken: string | null = null
+let pendingRefresh: Promise<SessionResponse> | null = null
+
+export const session = {
+  get: () => accessToken,
+  set: (token: string) => {
+    accessToken = token
+  },
+  clear: () => {
+    accessToken = null
+  },
+}
+
+/** Exchanges the refresh cookie for a new access token; concurrent callers share one request. */
+export function refreshSession() {
+  pendingRefresh ??= oneTabAtATime(() => authApi.refresh())
+    .then((response) => {
+      session.set(response.accessToken)
+      return response
+    })
+    .finally(() => {
+      pendingRefresh = null
+    })
+  return pendingRefresh
+}
+
+// Tabs share the refresh cookie: two refreshes at once would send a token already replaced, which ends the
+// session (AC-6), so a tab waits for the other and then sends the newer cookie
+function oneTabAtATime<T>(task: () => Promise<T>): Promise<T> {
+  return navigator.locks ? navigator.locks.request('favo:refresh', task) : task()
+}
+
+/** fetch with the access token; on a 401 it refreshes the session once and repeats the request (AC-4). */
+export async function authorizedFetch(url: string, init: RequestInit = {}) {
+  const sentToken = session.get()
+  const send = () => {
+    const token = session.get()
+    return fetch(`${API_BASE_URL}${url}`, {
+      ...init,
+      headers: { ...(init.headers as Record<string, string>), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    })
+  }
+  const response = await send()
+  if (response.status !== 401 || !session.get()) return response
+  // Another request already refreshed while this one was on its way
+  if (session.get() !== sentToken) return send()
+  try {
+    await refreshSession()
+  } catch (error) {
+    // Only a refused refresh ends the session; a network failure leaves it for the next try
+    if (error instanceof ApiRequestError && error.status === 401) {
+      session.clear()
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+    }
+    return response
+  }
+  return send()
 }

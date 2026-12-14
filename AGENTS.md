@@ -2,7 +2,7 @@
 
 ## Overview
 
-favo-psicologia is a SaaS for psychologists in Brazil: patients, schedule, clinical records (anamnesis and progress notes) and the finances of each appointment, plus, for psychologists who own a clinic, the sublet of their rooms by the hour or shift. It rebuilds the prototype `rafasdoliveira/psycho` (private, test data only): its business rules are requirements, its React frontend lives in `apps/web`, and the backend is rewritten in NestJS. Today the API only has `GET /health`; each feature arrives through a user story and a spec, and the frontend still calls the prototype's endpoints (see `docs/agents/current-state.md`).
+favo-psicologia is a SaaS for psychologists in Brazil: patients, schedule, clinical records (anamnesis and progress notes) and the finances of each appointment, plus, for psychologists who own a clinic, the sublet of their rooms by the hour or shift. It rebuilds the prototype `rafasdoliveira/psycho` (private, test data only): its business rules are requirements, its React frontend lives in `apps/web`, and the backend is rewritten in NestJS. Today the API has `GET /health` and the account and session routes of `/api/auth`; each feature arrives through a user story and a spec, and the rest of the frontend still calls the prototype's endpoints (see `docs/agents/current-state.md`).
 
 The API contract is the code of `apps/api` and the shared types and schemas in `packages/shared`: the agent does not invent fields or endpoints, it checks them there and in the approved spec. External systems: PostgreSQL and Resend (e-mails, ADR-025); Google Calendar comes after the MVP, connected per psychologist.
 
@@ -83,6 +83,7 @@ Run from the repository root; `pnpm --filter @favo/api <script>` (or `@favo/web`
 - Code, routes, tables, columns and commit messages in English, with the terms of the glossary in "Overview"; text the user reads (screens, API error messages) in Brazilian Portuguese. The code brought from the prototype into `apps/web` is still in Portuguese and is renamed as each feature is rewritten
 - Files in kebab-case with the Nest suffix (`patients.service.ts`, `patients.controller.ts`); classes in PascalCase; Prisma models in PascalCase mapped to snake_case tables (`@@map`)
 - Every query is filtered by the account of the authenticated user in the service; a route never trusts an account or user id sent by the client
+- Every API route requires the access token (global `AccessTokenGuard`); only `@Public()` routes answer without it, and the user and account come from `@Auth()`, never from the request body
 - Input is validated in the API with the schema of `packages/shared` (`SchemaValidationPipe`), which answers `400` with `{ message, fields }`; the web validates with the same schema, only for the user's convenience. After changing `packages/shared`, run `pnpm --filter @favo/shared build` so the API and the web see it
 - Errors: services throw Nest HTTP exceptions with a message for the user; an unexpected error reaches the client as a generic 500, with the detail only in the server log (without personal data)
 - Dates are stored in UTC (`timestamptz`) and shown in `America/Sao_Paulo`; money is `Decimal` in the database and is never a float in calculations

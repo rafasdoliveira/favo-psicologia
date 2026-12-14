@@ -32,6 +32,14 @@ export class RateLimiter {
     this.events.set(key, [...(this.events.get(key) ?? []), now])
   }
 
+  /** Takes back one event recorded at `time`. */
+  remove(key: string, time: number) {
+    const times = this.events.get(key) ?? []
+    const index = times.indexOf(time)
+    if (index >= 0) times.splice(index, 1)
+    if (!times.length) this.events.delete(key)
+  }
+
   clear(key: string) {
     this.events.delete(key)
   }
