@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-14
 - **Date:** 2026-12-14
 - **User story:** US-001 (#11)
-- **Issue:** —
+- **Issue:** #24
 - **Type:** feat
 - **Area:** `apps/api` (`auth`), `apps/web` (sign-in screen, session and protected routes)
 - **Source:** US-001 (#11); conversation with the owner on 2026-12-14
