@@ -28,7 +28,7 @@ The API contract is the code of `apps/api` and the shared types in `packages/sha
 
 - Node.js 24.9 or newer (`.nvmrc`; Jest needs its native `require` of ES modules to load NestJS 12), TypeScript 6, pnpm 11 workspaces (`packageManager` in `package.json`)
 - API (`apps/api`): NestJS 12 compiled to CommonJS (`module: nodenext`), `@nestjs/config` for environment variables
-- Database: PostgreSQL 17 (`docker-compose.yml` locally), Prisma 7 with the `prisma-client` generator and the `@prisma/adapter-pg` driver adapter; the client is generated into `apps/api/src/generated/` (ignored by git, created by `postinstall`)
+- Database: PostgreSQL 17 (`docker-compose.yml` locally), Prisma 7 with the `prisma-client` generator and the `@prisma/adapter-pg` driver adapter; the client is generated into the `generated` folder of `apps/api/src/` (ignored by git, created by `postinstall`)
 - Web (`apps/web`): React 18, Vite 7, Tailwind CSS 3 with shadcn/ui-style components on Radix UI, TanStack Query 5 (server state) and TanStack Table 8, React Router 7, lucide-react icons
 - Shared (`packages/shared`): TypeScript types of the API contract, imported by `apps/api` and, as features arrive, by `apps/web`
 - Tests: Jest 30 + ts-jest + supertest in the API (unit and e2e), Vitest 4 + Testing Library + jsdom in the web

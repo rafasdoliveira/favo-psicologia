@@ -15,7 +15,7 @@ The prototype's API is Express in plain JavaScript, with SQL written in each rou
 
 - The API is NestJS 12 with TypeScript 6, compiled to CommonJS (`module: nodenext`), following the official application template: Nest's ESM-only packages are loaded through Node's `require` of ES modules, which Jest only supports natively from Node 24.9, so the project requires Node 24.9 or newer (`.nvmrc`, `engines`).
 - One Nest module per domain context (`auth`, `accounts`, `patients`, `appointments`, `billing`, `records`, `clinics`, `rentals`, `support`, `platform-admin`); access rules live in guards and services, never only in the web app.
-- PostgreSQL 17 through Prisma 7: the `prisma-client` generator writes the client to `apps/api/src/generated/` (not versioned, created by `postinstall`), the connection uses the `@prisma/adapter-pg` driver adapter, and the schema changes only through `prisma migrate` with the migration versioned in the `migrations` folder of `apps/api/prisma/`.
+- PostgreSQL 17 through Prisma 7: the `prisma-client` generator writes the client to the `generated` folder of `apps/api/src/` (not versioned, created by `postinstall`), the connection uses the `@prisma/adapter-pg` driver adapter, and the schema changes only through `prisma migrate` with the migration versioned in the `migrations` folder of `apps/api/prisma/`.
 - Tests with Jest and ts-jest (the official template's runner): unit tests next to the code and e2e tests with supertest against a real PostgreSQL (`docker-compose.yml` locally, a service container in CI).
 
 ## Alternatives considered
