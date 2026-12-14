@@ -5,7 +5,6 @@ import { AuthLayout, FormAlert, Notice, buttonLink } from '@/components/auth/Aut
 import { useConfirmEmail } from '@/hooks/mutations/useConfirmEmail'
 import { ApiRequestError } from '@/lib/api'
 
-
 export function ConfirmEmailPage() {
   const [params] = useSearchParams()
   const token = params.get('token')

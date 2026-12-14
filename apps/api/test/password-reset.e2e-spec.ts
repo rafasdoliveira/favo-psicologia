@@ -1,6 +1,8 @@
 import { PASSWORD_RESET_MESSAGES, SIGN_UP_MESSAGES, TOO_MANY_ATTEMPTS } from '@favo/shared'
+import { verify } from '@node-rs/argon2'
 import { createHash } from 'node:crypto'
 import request from 'supertest'
+import { PasswordResetService } from '../src/auth/password-reset.service'
 import { createTestApp, deleteUsers, fakeCrp, fakeEmail, fakeIp, TestApp } from './support/test-app'
 
 const PASSWORD = 'Segura#2026'
@@ -43,8 +45,16 @@ describe('reset a forgotten password', () => {
     return email
   }
 
+  /** Asks for a link and waits for the work the answer does not wait for (AC-5). */
+  async function forgot(email: string, ip = fakeIp()) {
+    const response = await post('/api/auth/forgot-password', { email }, ip)
+    await t.app.get(PasswordResetService).whenIdle()
+    return response
+  }
+
   async function requestLink(email: string) {
-    await post('/api/auth/forgot-password', { email }).expect(200)
+    const response = await forgot(email)
+    if (response.status !== 200) throw new Error(`forgot-password answered ${response.status}`)
     return t.mail.lastLinkTo(email, 'reset-password')
   }
 
@@ -52,8 +62,12 @@ describe('reset a forgotten password', () => {
     return post('/api/auth/reset-password', { token, password, confirmation })
   }
 
-  function signIn(email: string, password: string) {
-    return post('/api/auth/sign-in', { email, password })
+  function userOf(email: string) {
+    return t.prisma.user.findUniqueOrThrow({ where: { email }, include: { resetTokens: true } })
+  }
+
+  async function passwordIs(email: string, password: string) {
+    return verify((await userOf(email)).passwordHash, password)
   }
 
   function resetEmailsTo(email: string) {
@@ -66,7 +80,7 @@ describe('reset a forgotten password', () => {
       const email = await createUser()
 
       // Act
-      const response = await post('/api/auth/forgot-password', { email })
+      const response = await forgot(email)
 
       // Assert
       expect(response.status).toBe(200)
@@ -79,7 +93,7 @@ describe('reset a forgotten password', () => {
       const before = Date.now()
 
       // Act
-      await post('/api/auth/forgot-password', { email }).expect(200)
+      await forgot(email)
 
       // Assert
       const sent = resetEmailsTo(email)
@@ -100,23 +114,23 @@ describe('reset a forgotten password', () => {
       const token = await requestLink(email)
 
       // Assert
-      const user = await t.prisma.user.findUniqueOrThrow({ where: { email }, include: { resetTokens: true } })
-      expect(user.resetTokens).toHaveLength(1)
-      expect(JSON.stringify(user.resetTokens)).not.toContain(token)
+      const { resetTokens } = await userOf(email)
+      expect(resetTokens).toHaveLength(1)
+      expect(JSON.stringify(resetTokens)).not.toContain(token)
     })
 
     it('AC-2 · a new link voids the earlier ones', async () => {
       // Arrange
       const email = await createUser()
-      const first = await requestLink(email)
       await requestLink(email)
 
       // Act
-      const response = await reset(first)
+      await forgot(email)
 
       // Assert
-      expect(response.status).toBe(400)
-      expect(response.body).toEqual({ result: 'invalid', message: PASSWORD_RESET_MESSAGES.linkInvalid })
+      const { resetTokens } = await userOf(email)
+      expect(resetTokens.filter((token) => token.usedAt === null)).toHaveLength(1)
+      expect(resetTokens).toHaveLength(2)
     })
 
     it('AC-5 · answers the same to an e-mail without an account and sends nothing', async () => {
@@ -124,7 +138,7 @@ describe('reset a forgotten password', () => {
       const email = fakeEmail()
 
       // Act
-      const response = await post('/api/auth/forgot-password', { email })
+      const response = await forgot(email)
 
       // Assert
       expect(response.status).toBe(200)
@@ -138,9 +152,10 @@ describe('reset a forgotten password', () => {
       await t.prisma.user.update({ where: { email }, data: { active: false } })
 
       // Act
-      const response = await post('/api/auth/forgot-password', { email })
+      const response = await forgot(email)
 
       // Assert
+      expect(response.status).toBe(200)
       expect(response.body).toEqual({ message: PASSWORD_RESET_MESSAGES.sent(email) })
       expect(resetEmailsTo(email)).toHaveLength(0)
     })
@@ -154,9 +169,10 @@ describe('reset a forgotten password', () => {
       })
 
       // Act
-      const response = await post('/api/auth/forgot-password', { email })
+      const response = await forgot(email)
 
       // Assert
+      expect(response.status).toBe(200)
       expect(response.body).toEqual({ message: PASSWORD_RESET_MESSAGES.sent(email) })
       expect(resetEmailsTo(email)).toHaveLength(0)
     })
@@ -164,10 +180,10 @@ describe('reset a forgotten password', () => {
     it('AC-9 · answers 429 to the sixth request of an IP in 15 minutes', async () => {
       // Arrange
       const ip = fakeIp()
-      for (let i = 0; i < 5; i++) await post('/api/auth/forgot-password', { email: fakeEmail() }, ip).expect(200)
+      for (let i = 0; i < 5; i++) await forgot(fakeEmail(), ip)
 
       // Act
-      const response = await post('/api/auth/forgot-password', { email: fakeEmail() }, ip)
+      const response = await forgot(fakeEmail(), ip)
 
       // Assert
       expect(response.status).toBe(429)
@@ -180,11 +196,23 @@ describe('reset a forgotten password', () => {
       for (let i = 0; i < 3; i++) await requestLink(email)
 
       // Act
-      const response = await post('/api/auth/forgot-password', { email })
+      const response = await forgot(email)
 
       // Assert
       expect(response.status).toBe(200)
       expect(response.body).toEqual({ message: PASSWORD_RESET_MESSAGES.sent(email) })
+      expect(resetEmailsTo(email)).toHaveLength(3)
+    })
+
+    it('AC-9 · simultaneous requests for one e-mail send at most 3 links', async () => {
+      // Arrange
+      const email = await createUser()
+
+      // Act
+      await Promise.all(Array.from({ length: 6 }, () => post('/api/auth/forgot-password', { email })))
+
+      // Assert
+      await t.app.get(PasswordResetService).whenIdle()
       expect(resetEmailsTo(email)).toHaveLength(3)
     })
 
@@ -195,7 +223,7 @@ describe('reset a forgotten password', () => {
       t.logger.lines.length = 0
 
       // Act
-      const response = await post('/api/auth/forgot-password', { email })
+      const response = await forgot(email)
 
       // Assert
       expect(response.body).toEqual({ message: PASSWORD_RESET_MESSAGES.sent(email) })
@@ -218,19 +246,30 @@ describe('reset a forgotten password', () => {
       // Assert
       expect(response.status).toBe(200)
       expect(response.body).toEqual({ message: PASSWORD_RESET_MESSAGES.passwordChanged })
-      await signIn(email, NEW_PASSWORD).expect(200)
-      await signIn(email, PASSWORD).expect(401)
+      expect(await passwordIs(email, NEW_PASSWORD)).toBe(true)
+    })
+
+    it('AC-3 · the new password signs in', async () => {
+      // Arrange
+      const email = await createUser()
+      await reset(await requestLink(email)).expect(200)
+
+      // Act
+      const response = await post('/api/auth/sign-in', { email, password: NEW_PASSWORD })
+
+      // Assert
+      expect(response.status).toBe(200)
     })
 
     it('AC-3 · ends every session of the user', async () => {
       // Arrange
       const email = await createUser()
-      await signIn(email, PASSWORD).expect(200)
-      await signIn(email, PASSWORD).expect(200)
+      await post('/api/auth/sign-in', { email, password: PASSWORD }).expect(200)
+      await post('/api/auth/sign-in', { email, password: PASSWORD }).expect(200)
       const token = await requestLink(email)
 
       // Act
-      await reset(token).expect(200)
+      await reset(token)
 
       // Assert
       const open = await t.prisma.session.count({ where: { user: { email }, endedAt: null } })
@@ -243,10 +282,10 @@ describe('reset a forgotten password', () => {
       const token = await requestLink(email)
 
       // Act
-      await reset(token).expect(200)
+      await reset(token)
 
       // Assert
-      await signIn(email, NEW_PASSWORD).expect(200)
+      expect((await userOf(email)).emailConfirmedAt).not.toBeNull()
     })
 
     it('AC-4 · sends the notice that the password changed, saying when', async () => {
@@ -255,11 +294,11 @@ describe('reset a forgotten password', () => {
       const token = await requestLink(email)
 
       // Act
-      await reset(token).expect(200)
+      await reset(token)
 
       // Assert
       const notice = t.mail.to(email).find((message) => message.subject === 'Sua senha do Favo foi alterada')
-      expect(notice?.text).toMatch(/\d{2}\/\d{2}\/\d{4}/)
+      expect(notice?.text).toMatch(/\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}/)
       expect(notice?.text).toContain('Esqueci minha senha')
     })
 
@@ -278,7 +317,7 @@ describe('reset a forgotten password', () => {
       // Assert
       expect(response.status).toBe(410)
       expect(response.body).toEqual({ result: 'expired', message: PASSWORD_RESET_MESSAGES.linkExpired })
-      await signIn(email, PASSWORD).expect(200)
+      expect(await passwordIs(email, PASSWORD)).toBe(true)
     })
 
     it('AC-7 · refuses a link already used', async () => {
@@ -293,7 +332,22 @@ describe('reset a forgotten password', () => {
       // Assert
       expect(response.status).toBe(400)
       expect(response.body).toEqual({ result: 'invalid', message: PASSWORD_RESET_MESSAGES.linkInvalid })
-      await signIn(email, NEW_PASSWORD).expect(200)
+      expect(await passwordIs(email, NEW_PASSWORD)).toBe(true)
+    })
+
+    it('AC-7 · refuses a link voided by a newer one', async () => {
+      // Arrange
+      const email = await createUser()
+      const first = await requestLink(email)
+      await requestLink(email)
+
+      // Act
+      const response = await reset(first)
+
+      // Assert
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({ result: 'invalid', message: PASSWORD_RESET_MESSAGES.linkInvalid })
+      expect(await passwordIs(email, PASSWORD)).toBe(true)
     })
 
     it('AC-7 · refuses a token that does not exist', async () => {
@@ -305,19 +359,55 @@ describe('reset a forgotten password', () => {
       expect(response.body).toEqual({ result: 'invalid', message: PASSWORD_RESET_MESSAGES.linkInvalid })
     })
 
-    it('AC-8 · refuses a weak password and keeps the link working', async () => {
+    it('AC-7 · refuses a body without a token', async () => {
+      // Act
+      const response = await post('/api/auth/reset-password', { password: NEW_PASSWORD, confirmation: NEW_PASSWORD })
+
+      // Assert
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({ result: 'invalid', message: PASSWORD_RESET_MESSAGES.linkInvalid })
+    })
+
+    it('AC-7 · refuses the link of a user deactivated after it was sent', async () => {
       // Arrange
       const email = await createUser()
       const token = await requestLink(email)
-      const weak = await reset(token, 'fraca')
+      await t.prisma.user.update({ where: { email }, data: { active: false } })
 
       // Act
-      const strong = await reset(token)
+      const response = await reset(token)
 
       // Assert
-      expect(weak.status).toBe(400)
-      expect(weak.body.fields).toEqual({ password: SIGN_UP_MESSAGES.password })
-      expect(strong.status).toBe(200)
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({ result: 'invalid', message: PASSWORD_RESET_MESSAGES.linkInvalid })
+      expect(await passwordIs(email, PASSWORD)).toBe(true)
+    })
+
+    it('AC-8 · refuses a weak password without changing it', async () => {
+      // Arrange
+      const email = await createUser()
+      const token = await requestLink(email)
+
+      // Act
+      const response = await reset(token, 'fraca')
+
+      // Assert
+      expect(response.status).toBe(400)
+      expect(response.body.fields).toEqual({ password: SIGN_UP_MESSAGES.password })
+      expect(await passwordIs(email, PASSWORD)).toBe(true)
+    })
+
+    it('AC-8 · the link keeps working after a weak password', async () => {
+      // Arrange
+      const email = await createUser()
+      const token = await requestLink(email)
+      await reset(token, 'fraca').expect(400)
+
+      // Act
+      const response = await reset(token)
+
+      // Assert
+      expect(response.status).toBe(200)
     })
 
     it('AC-8 · refuses two different passwords', async () => {
@@ -331,22 +421,22 @@ describe('reset a forgotten password', () => {
       // Assert
       expect(response.status).toBe(400)
       expect(response.body.fields).toEqual({ confirmation: PASSWORD_RESET_MESSAGES.mismatch })
-      await signIn(email, PASSWORD).expect(200)
+      expect(await passwordIs(email, PASSWORD)).toBe(true)
     })
 
     it('AC-11 · no answer or log line carries the password, its hash, the token or the e-mail', async () => {
       // Arrange
       const email = await createUser()
       t.logger.lines.length = 0
-      const forgot = await post('/api/auth/forgot-password', { email })
+      const asked = await forgot(email)
       const token = t.mail.lastLinkTo(email, 'reset-password')
 
       // Act
       const response = await reset(token)
 
       // Assert
-      const { passwordHash } = await t.prisma.user.findUniqueOrThrow({ where: { email } })
-      const bodies = JSON.stringify(response.body) + JSON.stringify(forgot.body)
+      const { passwordHash } = await userOf(email)
+      const bodies = JSON.stringify(response.body) + JSON.stringify(asked.body)
       for (const secret of [NEW_PASSWORD, passwordHash, token]) expect(bodies).not.toContain(secret)
       const logs = t.logger.lines.join('\n')
       for (const secret of [NEW_PASSWORD, token, email]) expect(logs).not.toContain(secret)

@@ -3,10 +3,10 @@ import type {
   ApiError,
   ConfirmEmailResponse,
   MessageResponse,
+  ResetPasswordInput,
   SessionResponse,
   SignInInput,
   SignUpInput,
-  ResetPasswordInput,
 } from '@favo/shared'
 import type {
   Atendimento,

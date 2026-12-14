@@ -14,15 +14,17 @@ Rules for this file:
 - It identifies the patient by the name text and shows the platform admin every anamnesis and patient: both go against the glossary and ADR-023 and are replaced with the patients and access rules of the new API.
 - The code is in Portuguese (components, types, hooks) and is renamed to the glossary as each feature is rewritten.
 - Lint: 11 oxlint warnings came with the code (accessibility labels, `setState` in an effect, a constant expression in a test); tracked in #4. The build warns that the bundle is over 500 kB (no code splitting yet).
-- `apps/web/index.html` loads the Inter font from Google Fonts, which sends the user's IP to Google; to be served by the app itself before production (LGPD).
+- The Inter font is no longer loaded (Google Fonts left `index.html` for SPEC-003, AC-10): the screens use the system font unless Inter is installed. Serving it from the app itself is pending.
 
 ## API and database
 
-- `/api/auth` has sign-up, e-mail confirmation, sign-in, refresh and sign-out (SPEC-001, SPEC-002); every other route requires the access token (`AccessTokenGuard`). The platform admin role does not exist yet (US-008), so `isAdmin` is always false in the web.
+- `/api/auth` has sign-up, e-mail confirmation, sign-in, refresh, sign-out, forgot and reset password (SPEC-001 to SPEC-003); every other route requires the access token (`AccessTokenGuard`). The platform admin role does not exist yet (US-008), so `isAdmin` is always false in the web.
 - The web app and the API must be on the same site in production (e.g. `app.<domain>` and `api.<domain>`, never two `*.vercel.app` hosts): the refresh cookie is `SameSite=Strict`. To be part of the deploy ADR.
 - Browsers without `navigator.locks` (Safari before 15.4) can refresh two tabs at once, which ends the session by the reuse rule (SPEC-002, AC-6); the person signs in again.
 - `sessions` and `refresh_tokens` are never cleaned up; a periodic removal of ended and expired sessions is pending.
-- After a sign-out, the access token already issued keeps working until it expires (at most 15 minutes, ADR-024).
+- After a sign-out or a password reset, the access token already issued keeps working until it expires (at most 15 minutes, ADR-024).
+- `Referrer-Policy: no-referrer` comes from the `<meta>` of `index.html` and the Vite dev and preview servers; in production the header comes with the deploy (SPEC-003, AC-10).
+- `/resend-confirmation` still awaits the lookup and the new link before answering, so its time can tell an unconfirmed account apart; `/forgot-password` already answers first (#29).
 - The API needs `JWT_SECRET` (see `.env.example`); the e2e tests set a fake one in `apps/api/test/support/env.ts`.
 - The attempt limits (`RateLimiter`) count in the memory of the API: with more than one instance they move to a shared store (PostgreSQL or Redis), to be decided with the deploy.
 - `pnpm dev` does not rebuild `packages/shared`: after changing it, run `pnpm --filter @favo/shared build` (or `pnpm install`), or the API and the web keep the old `dist`.
