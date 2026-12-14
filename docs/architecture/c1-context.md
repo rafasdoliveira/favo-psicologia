@@ -43,4 +43,4 @@ C4Context
 
 ## Relationships worth a note
 
-- The calendar integration will be connected per psychologist (OAuth) and the events carry no clinical data; until then there is no external system in use.
+- The calendar integration will be connected per psychologist (OAuth) and the events carry no clinical data; until then the only external call is the browser loading the Inter font from Google Fonts (`apps/web/index.html`), to be replaced by a font served by the app (`docs/agents/current-state.md`).

@@ -1,5 +1,5 @@
 # Repository CI. The "scripts" job tests the template conventions (scripts/ and labels.json);
-# the "project" job is where the chosen stack's lint, tests and build go.
+# the "node-project" job runs the lint, type check, tests, build and API e2e tests of the pnpm workspace.
 name: CI
 
 on:

@@ -21,5 +21,8 @@
   { "name": "priority: medium", "color": "fbca04", "description": "Medium priority" },
   { "name": "priority: low", "color": "c2e0c6", "description": "Low priority" },
   { "name": "area: docs", "color": "bfd4f2", "description": "Documentation in docs/" },
+  { "name": "area: api", "color": "bfd4f2", "description": "API in apps/api/" },
+  { "name": "area: web", "color": "bfd4f2", "description": "Web app in apps/web/" },
+  { "name": "area: shared", "color": "bfd4f2", "description": "Shared contract in packages/shared/" },
   { "name": "dependencies", "color": "0366d6", "description": "Dependency updates (Dependabot)" }
 ]

@@ -15,6 +15,7 @@ Rules for this file:
 - It keeps the session token in `localStorage` (`psycho:token`) until the authentication story (ADR-024).
 - The code is in Portuguese (components, types, hooks) and is renamed to the glossary as each feature is rewritten.
 - Lint: 13 oxlint warnings came with the code (accessibility labels, `setState` in effects, a hook dependency in `AuthContext.tsx`); tracked in #4. The build warns that the bundle is over 500 kB (no code splitting yet).
+- `apps/web/index.html` loads the Inter font from Google Fonts, which sends the user's IP to Google; to be served by the app itself before production (LGPD).
 
 ## API and database
 
@@ -23,6 +24,6 @@ Rules for this file:
 
 ## Pending decisions
 
-- Code language (English, with the pt-BR glossary) is applied in AGENTS.md as recommended in the plan and awaits the owner's confirmation.
-- The GitHub Projects board is not configured (`.github/board.json` without `owner`): the board steps are skipped.
+- ADRs 020-024 are proposed and await a team member's acceptance (ADR-012); `AGENTS.md` already follows them.
+- The board (project 3) only has the Status field: Priority, Size, Estimate, Iteration, Start date and Target date still need to be created on it, so `board.mjs` only moves the columns for now.
 - Deploy (AWS, probably) and the record retention policy (LGPD, CFP) still need an ADR.

@@ -46,18 +46,23 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `pnpm-workspace.yaml` | The workspace packages and the dependencies allowed to run build scripts   |
 | `docker-compose.yml`  | Local PostgreSQL for development and the API e2e tests                     |
 | `.env.example`        | Environment variables of the API and the web, without real values          |
+| `.nvmrc`              | Node.js version (24) used locally and in CI                                |
 
 ### API (`apps/api`)
 
 | Path                                  | What it is                                                         |
 | ------------------------------------- | ------------------------------------------------------------------ |
-| `apps/api/src/main.ts`                | Bootstrap: `/api` prefix (except `/health`), CORS, port              |
+| `apps/api/src/main.ts`                | Bootstrap: creates the app, applies `configureApp` and listens on the port |
+| `apps/api/src/app.setup.ts`           | `configureApp`: `/api` prefix (except `/health`), CORS and shutdown hooks, shared with the e2e tests |
 | `apps/api/src/app.module.ts`          | Root module: configuration, Prisma and the feature modules         |
 | `apps/api/src/prisma/`                | `PrismaService` (Prisma client with the PostgreSQL adapter), global module |
-| `apps/api/src/health/`                | `GET /health`: API up and database reachable                       |
+| `apps/api/src/health/`                | `GET /health`: `HealthService` checks the database, the controller answers |
 | `apps/api/prisma/schema.prisma`       | Database schema; migrations in the `migrations` folder of `apps/api/prisma/` when the first model arrives |
 | `apps/api/prisma.config.ts`           | Prisma CLI configuration (schema, migrations, `DATABASE_URL`)      |
 | `apps/api/test/`                      | e2e tests and their Jest configuration                             |
+| `apps/api/jest.config.js`             | Jest for the unit tests (maps the `.js` imports of the generated Prisma client) |
+| `apps/api/nest-cli.json`, `tsconfig.json`, `tsconfig.build.json` | Nest CLI build and TypeScript (CommonJS, `nodenext`) |
+| `apps/api/.oxlintrc.json`             | oxlint rules of the API (type-aware)                                |
 
 ### Web (`apps/web`, brought from the prototype)
 
@@ -72,9 +77,12 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/web/src/lib/utils.ts`       | Formatting of money and dates, recurrence dates                        |
 | `apps/web/src/contexts/AuthContext.tsx` | Session of the logged user                                       |
 | `apps/web/src/types/`             | Types of the prototype's domain, including the anamnesis template    |
+| `apps/web/vite.config.js`         | Vite: `@` alias, `/api` proxy to the API, Vitest setup                 |
+| `apps/web/tsconfig.json`, `tailwind.config.js`, `.oxlintrc.json` | TypeScript, Tailwind theme and oxlint rules of the web app |
 
 ### Shared (`packages/shared`)
 
 | Path                          | What it is                         |
 | ----------------------------- | ---------------------------------- |
-| `packages/shared/src/index.ts` | API contract types (`HealthResponse`) |
+| `packages/shared/src/index.ts` | Exports the API contract types       |
+| `packages/shared/src/health.ts` | `HealthResponse` of `GET /health`  |

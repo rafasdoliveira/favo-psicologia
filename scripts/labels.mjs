@@ -9,12 +9,14 @@ const AREA_PREFIX = 'area: '
 const AUTOMATIC_MARKS = new Set(['breaking', 'hotfix', 'release', 'spec'])
 const AUTOMATIC_TYPES = new Set(TYPES)
 
-// FILL IN: how the PR files become area labels. Each rule takes the path and returns the area
-// name (without the prefix) or null. Every area used must be in .github/labels.json as
-// "area: <name>", or it is not applied. Example for a project organized by feature:
-//   (file) => /^src\/features\/([^/]+)\//.exec(file)?.[1] ?? null,
-//   (file) => (file.startsWith('src/shared/') ? 'shared' : null),
-export const AREA_RULES = [(file) => (file.startsWith('docs/') ? 'docs' : null)]
+// How the PR files become area labels: each rule takes the path and returns the area name
+// (without the prefix) or null. Every area used must be in .github/labels.json as "area: <name>".
+export const AREA_RULES = [
+  (file) => (file.startsWith('docs/') ? 'docs' : null),
+  (file) => (file.startsWith('apps/api/') ? 'api' : null),
+  (file) => (file.startsWith('apps/web/') ? 'web' : null),
+  (file) => (file.startsWith('packages/shared/') ? 'shared' : null),
+]
 
 // The workflow only removes these from a PR; manual ones (agent, blocked...) stay as they are
 export function isAutomatic(name) {

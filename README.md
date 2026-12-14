@@ -10,7 +10,7 @@ React + Vite (`apps/web`), NestJS + Prisma (`apps/api`), PostgreSQL, shared cont
 
 ## Running locally
 
-Requirements: Node.js 22.12 or newer, pnpm 11 (`npm install --global pnpm@11`) and Docker.
+Requirements: Node.js 24.9 or newer, pnpm 11 (`npm install --global pnpm@11`) and Docker.
 
 ```bash
 node scripts/setup.mjs          # once per clone: git hooks and the AI tools' skills link

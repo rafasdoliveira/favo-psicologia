@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 
-import { isAutomatic, labelDiff, prLabels, syncPlan, validateLabels } from './labels.mjs'
+import { AREA_RULES, isAutomatic, labelDiff, prLabels, syncPlan, validateLabels } from './labels.mjs'
 
 const fromRepository = JSON.parse(
   readFileSync(new URL('../.github/labels.json', import.meta.url), 'utf8'),
@@ -122,5 +122,34 @@ describe('syncPlan', () => {
       [plan.create.map(({ name }) => name), plan.update.map(({ name }) => name), plan.onlyOnGitHub],
       [['fix'], ['feat'], ['wontfix']],
     )
+  })
+})
+
+describe('AREA_RULES', () => {
+  it('labels each workspace package with its area', () => {
+    // Act
+    const labels = prLabels(
+      {
+        title: 'feat(#5): patients',
+        source: '5-patients',
+        files: ['apps/api/src/patients/patients.service.ts', 'apps/web/src/pages/Patients.tsx', 'packages/shared/src/patient.ts', 'docs/README.md'],
+      },
+      AREA_RULES,
+    )
+
+    // Assert
+    assert.deepEqual([...labels].sort(), ['area: api', 'area: docs', 'area: shared', 'area: web', 'feat'])
+  })
+
+  it('uses only areas that exist in labels.json', () => {
+    // Arrange
+    const known = new Set(JSON.parse(readFileSync(new URL('../.github/labels.json', import.meta.url), 'utf8')).map((label) => label.name))
+    const files = ['apps/api/x.ts', 'apps/web/x.ts', 'packages/shared/x.ts', 'docs/x.md']
+
+    // Act
+    const areas = files.flatMap((file) => AREA_RULES.map((rule) => rule(file)).filter(Boolean)).map((area) => `area: ${area}`)
+
+    // Assert
+    assert.deepEqual(areas.filter((area) => !known.has(area)), [])
   })
 })
