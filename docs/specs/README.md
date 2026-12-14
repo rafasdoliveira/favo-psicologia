@@ -9,4 +9,4 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-001](SPEC-001-create-an-account-and-confirm-the-email.md) | Create an account and confirm the e-mail | US-001 (#11) | implemented | #21 |
 | [SPEC-002](SPEC-002-sign-in-and-out.md) | Sign in and out | US-001 (#11) | implemented | #24 |
 | [SPEC-003](SPEC-003-reset-a-forgotten-password.md) | Reset a forgotten password | US-001 (#11) | implemented | #28 |
-| [SPEC-004](SPEC-004-register-patients-and-guardians.md) | Register patients and their guardians | US-002 (#12) | draft | — |
+| [SPEC-004](SPEC-004-register-patients-and-guardians.md) | Register patients and their guardians | US-002 (#12) | approved | — |
