@@ -179,9 +179,10 @@ describe('checkPermissions', () => {
   it('points to the tool that differs when a permission changes in only one', () => {
     // Arrange
     const settings = readSettings(ROOT)
-    settings.claude.permissions.deny = settings.claude.permissions.deny.filter(
-      (entry) => !entry.startsWith('Bash(git push'),
-    )
+    const withoutGitPush = (entries = []) => entries.filter((entry) => !entry.startsWith('Bash(git push'))
+    settings.claude.permissions.deny = withoutGitPush(settings.claude.permissions.deny)
+    // The autonomous mode also allows git push, which would turn the expected ask into allow
+    settings.claude.permissions.allow = withoutGitPush(settings.claude.permissions.allow)
     const examples = { commands: { block: ['git push origin main'] } }
 
     // Act

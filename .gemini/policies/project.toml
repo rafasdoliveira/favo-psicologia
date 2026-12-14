@@ -81,21 +81,22 @@ priority = 100
 # FILL IN: allow the project's check commands here (lint, tests, build) and ask for
 # confirmation (ask_user) for those that install packages, as in .claude/settings.json.
 
-# >>> autonomy: supervised
+# >>> autonomy: autonomous
 # Written by node scripts/autonomy.mjs from the mode in .agents/autonomy.json (ADR-011).
 # Do not edit by hand: change the mode in scripts/autonomy.mjs.
+# Push is allowed, except force push, deleting a remote branch and pushing to main
 [[rule]]
 toolName = "run_shell_command"
-commandPrefix = "git push"
+commandRegex = '^git\s+push\b.*(\s(--force\S*|-f|--delete|-d|--mirror)(\s|$)|\s\+\S|\s(\S+:)?main(\s|$))'
 decision = "deny"
 priority = 900
-denyMessage = "Supervised mode: the agent does not push. Give the user the command to run."
+denyMessage = "Force push, deleting a remote branch and pushing straight to main are forbidden."
 
 [[rule]]
 toolName = "run_shell_command"
-commandRegex = '^(git\s+commit|gh\s+(issue\s+(create|develop|comment|edit)|pr\s+(create|edit|comment|ready)|project\s+(item-add|item-edit))|node\s+scripts/board\.mjs)\b'
-decision = "ask_user"
-priority = 500
+commandRegex = '^(git\s+(add|commit|push|fetch|pull|switch)|gh\s+issue\s+(create|develop|comment|edit)|gh\s+pr\s+(create|edit|comment|ready)|gh\s+project\s+(view|field-list|item-list|item-add|item-edit)|node\s+scripts/(board|user-stories)\.mjs|gh\s+api\s+user)\b'
+decision = "allow"
+priority = 100
 
 [[rule]]
 toolName = "run_shell_command"

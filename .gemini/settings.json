@@ -21,8 +21,7 @@
       "run_shell_command(rm -rf)",
       "run_shell_command(rm -fr)",
       "run_shell_command(rm -Rf)",
-      "run_shell_command(rm -r)",
-      "run_shell_command(git push)"
+      "run_shell_command(rm -r)"
     ]
   }
 }
