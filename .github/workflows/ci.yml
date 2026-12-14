@@ -1,5 +1,5 @@
 # Repository CI. The "scripts" job tests the template conventions (scripts/ and labels.json);
-# the "project" job is where the chosen stack's lint, tests and build go.
+# the "node-project" job runs the lint, type check, tests, build and API e2e tests of the pnpm workspace.
 name: CI
 
 on:
@@ -50,13 +50,59 @@ jobs:
           echo "AGENTS.md: $size bytes"
           test "$size" -le 49152 || { echo "AGENTS.md is over 48 KB: move details to docs/agents/"; exit 1; }
 
-  # FILL IN: the project's lint, type check, tests and build. Example:
-  # project:
-  #   name: Lint, tests and build
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v7
-  #     - run: <install>
-  #     - run: <lint>
-  #     - run: <tests>
-  #     - run: <build>
+# >>> profile: node (scripts/apply-profile.mjs)
+  node-project:
+    name: Lint, tests and build (Node)
+    runs-on: ubuntu-latest
+    # The API e2e tests need a real PostgreSQL; fake credentials, only valid inside the job
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: favo
+          POSTGRES_PASSWORD: favo
+          POSTGRES_DB: favo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U favo -d favo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://favo:favo@localhost:5432/favo
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # The version comes from "packageManager" in package.json
+      - name: Set up pnpm
+        run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+
+      # postinstall in apps/api runs prisma generate
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Database migrations
+        run: pnpm --filter @favo/api prisma:deploy
+
+      - name: API e2e tests
+        run: pnpm test:e2e
+# <<< profile: node

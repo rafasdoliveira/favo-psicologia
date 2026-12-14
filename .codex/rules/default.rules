@@ -136,8 +136,14 @@ prefix_rule(
     match = ["node scripts/version.mjs show"],
 )
 
-# FILL IN: allow the project's check commands here (lint, tests, build) and ask for
-# confirmation (decision = "prompt") for those that install packages, as in .claude/settings.json.
+# The project's check commands (lint, tests, build) are allowed and package installs ask for
+# confirmation in the "profile: node" block below. Project-specific checks:
+prefix_rule(
+    pattern = ["pnpm","test:e2e"],
+    decision = "allow",
+    justification = "Project check: API e2e tests against the local database.",
+    match = ["pnpm test:e2e"],
+)
 
 # >>> autonomy: autonomous
 # Written by node scripts/autonomy.mjs from the mode in .agents/autonomy.json (ADR-011).
@@ -217,3 +223,257 @@ prefix_rule(
     match = ["node scripts/autonomy.mjs autonomous", "node scripts/setup.mjs --autonomy autonomous"],
 )
 # <<< autonomy
+
+# >>> profile: node (scripts/apply-profile.mjs)
+prefix_rule(
+    pattern = ["npm","publish"],
+    decision = "forbidden",
+    justification = "Blocked by the profile: ask the user to run it manually.",
+    match = ["npm publish"],
+)
+
+prefix_rule(
+    pattern = ["npm","unpublish"],
+    decision = "forbidden",
+    justification = "Blocked by the profile: ask the user to run it manually.",
+    match = ["npm unpublish"],
+)
+
+prefix_rule(
+    pattern = ["pnpm","publish"],
+    decision = "forbidden",
+    justification = "Blocked by the profile: ask the user to run it manually.",
+    match = ["pnpm publish"],
+)
+
+prefix_rule(
+    pattern = ["yarn","publish"],
+    decision = "forbidden",
+    justification = "Blocked by the profile: ask the user to run it manually.",
+    match = ["yarn publish"],
+)
+
+prefix_rule(
+    pattern = ["yarn","npm","publish"],
+    decision = "forbidden",
+    justification = "Blocked by the profile: ask the user to run it manually.",
+    match = ["yarn npm publish"],
+)
+
+prefix_rule(
+    pattern = ["npm","install"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["npm install"],
+)
+
+prefix_rule(
+    pattern = ["npm","i"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["npm i"],
+)
+
+prefix_rule(
+    pattern = ["npm","ci"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["npm ci"],
+)
+
+prefix_rule(
+    pattern = ["npm","uninstall"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["npm uninstall"],
+)
+
+prefix_rule(
+    pattern = ["npm","update"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["npm update"],
+)
+
+prefix_rule(
+    pattern = ["pnpm","install"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["pnpm install"],
+)
+
+prefix_rule(
+    pattern = ["pnpm","i"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["pnpm i"],
+)
+
+prefix_rule(
+    pattern = ["pnpm","add"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["pnpm add"],
+)
+
+prefix_rule(
+    pattern = ["pnpm","remove"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["pnpm remove"],
+)
+
+prefix_rule(
+    pattern = ["pnpm","update"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["pnpm update"],
+)
+
+prefix_rule(
+    pattern = ["yarn","install"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["yarn install"],
+)
+
+prefix_rule(
+    pattern = ["yarn","add"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["yarn add"],
+)
+
+prefix_rule(
+    pattern = ["yarn","remove"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["yarn remove"],
+)
+
+prefix_rule(
+    pattern = ["yarn","up"],
+    decision = "prompt",
+    justification = "Installs, removes or changes dependencies: confirm with the user.",
+    match = ["yarn up"],
+)
+
+prefix_rule(
+    pattern = ["npm","test"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["npm test"],
+)
+
+prefix_rule(
+    pattern = ["npm","run","test"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["npm run test"],
+)
+
+prefix_rule(
+    pattern = ["npm","run","lint"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["npm run lint"],
+)
+
+prefix_rule(
+    pattern = ["npm","run","typecheck"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["npm run typecheck"],
+)
+
+prefix_rule(
+    pattern = ["npm","run","type-check"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["npm run type-check"],
+)
+
+prefix_rule(
+    pattern = ["npm","run","build"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["npm run build"],
+)
+
+prefix_rule(
+    pattern = ["npm","run","format"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["npm run format"],
+)
+
+prefix_rule(
+    pattern = ["pnpm","test"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["pnpm test"],
+)
+
+prefix_rule(
+    pattern = ["pnpm","lint"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["pnpm lint"],
+)
+
+prefix_rule(
+    pattern = ["pnpm","typecheck"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["pnpm typecheck"],
+)
+
+prefix_rule(
+    pattern = ["pnpm","build"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["pnpm build"],
+)
+
+prefix_rule(
+    pattern = ["pnpm","format"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["pnpm format"],
+)
+
+prefix_rule(
+    pattern = ["yarn","test"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["yarn test"],
+)
+
+prefix_rule(
+    pattern = ["yarn","lint"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["yarn lint"],
+)
+
+prefix_rule(
+    pattern = ["yarn","typecheck"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["yarn typecheck"],
+)
+
+prefix_rule(
+    pattern = ["yarn","build"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["yarn build"],
+)
+
+prefix_rule(
+    pattern = ["npx","tsc","--noEmit"],
+    decision = "allow",
+    justification = "Project check.",
+    match = ["npx tsc --noEmit"],
+)
+# <<< profile: node

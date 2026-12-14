@@ -1,0 +1,27 @@
+{
+  "name": "favo-psicologia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SaaS for psychologists: patients, schedule, clinical records, finances and room sublets",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.9"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @favo/api test:e2e"
+  },
+  "devDependencies": {
+    "lint-staged": "^17.7.0",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009"
+  },
+  "lint-staged": {
+    "apps/api/{src,test}/**/*.ts": "oxlint --type-aware -c apps/api/.oxlintrc.json",
+    "apps/web/src/**/*.{ts,tsx}": "oxlint -c apps/web/.oxlintrc.json"
+  }
+}

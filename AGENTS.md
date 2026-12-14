@@ -1,53 +1,72 @@
-# AGENTS.md — <project-name>
-
-<!--
-This file is the single source of rules for any AI agent (Claude Code, Codex, Gemini CLI,
-Cursor, Copilot...). The parts marked FILL IN depend on the project: fill them in (the
-init-project skill does it by reading the code) and delete the comments. The rest is the
-template's shared process and applies as is; change it only through a decision recorded in an ADR.
--->
+# AGENTS.md — favo-psicologia
 
 ## Overview
 
-<!-- FILL IN: what the system does, for whom, and which systems it talks to (APIs, queues,
-databases). Two to five sentences. Say where the integration contracts are (OpenAPI, schema,
-proto) and that the agent does not invent fields or endpoints: it checks the contract. -->
+favo-psicologia is a SaaS for psychologists in Brazil: patients, schedule, clinical records (anamnesis and progress notes) and the finances of each appointment, plus, for psychologists who own a clinic, the sublet of their rooms by the hour or shift. It rebuilds the prototype `rafasdoliveira/psycho` (private, test data only): its business rules are requirements, its React frontend lives in `apps/web`, and the backend is rewritten in NestJS. Today the API only has `GET /health`; each feature arrives through a user story and a spec, and the frontend still calls the prototype's endpoints (see `docs/agents/current-state.md`).
 
-<!-- FILL IN: the domain vocabulary, used the same way in user stories, specs, code and
-interface. One row per term, with the ADR that defines it when there is one.
+The API contract is the code of `apps/api` and the shared types in `packages/shared`: the agent does not invent fields or endpoints, it checks them there and in the approved spec. External systems: PostgreSQL only; Google Calendar comes after the MVP, connected per psychologist.
 
-| Term   | Meaning |
-| ------ | ------- |
-| <term> | <what it means in this system> |
--->
+| Term (code)        | pt-BR (interface)           | Meaning |
+| ------------------ | --------------------------- | ------- |
+| Account            | Conta                       | The tenant: a psychologist's practice or a clinic. Every record belongs to one account (ADR-022) |
+| Psychologist       | Psicóloga / psicólogo       | User who sees patients; may also own a clinic |
+| Clinic owner       | Dona/dono de clínica        | Account that registers rooms and sublets their time |
+| Renter             | Locatária / locatário       | Psychologist who rents a room: with her own account or only a record created by the owner. Never called "tenant", which is the account |
+| Platform admin     | Admin da plataforma         | Runs the SaaS (accounts, support); never sees patient or clinical data (ADR-023) |
+| Patient            | Paciente                    | Person in care; an entity with an id, never identified by the name text as in the prototype |
+| Guardian           | Responsável                 | Adult responsible for an underage patient |
+| Appointment        | Atendimento / agendamento   | A session in the schedule: type, date, duration (default 50 min), fee and payment status |
+| Payment status     | Status de pagamento         | `paid`, `pending` or `cancelled` (Pago, Pendente, Cancelado) |
+| Clinical record    | Prontuário                  | Anamnesis and progress notes of a patient; kept, not deleted (CFP retention) |
+| Anamnesis          | Anamnese                    | Intake form by sections; the first model is the child and adolescent one (infantojuvenil) |
+| Progress note      | Evolução                    | Note of a session; requires the patient's anamnesis first |
+| Room               | Sala                        | A room of a clinic that can be sublet |
+| Rental             | Locação                     | Booking of a room by a renter for a period, one-off or recurring, without overlapping another |
+| Support ticket     | Chamado de suporte          | Message from a user to the platform admin: `open`, `answered`, `closed` |
 
 ## Stack
 
-<!-- FILL IN: language and version, framework, database, libraries that shape how code is
-written (state, forms, ORM, HTTP), tests, lint and formatting, package manager and runtime
-version. One line per item. -->
+- Node.js 24.9 or newer (`.nvmrc`; Jest needs its native `require` of ES modules to load NestJS 12), TypeScript 6, pnpm 11 workspaces (`packageManager` in `package.json`)
+- API (`apps/api`): NestJS 12 compiled to CommonJS (`module: nodenext`), `@nestjs/config` for environment variables
+- Database: PostgreSQL 17 (`docker-compose.yml` locally), Prisma 7 with the `prisma-client` generator and the `@prisma/adapter-pg` driver adapter; the client is generated into the `generated` folder of `apps/api/src/` (ignored by git, created by `postinstall`)
+- Web (`apps/web`): React 18, Vite 7, Tailwind CSS 3 with shadcn/ui-style components on Radix UI, TanStack Query 5 (server state) and TanStack Table 8, React Router 7, lucide-react icons
+- Shared (`packages/shared`): TypeScript types of the API contract, imported by `apps/api` and, as features arrive, by `apps/web`
+- Tests: Jest 30 + ts-jest + supertest in the API (unit and e2e), Vitest 4 + Testing Library + jsdom in the web
+- Lint: oxlint (type-aware in the API); lint-staged runs it on the staged files in the pre-commit hook
 
 ## Structure
 
-<!-- FILL IN: how the code is organized (by feature, by layer, monorepo), what goes in each
-folder and the dependency rules between them (who may import from whom). -->
+```
+apps/api/            NestJS: one module per domain context in src/<context>/ (controller, service, dto, *.spec.ts)
+  prisma/            schema.prisma and migrations (only through prisma migrate, never SQL by hand)
+  test/              e2e tests (*.e2e-spec.ts), against the PostgreSQL of docker-compose.yml
+apps/web/src/        components/, pages/, hooks/queries and hooks/mutations (TanStack Query), lib/api.ts (HTTP client), types/
+packages/shared/src/ API contract types
+docs/                specs, ADRs, C4 architecture, postmortems, agent references
+```
+
+- `apps/web` and `apps/api` never import each other; what both need goes to `packages/shared`, which imports neither
+- In the API, only services touch `PrismaService`; controllers call services. Planned contexts: `auth`, `accounts`, `patients`, `appointments`, `billing`, `records`, `clinics`, `rentals`, `support`, `platform-admin`
+- In the web, components never call `fetch`: they use the hooks in `hooks/`, which use `lib/api.ts`
 
 The inventory of what exists today, file by file, is in `docs/agents/code-map.md`: use it to find where each thing lives, and update it in the same PR that creates, moves or removes files.
 
 ## Commands
 
-<!-- FILL IN: the project's commands. Say which one runs the tests a single time (no watch
-mode) and how to run a single file. -->
+Run from the repository root; `pnpm --filter @favo/api <script>` (or `@favo/web`, `@favo/shared`) runs one package's script.
 
 | To                        | Command                                   |
 | ------------------------- | ----------------------------------------- |
-| Install dependencies      | `<command>`                               |
-| Run locally               | `<command>`                               |
-| Tests (single run)        | `<command>`                               |
-| One test file             | `<command> <file>`                        |
-| Lint                      | `<command>`                               |
-| Type check                | `<command>`                               |
-| Build                     | `<command>`                               |
+| Install dependencies      | `pnpm install` (also generates the Prisma client) |
+| Local database            | `docker compose up -d` (PostgreSQL on port 5432) |
+| Apply the migrations      | `pnpm --filter @favo/api prisma:migrate` (creates one when the schema changed) |
+| Run locally               | `pnpm dev` (API on 3001, web on 5173 with `/api` proxied to the API) |
+| Tests (single run)        | `pnpm test` (Jest and `vitest run`; never the watch mode) |
+| API e2e tests             | `pnpm test:e2e` (needs the database and `DATABASE_URL`) |
+| One test file             | `pnpm --filter @favo/api test -- <file>` or `pnpm --filter @favo/web test -- <file>` |
+| Lint                      | `pnpm lint`                               |
+| Type check                | `pnpm typecheck`                          |
+| Build                     | `pnpm build`                              |
 | Repository script tests   | `node --test "scripts/*.test.mjs"`        |
 | Set up the clone          | `node scripts/setup.mjs`                  |
 | Choose the autonomy mode  | `node scripts/setup.mjs --autonomy <mode>` (`supervised` or `autonomous`; people only) |
@@ -61,9 +80,12 @@ mode) and how to run a single file. -->
 
 ## Code conventions
 
-<!-- FILL IN: naming (language, casing), language and framework patterns, how to handle
-errors, where validations and external calls live. Prefer verifiable rules ("a component never
-calls the HTTP client") to advice ("write clean code"). -->
+- Code, routes, tables, columns and commit messages in English, with the terms of the glossary in "Overview"; text the user reads (screens, API error messages) in Brazilian Portuguese. The code brought from the prototype into `apps/web` is still in Portuguese and is renamed as each feature is rewritten
+- Files in kebab-case with the Nest suffix (`patients.service.ts`, `create-patient.dto.ts`); classes in PascalCase; Prisma models in PascalCase mapped to snake_case tables (`@@map`)
+- Every query is filtered by the account of the authenticated user in the service; a route never trusts an account or user id sent by the client
+- Input is validated in the API (DTOs); the web may validate too, only for the user's convenience
+- Errors: services throw Nest HTTP exceptions with a message for the user; an unexpected error reaches the client as a generic 500, with the detail only in the server log (without personal data)
+- Dates are stored in UTC (`timestamptz`) and shown in `America/Sao_Paulo`; money is `Decimal` in the database and is never a float in calculations
 
 They apply to any stack:
 
@@ -81,8 +103,9 @@ They apply to any stack:
 
 ## Tests
 
-<!-- FILL IN: framework, where test files live, existing helpers and data factories, what to
-mock (the boundary with the outside world, not internal functions). -->
+- API: unit tests next to the code (`src/**/*.spec.ts`, Jest), mocking only `PrismaService` and external clients; e2e tests in `apps/api/test/*.e2e-spec.ts` with supertest against the real PostgreSQL, each test creating its own data
+- Web: `*.test.ts(x)` next to the code (Vitest + Testing Library, setup in `apps/web/src/test/setup.ts`); test what the person sees and does, mocking the API at `lib/api.ts`
+- A rule of access (account, role, the platform admin without clinical data) is always proven by an e2e test that tries the forbidden access
 
 - New behavior gets a new test; a fixed bug gets a test that reproduces it, written before the fix and seen failing
 - Test at the lowest layer that proves the behavior: a calculation rule in the function, an external call in the client/service, what the person sees on the screen
@@ -99,8 +122,12 @@ mock (the boundary with the outside world, not internal functions). -->
 
 ## Sensitive data and security
 
-<!-- FILL IN: which personal or sensitive data the system handles (GDPR, LGPD...) and specific
-rules (e.g. what may not go to logs, to the browser or to a public route). -->
+The system holds personal data (names, CPF, phone numbers, data of minors and their guardians) and **health data**, which the LGPD treats as sensitive (art. 11) and the psychologist's professional secrecy protects (CFP code of ethics and Resolution CFP 001/2009 on the record):
+
+- Clinical content (anamnesis, progress notes, the appointment notes) is read only by the psychologist who owns it; the platform admin never reads it, through any route, report or support screen (ADR-023)
+- Clinical records are not deleted: a correction keeps the history; retention and the patient's data requests follow the policy that will be written down before production
+- Clinical content and patient names never go to logs, error messages, analytics or external services (calendar events carry no clinical data)
+- Tests and seeds only with made-up people; never copy data from a real patient, even to reproduce a bug
 
 - Never log personal data, documents, passwords or tokens in logs, error messages or telemetry
 - An error message shown to users carries no technical detail (stack, SQL, payload)
@@ -133,9 +160,7 @@ How much the agent does on its own is the project's choice, in `.agents/autonomy
 
 In both modes the configurations block reading `.env` (except `.env.example`), private keys and `logs/`, and allow queries (`git status`, `git diff`, `git log`, `gh issue list` and `view`, `gh pr list`, `view`, `diff` and `checks`) and the script tests. The `pre-push` hook rejects a push to `main` even outside the tools.
 
-<!-- FILL IN: when you define the project's commands, allow the check commands (lint, tests,
-build) in the three tools and ask for confirmation for the ones that install packages, with an
-example of each in .agents/permissions.json. The profiles in profiles/ already bring this. -->
+The `node` profile (`profiles/node/`) allows `pnpm test`, `lint`, `typecheck` and `build` in the three tools and asks before `pnpm install`, `add`, `remove` and `update`; `pnpm test:e2e` is allowed in the project section of each configuration. Writing `.env` files is blocked too: the person creates them from `.env.example`.
 
 ## Specs and decisions
 
@@ -197,8 +222,7 @@ The `pre-push` hook rejects a branch outside the `<N>-<slug>` format (it also ac
 
 ### 4. Verification (before finishing)
 
-<!-- FILL IN: the check commands, in order, and the quality targets (minimum coverage,
-quality gate, warnings that already happened in the project and should be avoided upfront). -->
+In order: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and, with the database up, `pnpm test:e2e`. CI runs the same sequence (`.github/workflows/ci.yml`). A change to `apps/api/prisma/schema.prisma` comes with its migration in the `migrations` folder of `apps/api/prisma/`. The lint warnings already present in the code brought from the prototype are listed in `docs/agents/current-state.md`: do not add new ones.
 
 Run lint, type checking and the whole test suite (see "Commands"), and, if you touched `scripts/`, the permissions or the documentation, `node --test "scripts/*.test.mjs"`, `node scripts/permissions.mjs` and `node scripts/check-docs.mjs`:
 
@@ -240,7 +264,7 @@ gh pr create --base develop --title "<type>(#<N>): <summary>" --body-file <file>
 - With green CI on `main`, `release.yml` creates the `vX.Y.Z` tag and the GitHub Release, with notes generated from the PRs and grouped by the type labels (`.github/release.yml`). Do not create tags or releases by hand
 - Hotfix: a `hotfix/<slug>` branch from `main`, with a patch version, a PR to `main` and then to `develop`
 
-<!-- FILL IN: what happens after the release (deploy, image, publishing), if anything. -->
+After the release nothing is deployed yet: the deploy (probably on AWS) will be decided in an ADR, and its pipeline added to this section. The version lives in the root `package.json`.
 
 ## References
 

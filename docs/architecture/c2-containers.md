@@ -1,0 +1,47 @@
+# C2 · Containers
+
+- **Level:** 2 containers
+- **Scope:** the whole system
+- **Updated on:** 2026-12-14
+- **Related:** ADR-020, ADR-021, ADR-024; [C1 · Context](c1-context.md)
+
+## Purpose
+
+What runs separately in favo-psicologia, the technology of each part and how they talk, for someone about to change the code.
+
+## Diagram
+
+```mermaid
+C4Container
+  title Containers of favo-psicologia
+
+  Person(user, "User", "Psychologist, clinic owner, renter or platform admin")
+
+  System_Boundary(favo, "favo-psicologia") {
+    Container(web, "Web app", "React, Vite, TanStack Query", "Screens of every profile, in the browser")
+    Container(api, "API", "NestJS, Prisma", "Business rules, authentication and authorization by account and role")
+    ContainerDb(db, "Database", "PostgreSQL 17", "Accounts, patients, schedule, clinical records, finances, rooms and rentals")
+  }
+
+  System_Ext(calendar, "Google Calendar (planned)", "Calendar of each psychologist")
+
+  Rel(user, web, "uses", "HTTPS")
+  Rel(web, api, "calls /api", "REST/JSON")
+  Rel(api, db, "reads and writes", "SQL (Prisma, pg adapter)")
+  Rel(api, calendar, "syncs appointments (planned)", "REST/JSON")
+```
+
+## Elements
+
+| Element | Kind | Technology | Responsibility | Where it lives |
+| ------- | ---- | ---------- | -------------- | -------------- |
+| Web app | Container | React 18, Vite 7, Tailwind, TanStack Query and Table | Interface; hides what the profile cannot do, without being the access control | `apps/web` |
+| API | Container | NestJS 12, Prisma 7 | Every rule and every access decision; `GET /health` and, under `/api`, the feature routes | `apps/api` |
+| Database | Container | PostgreSQL 17 | Persistent data; schema and migrations only through Prisma | `apps/api/prisma/`, `docker-compose.yml` locally |
+| Google Calendar (planned) | External system | Google Calendar API | Optional calendar sync | After the MVP |
+
+## Relationships worth a note
+
+- In development the web dev server (port 5173) proxies `/api` to the API (port 3001); in production they may be on different domains, with `VITE_API_URL` and `CORS_ORIGIN`.
+- `packages/shared` is not a container: it is a library of contract types compiled into the web app and the API.
+- Where each container runs in production is not decided yet (AWS, probably); `deployment.md` comes with that ADR.

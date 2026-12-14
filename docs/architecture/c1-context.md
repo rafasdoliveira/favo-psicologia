@@ -1,0 +1,46 @@
+# C1 · Context
+
+- **Level:** 1 context
+- **Scope:** the whole system
+- **Updated on:** 2026-12-14
+- **Related:** ADR-022, ADR-023; [C2 · Containers](c2-containers.md)
+
+## Purpose
+
+Who uses favo-psicologia and which external systems it talks to, for someone joining the project.
+
+## Diagram
+
+```mermaid
+C4Context
+  title Context of favo-psicologia
+
+  Person(psychologist, "Psychologist", "Keeps patients, schedule, clinical records and the finances of her appointments")
+  Person(owner, "Clinic owner", "Registers rooms and sublets their time")
+  Person(renter, "Renter", "Books a room of a clinic, with her own account")
+  Person(admin, "Platform admin", "Manages accounts and answers support tickets, without clinical data")
+
+  System(favo, "favo-psicologia", "SaaS for psychologists: patients, schedule, records, finances and room sublets")
+  System_Ext(calendar, "Google Calendar (planned)", "Calendar of each psychologist, after the MVP")
+
+  Rel(psychologist, favo, "uses", "HTTPS")
+  Rel(owner, favo, "uses", "HTTPS")
+  Rel(renter, favo, "books rooms in", "HTTPS")
+  Rel(admin, favo, "administers", "HTTPS")
+  Rel(favo, calendar, "syncs appointments without clinical data", "REST/JSON")
+```
+
+## Elements
+
+| Element | Kind | Technology | Responsibility | Where it lives |
+| ------- | ---- | ---------- | -------------- | -------------- |
+| Psychologist | Person | — | Sees patients; one person can also be a clinic owner or a renter | Glossary in `AGENTS.md` |
+| Clinic owner | Person | — | Owns rooms and sublets them | Glossary in `AGENTS.md` |
+| Renter | Person | — | Rents a room; a renter without an account is only a record kept by the owner and does not use the system | Glossary in `AGENTS.md` |
+| Platform admin | Person | — | Runs the SaaS; never reads patient or clinical data | ADR-023 |
+| favo-psicologia | System | NestJS, React, PostgreSQL | The whole product | This repository |
+| Google Calendar (planned) | External system | Google Calendar API | Optional calendar of each psychologist | After the MVP; the prototype used a single shared account, which is not carried over |
+
+## Relationships worth a note
+
+- The calendar integration will be connected per psychologist (OAuth) and the events carry no clinical data; until then the only external call is the browser loading the Inter font from Google Fonts (`apps/web/index.html`), to be replaced by a font served by the app (`docs/agents/current-state.md`).
