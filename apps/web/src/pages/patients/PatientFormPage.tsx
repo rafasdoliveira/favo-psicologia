@@ -90,6 +90,12 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
       guardians: form.guardians.map((guardian, i) => (i === index ? { ...guardian, [field]: event.target.value } : guardian)),
     })
 
+  // The messages of the guardians are keyed by position, which a removal shifts
+  const removeGuardian = (index: number) => {
+    setForm({ ...form, guardians: form.guardians.filter((_, i) => i !== index) })
+    setFields(Object.fromEntries(Object.entries(fields).filter(([key]) => !key.startsWith('guardians.'))))
+  }
+
   const refuse = (errors: Fields, message: string) => {
     setFields(errors)
     setFormError(message)
@@ -108,7 +114,8 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
       if (!(error instanceof ApiRequestError) || error.status === 0 || error.status >= 500) {
         return refuse({}, AUTH_MESSAGES.unexpected)
       }
-      refuse(error.fields, error.status === 400 ? AUTH_MESSAGES.invalidData : error.message)
+      const hasFields = Object.keys(error.fields).length > 0
+      refuse(error.fields, hasFields ? AUTH_MESSAGES.invalidData : error.message)
     }
   }
 
@@ -174,7 +181,7 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setForm({ ...form, guardians: form.guardians.filter((_, i) => i !== index) })}
+              onClick={() => removeGuardian(index)}
             >
               Remover responsável
             </Button>

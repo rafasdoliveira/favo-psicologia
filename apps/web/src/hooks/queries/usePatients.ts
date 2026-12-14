@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { patientKeys } from '@/hooks/queryKeys'
-import { patientsApi } from '@/lib/api'
+import { ApiRequestError, patientsApi } from '@/lib/api'
 
 interface Filters {
   search: string
@@ -22,5 +22,10 @@ export function usePatientsQuery(filters: Filters) {
 }
 
 export function usePatientQuery(id: string) {
-  return useQuery({ queryKey: patientKeys.detail(id), queryFn: () => patientsApi.get(id), retry: false })
+  return useQuery({
+    queryKey: patientKeys.detail(id),
+    queryFn: () => patientsApi.get(id),
+    // A patient that is not found stays not found; only a failure of the network or the server is worth retrying
+    retry: (failures, error) => !(error instanceof ApiRequestError && error.status >= 400 && error.status < 500) && failures < 2,
+  })
 }

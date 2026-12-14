@@ -11,7 +11,6 @@ import { AdminSuporte } from '@/components/AdminSuporte'
 import { Anamneses } from '@/components/Anamneses'
 import { AdminAnamneses } from '@/components/AdminAnamneses'
 import { AdminPacientes } from '@/components/AdminPacientes'
-import type { Anamnese } from '@/types/anamnese'
 import { useCriarAtendimento } from '@/hooks/mutations/useCriarAtendimento'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/AppSidebar'
@@ -76,16 +75,8 @@ export function Dashboard() {
     if (onPatients) navigate('/')
   }
   const [toast, setToast] = useState<ToastState>({ message: '', type: 'ok' })
-  const [pacienteParaAnamnese, setPacienteParaAnamnese] = useState<string | null>(null)
-  const [anamneseParaEditar, setAnamneseParaEditar] = useState<Anamnese | null>(null)
 
   const criarMutation = useCriarAtendimento()
-
-  const concluidaAnamnese = () => {
-    setPacienteParaAnamnese(null)
-    setAnamneseParaEditar(null)
-    setAba('pacientes')
-  }
 
   const tabs = useMemo(
     () => ALL_TABS.filter(t =>
@@ -143,13 +134,7 @@ export function Dashboard() {
           )}
           {aba === 'lista' && <TabelaAtendimentos />}
           {aba === 'pacientes' && !isAdmin && <PatientRoutes />}
-          {aba === 'anamnese' && !isAdmin && (
-            <Anamneses
-              pacienteInicial={pacienteParaAnamnese ?? undefined}
-              anamneseParaEditar={anamneseParaEditar ?? undefined}
-              onConcluir={pacienteParaAnamnese || anamneseParaEditar ? concluidaAnamnese : undefined}
-            />
-          )}
+          {aba === 'anamnese' && !isAdmin && <Anamneses />}
           {aba === 'suporte'   && !isAdmin && <SuportePsicologo />}
           {aba === 'todos-atendimentos' && isAdmin && <AdminAtendimentos />}
           {aba === 'admin-pacientes' && isAdmin && <AdminPacientes />}

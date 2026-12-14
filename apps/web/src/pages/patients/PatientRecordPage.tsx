@@ -18,7 +18,7 @@ import {
 import { useSetPatientActive } from '@/hooks/mutations/usePatientMutations'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { ApiRequestError } from '@/lib/api'
-import { formatDate, years } from './format'
+import { formatDate, phoneOrDash, years } from './format'
 
 const OUTLINE =
   'rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50'
@@ -64,7 +64,7 @@ export function PatientRecordPage() {
     })
   }
 
-  return <Record patient={patient.data} notice={notice} error={actionError} onChangeStatus={changeStatus} pending={setActive.isPending} />
+  return <PatientRecord patient={patient.data} notice={notice} error={actionError} onChangeStatus={changeStatus} pending={setActive.isPending} />
 }
 
 interface RecordProps {
@@ -75,7 +75,7 @@ interface RecordProps {
   onChangeStatus: (active: boolean) => void
 }
 
-function Record({ patient, notice, error, pending, onChangeStatus }: Readonly<RecordProps>) {
+function PatientRecord({ patient, notice, error, pending, onChangeStatus }: Readonly<RecordProps>) {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       {backLink}
@@ -91,7 +91,7 @@ function Record({ patient, notice, error, pending, onChangeStatus }: Readonly<Re
       <dl className="grid gap-x-6 gap-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
         {patient.socialName && <Item label="Nome civil" value={patient.name} />}
         <Item label="Data de nascimento" value={`${formatDate(patient.birthDate)} (${years(patient.age)})`} />
-        <Item label="Telefone" value={patient.phone ? formatPhone(patient.phone) : '—'} />
+        <Item label="Telefone" value={phoneOrDash(patient.phone)} />
         <Item label="E-mail" value={patient.email ?? '—'} />
         <Item label="CPF" value={patient.cpf ? formatCpf(patient.cpf) : '—'} />
       </dl>

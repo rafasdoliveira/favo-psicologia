@@ -7,6 +7,7 @@ import {
   isValidCpf,
   patientListQuerySchema,
   patientSchema,
+  patientSearchKey,
   PATIENT_MESSAGES,
   searchKey,
   todayInSaoPaulo,
@@ -89,6 +90,44 @@ describe('patientSchema', () => {
     expect(result).toEqual({ success: false, fields: { guardians: PATIENT_MESSAGES.tooManyGuardians } })
   })
 
+  it('AC-10 · accepts a date of birth exactly 120 years ago', () => {
+    // Arrange
+    vi.useFakeTimers({ now: new Date('2026-12-14T15:00:00Z') })
+
+    // Act
+    const result = validate(patientSchema, { ...ADULT, birthDate: '1906-12-14' })
+
+    // Assert
+    expect(result.success).toBe(true)
+  })
+
+  it('AC-10 · refuses a date of birth one day more than 120 years ago', () => {
+    // Arrange
+    vi.useFakeTimers({ now: new Date('2026-12-14T15:00:00Z') })
+
+    // Act
+    const result = validate(patientSchema, { ...ADULT, birthDate: '1906-12-13' })
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { birthDate: PATIENT_MESSAGES.birthDateInvalid } })
+  })
+
+  it('AC-10 · refuses a social name over 200 characters with a message in Portuguese', () => {
+    // Act
+    const result = validate(patientSchema, { ...ADULT, socialName: `  ${'a'.repeat(201)}  ` })
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { socialName: PATIENT_MESSAGES.socialName } })
+  })
+
+  it('AC-10 · trims the social name before counting it', () => {
+    // Act
+    const result = validate(patientSchema, { ...ADULT, socialName: `  ${'a'.repeat(200)}  ` })
+
+    // Assert
+    expect(result.success && result.data.socialName).toBe('a'.repeat(200))
+  })
+
   it('AC-11 · refuses an underage patient without a guardian', () => {
     // Arrange
     vi.useFakeTimers({ now: new Date('2026-12-14T15:00:00Z') })
@@ -100,7 +139,7 @@ describe('patientSchema', () => {
     expect(result).toEqual({ success: false, fields: { guardians: PATIENT_MESSAGES.guardianRequired } })
   })
 
-  it('AC-20 · treats as of age a patient whose 18th birthday is today in São Paulo, even before midnight UTC', () => {
+  it('AC-20 · treats as of age a patient whose 18th birthday is today in São Paulo, though it is already the next day in UTC', () => {
     // Arrange: 23:30 in São Paulo on 2026-12-14 is already 2026-12-15 in UTC
     vi.useFakeTimers({ now: new Date('2026-12-15T02:30:00Z') })
 
@@ -147,6 +186,9 @@ describe('patientListQuerySchema', () => {
     [{ size: '2.5' }, 'size', PATIENT_MESSAGES.size],
     [{ page: '0' }, 'page', PATIENT_MESSAGES.page],
     [{ page: 'abc' }, 'page', PATIENT_MESSAGES.page],
+    [{ page: '1000001' }, 'page', PATIENT_MESSAGES.page],
+    [{ status: 'inactive' }, 'status', PATIENT_MESSAGES.status],
+    [{ search: 'a'.repeat(201) }, 'search', PATIENT_MESSAGES.search],
   ])('AC-19 · refuses %o', (query, field, message) => {
     // Act
     const result = validate(patientListQuerySchema, query)
@@ -157,6 +199,15 @@ describe('patientListQuerySchema', () => {
 })
 
 describe('patient helpers', () => {
+  it('AC-5 · patientSearchKey keeps the full and the social name apart, so a search cannot span both', () => {
+    // Act
+    const key = patientSearchKey('Maria Oliveira', 'Mari')
+
+    // Assert
+    expect(key.includes(searchKey('oliveira mari'))).toBe(false)
+    expect(key.includes(searchKey('Mari'))).toBe(true)
+  })
+
   it('AC-5 · searchKey ignores accents and case', () => {
     // Act
     const key = searchKey('  JOÃO Conceição ')

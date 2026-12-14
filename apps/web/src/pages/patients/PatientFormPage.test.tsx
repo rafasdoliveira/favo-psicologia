@@ -18,6 +18,15 @@ async function fillAdult(user: User) {
   await user.type(screen.getByLabelText('Telefone'), '(11) 91234-5678')
 }
 
+async function addGuardian(user: User, [name, relationship, phone]: string[]) {
+  await user.click(screen.getByRole('button', { name: 'Adicionar responsável' }))
+  const groups = screen.getAllByRole('group', { name: /Responsável \d/ })
+  const guardian = groups[groups.length - 1]
+  if (name) await user.type(within(guardian).getByLabelText('Nome'), name)
+  await user.type(within(guardian).getByLabelText('Parentesco'), relationship)
+  await user.type(within(guardian).getByLabelText('Telefone'), phone)
+}
+
 function save(user: User) {
   return user.click(screen.getByRole('button', { name: 'Salvar' }))
 }
@@ -54,17 +63,8 @@ describe('PatientFormPage', () => {
     const { user } = renderNew()
     await user.type(screen.getByLabelText('Nome completo'), 'Lucas Lima')
     await user.type(screen.getByLabelText('Data de nascimento'), '2017-03-10')
-    for (const [name, relationship, phone] of [
-      ['Paula Lima', 'Mãe', '1134567890'],
-      ['Carlos Lima', 'Pai', '21987654321'],
-    ]) {
-      await user.click(screen.getByRole('button', { name: 'Adicionar responsável' }))
-      const groups = screen.getAllByRole('group', { name: /Responsável \d/ })
-      const guardian = groups[groups.length - 1]
-      await user.type(within(guardian).getByLabelText('Nome'), name)
-      await user.type(within(guardian).getByLabelText('Parentesco'), relationship)
-      await user.type(within(guardian).getByLabelText('Telefone'), phone)
-    }
+    await addGuardian(user, ['Paula Lima', 'Mãe', '1134567890'])
+    await addGuardian(user, ['Carlos Lima', 'Pai', '21987654321'])
 
     // Act
     await save(user)
@@ -114,6 +114,43 @@ describe('PatientFormPage', () => {
     expect(await screen.findByLabelText('Telefone')).toHaveAccessibleDescription(PATIENT_MESSAGES.phone)
   })
 
+  it('AC-10 · shows under the guardian\'s field the message the API answered for it', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'create').mockRejectedValue(
+      new ApiRequestError(400, AUTH_MESSAGES.invalidData, {
+        message: AUTH_MESSAGES.invalidData,
+        fields: { 'guardians.0.phone': PATIENT_MESSAGES.phone },
+      }),
+    )
+    const { user } = renderNew()
+    await fillAdult(user)
+    await addGuardian(user, ['Paula Lima', 'Mãe', '1134567890'])
+
+    // Act
+    await save(user)
+
+    // Assert
+    const guardian = await screen.findByRole('group', { name: 'Responsável 1' })
+    expect(within(guardian).getByLabelText('Telefone')).toHaveAccessibleDescription(PATIENT_MESSAGES.phone)
+  })
+
+  it('AC-10 · removing a guardian takes away the messages shown for the guardians', async () => {
+    // Arrange
+    const { user } = renderNew()
+    await fillAdult(user)
+    await addGuardian(user, ['', 'Mãe', '1134567890'])
+    await addGuardian(user, ['Carlos Lima', 'Pai', '21987654321'])
+    await save(user)
+    const first = screen.getByRole('group', { name: 'Responsável 1' })
+
+    // Act
+    await user.click(within(first).getByRole('button', { name: 'Remover responsável' }))
+
+    // Assert
+    const remaining = screen.getByRole('group', { name: 'Responsável 1' })
+    expect(within(remaining).getByLabelText('Nome')).not.toHaveAccessibleDescription(PATIENT_MESSAGES.guardianName)
+  })
+
   it('AC-11 · asks for a guardian above the guardians of an underage patient', async () => {
     // Arrange
     const create = vi.spyOn(patientsApi, 'create')
@@ -147,11 +184,15 @@ describe('PatientFormPage', () => {
 
     // Assert
     expect(await screen.findByLabelText('CPF')).toHaveAccessibleDescription(PATIENT_MESSAGES.cpfTaken)
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
   })
 
-  it('AC-21 · says something went wrong and keeps what was typed', async () => {
+  it.each([
+    ['the API fails', new ApiRequestError(500, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })],
+    ['the network fails', new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })],
+  ])('AC-21 · when %s, says something went wrong and keeps what was typed', async (_case, failure) => {
     // Arrange
-    vi.spyOn(patientsApi, 'create').mockRejectedValue(new Error('network'))
+    vi.spyOn(patientsApi, 'create').mockRejectedValue(failure)
     const { user } = renderNew()
     await fillAdult(user)
 

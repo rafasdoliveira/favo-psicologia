@@ -8,6 +8,7 @@ import {
   PatientListQuery,
   PATIENT_MESSAGES,
   PatientSummary,
+  patientSearchKey,
   searchKey,
   todayInSaoPaulo,
 } from '@favo/shared'
@@ -63,13 +64,15 @@ export class PatientsService {
     await this.find(accountId, id)
     await this.rejectTakenCpf(accountId, data.cpf, id)
     await this.prisma
-      .$transaction([
-        this.prisma.guardian.deleteMany({ where: { patientId: id } }),
-        this.prisma.patient.update({
-          where: { id },
+      .$transaction(async (tx) => {
+        // Two edits at once would each delete the guardians and insert theirs: the row lock makes the second wait for the first
+        await tx.$queryRaw`SELECT id FROM patients WHERE id = ${id}::uuid AND account_id = ${accountId}::uuid FOR UPDATE`
+        await tx.guardian.deleteMany({ where: { patientId: id, patient: { accountId } } })
+        await tx.patient.update({
+          where: { id, accountId },
           data: { ...columns(data), guardians: { create: guardianRows(data) } },
-        }),
-      ])
+        })
+      })
       .catch(cpfRace)
     return this.get(accountId, id)
   }
@@ -103,7 +106,7 @@ function columns(data: PatientData) {
     name: data.name,
     socialName: data.socialName,
     sortKey: searchKey(displayName),
-    searchKey: searchKey(`${data.name} ${data.socialName ?? ''}`),
+    searchKey: patientSearchKey(data.name, data.socialName),
     birthDate: new Date(`${data.birthDate}T00:00:00Z`),
     phone: data.phone,
     email: data.email,
@@ -120,7 +123,7 @@ function literal(text: string) {
   return text.replace(/[\\%_]/g, '\\$&')
 }
 
-function toSummary(patient: Omit<StoredPatient, 'guardians'> & { guardians: StoredPatient['guardians'] }, today: string): PatientSummary {
+function toSummary(patient: StoredPatient, today: string): PatientSummary {
   const first = patient.guardians[0]
   return {
     id: patient.id,
@@ -157,8 +160,17 @@ function cpfTaken() {
   return new ConflictException({ message: PATIENT_MESSAGES.cpfTaken, fields: { cpf: PATIENT_MESSAGES.cpfTaken } })
 }
 
+const CPF_INDEX = 'patients_account_id_cpf_key'
+
 /** Another request stored the same CPF between the check and the write (AC-12). */
 function cpfRace(error: unknown): never {
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw cpfTaken()
+  if (isUniqueViolationOf(error, CPF_INDEX)) throw cpfTaken()
   throw error
+}
+
+// With the pg driver adapter the violated index comes in meta.driverAdapterError, not in meta.target
+function isUniqueViolationOf(error: unknown, index: string) {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') return false
+  const meta = error.meta as { driverAdapterError?: { cause?: { constraint?: { index?: string } } } } | undefined
+  return meta?.driverAdapterError?.cause?.constraint?.index === index
 }

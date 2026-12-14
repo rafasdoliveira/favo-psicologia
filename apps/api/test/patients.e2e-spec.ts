@@ -64,6 +64,10 @@ describe('patients', () => {
     }
   }
 
+  function stored(id: string) {
+    return t.prisma.patient.findUniqueOrThrow({ where: { id }, include: { guardians: { orderBy: { position: 'asc' } } } })
+  }
+
   async function register(owner: Awaited<ReturnType<typeof psychologist>>, body: object = ADULT) {
     const response = await owner.create(body)
     if (response.status !== 201) throw new Error(`register answered ${response.status}`)
@@ -178,10 +182,9 @@ describe('patients', () => {
       const response = await owner.create(ADULT)
 
       // Assert
-      const list = await owner.list()
-      expect(list.body.patients).toHaveLength(2)
-      expect(new Set(list.body.patients.map((p: { id: string }) => p.id)).size).toBe(2)
-      expect(list.body.patients.map((p: { id: string }) => p.id)).toContain(response.body.id)
+      const patients = await t.prisma.patient.findMany({ where: { accountId: owner.accountId } })
+      expect(patients).toHaveLength(2)
+      expect(patients.map((p) => p.id)).toContain(response.body.id)
     })
 
     it('AC-15 · ignores an account id sent in the body', async () => {
@@ -235,7 +238,14 @@ describe('patients', () => {
       })
     })
 
-    it('AC-5 · finds by full or social name, ignoring accents and case', async () => {
+    it.each([
+      ['joao', ['João Prado']],
+      ['CAJU', ['Carla Dias']],
+      ['xavier', []],
+      ['dias caju', []],
+      ['_', []],
+      ['%', []],
+    ])('AC-5 · the search %s finds the full or the social name, ignoring accents and case', async (search, names) => {
       // Arrange
       const owner = await psychologist()
       await register(owner, { ...ADULT, name: 'João Prado' })
@@ -243,16 +253,24 @@ describe('patients', () => {
       await register(owner, { ...ADULT, name: 'Pedro Reis' })
 
       // Act
-      const [byName, bySocial, none] = await Promise.all([
-        owner.list({ search: 'joao' }),
-        owner.list({ search: 'CAJU' }),
-        owner.list({ search: 'xavier' }),
-      ])
+      const response = await owner.list({ search })
 
       // Assert
-      expect(byName.body.patients.map((p: { name: string }) => p.name)).toEqual(['João Prado'])
-      expect(bySocial.body.patients.map((p: { name: string }) => p.name)).toEqual(['Carla Dias'])
-      expect(none.body).toMatchObject({ patients: [], total: 0 })
+      expect(response.body.patients.map((p: { name: string }) => p.name)).toEqual(names)
+      expect(response.body.total).toBe(names.length)
+    })
+
+    it.each(['100%', 'a_b'])('AC-5 · a search with %s takes the symbol as text, not as a wildcard', async (search) => {
+      // Arrange
+      const owner = await psychologist()
+      await register(owner, { ...ADULT, name: 'Turma 100% a_b' })
+      await register(owner, { ...ADULT, name: 'Turma 1000 axb' })
+
+      // Act
+      const response = await owner.list({ search })
+
+      // Assert
+      expect(response.body.patients.map((p: { name: string }) => p.name)).toEqual(['Turma 100% a_b'])
     })
 
     it('AC-18 · pages the list by the size asked, with the total', async () => {
@@ -311,7 +329,7 @@ describe('patients', () => {
       // Arrange
       const owner = await psychologist()
       const id = await register(owner, CHILD)
-      const before = await owner.get(id)
+      const before = await stored(id)
       const guardian = { name: 'Rita Lima', relationship: 'Avó', phone: '11955554444' }
 
       // Act
@@ -319,9 +337,25 @@ describe('patients', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      const after = await owner.get(id)
-      expect(after.body).toMatchObject({ id, name: 'Lucas Lima Souza', createdAt: before.body.createdAt })
-      expect(after.body.guardians).toEqual([{ ...guardian, email: null }])
+      const after = await stored(id)
+      expect(after).toMatchObject({ id, name: 'Lucas Lima Souza', createdAt: before.createdAt })
+      expect(after.guardians.map(({ name, relationship, phone, email }) => ({ name, relationship, phone, email }))).toEqual([
+        { ...guardian, email: null },
+      ])
+    })
+
+    it('AC-6 · two edits of the same patient at the same time both save, without a CPF error', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const id = await register(owner, CHILD)
+      const edits = [1, 2, 3, 4].map((n) => ({ ...CHILD, guardians: [GUARDIAN, { ...GUARDIAN, name: `Rita Lima ${n}` }] }))
+
+      // Act
+      const responses = await Promise.all(edits.map((edit) => owner.update(id, edit)))
+
+      // Assert
+      expect(responses.map((r) => r.status)).toEqual([200, 200, 200, 200])
+      expect((await stored(id)).guardians).toHaveLength(2)
     })
 
     it('AC-13 · editing one of two patients with the same name leaves the other as it was', async () => {
@@ -334,7 +368,7 @@ describe('patients', () => {
       await owner.update(first, { ...ADULT, phone: '11900001111' })
 
       // Assert
-      expect((await owner.get(second)).body.phone).toBe('11912345678')
+      expect((await stored(second)).phone).toBe('11912345678')
     })
 
     it('AC-12 · refuses an edit to a CPF of another patient of the account', async () => {
@@ -378,8 +412,20 @@ describe('patients', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      expect((await owner.list()).body.patients).toEqual([])
-      expect((await owner.get(id)).body).toMatchObject({ active: false, guardians: [expect.objectContaining({ name: 'Paula Lima' })] })
+      expect(await stored(id)).toMatchObject({ active: false, guardians: [expect.objectContaining({ name: 'Paula Lima' })] })
+    })
+
+    it('AC-7 · an inactive patient is not in the default list', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const id = await register(owner)
+      await owner.setActive(id, false).expect(200)
+
+      // Act
+      const response = await owner.list()
+
+      // Assert
+      expect(response.body).toMatchObject({ patients: [], total: 0 })
     })
 
     it('AC-8 · the list with status=all shows the inactive patients too', async () => {
@@ -407,7 +453,21 @@ describe('patients', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      expect((await owner.list()).body.patients.map((p: { id: string }) => p.id)).toEqual([id])
+      expect((await stored(id)).active).toBe(true)
+    })
+
+    it('AC-9 · a reactivated patient is back in the default list', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const id = await register(owner)
+      await owner.setActive(id, false).expect(200)
+      await owner.setActive(id, true).expect(200)
+
+      // Act
+      const response = await owner.list()
+
+      // Assert
+      expect(response.body.patients.map((p: { id: string }) => p.id)).toEqual([id])
     })
   })
 
@@ -431,16 +491,28 @@ describe('patients', () => {
         // Assert
         expect(response.status).toBe(404)
         expect(response.body).toEqual({ message: PATIENT_MESSAGES.notFound })
-        expect((await owner.get(id)).body).toMatchObject({ name: 'Maria Oliveira', active: true })
+        expect(await stored(id)).toMatchObject({ name: 'Maria Oliveira', active: true })
       },
     )
 
-    it.each(['00000000-0000-4000-8000-000000000000', 'nao-e-um-id'])('AC-14 · answers 404 to the id %s', async (id) => {
+    it.each([
+      ['get', '00000000-0000-4000-8000-000000000000'],
+      ['get', 'nao-e-um-id'],
+      ['update', '00000000-0000-4000-8000-000000000000'],
+      ['update', 'nao-e-um-id'],
+      ['setActive', '00000000-0000-4000-8000-000000000000'],
+      ['setActive', 'nao-e-um-id'],
+    ] as const)('AC-14 · answers 404 to %s with the id %s', async (action, id) => {
       // Arrange
       const owner = await psychologist()
 
       // Act
-      const response = await owner.get(id)
+      const response =
+        action === 'get'
+          ? await owner.get(id)
+          : action === 'update'
+            ? await owner.update(id, ADULT)
+            : await owner.setActive(id, false)
 
       // Assert
       expect(response.status).toBe(404)
@@ -476,27 +548,33 @@ describe('patients', () => {
     })
   })
 
-  it('AC-22 · no error answer or log line carries the personal data of a patient or guardian', async () => {
-    // Arrange
-    const owner = await psychologist()
-    const intruder = await psychologist()
-    const cpf = fakeCpf()
-    const patient = { ...CHILD, email: 'lucas@exemplo.com', cpf, phone: '11977776666' }
-    const id = await register(owner, patient)
-    t.logger.lines.length = 0
+  it.each(['a repeated CPF', 'a minor without a guardian', 'a read by another account', 'an edit by another account'])(
+    'AC-22 · the answer and the log of %s carry no personal data of the patient or guardian',
+    async (attempt) => {
+      // Arrange
+      const owner = await psychologist()
+      const intruder = await psychologist()
+      const cpf = fakeCpf()
+      const patient = { ...CHILD, email: 'lucas@exemplo.com', cpf, phone: '11977776666' }
+      const id = await register(owner, patient)
+      t.logger.lines.length = 0
 
-    // Act
-    const answers = await Promise.all([
-      owner.create(patient),
-      owner.create({ ...patient, guardians: [] }),
-      intruder.get(id),
-      intruder.update(id, patient),
-    ])
+      // Act
+      const answer =
+        attempt === 'a repeated CPF'
+          ? await owner.create(patient)
+          : attempt === 'a minor without a guardian'
+            ? await owner.create({ ...patient, cpf: null, guardians: [] })
+            : attempt === 'a read by another account'
+              ? await intruder.get(id)
+              : await intruder.update(id, patient)
 
-    // Assert
-    const text = answers.map((a) => JSON.stringify(a.body)).join('\n') + t.logger.lines.join('\n')
-    for (const secret of ['Lucas Lima', 'Paula Lima', cpf, '11977776666', '1134567890', 'lucas@exemplo.com', CHILD.birthDate]) {
-      expect(text).not.toContain(secret)
-    }
-  })
+      // Assert
+      expect(answer.status).toBeGreaterThanOrEqual(400)
+      const text = JSON.stringify(answer.body) + t.logger.lines.join('\n')
+      for (const secret of ['Lucas Lima', 'Paula Lima', cpf, '11977776666', '1134567890', 'lucas@exemplo.com', CHILD.birthDate]) {
+        expect(text).not.toContain(secret)
+      }
+    },
+  )
 })

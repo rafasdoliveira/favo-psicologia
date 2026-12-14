@@ -14,6 +14,9 @@ export const PATIENT_MESSAGES = {
   relationship: 'Informe o parentesco.',
   guardianRequired: 'Cadastre ao menos um responsável para paciente menor de 18 anos.',
   tooManyGuardians: 'Informe até 4 responsáveis.',
+  socialName: 'Informe um nome social de até 200 caracteres.',
+  search: 'Informe uma busca de até 200 caracteres.',
+  status: 'Informe um filtro de situação válido.',
   size: 'Informe um tamanho de página de 1 a 100.',
   page: 'Informe uma página válida.',
   notFound: 'Paciente não encontrado.',
@@ -41,6 +44,14 @@ export function ageOn(birthDate: string, today: string) {
   const [by, bm, bd] = birthDate.split('-').map(Number)
   const [ty, tm, td] = today.split('-').map(Number)
   return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0)
+}
+
+/**
+ * What the search looks into: the full and the social name, one per line. A search never
+ * holds a line break (searchKey collapses it), so it cannot match across the two names.
+ */
+export function patientSearchKey(name: string, socialName: string | null) {
+  return [name, socialName].filter((part): part is string => Boolean(part)).map(searchKey).join('\n')
 }
 
 /** Lowercase and without accents, to search and sort names (SPEC-004, AC-4, AC-5). */
@@ -74,19 +85,19 @@ function isRealDate(value: string) {
 function isValidBirthDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !isRealDate(value)) return false
   const today = todayInSaoPaulo()
-  return value <= today && ageOn(value, today) <= MAX_AGE
+  const oldest = `${Number(today.slice(0, 4)) - MAX_AGE}${today.slice(4)}`
+  return value <= today && value >= oldest
 }
 
 const digitsOf = (value: string) => value.replace(/\D/g, '')
 const blankToNull = (value: string | null | undefined) => (value?.trim() ? value.trim() : null)
 const isPhone = (digits: string) => /^[1-9][1-9]\d{8,9}$/.test(digits)
 
-const optionalText = (max: number) =>
-  z
-    .string()
-    .max(max)
-    .nullish()
-    .transform((value) => blankToNull(value))
+const socialName = z
+  .string({ error: PATIENT_MESSAGES.socialName })
+  .nullish()
+  .transform((value) => blankToNull(value))
+  .refine((value) => value === null || value.length <= 200, { error: PATIENT_MESSAGES.socialName })
 
 const optionalPhone = z
   .string({ error: PATIENT_MESSAGES.phone })
@@ -128,7 +139,7 @@ export const patientSchema = z
       .trim()
       .min(3, { error: PATIENT_MESSAGES.name })
       .max(200, { error: PATIENT_MESSAGES.name }),
-    socialName: optionalText(200),
+    socialName,
     birthDate: z
       .string({ error: PATIENT_MESSAGES.birthDate })
       .min(1, { error: PATIENT_MESSAGES.birthDate })
@@ -171,9 +182,14 @@ const wholeNumber = (message: string, min: number, max: number, fallback: number
     })
 
 export const patientListQuerySchema = z.object({
-  search: z.string().max(200).optional().transform((value) => value?.trim() ?? ''),
-  status: z.enum(['active', 'all']).default('active'),
-  page: wholeNumber(PATIENT_MESSAGES.page, 1, Number.MAX_SAFE_INTEGER, 1),
+  search: z
+    .string({ error: PATIENT_MESSAGES.search })
+    .optional()
+    .transform((value) => value?.trim() ?? '')
+    .refine((value) => value.length <= 200, { error: PATIENT_MESSAGES.search }),
+  status: z.enum(['active', 'all'], { error: PATIENT_MESSAGES.status }).default('active'),
+  // Past a million pages there is nothing to show: the cap keeps the offset sent to the database small
+  page: wholeNumber(PATIENT_MESSAGES.page, 1, 1_000_000, 1),
   size: wholeNumber(PATIENT_MESSAGES.size, 1, 100, 50),
 })
 
