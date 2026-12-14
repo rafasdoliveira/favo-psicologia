@@ -1,6 +1,6 @@
 # SPEC-001 · Create an account and confirm the e-mail
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-14
@@ -84,3 +84,26 @@ Interface texts in pt-BR, as they must appear. `{email}` is the address typed, n
 ## Pending on other teams
 
 - The owner: the Resend account, the sender domain verified there and the API key, set in the deploy environment (not in the repository).
+
+## Implementation
+
+Branch `21-create-an-account-and-confirm-the-email` (#21).
+
+| Criterion | Test | Status |
+| --------- | ---- | ------ |
+| AC-1 | `apps/api/test/sign-up.e2e-spec.ts` · AC-1; `apps/web/src/pages/SignUpPage.test.tsx` · AC-1 (2) | ✅ |
+| AC-2 | `sign-up.e2e-spec.ts` · AC-2 | ✅ |
+| AC-3 | `sign-up.e2e-spec.ts` · AC-3 | ✅ |
+| AC-4 | `sign-up.e2e-spec.ts` · AC-4; `ConfirmEmailPage.test.tsx` · AC-4 (2) | ✅ |
+| AC-5 | `sign-up.e2e-spec.ts` · AC-5; `ConfirmEmailPage.test.tsx` · AC-5 (2) | ✅ |
+| AC-6 | `sign-up.e2e-spec.ts` · AC-6; `ConfirmEmailPage.test.tsx` · AC-6 (2) | ✅ |
+| AC-7 | `sign-up.e2e-spec.ts` · AC-7 (3); `ResendConfirmationPage.test.tsx` · AC-7 | ✅ |
+| AC-8 | `sign-up.e2e-spec.ts` · AC-8 (2) | ✅ |
+| AC-9 | `sign-up.e2e-spec.ts` · AC-9; `SignUpPage.test.tsx` · AC-9 | ✅ |
+| AC-10 | `packages/shared/src/auth.test.ts` · AC-10 (2); `sign-up.e2e-spec.ts` · AC-10 | ✅ |
+| AC-11 | `auth.test.ts` · AC-11; `sign-up.e2e-spec.ts` · AC-11; `SignUpPage.test.tsx` · AC-11 (2); `ResendConfirmationPage.test.tsx` · AC-11 | ✅ |
+| AC-12 | `sign-up.e2e-spec.ts` · AC-12; `SignUpPage.test.tsx` · AC-12; `ResendConfirmationPage.test.tsx` · AC-12 | ✅ |
+| AC-13 | `sign-up.e2e-spec.ts` · AC-13 (2) | ✅ |
+| AC-14 | `sign-up.e2e-spec.ts` · AC-14 | ✅ |
+
+Manual check on 2026-12-14: with the API built and the web dev server, a sign-up through the `/api` proxy delivered the e-mail to Mailpit and its link confirmed the e-mail; the API log had no e-mail address.

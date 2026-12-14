@@ -22,7 +22,7 @@ C4Context
 
   System(favo, "favo-psicologia", "SaaS for psychologists: patients, schedule, records, finances and room sublets")
   System_Ext(calendar, "Google Calendar (planned)", "Calendar of each psychologist, after the MVP")
-  System_Ext(resend, "Resend (planned)", "Sends the system's e-mails")
+  System_Ext(resend, "Resend", "Sends the system's e-mails")
 
   Rel(psychologist, favo, "uses", "HTTPS")
   Rel(owner, favo, "uses", "HTTPS")
@@ -41,7 +41,7 @@ C4Context
 | Renter | Person | — | Rents a room; a renter without an account is only a record kept by the owner and does not use the system | Glossary in `AGENTS.md` |
 | Platform admin | Person | — | Runs the SaaS; never reads patient or clinical data | ADR-023 |
 | favo-psicologia | System | NestJS, React, PostgreSQL | The whole product | This repository |
-| Resend (planned) | External system | Resend e-mail API | Delivers the e-mails of the system (confirmation, password reset), without clinical data | ADR-025, SPEC-001 |
+| Resend | External system | Resend e-mail API | Delivers the e-mails of the system (confirmation, password reset), without clinical data | ADR-025, SPEC-001 |
 | Google Calendar (planned) | External system | Google Calendar API | Optional calendar of each psychologist | After the MVP; the prototype used a single shared account, which is not carried over |
 
 ## Relationships worth a note
