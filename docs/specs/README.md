@@ -12,3 +12,5 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-004](SPEC-004-register-patients-and-guardians.md) | Register patients and their guardians | US-002 (#12) | implemented | #34 |
 | [SPEC-005](SPEC-005-schedule-appointments.md) | Schedule appointments and see the schedule | US-003 (#13) | implemented | #38 |
 | [SPEC-006](SPEC-006-reschedule-and-cancel-appointments.md) | Reschedule and cancel appointments | US-003 (#13) | approved | — |
+| [SPEC-007](SPEC-007-set-the-fee-and-record-the-payment.md) | Set the fee and record the payment of an appointment | US-004 (#14) | draft | — |
+| [SPEC-008](SPEC-008-see-what-was-received-and-what-is-owed.md) | See what was received and what is owed | US-004 (#14) | draft | — |
