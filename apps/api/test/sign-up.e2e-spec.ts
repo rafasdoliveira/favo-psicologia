@@ -142,6 +142,7 @@ describe('sign-up and e-mail confirmation', () => {
 
       // Act
       const response = await post('/api/auth/sign-up', signUpData({ email: existing.email, name }))
+      await t.app.get(SignUpService).whenIdle()
 
       // Assert
       expect(response.status).toBe(201)
@@ -159,6 +160,7 @@ describe('sign-up and e-mail confirmation', () => {
 
       // Act
       const response = await post('/api/auth/sign-up', signUpData({ email: existing.email, name }))
+      await t.app.get(SignUpService).whenIdle()
 
       // Assert
       expect(response.status).toBe(201)
@@ -235,6 +237,7 @@ describe('sign-up and e-mail confirmation', () => {
 
       // Act
       const response = await post('/api/auth/sign-up', signUpData({ email: existing.email.replace('teste', 'TESTE') }))
+      await t.app.get(SignUpService).whenIdle()
 
       // Assert
       expect(response.status).toBe(201)
