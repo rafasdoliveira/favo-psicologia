@@ -9,11 +9,18 @@ import { SessionService } from './session.service'
 import { SignInAttempts } from './sign-in-attempts'
 import { SignUpService } from './sign-up.service'
 
+export function createJwtOptions(config: ConfigService) {
+  // .env.example brings it blank, which getOrThrow accepts: the API would start and fail only at the sign-in
+  const secret = config.get<string>('JWT_SECRET')
+  if (!secret?.trim()) throw new Error('JWT_SECRET is not set: fill it in as described in .env.example')
+  return { secret }
+}
+
 @Module({
   imports: [
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({ secret: config.getOrThrow<string>('JWT_SECRET') }),
+      useFactory: createJwtOptions,
     }),
   ],
   controllers: [AuthController],
