@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { appointmentsApi, patientsApi } from '@/lib/api'
+import { appointmentsApi, billingApi, patientsApi } from '@/lib/api'
+import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { renderAt } from '@/test/render'
 import { Dashboard } from './Dashboard'
 
@@ -24,6 +25,8 @@ describe('Dashboard', () => {
   beforeEach(() => {
     vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
     vi.spyOn(patientsApi, 'list').mockResolvedValue({ patients: [], total: 0, page: 1, size: 100 })
+    vi.spyOn(billingApi, 'summary').mockResolvedValue(NO_TOTALS)
+    vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
   })
 
   afterEach(() => {
@@ -51,5 +54,17 @@ describe('Dashboard', () => {
 
     // Assert
     await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/schedule$/))
+  })
+
+  it('SPEC-008 · "Financeiro" in the sidebar leads to the finances', async () => {
+    // Arrange
+    const { user } = renderDashboard('/schedule')
+
+    // Act
+    await user.click(screen.getAllByRole('button', { name: 'Financeiro' })[0])
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances$/))
+    expect(await screen.findByRole('heading', { name: 'Financeiro' })).toBeInTheDocument()
   })
 })

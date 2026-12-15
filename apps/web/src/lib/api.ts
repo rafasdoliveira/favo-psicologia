@@ -10,6 +10,8 @@ import type {
   AppointmentList,
   AppointmentListQuery,
   AppointmentsCreated,
+  BillingList,
+  BillingSummary,
   ChangeScope,
   FeeChangeData,
   Patient,
@@ -20,6 +22,7 @@ import type {
   ResetPasswordInput,
   SessionResponse,
   SignInInput,
+  Situation,
   SignUpInput,
 } from '@favo/shared'
 import type {
@@ -396,4 +399,29 @@ export const appointmentsApi = {
   pay: (id: string, paidOn: string) =>
     authorizedJson<Appointment>(`/api/appointments/${encodeURIComponent(id)}/payment`, 'PUT', { paidOn }),
   undoPayment: (id: string) => authorizedJson<Appointment>(`/api/appointments/${encodeURIComponent(id)}/payment`, 'DELETE'),
+}
+
+// ── Billing (SPEC-008) ──────────────────────────────────────────────────────
+
+/** A period, or all time of one patient. */
+export interface BillingFilters {
+  from?: string
+  to?: string
+  patientId?: string | null
+}
+
+export interface BillingListFilters extends BillingFilters {
+  situation?: Situation
+  page: number
+  size: number
+}
+
+function billingUrl(path: string, filters: object) {
+  const sent = Object.entries(filters).filter(([, value]) => Boolean(value))
+  return `/api/billing/${path}?${new URLSearchParams(sent.map(([key, value]) => [key, String(value)]))}`
+}
+
+export const billingApi = {
+  summary: (filters: BillingFilters) => authorizedJson<BillingSummary>(billingUrl('summary', filters), 'GET'),
+  list: (filters: BillingListFilters) => authorizedJson<BillingList>(billingUrl('appointments', filters), 'GET'),
 }

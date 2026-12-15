@@ -18,6 +18,7 @@ import {
 import { useSetPatientActive } from '@/hooks/mutations/usePatientMutations'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { ApiRequestError } from '@/lib/api'
+import { PatientFinances } from '@/pages/finances/PatientFinances'
 import { formatDate, phoneOrDash, years } from './format'
 
 const OUTLINE =
@@ -113,6 +114,8 @@ function PatientRecord({ patient, notice, error, pending, onChangeStatus }: Read
           </ul>
         )}
       </section>
+
+      <PatientFinances patientId={patient.id} />
 
       <div className="flex flex-wrap gap-3">
         <Link to={`/patients/${patient.id}/edit`} className="self-center text-sm font-medium text-verde hover:underline">

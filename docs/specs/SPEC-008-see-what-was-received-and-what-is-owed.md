@@ -1,12 +1,12 @@
 # SPEC-008 · See what was received and what is owed
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-15
 - **Date:** 2026-12-15
 - **User story:** US-004 (#14)
-- **Issue:** —
+- **Issue:** #47
 - **Type:** feat
 - **Area:** `apps/api` (new `billing` module), `packages/shared` (filters and types), `apps/web` (new `/finances` page and the patient page)
 - **Source:** US-004 (#14); monthly summary and totals per patient of the prototype `psycho`
@@ -107,3 +107,39 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `47-see-what-was-received-and-what-is-owed` (#47). API in `apps/api/test/billing.e2e-spec.ts` (e2e), rules in `packages/shared/src/billing.test.ts` (shared), screens in `apps/web/src/pages/finances/FinancesPage.test.tsx` (web), `PatientFinances.test.tsx` (patient) and `apps/web/src/App.test.tsx` (app).
+
+| Criterion | Test | Status |
+| --------- | ---- | ------ |
+| AC-1 | e2e · AC-1; web · AC-1 | ✅ |
+| AC-2 | shared · AC-2 (2); web · AC-2 (5) | ✅ |
+| AC-3 | e2e · AC-3 | ✅ |
+| AC-4 | e2e · AC-4 | ✅ |
+| AC-5 | e2e · AC-5 (2) | ✅ |
+| AC-6 | e2e · AC-6 (2); web · AC-6 | ✅ |
+| AC-7 | e2e · AC-7 (2); web · AC-7 (4) | ✅ |
+| AC-8 | e2e · AC-8; web · AC-8 | ✅ |
+| AC-9 | e2e · AC-9 (4); web · AC-9 (2) | ✅ |
+| AC-10 | e2e · AC-10; web · AC-10 | ✅ |
+| AC-11 | e2e · AC-11; shared · AC-11; web · AC-11 (2) | ✅ |
+| AC-12 | web · AC-12 | ✅ |
+| AC-13 | e2e · AC-13; patient · AC-13 | ✅ |
+| AC-14 | e2e · AC-14; patient · AC-14 | ✅ |
+| AC-15 | patient · AC-15 | ✅ |
+| AC-16 | e2e · AC-16; patient · AC-16 | ✅ |
+| AC-17 | web · AC-17; `useAppointmentMutations.test.tsx` · SPEC-008 AC-17 | ✅ |
+| AC-18 | e2e · AC-18 (9); shared · AC-18 (12); web · AC-18 | ✅ |
+| AC-19 | e2e · AC-19 (6) | ✅ |
+| AC-20 | e2e · AC-20 (2); app · SPEC-008 AC-20 | ✅ |
+| AC-21 | web · AC-21 (3); patient · AC-21 | ✅ |
+| AC-22 | e2e · AC-22 (5) | ✅ |
+
+Notes:
+
+- The page of the list is also in the URL (`&page=<n>`), so going back from an appointment returns to the same page; a page that no longer exists gives place to the last one.
+- A month or a period of the URL that is not valid opens the current month.
+- With a situation chosen and nothing to list, the text is "Nenhum atendimento com esta situação neste período.", since "Nenhum atendimento neste período." would contradict the totals above it.
+- "Filtrar por paciente" offers the first 100 patients, as in the schedule (#40).

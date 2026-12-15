@@ -59,9 +59,10 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/api/src/health/`                | `GET /health`: `HealthService` checks the database, the controller answers |
 | `apps/api/src/auth/`                  | `/api/auth`: sign-up, e-mail confirmation and resend (`SignUpService`, SPEC-001); sign-in, refresh, sign-out and `me` (`SessionService`, `SignInAttempts`, refresh cookie, SPEC-002); forgot and reset password (`PasswordResetService`, SPEC-003); the global `AccessTokenGuard` with `@Public()` and `@Auth()` |
 | `apps/api/src/mail/`                  | `MailService` and its drivers (Mailpit locally, Resend in production), chosen by `MAIL_DRIVER` (ADR-025) |
-| `apps/api/src/common/`                | Error filter (`{ message, fields? }` in pt-BR, generic 500), `SchemaValidationPipe` with the `@favo/shared` schemas, `@RateLimit` per IP and the in-memory `RateLimiter`, and `BackgroundWork` (work done after the answer, awaited on shutdown) |
+| `apps/api/src/common/`                | Error filter (`{ message, fields? }` in pt-BR, generic 500), `SchemaValidationPipe` with the `@favo/shared` schemas, `@RateLimit` per IP and the in-memory `RateLimiter`, `isUuid`, and `BackgroundWork` (work done after the answer, awaited on shutdown) |
 | `apps/api/src/patients/`              | `/api/patients`: list, register, record, edit and status of the account's patients and their guardians (`PatientsService`, SPEC-004) |
 | `apps/api/src/appointments/`          | `/api/appointments`: the schedule of the account by Brasília days, one appointment or a series with the clash warning, one appointment, and its change or cancellation alone or with the following ones of the series (`AppointmentsService`, SPEC-005, SPEC-006); the fee and the payment of each one (`PaymentsService`, SPEC-007) |
+| `apps/api/src/billing/`               | `/api/billing`: the totals of a period or of a patient and the appointments behind them, each with its situation (`BillingService`, SPEC-008) |
 | `apps/api/prisma/schema.prisma`       | Database schema: users (CRP compared through `crp_key`), accounts, memberships, e-mail confirmation tokens, sessions, refresh tokens, password reset tokens, patients (with `sort_key` and `search_key` without accents), guardians and appointments (with `series_id`, `fee` and `paid_on`) |
 | `apps/api/prisma/migrations/`         | Migrations created by `prisma migrate dev`, applied in CI by `prisma:deploy` |
 | `apps/api/prisma.config.ts`           | Prisma CLI configuration (schema, migrations, `DATABASE_URL`)      |
@@ -79,11 +80,12 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/web/src/pages/`             | Sign-in, sign-up, e-mail confirmation and resend, forgot and reset password, terms and privacy (provisional) and the dashboard with the tabs of each module |
 | `apps/web/src/pages/patients/`    | Patient list, record and form (SPEC-004), routed by `PatientRoutes` inside the dashboard under `/patients`; `format.ts` and the test `fixtures.ts` |
 | `apps/web/src/pages/schedule/`    | Week and day schedule, appointment form and appointment page (SPEC-005) with `RescheduleForm` and the cancellation (SPEC-006), `PaymentForms.tsx` (fee and payment, SPEC-007), routed by `ScheduleRoutes` under `/schedule`; `form-parts.tsx` (fields and clash warning both forms use), `format.ts` and the test `fixtures.ts` |
+| `apps/web/src/pages/finances/`    | `/finances` (`FinancesPage`), the "Financeiro" section of the patient's page (`PatientFinances`), `parts.tsx` (totals, list and failure both use) and the test `fixtures.ts` (SPEC-008) |
 | `apps/web/src/components/`        | Screens of the prototype's modules (anamnesis, support, admin) |
 | `apps/web/src/components/ui/`     | Base components (shadcn/ui style), sidebar and data table              |
 | `apps/web/src/components/auth/`   | Frame of the screens before signing in, alerts, `buttonLink`, the text field with its error and `RequireAuth` |
-| `apps/web/src/hooks/`             | TanStack Query hooks: `queries/`, `mutations/` and `queryKeys.ts` (`usePatients`, `usePatientOptions` and `usePatientMutations` for SPEC-004; `useAppointments` and `useAppointmentMutations` for SPEC-005 to SPEC-007) |
-| `apps/web/src/lib/api.ts`         | HTTP client: `authApi`, `ApiRequestError`, the in-memory access token, `refreshSession` (one tab at a time) and `authorizedFetch` (refresh once on 401), `patientsApi`, `appointmentsApi`; the rest still the prototype's endpoints |
+| `apps/web/src/hooks/`             | TanStack Query hooks: `queries/`, `mutations/` and `queryKeys.ts` (`usePatients`, `usePatientOptions` and `usePatientMutations` for SPEC-004; `useAppointments` and `useAppointmentMutations` for SPEC-005 to SPEC-007; `useBilling` for SPEC-008, its keys under the appointments' so a change of one loads the totals again) |
+| `apps/web/src/lib/api.ts`         | HTTP client: `authApi`, `ApiRequestError`, the in-memory access token, `refreshSession` (one tab at a time) and `authorizedFetch` (refresh once on 401), `patientsApi`, `appointmentsApi`, `billingApi`; the rest still the prototype's endpoints |
 | `apps/web/src/lib/safe-next.ts`   | The path to open after the sign-in, only inside the app |
 | `apps/web/src/lib/utils.ts`       | Formatting of money and dates, recurrence dates                        |
 | `apps/web/src/contexts/AuthContext.tsx` | Session: the signed-in user, sign-in, sign-out and the notice for the sign-in screen |
@@ -103,5 +105,6 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `packages/shared/src/password-reset.ts` | New password schema and the messages of SPEC-003 |
 | `packages/shared/src/appointments.ts` | Appointment schemas, messages and types of SPEC-005 and SPEC-006; `shiftLike`, `seriesDates`, `checkSeries`, `addMonths`, `weekDays`, `saoPauloInstant` and `saoPauloParts` (Brasília time) |
 | `packages/shared/src/money.ts`, `payments.ts` | Amounts in reais as text with two decimals (`parseFee`, `formatAmount`, `isCharged`); fee and payment schemas, messages and status of SPEC-007 |
+| `packages/shared/src/billing.ts` | Situations, period rules, query schemas, messages and types of SPEC-008 |
 | `packages/shared/src/patients.ts` | Patient schemas, messages and types of SPEC-004; `todayInSaoPaulo`, `ageOn`, `searchKey`, `patientSearchKey`, CPF and phone helpers |
 | `packages/shared/package.json`, `tsconfig.build.json` | Built to `dist` (ESM) by `prepare` on `pnpm install`, and by `build` |
