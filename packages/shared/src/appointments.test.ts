@@ -2,11 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { validate } from './auth.js'
 import {
   APPOINTMENT_MESSAGES,
+  appointmentChangeSchema,
   appointmentListQuerySchema,
   appointmentSchema,
   saoPauloInstant,
   saoPauloParts,
   seriesDates,
+  shiftLike,
   weekDays,
 } from './appointments.js'
 
@@ -226,5 +228,49 @@ describe('appointmentListQuerySchema', () => {
 
     // Assert
     expect(result).toEqual({ success: false, fields: { [field]: message } })
+  })
+})
+
+describe('SPEC-006 · changes', () => {
+  const CHANGE = { date: '2026-12-16', time: '14:00', durationMinutes: 50, type: 'session', notes: null, scope: 'this' }
+
+  it('AC-2 · moves a session by the same difference of date and time as another', () => {
+    // Act
+    const moved = shiftLike('2027-01-13T17:00:00Z', '2027-01-06T17:00:00Z', '2027-01-07T18:00:00Z')
+
+    // Assert
+    expect(moved.toISOString()).toBe('2027-01-14T18:00:00.000Z')
+  })
+
+  it('AC-2 · keeps the time in Brasília across a change of its clock', () => {
+    // Act: in 2018 the daylight saving time began on 4 November
+    const moved = shiftLike('2018-11-07T16:00:00Z', '2018-10-31T17:00:00Z', '2018-10-31T18:00:00Z')
+
+    // Assert
+    expect(saoPauloParts(moved)).toEqual({ date: '2018-11-07', time: '15:00' })
+  })
+
+  it.each([
+    ['durationMinutes', APPOINTMENT_MESSAGES.duration],
+    ['type', APPOINTMENT_MESSAGES.type],
+    ['notes', APPOINTMENT_MESSAGES.notes],
+    ['scope', APPOINTMENT_MESSAGES.scope],
+  ])('AC-10 · refuses a change without %s instead of filling it in', (field, message) => {
+    // Arrange
+    const change = { ...CHANGE, [field]: undefined }
+
+    // Act
+    const result = validate(appointmentChangeSchema, change)
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { [field]: message } })
+  })
+
+  it('AC-12 · drops an account, a series, a patient and a status sent in a change', () => {
+    // Act
+    const result = validate(appointmentChangeSchema, { ...CHANGE, accountId: 'x', seriesId: 'x', patientId: 'x', status: 'cancelled' })
+
+    // Assert
+    expect(result).toEqual({ success: true, data: { ...CHANGE, allowOverlap: false } })
   })
 })
