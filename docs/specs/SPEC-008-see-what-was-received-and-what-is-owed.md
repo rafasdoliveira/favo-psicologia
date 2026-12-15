@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-15
 - **Date:** 2026-12-15
 - **User story:** US-004 (#14)
-- **Issue:** —
+- **Issue:** #47
 - **Type:** feat
 - **Area:** `apps/api` (new `billing` module), `packages/shared` (filters and types), `apps/web` (new `/finances` page and the patient page)
 - **Source:** US-004 (#14); monthly summary and totals per patient of the prototype `psycho`
