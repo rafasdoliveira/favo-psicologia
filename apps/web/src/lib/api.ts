@@ -21,10 +21,6 @@ import type {
 import type {
   Atendimento,
   ResumoMes,
-  FiltrosAtendimento,
-  CriarAtendimentoInput,
-  EditarAtendimentoInput,
-  StatusPagamento,
 } from '@/types/atendimento'
 import type { Usuario, CriarUsuarioInput } from '@/types/usuario'
 import type { Suporte, CriarSuporteInput } from '@/types/suporte'
@@ -49,7 +45,6 @@ async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   return json
 }
 
-const BASE = '/api/atendimentos'
 
 export interface ListaResponse   { sucesso: boolean; dados: Atendimento[]; total: number }
 export interface ResumoResponse  { sucesso: boolean; dados: ResumoMes }
@@ -58,31 +53,6 @@ export interface CriarResponse   { sucesso: boolean; totalCriados: number; dados
 export interface UsuariosResponse { sucesso: boolean; dados: Usuario[] }
 export interface UsuarioResponse  { sucesso: boolean; dados: Usuario }
 
-export const atendimentosApi = {
-  listar: (filtros: FiltrosAtendimento = {}) => {
-    const params = new URLSearchParams()
-    if (filtros.paciente) params.set('paciente', filtros.paciente)
-    if (filtros.status && filtros.status !== 'Todos') params.set('status', filtros.status)
-    if (filtros.tipo && filtros.tipo !== 'Todos') params.set('tipo', filtros.tipo)
-    return apiFetch<ListaResponse>(`${BASE}?${params}`)
-  },
-
-  resumo: () => apiFetch<ResumoResponse>(`${BASE}/resumo`),
-
-  criar: (dados: CriarAtendimentoInput) =>
-    apiFetch<CriarResponse>(BASE, { method: 'POST', body: JSON.stringify(dados) }),
-
-  editar: ({ id, dados }: { id: string; dados: EditarAtendimentoInput }) =>
-    apiFetch<AtendimentoResponse>(`${BASE}/${id}`, { method: 'PUT', body: JSON.stringify(dados) }),
-
-  atualizarStatus: ({ id, statusPagamento }: { id: string; statusPagamento: StatusPagamento }) =>
-    apiFetch<AtendimentoResponse>(`${BASE}/${id}/status`, {
-      method: 'PATCH', body: JSON.stringify({ statusPagamento }),
-    }),
-
-  deletar: (id: string) =>
-    apiFetch<{ sucesso: boolean; mensagem: string }>(`${BASE}/${id}`, { method: 'DELETE' }),
-}
 
 export interface FiltrosAdmin {
   paciente?: string

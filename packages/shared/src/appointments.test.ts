@@ -77,6 +77,41 @@ describe('appointmentSchema', () => {
     expect(result).toEqual({ success: false, fields: { [field]: message } })
   })
 
+  it.each([
+    [{ frequency: 'weekly', count: 54 }],
+    [{ frequency: 'monthly', count: 14 }],
+  ])('AC-6 · refuses %o, which ends more than one year after the first session', (repeat) => {
+    // Act
+    const result = validate(appointmentSchema, { ...ONE, repeat })
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { 'repeat.count': APPOINTMENT_MESSAGES.until } })
+  })
+
+  it.each([[undefined], [5], ['abc']])('AC-18 · a series with the date %s answers only the date message', (date) => {
+    // Act
+    const result = validate(appointmentSchema, { ...ONE, date, repeat: { frequency: 'weekly', until: '2027-01-13' } })
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { date: APPOINTMENT_MESSAGES.date } })
+  })
+
+  it.each([['semanal'], [null]])('AC-6 · refuses a series sent as %s with the frequency message in Portuguese', (repeat) => {
+    // Act
+    const result = validate(appointmentSchema, { ...ONE, repeat: repeat === null ? 7 : repeat })
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { repeat: APPOINTMENT_MESSAGES.frequency } })
+  })
+
+  it('AC-6 · accepts 53 weekly sessions, the last 364 days after the first', () => {
+    // Act
+    const result = validate(appointmentSchema, { ...ONE, repeat: { frequency: 'weekly', count: 53 } })
+
+    // Assert
+    expect(result.success).toBe(true)
+  })
+
   it('AC-6 · accepts a series ending exactly one year after the first session', () => {
     // Act
     const result = validate(appointmentSchema, { ...ONE, repeat: { frequency: 'weekly', until: '2027-12-16' } })
@@ -184,6 +219,7 @@ describe('appointmentListQuerySchema', () => {
     [{ from: '2026-12-10', to: '2026-12-09' }, 'to', APPOINTMENT_MESSAGES.period],
     [{ from: '2026-13-01', to: '2026-12-09' }, 'from', APPOINTMENT_MESSAGES.date],
     [{ from: '2026-12-01' }, 'to', APPOINTMENT_MESSAGES.date],
+    [{ from: '2026-12-01', to: '2026-12-02', patientId: ['a', 'b'] }, 'patientId', APPOINTMENT_MESSAGES.patient],
   ])('AC-17 · refuses %o', (query, field, message) => {
     // Act
     const result = validate(appointmentListQuerySchema, query)

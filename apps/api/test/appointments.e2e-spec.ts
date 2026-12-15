@@ -330,6 +330,18 @@ describe('appointments', () => {
       expect(await stored(owner.accountId)).toEqual([])
     })
 
+    it.each([[undefined], [5]])('AC-18 · answers 400 to a series with the date %s', async (date) => {
+      // Arrange
+      const owner = await psychologist()
+
+      // Act
+      const response = await owner.schedule({ date, time: '14:00', repeat: { frequency: 'weekly', until: '2027-01-13' } })
+
+      // Assert
+      expect(response.status).toBe(400)
+      expect(response.body.fields).toEqual({ date: APPOINTMENT_MESSAGES.date })
+    })
+
     it('AC-19 · refuses an inactive patient', async () => {
       // Arrange
       const owner = await psychologist()
@@ -432,34 +444,71 @@ describe('appointments', () => {
       expect(await stored(other.accountId)).toEqual([])
     })
 
-    it.each(['a clash', 'an inactive patient', 'invalid fields', 'a read by another account'])(
-      'AC-24 · the answer and the log of %s carry no notes and, outside the clash warning, no patient name',
-      async (attempt) => {
+    describe('AC-24 · personal data in answers and logs', () => {
+      const notes = 'Relato sigiloso da sessão'
+      let owner: Owner
+      let existingId: string
+
+      beforeEach(async () => {
+        owner = await psychologist('Lucas Sigiloso')
+        ;[{ id: existingId }] = await scheduled(owner, { date: '2026-12-16', time: '14:00', notes })
+        t.logger.lines.length = 0
+      })
+
+      function leaked(answer: { body: unknown }) {
+        return { logs: t.logger.lines.join('\n'), body: JSON.stringify(answer.body) }
+      }
+
+      it('AC-24 · a clash names the patient only in the warning, and never the notes', async () => {
+        // Act
+        const answer = await owner.schedule({ date: '2026-12-16', time: '14:00', notes })
+
+        // Assert
+        const { logs, body } = leaked(answer)
+        expect(answer.status).toBe(409)
+        expect(logs).not.toContain('Lucas Sigiloso')
+        expect(logs + body).not.toContain(notes)
+      })
+
+      it('AC-24 · an inactive patient carries no name or notes', async () => {
         // Arrange
-        const owner = await psychologist('Lucas Sigiloso')
-        const intruder = await psychologist()
-        const notes = 'Relato sigiloso da sessão'
-        const [existing] = await scheduled(owner, { date: '2026-12-16', time: '14:00', notes })
-        if (attempt === 'an inactive patient') await owner.deactivate(owner.patientId).expect(200)
+        await owner.deactivate(owner.patientId).expect(200)
         t.logger.lines.length = 0
 
         // Act
-        const answer =
-          attempt === 'a clash'
-            ? await owner.schedule({ date: '2026-12-16', time: '14:00', notes })
-            : attempt === 'an inactive patient'
-              ? await owner.schedule({ date: '2026-12-17', time: '14:00', notes })
-              : attempt === 'invalid fields'
-                ? await owner.schedule({ date: '2026-12-17', time: '99:00', notes })
-                : await intruder.get(existing.id)
+        const answer = await owner.schedule({ date: '2026-12-17', time: '14:00', notes })
 
         // Assert
-        expect(answer.status).toBeGreaterThanOrEqual(400)
-        const logs = t.logger.lines.join('\n')
-        expect(logs).not.toContain('Lucas Sigiloso')
-        expect(logs + JSON.stringify(answer.body)).not.toContain(notes)
-        if (attempt !== 'a clash') expect(JSON.stringify(answer.body)).not.toContain('Lucas Sigiloso')
-      },
-    )
+        const { logs, body } = leaked(answer)
+        expect(answer.status).toBe(400)
+        expect(logs + body).not.toContain('Lucas Sigiloso')
+        expect(logs + body).not.toContain(notes)
+      })
+
+      it('AC-24 · invalid fields carry no notes', async () => {
+        // Act
+        const answer = await owner.schedule({ date: '2026-12-17', time: '99:00', notes })
+
+        // Assert
+        const { logs, body } = leaked(answer)
+        expect(answer.status).toBe(400)
+        expect(logs + body).not.toContain(notes)
+      })
+
+      it('AC-24 · a read by another account carries no name or notes', async () => {
+        // Arrange
+        const intruder = await psychologist()
+        t.logger.lines.length = 0
+
+        // Act
+        const answer = await intruder.get(existingId)
+
+        // Assert
+        const { logs, body } = leaked(answer)
+        expect(answer.status).toBe(404)
+        expect(logs + body).not.toContain('Lucas Sigiloso')
+        expect(logs + body).not.toContain(notes)
+      })
+    })
   })
 })

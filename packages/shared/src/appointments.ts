@@ -115,7 +115,8 @@ function saoPauloOffsetMs(instant: number) {
 /** The instant of a date and time read in Brasília (AC-1). */
 export function saoPauloInstant(date: string, time: string) {
   const asIfUtc = Date.parse(`${date}T${time}:00Z`)
-  // Read twice: the offset of the guess may differ from the offset of the answer around a clock change
+  // Read twice: the offset of the guess may differ from the offset of the answer around a clock change. A time
+  // that never existed (the start of the daylight saving Brazil had until 2019) comes out one hour early
   const guess = asIfUtc - saoPauloOffsetMs(asIfUtc)
   return new Date(asIfUtc - saoPauloOffsetMs(guess))
 }
@@ -145,16 +146,36 @@ export function seriesDates(first: string, repeat: Repeat) {
   return dates
 }
 
+/**
+ * The sessions of a series under the limits of SPEC-005 (AC-6): from 2 to 104, ending at most one year after
+ * the first, the end date after the first; otherwise the field and the message to show.
+ */
+export function checkSeries(first: string, repeat: Repeat): { dates: string[] } | { field: 'count' | 'until'; message: string } {
+  const field = repeat.until ? 'until' : 'count'
+  if (repeat.until) {
+    if (repeat.until <= first || repeat.until > addMonths(first, 12)) return { field, message: APPOINTMENT_MESSAGES.until }
+  } else if (!Number.isInteger(repeat.count) || repeat.count! < 2 || repeat.count! > MAX_SERIES_SESSIONS) {
+    return { field, message: APPOINTMENT_MESSAGES.count }
+  }
+  const dates = seriesDates(first, repeat)
+  if (dates.length < 2 || dates.length > MAX_SERIES_SESSIONS) return { field, message: APPOINTMENT_MESSAGES.count }
+  if (dates[dates.length - 1] > addMonths(first, 12)) return { field, message: APPOINTMENT_MESSAGES.until }
+  return { dates }
+}
+
 // ── Schemas ────────────────────────────────────────────────────────────────
 
 const date = (message: string) => z.unknown().refine(isRealDate, { error: message }).transform((value) => value as string)
 
 const repeatSchema = z
-  .object({
+  .object(
+    {
     frequency: z.enum(FREQUENCIES, { error: APPOINTMENT_MESSAGES.frequency }),
     count: z.number({ error: APPOINTMENT_MESSAGES.count }).int({ error: APPOINTMENT_MESSAGES.count }).nullish(),
     until: z.unknown().nullish(),
-  })
+    },
+    { error: APPOINTMENT_MESSAGES.frequency },
+  )
   .transform((repeat, context) => {
     if (repeat.until != null && !isRealDate(repeat.until)) {
       context.addIssue({ code: 'custom', path: ['until'], message: APPOINTMENT_MESSAGES.until })
@@ -184,22 +205,10 @@ export const appointmentSchema = z
     allowOverlap: z.boolean().default(false),
   })
   .superRefine((input, context) => {
-    const repeat = input.repeat
-    if (!repeat) return
-    if (repeat.until === null) {
-      if (repeat.count === null || repeat.count < 2 || repeat.count > MAX_SERIES_SESSIONS) {
-        context.addIssue({ code: 'custom', path: ['repeat', 'count'], message: APPOINTMENT_MESSAGES.count })
-      }
-      return
-    }
-    if (repeat.until <= input.date || repeat.until > addMonths(input.date, 12)) {
-      context.addIssue({ code: 'custom', path: ['repeat', 'until'], message: APPOINTMENT_MESSAGES.until })
-      return
-    }
-    const sessions = seriesDates(input.date, { ...repeat, count: null }).length
-    if (sessions < 2 || sessions > MAX_SERIES_SESSIONS) {
-      context.addIssue({ code: 'custom', path: ['repeat', 'until'], message: APPOINTMENT_MESSAGES.count })
-    }
+    // Without a real date there is no series to check: the date's own message already answers
+    if (!input.repeat || !isRealDate(input.date)) return
+    const series = checkSeries(input.date, input.repeat)
+    if ('field' in series) context.addIssue({ code: 'custom', path: ['repeat', series.field], message: series.message })
   })
 
 export const appointmentListQuerySchema = z
@@ -207,7 +216,7 @@ export const appointmentListQuerySchema = z
     from: date(APPOINTMENT_MESSAGES.date),
     to: date(APPOINTMENT_MESSAGES.date),
     patientId: z
-      .string()
+      .string({ error: APPOINTMENT_MESSAGES.patient })
       .optional()
       .transform((value) => value || null),
   })

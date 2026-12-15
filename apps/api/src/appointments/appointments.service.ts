@@ -23,6 +23,8 @@ import { PrismaService } from '../prisma/prisma.service'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const WITH_PATIENT = { patient: { select: { name: true, socialName: true } } } as const
+/** What the clash warning needs; the notes, clinical content, are not loaded for it. */
+const CLASH_FIELDS = { id: true, startsAt: true, endsAt: true, ...WITH_PATIENT } as const
 
 type StoredAppointment = Prisma.AppointmentGetPayload<{ include: typeof WITH_PATIENT }>
 
@@ -58,6 +60,8 @@ export class AppointmentsService {
       const start = saoPauloInstant(date, data.time)
       return { start, end: new Date(start.getTime() + data.durationMinutes * 60_000) }
     })
+    // The check and the insert are not one transaction: two requests at the same moment may both pass, which
+    // only skips a warning the psychologist could have dismissed (AC-8); nothing she did not choose is lost
     if (!data.allowOverlap) await this.rejectClashes(accountId, sessions)
 
     const seriesId = data.repeat ? randomUUID() : null
@@ -106,7 +110,7 @@ export class AppointmentsService {
     const last = sessions[sessions.length - 1].end
     const existing = await this.prisma.appointment.findMany({
       where: { accountId, status: 'scheduled', startsAt: { lt: last }, endsAt: { gt: first } },
-      include: WITH_PATIENT,
+      select: CLASH_FIELDS,
       orderBy: { startsAt: 'asc' },
     })
     const conflicts: AppointmentConflict[] = sessions.flatMap((session) =>
@@ -126,7 +130,7 @@ export class AppointmentsService {
   }
 }
 
-function shownName(appointment: StoredAppointment) {
+function shownName(appointment: Pick<StoredAppointment, 'patient'>) {
   return appointment.patient.socialName ?? appointment.patient.name
 }
 
