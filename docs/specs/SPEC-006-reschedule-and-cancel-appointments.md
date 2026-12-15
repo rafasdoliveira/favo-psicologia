@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-14
 - **Date:** 2026-12-14
 - **User story:** US-003 (#13)
-- **Issue:** —
+- **Issue:** #39
 - **Type:** feat
 - **Area:** `apps/api` (`appointments` module of SPEC-005), `packages/shared` (change schemas), `apps/web` (appointment page `/schedule/:id`)
 - **Source:** US-003 (#13); split from SPEC-005 on 2026-12-14 to keep each spec deliverable on its own
