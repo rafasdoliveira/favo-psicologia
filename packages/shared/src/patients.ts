@@ -181,6 +181,13 @@ const wholeNumber = (message: string, min: number, max: number, fallback: number
       return z.NEVER
     })
 
+/** The page of a list and how many it has, as they come in the URL. */
+export const pageFields = {
+  // Past a million pages there is nothing to show: the cap keeps the offset sent to the database small
+  page: wholeNumber(PATIENT_MESSAGES.page, 1, 1_000_000, 1),
+  size: wholeNumber(PATIENT_MESSAGES.size, 1, 100, 50),
+}
+
 export const patientListQuerySchema = z.object({
   search: z
     .string({ error: PATIENT_MESSAGES.search })
@@ -188,9 +195,7 @@ export const patientListQuerySchema = z.object({
     .transform((value) => value?.trim() ?? '')
     .refine((value) => value.length <= 200, { error: PATIENT_MESSAGES.search }),
   status: z.enum(['active', 'all'], { error: PATIENT_MESSAGES.status }).default('active'),
-  // Past a million pages there is nothing to show: the cap keeps the offset sent to the database small
-  page: wholeNumber(PATIENT_MESSAGES.page, 1, 1_000_000, 1),
-  size: wholeNumber(PATIENT_MESSAGES.size, 1, 100, 50),
+  ...pageFields,
 })
 
 export type PatientListQuery = z.output<typeof patientListQuerySchema>

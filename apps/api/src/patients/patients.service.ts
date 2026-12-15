@@ -12,10 +12,10 @@ import {
   searchKey,
   todayInSaoPaulo,
 } from '@favo/shared'
+import { isUuid } from '../common/uuid'
 import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const GUARDIANS_IN_ORDER = { guardians: { orderBy: { position: 'asc' } } } as const
 
 type StoredPatient = Prisma.PatientGetPayload<{ include: typeof GUARDIANS_IN_ORDER }>
@@ -79,7 +79,7 @@ export class PatientsService {
 
   /** Inactive patients leave the default list; nothing of theirs is deleted (AC-7, AC-9). */
   async setActive(accountId: string, id: string, active: boolean): Promise<PatientResponse> {
-    if (!UUID.test(id)) throw notFound()
+    if (!isUuid(id)) throw notFound()
     const changed = await this.prisma.patient.updateMany({ where: { id, accountId }, data: { active } })
     if (changed.count === 0) throw notFound()
     return this.get(accountId, id)
@@ -87,7 +87,7 @@ export class PatientsService {
 
   /** Another account's patient answers as one that does not exist, so ids reveal nothing (AC-14). */
   private async find(accountId: string, id: string) {
-    if (!UUID.test(id)) throw notFound()
+    if (!isUuid(id)) throw notFound()
     const patient = await this.prisma.patient.findFirst({ where: { id, accountId }, include: GUARDIANS_IN_ORDER })
     if (!patient) throw notFound()
     return patient

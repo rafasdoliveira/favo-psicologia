@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 import { AuthModule } from './auth/auth.module'
+import { BillingModule } from './billing/billing.module'
 import { CommonModule } from './common/common.module'
 import { HealthModule } from './health/health.module'
 import { MailModule } from './mail/mail.module'
@@ -9,6 +10,6 @@ import { PatientsModule } from './patients/patients.module'
 import { PrismaModule } from './prisma/prisma.module'
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, CommonModule, MailModule, HealthModule, AuthModule, PatientsModule, AppointmentsModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, CommonModule, MailModule, HealthModule, AuthModule, PatientsModule, AppointmentsModule, BillingModule],
 })
 export class AppModule {}

@@ -37,6 +37,8 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     setFee: (id: string, body: object) => as('put', `/api/appointments/${id}/fee`).send(body),
     pay: (id: string, body: object) => as('put', `/api/appointments/${id}/payment`).send(body),
     undoPayment: (id: string) => as('delete', `/api/appointments/${id}/payment`),
+    summary: (query: Record<string, string>) => as('get', '/api/billing/summary').query(query),
+    billed: (query: Record<string, string>) => as('get', '/api/billing/appointments').query(query),
   }
 }
 

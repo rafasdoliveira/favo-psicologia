@@ -23,10 +23,10 @@ import type {
   ChangeScope,
   PaymentStatus,
 } from '@favo/shared'
+import { isUuid } from '../common/uuid'
 import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const WITH_PATIENT = { patient: { select: { name: true, socialName: true } } } as const
 /** What the clash warning needs; the notes, clinical content, are not loaded for it. */
 const CLASH_FIELDS = { id: true, startsAt: true, endsAt: true, ...WITH_PATIENT } as const
@@ -48,7 +48,7 @@ export class AppointmentsService {
 
   /** The appointments that start on the days `from` to `to` in Brasília (AC-12, AC-16). */
   async list(accountId: string, query: AppointmentListQuery): Promise<AppointmentList> {
-    if (query.patientId && !UUID.test(query.patientId)) return { appointments: [] }
+    if (query.patientId && !isUuid(query.patientId)) return { appointments: [] }
     const appointments = await this.prisma.appointment.findMany({
       where: {
         accountId,
@@ -157,7 +157,7 @@ export class AppointmentsService {
   }
 
   private async find(accountId: string, id: string) {
-    const appointment = UUID.test(id)
+    const appointment = isUuid(id)
       ? await this.prisma.appointment.findFirst({ where: { id, accountId }, include: WITH_PATIENT })
       : null
     if (!appointment) throw new NotFoundException({ message: APPOINTMENT_MESSAGES.notFound })
@@ -182,7 +182,7 @@ export class AppointmentsService {
 
   /** Another account's patient, or one that does not exist, gets the same answer as an inactive one (AC-19). */
   private async requireActivePatient(accountId: string, patientId: string) {
-    const patient = UUID.test(patientId)
+    const patient = isUuid(patientId)
       ? await this.prisma.patient.findFirst({ where: { id: patientId, accountId, active: true }, select: { id: true } })
       : null
     if (!patient) {
