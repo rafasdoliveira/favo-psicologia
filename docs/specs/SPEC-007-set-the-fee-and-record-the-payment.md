@@ -1,6 +1,6 @@
 # SPEC-007 · Set the fee and record the payment of an appointment
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-15
@@ -112,3 +112,39 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `46-set-the-fee-and-record-the-payment` (#46). API in `apps/api/test/payments.e2e-spec.ts` (e2e), rules in `packages/shared/src/payments.test.ts` (shared), screens in `apps/web/src/pages/schedule/AppointmentPayment.test.tsx` (web), `AppointmentFormPage.test.tsx` (form) and `SchedulePage.test.tsx` (schedule).
+
+| Criterion | Test | Status |
+| --------- | ---- | ------ |
+| AC-1 | e2e · AC-1; shared · AC-1 (10); web · AC-1; form · SPEC-007 AC-1 | ✅ |
+| AC-2 | e2e · AC-2 | ✅ |
+| AC-3 | e2e · AC-3; shared · AC-3; web · AC-3 | ✅ |
+| AC-4 | e2e · AC-4; shared · AC-4; web · AC-4 | ✅ |
+| AC-5 | e2e · AC-5; web · AC-5 | ✅ |
+| AC-6 | e2e · AC-6 | ✅ |
+| AC-7 | e2e · AC-7; web · AC-7 (2) | ✅ |
+| AC-8 | web · AC-8 | ✅ |
+| AC-9 | e2e · AC-9; web · AC-9 | ✅ |
+| AC-10 | e2e · AC-10; web · AC-10 | ✅ |
+| AC-11 | e2e · AC-11 | ✅ |
+| AC-12 | e2e · AC-12; web · AC-12 | ✅ |
+| AC-13 | e2e · AC-13; shared · AC-13 (3); web · AC-13 (2) | ✅ |
+| AC-14 | e2e · AC-14 (4); web · AC-14 | ✅ |
+| AC-15 | e2e · AC-15; schedule · SPEC-007 AC-15 | ✅ |
+| AC-16 | e2e · AC-16 (5); shared · AC-16 (10); web · AC-16; form · SPEC-007 AC-16 | ✅ |
+| AC-17 | e2e · AC-17 (3); shared · AC-17 (5); web · AC-17 (2) | ✅ |
+| AC-18 | shared · AC-18; web · AC-18 | ✅ |
+| AC-19 | e2e · AC-19 (9) | ✅ |
+| AC-20 | e2e · AC-20 (3) | ✅ |
+| AC-21 | e2e · AC-21 | ✅ |
+| AC-22 | web · AC-22 (5) | ✅ |
+| AC-23 | e2e · AC-23 (3) | ✅ |
+
+Notes:
+
+- An empty "Valor (R$)" in "Alterar valor" takes the fee out (`fee: null`); a body without `fee` answers 400.
+- "1.234" is read as one thousand two hundred and thirty-four, as Brazilians write it.
+- The screen corrects a payment date by undoing the payment and recording it again; `PUT /payment` on a paid appointment also corrects it.
