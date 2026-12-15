@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom'
 import {
   APPOINTMENT_MESSAGES,
   AUTH_MESSAGES,
-  formatAmount,
   formatDateBr,
   isCharged,
   PAYMENT_MESSAGES,
@@ -27,7 +26,7 @@ import { useCancelAppointment, useUndoPayment } from '@/hooks/mutations/useAppoi
 import { useAppointmentQuery } from '@/hooks/queries/useAppointments'
 import { ApiRequestError } from '@/lib/api'
 import { readFailure } from './form-parts'
-import { timeRange, typeLabel } from './format'
+import { feeText, timeRange, typeLabel } from './format'
 import { FeeForm, PaymentForm } from './PaymentForms'
 import { RescheduleForm } from './RescheduleForm'
 
@@ -167,11 +166,6 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
       )}
     </div>
   )
-}
-
-function feeText(fee: string | null) {
-  if (fee === null) return PAYMENT_MESSAGES.noFee
-  return isCharged(fee) ? formatAmount(fee) : PAYMENT_MESSAGES.noCharge
 }
 
 function paymentText(appointment: Pick<Appointment, 'paymentStatus' | 'paidOn'>) {

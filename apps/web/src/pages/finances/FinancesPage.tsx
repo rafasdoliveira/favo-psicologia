@@ -55,16 +55,16 @@ export function FinancesPage() {
   const summary = useBillingSummaryQuery({ from, to, patientId })
   const list = useBilledAppointmentsQuery({ from, to, patientId, situation, page, size: PAGE_SIZE })
   const patients = usePatientOptions('all')
-  const failed = [summary, list].filter((query) => query.isError)
+  const failed = [summary, list, patients].filter((query) => query.isError)
 
   /** A change of filter goes back to the first page. */
-  const go = (changes: Record<string, string | null>) => {
+  const go = (changes: Record<string, string | null>, replace = false) => {
     const next = new URLSearchParams(params)
     for (const [key, value] of Object.entries({ page: null, ...changes })) {
       if (value) next.set(key, value)
       else next.delete(key)
     }
-    setParams(next)
+    setParams(next, { replace })
   }
   const goToMonth = (step: number) => go({ month: addMonths(`${month}-01`, step).slice(0, 7), from: null, to: null })
 
@@ -76,7 +76,7 @@ export function FinancesPage() {
         <Button variant="outline" onClick={() => goToMonth(-1)}>
           Mês anterior
         </Button>
-        <h2 className="min-w-[10rem] text-center text-sm font-medium text-slate-700">
+        <h2 aria-live="polite" className="min-w-[10rem] text-center text-sm font-medium text-slate-700">
           {custom ? formatPeriod({ from, to }) : monthName.format(new Date(`${from}T00:00:00Z`))}
         </h2>
         <Button variant="outline" onClick={() => goToMonth(1)}>
@@ -84,8 +84,7 @@ export function FinancesPage() {
         </Button>
       </div>
 
-      {/* The key starts the fields again when the period changes by another way */}
-      <CustomPeriod key={`${from}/${to}`} current={{ from, to }} startOpen={custom} onApply={(period) => go({ month: null, ...period })} />
+      <CustomPeriod current={{ from, to }} startOpen={custom} onApply={(period) => go({ month: null, ...period })} />
 
       <div className="flex flex-wrap gap-3">
         <div className="space-y-1.5">
@@ -113,6 +112,10 @@ export function FinancesPage() {
             className={SELECT}
           >
             <option value="">Todos os pacientes</option>
+            {/* Without its option, the select would read "Todos os pacientes" over the totals of one */}
+            {patientId && !patients.data?.patients.some((patient) => patient.id === patientId) && (
+              <option value={patientId}>Paciente selecionado</option>
+            )}
             {patients.data?.patients.map((patient) => (
               <option key={patient.id} value={patient.id}>
                 {patient.displayName}
@@ -139,7 +142,7 @@ export function FinancesPage() {
         </p>
       )}
       {list.isSuccess && list.data.total > 0 && (
-        <BilledAppointments list={list.data} showPatient onPage={(next) => go({ page: next > 1 ? String(next) : null })} />
+        <BilledAppointments list={list.data} showPatient onPage={(next, replace) => go({ page: next > 1 ? String(next) : null }, replace)} />
       )}
     </div>
   )
@@ -155,6 +158,13 @@ function CustomPeriod({ current, startOpen, onApply }: Readonly<CustomPeriodProp
   const [open, setOpen] = useState(startOpen)
   const [period, setPeriod] = useState(current)
   const [error, setError] = useState('')
+  // The period changed by another way: the fields follow it. A key would do, but takes the focus away from "Aplicar"
+  const [shown, setShown] = useState(current)
+  if (shown.from !== current.from || shown.to !== current.to) {
+    setShown(current)
+    setPeriod(current)
+    setError('')
+  }
 
   const apply = () => {
     const result = validate(billingSummaryQuerySchema, period)

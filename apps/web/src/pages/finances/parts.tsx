@@ -1,9 +1,10 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { AUTH_MESSAGES, formatAmount, isCharged, SITUATION_LABELS } from '@favo/shared'
+import { AUTH_MESSAGES, formatAmount, SITUATION_LABELS } from '@favo/shared'
 import type { BillingAppointment, BillingList, BillingSummary } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/index'
-import { dateAndTimeRange } from '@/pages/schedule/format'
+import { dateAndTimeRange, feeText } from '@/pages/schedule/format'
 
 export function Totals({ summary }: Readonly<{ summary: BillingSummary }>) {
   return (
@@ -36,20 +37,23 @@ export function LoadFailure({ onRetry }: Readonly<{ onRetry: () => void }>) {
   )
 }
 
-function amountLabel(fee: string | null) {
-  if (fee === null) return 'Valor não informado'
-  return isCharged(fee) ? formatAmount(fee) : 'Sem cobrança'
-}
-
 interface BilledAppointmentsProps {
   list: BillingList
   /** Left out in the page of the patient, where it is always the same. */
   showPatient?: boolean
-  onPage: (page: number) => void
+  /** `replace` when the page left does not exist, so going back does not return to it. */
+  onPage: (page: number, replace?: boolean) => void
 }
 
 export function BilledAppointments({ list, showPatient = false, onPage }: Readonly<BilledAppointmentsProps>) {
   const lastPage = Math.max(1, Math.ceil(list.total / list.size))
+  // A payment may leave the list shorter than the page being read
+  const pastTheEnd = list.page > lastPage
+  useEffect(() => {
+    if (pastTheEnd) onPage(lastPage, true)
+  }, [pastTheEnd, lastPage, onPage])
+  if (pastTheEnd) return null
+
   return (
     <div className="space-y-3">
       <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
@@ -59,10 +63,9 @@ export function BilledAppointments({ list, showPatient = false, onPage }: Readon
           </li>
         ))}
       </ul>
-      {(lastPage > 1 || list.page > 1) && (
+      {lastPage > 1 && (
         <div className="flex items-center justify-between gap-3">
-          {/* A payment may leave the list shorter than the page being read */}
-          <Button variant="outline" disabled={list.page <= 1} onClick={() => onPage(Math.min(list.page - 1, lastPage))}>
+          <Button variant="outline" disabled={list.page <= 1} onClick={() => onPage(list.page - 1)}>
             Anterior
           </Button>
           <span className="text-xs text-slate-500">
@@ -82,7 +85,7 @@ function BilledAppointment({ appointment, showPatient }: Readonly<{ appointment:
     <Link to={`/schedule/${appointment.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-slate-50">
       <span className="text-slate-500">{dateAndTimeRange(appointment)}</span>
       {showPatient && <span className="min-w-0 flex-1 truncate font-medium text-slate-900">{appointment.patientName}</span>}
-      <span className="ml-auto text-slate-900">{amountLabel(appointment.fee)}</span>
+      <span className="ml-auto text-slate-900">{feeText(appointment.fee)}</span>
       {appointment.situation && (
         <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">{SITUATION_LABELS[appointment.situation]}</span>
       )}

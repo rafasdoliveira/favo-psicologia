@@ -1,4 +1,12 @@
-import { APPOINTMENT_TYPE_LABELS, formatDateBr, isCharged, PAYMENT_STATUS_LABELS, saoPauloParts } from '@favo/shared'
+import {
+  APPOINTMENT_TYPE_LABELS,
+  formatAmount,
+  formatDateBr,
+  isCharged,
+  PAYMENT_MESSAGES,
+  PAYMENT_STATUS_LABELS,
+  saoPauloParts,
+} from '@favo/shared'
 import type { AppointmentSummary } from '@favo/shared'
 
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' })
@@ -25,4 +33,9 @@ export function typeLabel(appointment: Pick<AppointmentSummary, 'type'>) {
 export function scheduleLabel(appointment: Pick<AppointmentSummary, 'fee' | 'paymentStatus'>) {
   if (appointment.paymentStatus !== 'cancelled' && !isCharged(appointment.fee)) return null
   return PAYMENT_STATUS_LABELS[appointment.paymentStatus]
+}
+
+export function feeText(fee: string | null) {
+  if (fee === null) return PAYMENT_MESSAGES.noFee
+  return isCharged(fee) ? formatAmount(fee) : PAYMENT_MESSAGES.noCharge
 }

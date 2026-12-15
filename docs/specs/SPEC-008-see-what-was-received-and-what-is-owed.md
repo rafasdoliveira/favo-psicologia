@@ -130,7 +130,7 @@ Branch `47-see-what-was-received-and-what-is-owed` (#47). API in `apps/api/test/
 | AC-14 | e2e · AC-14; patient · AC-14 | ✅ |
 | AC-15 | patient · AC-15 | ✅ |
 | AC-16 | e2e · AC-16; patient · AC-16 | ✅ |
-| AC-17 | web · AC-17 | ✅ |
+| AC-17 | web · AC-17; `useAppointmentMutations.test.tsx` · SPEC-008 AC-17 | ✅ |
 | AC-18 | e2e · AC-18 (9); shared · AC-18 (12); web · AC-18 | ✅ |
 | AC-19 | e2e · AC-19 (6) | ✅ |
 | AC-20 | e2e · AC-20 (2); app · SPEC-008 AC-20 | ✅ |
@@ -139,7 +139,7 @@ Branch `47-see-what-was-received-and-what-is-owed` (#47). API in `apps/api/test/
 
 Notes:
 
-- The page of the list is also in the URL (`&page=<n>`), so going back from an appointment returns to the same page.
+- The page of the list is also in the URL (`&page=<n>`), so going back from an appointment returns to the same page; a page that no longer exists gives place to the last one.
 - A month or a period of the URL that is not valid opens the current month.
 - With a situation chosen and nothing to list, the text is "Nenhum atendimento com esta situação neste período.", since "Nenhum atendimento neste período." would contradict the totals above it.
 - "Filtrar por paciente" offers the first 100 patients, as in the schedule (#40).

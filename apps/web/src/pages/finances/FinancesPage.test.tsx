@@ -191,6 +191,18 @@ describe('FinancesPage', () => {
     expect(billingApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ patientId: PEDRO_ID }))
   })
 
+  it('never shows the totals of one patient as of all when the patients do not load', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'list').mockRejectedValue(FAILURES[0][1])
+
+    // Act
+    renderFinances(`/finances?patientId=${PEDRO_ID}`)
+
+    // Assert
+    expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Filtrar por paciente')).toHaveDisplayValue('Paciente selecionado')
+  })
+
   it('AC-10 · a custom period is applied to the totals and the list', async () => {
     // Arrange
     const { user } = renderFinances()
@@ -204,6 +216,7 @@ describe('FinancesPage', () => {
     // Assert
     expect(screen.getByTestId('path')).toHaveTextContent('/finances?from=2026-12-01&to=2026-12-15')
     expect(screen.getByRole('heading', { name: '01/12/2026 a 15/12/2026' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Aplicar' })).toHaveFocus()
     const period = expect.objectContaining({ from: '2026-12-01', to: '2026-12-15' })
     await waitFor(() => expect(billingApi.summary).toHaveBeenLastCalledWith(period))
     expect(billingApi.list).toHaveBeenLastCalledWith(period)
@@ -238,20 +251,22 @@ describe('FinancesPage', () => {
     expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
     expect(billingApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, size: 50 }))
     expect(screen.getByRole('button', { name: 'Próxima' })).toBeDisabled()
+    expect(total('Recebido')).toHaveTextContent('R$ 330,50')
+    expect(vi.mocked(billingApi.summary).mock.calls.every(([filters]) => !('page' in filters))).toBe(true)
   })
 
-  it('AC-11 · "Anterior" leaves a page that no longer exists for the last one', async () => {
+  it('AC-11 · a page that no longer exists gives place to the last one', async () => {
     // Arrange
     vi.spyOn(billingApi, 'list').mockImplementation(async ({ page }) =>
       billingList(page > 1 ? [] : [billed('2026-12-10T17:00:00.000Z')], { total: 50, page }),
     )
-    const { user } = renderFinances('/finances?page=3')
 
     // Act
-    await user.click(await screen.findByRole('button', { name: 'Anterior' }))
+    renderFinances('/finances?month=2026-12&page=3')
 
     // Assert
     expect(await screen.findByRole('link', { name: /Maria Oliveira/ })).toBeInTheDocument()
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances\?month=2026-12$/)
   })
 
   it('AC-12 · a period without appointments shows zeros and says so', async () => {

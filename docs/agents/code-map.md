@@ -85,7 +85,7 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/web/src/components/ui/`     | Base components (shadcn/ui style), sidebar and data table              |
 | `apps/web/src/components/auth/`   | Frame of the screens before signing in, alerts, `buttonLink`, the text field with its error and `RequireAuth` |
 | `apps/web/src/hooks/`             | TanStack Query hooks: `queries/`, `mutations/` and `queryKeys.ts` (`usePatients`, `usePatientOptions` and `usePatientMutations` for SPEC-004; `useAppointments` and `useAppointmentMutations` for SPEC-005 to SPEC-007; `useBilling` for SPEC-008, its keys under the appointments' so a change of one loads the totals again) |
-| `apps/web/src/lib/api.ts`         | HTTP client: `authApi`, `ApiRequestError`, the in-memory access token, `refreshSession` (one tab at a time) and `authorizedFetch` (refresh once on 401), `patientsApi`, `appointmentsApi`; the rest still the prototype's endpoints |
+| `apps/web/src/lib/api.ts`         | HTTP client: `authApi`, `ApiRequestError`, the in-memory access token, `refreshSession` (one tab at a time) and `authorizedFetch` (refresh once on 401), `patientsApi`, `appointmentsApi`, `billingApi`; the rest still the prototype's endpoints |
 | `apps/web/src/lib/safe-next.ts`   | The path to open after the sign-in, only inside the app |
 | `apps/web/src/lib/utils.ts`       | Formatting of money and dates, recurrence dates                        |
 | `apps/web/src/contexts/AuthContext.tsx` | Session: the signed-in user, sign-in, sign-out and the notice for the sign-in screen |
