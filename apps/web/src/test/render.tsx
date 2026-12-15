@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation, type InitialEntry } from 'rea
 
 function CurrentPath() {
   const location = useLocation()
-  return <output data-testid="path">{location.pathname}</output>
+  return <output data-testid="path">{location.pathname + location.search}</output>
 }
 
 /** Renders a page at a route, with the providers of main.tsx; `path` shows where the page navigated. */

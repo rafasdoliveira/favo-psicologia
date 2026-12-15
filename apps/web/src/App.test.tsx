@@ -246,6 +246,23 @@ describe('App · sign in and out', () => {
   })
 })
 
+describe('App · schedule', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('AC-21 · the schedule without a session opens the sign-in, keeping where to return', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'refresh').mockRejectedValue(refused(401, SESSION_MESSAGES.sessionExpired, 'no-session'))
+
+    // Act
+    renderApp('/schedule')
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in\?next=\/schedule$/))
+  })
+})
+
 describe('App · patients', () => {
   afterEach(() => {
     vi.restoreAllMocks()

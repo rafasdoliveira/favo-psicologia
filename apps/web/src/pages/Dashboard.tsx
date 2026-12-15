@@ -1,9 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
-import { Brain, PlusCircle, ClipboardList, Users, LayoutList, MessageCircle, Headphones, FileText } from 'lucide-react'
-import { FormAtendimento } from '@/components/FormAtendimento'
-import { TabelaAtendimentos } from '@/components/TabelaAtendimentos'
+import { ScheduleRoutes } from '@/pages/schedule/ScheduleRoutes'
+import { Brain, CalendarDays, Users, LayoutList, MessageCircle, Headphones, FileText } from 'lucide-react'
 import { AdminAtendimentos } from '@/components/AdminAtendimentos'
 import { AdminUsuarios } from '@/components/AdminUsuarios'
 import { SuportePsicologo } from '@/components/SuportePsicologo'
@@ -11,15 +10,13 @@ import { AdminSuporte } from '@/components/AdminSuporte'
 import { Anamneses } from '@/components/Anamneses'
 import { AdminAnamneses } from '@/components/AdminAnamneses'
 import { AdminPacientes } from '@/components/AdminPacientes'
-import { useCriarAtendimento } from '@/hooks/mutations/useCriarAtendimento'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/AppSidebar'
 import { useAuth } from '@/contexts/AuthContext'
 import { cn } from '@/lib/utils'
-import type { CriarAtendimentoInput } from '@/types/atendimento'
 import type { LucideIcon } from 'lucide-react'
 
-type AbaId = 'cadastro' | 'lista' | 'pacientes' | 'anamnese' | 'todos-atendimentos' | 'admin-pacientes' | 'admin-anamneses' | 'usuarios' | 'suporte' | 'admin-suporte'
+type AbaId = 'agenda' | 'pacientes' | 'anamnese' | 'todos-atendimentos' | 'admin-pacientes' | 'admin-anamneses' | 'usuarios' | 'suporte' | 'admin-suporte'
 
 interface Tab {
   id: AbaId
@@ -31,8 +28,7 @@ interface Tab {
 }
 
 const ALL_TABS: Tab[] = [
-  { id: 'cadastro',           label: 'Novo registro',         labelMobile: 'Novo',      icon: PlusCircle,    psicologoOnly: true },
-  { id: 'lista',              label: 'Atendimentos',          labelMobile: 'Lista',     icon: ClipboardList, psicologoOnly: true },
+  { id: 'agenda',             label: 'Agenda',                labelMobile: 'Agenda',    icon: CalendarDays,  psicologoOnly: true },
   { id: 'pacientes',          label: 'Pacientes',             labelMobile: 'Pacientes', icon: Users,         psicologoOnly: true },
   { id: 'anamnese',           label: 'Anamnese',              labelMobile: 'Anamnese',  icon: FileText,      psicologoOnly: true },
   { id: 'suporte',            label: 'Suporte',               labelMobile: 'Suporte',   icon: MessageCircle, psicologoOnly: true },
@@ -43,40 +39,32 @@ const ALL_TABS: Tab[] = [
   { id: 'admin-suporte',      label: 'Suporte',               labelMobile: 'Suporte',   icon: Headphones,    adminOnly: true },
 ]
 
-interface ToastState { message: string; type: 'ok' | 'erro' }
+const ROUTED_TABS: { id: AbaId; path: string }[] = [
+  { id: 'agenda', path: '/schedule' },
+  { id: 'pacientes', path: '/patients' },
+]
 
-function Toast({ message, type, onClose }: Readonly<ToastState & { onClose: () => void }>) {
-  useEffect(() => {
-    const t = setTimeout(onClose, 3500)
-    return () => clearTimeout(t)
-  }, [message, onClose])
-
-  if (!message) return null
-  return (
-    <div className={`fixed bottom-20 md:bottom-5 right-4 z-[100] flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg text-sm font-medium text-white max-w-sm ${
-      type === 'erro' ? 'bg-red-600' : 'bg-slate-900'
-    }`}>
-      {message}
-    </div>
-  )
+function isUnder(pathname: string, path: string) {
+  return pathname === path || pathname.startsWith(`${path}/`)
 }
 
 export function Dashboard() {
   const { isAdmin } = useAuth()
-  const [tab, setTab] = useState<AbaId>(isAdmin ? 'todos-atendimentos' : 'cadastro')
+  const [tab, setTab] = useState<AbaId>(isAdmin ? 'todos-atendimentos' : 'agenda')
   const location = useLocation()
   const navigate = useNavigate()
-  // The patients have their own routes (SPEC-004); the other tabs are still the prototype's
-  const onPatients = location.pathname === '/patients' || location.pathname.startsWith('/patients/')
-  const aba: AbaId = onPatients && !isAdmin ? 'pacientes' : tab
+  // The schedule and the patients have their own routes (SPEC-004, SPEC-005); the other tabs are still the prototype's
+  const routed = isAdmin ? undefined : ROUTED_TABS.find((route) => isUnder(location.pathname, route.path))
+  const aba: AbaId = routed?.id ?? tab
   const setAba = (id: AbaId) => {
-    if (id === 'pacientes' && !isAdmin) return navigate('/patients')
+    const target = isAdmin ? undefined : ROUTED_TABS.find((route) => route.id === id)
+    if (target) return navigate(target.path)
     setTab(id)
-    if (onPatients) navigate('/')
+    if (routed) navigate('/')
   }
-  const [toast, setToast] = useState<ToastState>({ message: '', type: 'ok' })
-
-  const criarMutation = useCriarAtendimento()
+  useEffect(() => {
+    if (!isAdmin && tab === 'agenda' && location.pathname === '/') navigate('/schedule', { replace: true })
+  }, [isAdmin, tab, location.pathname, navigate])
 
   const tabs = useMemo(
     () => ALL_TABS.filter(t =>
@@ -87,19 +75,6 @@ export function Dashboard() {
   )
 
   const mobileTabs = tabs.filter(t => t.id !== 'usuarios')
-
-  const mostrarToast = (message: string, type: ToastState['type'] = 'ok') =>
-    setToast({ message, type })
-
-  const handleSalvar = async (dados: CriarAtendimentoInput) => {
-    try {
-      const res = await criarMutation.mutateAsync(dados)
-      const total = res.totalCriados || 1
-      mostrarToast(total > 1 ? `${total} eventos criados!` : 'Atendimento salvo!')
-    } catch (e) {
-      mostrarToast('Erro: ' + (e as Error).message, 'erro')
-    }
-  }
 
   const pageLabel = tabs.find(t => t.id === aba)?.label ?? ''
 
@@ -129,10 +104,7 @@ export function Dashboard() {
 
         {/* ── Content ── */}
         <div className="flex-1 p-4 md:p-6 pb-24 md:pb-6">
-          {aba === 'cadastro' && (
-            <FormAtendimento onSalvar={handleSalvar} loading={criarMutation.isPending} />
-          )}
-          {aba === 'lista' && <TabelaAtendimentos />}
+          {aba === 'agenda' && !isAdmin && <ScheduleRoutes />}
           {aba === 'pacientes' && !isAdmin && <PatientRoutes />}
           {aba === 'anamnese' && !isAdmin && <Anamneses />}
           {aba === 'suporte'   && !isAdmin && <SuportePsicologo />}
@@ -162,12 +134,6 @@ export function Dashboard() {
           </div>
         </nav>
       </SidebarInset>
-
-      <Toast
-        message={toast.message}
-        type={toast.type}
-        onClose={() => setToast({ message: '', type: 'ok' })}
-      />
     </SidebarProvider>
   )
 }

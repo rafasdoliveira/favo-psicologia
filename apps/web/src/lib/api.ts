@@ -3,6 +3,11 @@ import type {
   ApiError,
   ConfirmEmailResponse,
   MessageResponse,
+  Appointment,
+  AppointmentInput,
+  AppointmentList,
+  AppointmentListQuery,
+  AppointmentsCreated,
   Patient,
   PatientCreated,
   PatientInput,
@@ -396,4 +401,16 @@ export const patientsApi = {
     authorizedJson<Patient>(`/api/patients/${encodeURIComponent(id)}`, 'PUT', input),
   setActive: (id: string, active: boolean) =>
     authorizedJson<Patient>(`/api/patients/${encodeURIComponent(id)}/status`, 'PATCH', { active }),
+}
+
+// ── Appointments (SPEC-005) ─────────────────────────────────────────────────
+
+export const appointmentsApi = {
+  list: (query: AppointmentListQuery) => {
+    const params = new URLSearchParams({ from: query.from, to: query.to })
+    if (query.patientId) params.set('patientId', query.patientId)
+    return authorizedJson<AppointmentList>(`/api/appointments?${params}`, 'GET')
+  },
+  get: (id: string) => authorizedJson<Appointment>(`/api/appointments/${encodeURIComponent(id)}`, 'GET'),
+  create: (input: AppointmentInput) => authorizedJson<AppointmentsCreated>('/api/appointments', 'POST', input),
 }
