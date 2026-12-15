@@ -48,3 +48,10 @@ export const patientKeys = {
   list: (filters: { search: string; status: string; size: number }) => [...patientKeys.lists(), filters] as const,
   detail: (id: string) => [...patientKeys.all, 'detail', id] as const,
 }
+
+export const appointmentKeys = {
+  all: ['appointments'] as const,
+  lists: () => [...appointmentKeys.all, 'list'] as const,
+  list: (query: { from: string; to: string; patientId: string | null }) => [...appointmentKeys.lists(), query] as const,
+  detail: (id: string) => [...appointmentKeys.all, 'detail', id] as const,
+}

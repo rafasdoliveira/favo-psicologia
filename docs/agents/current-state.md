@@ -10,10 +10,12 @@ Rules for this file:
 
 ## Frontend brought from the prototype
 
-- `apps/web` is the prototype's frontend: the sign-up, sign-in and patient screens use the new API (SPEC-001, SPEC-002, SPEC-004; the patients under `/patients`, inside the dashboard), but the other tabs still call endpoints the API does not have yet (`/api/atendimentos`, `/api/anamneses`...), so they answer with errors. Each screen is adapted when its user story is implemented. A path under `/patients` that matches none of its four routes shows an empty panel.
+- `apps/web` is the prototype's frontend: the sign-up, sign-in, patient and schedule screens use the new API (SPEC-001, SPEC-002, SPEC-004, SPEC-005; `/patients` and `/schedule`, inside the dashboard, which sends a psychologist from `/` to `/schedule`), but the other tabs still call endpoints the API does not have yet (`/api/anamneses`, `/api/suporte`, and `AdminAtendimentos` `/api/atendimentos`), so they answer with errors. Each screen is adapted when its user story is implemented. A path under `/patients` or `/schedule` that matches none of their routes shows an empty panel.
+- The prototype's "Novo registro" and "Atendimentos" tabs, which mixed schedule and payment, were replaced by `/schedule` (SPEC-005); the payment of each appointment comes back with US-004. Rescheduling and cancelling come with SPEC-006 (#39).
+- The patient pickers of the schedule (form and filter) load only the first 100 patients; a search picker is #40.
 - The anamnesis tab still identifies the patient by the name text, and `AdminPacientes`/`AdminAnamneses` show the platform admin every patient and anamnesis: both go against the glossary and ADR-023 and are replaced with US-005 and US-008. The shortcut from a patient to create or edit their anamnesis left with the old patients tab and comes back with US-005.
 - The code is in Portuguese (components, types, hooks) and is renamed to the glossary as each feature is rewritten.
-- Lint: 10 oxlint warnings came with the code (accessibility labels, `setState` in an effect, a constant expression in a test); tracked in #4. The build warns that the bundle is over 500 kB (no code splitting yet).
+- Lint: 8 oxlint warnings came with the code (accessibility labels, an incompatible library, a constant expression in a test); tracked in #4. The build warns that the bundle is over 500 kB (no code splitting yet).
 - The Inter font is no longer loaded (Google Fonts left `index.html` for SPEC-003, AC-10): the screens use the system font unless Inter is installed. Serving it from the app itself is pending.
 
 ## API and database

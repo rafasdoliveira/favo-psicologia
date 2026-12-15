@@ -1,0 +1,55 @@
+import { screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { appointmentsApi, patientsApi } from '@/lib/api'
+import { renderAt } from '@/test/render'
+import { Dashboard } from './Dashboard'
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    user: { id: 'u1', name: 'Ana Souza', email: 'ana.souza@exemplo.com', account: { id: 'c1', name: 'Ana Souza' } },
+    isAdmin: false,
+    isLoading: false,
+    notice: null,
+    signIn: vi.fn<() => Promise<void>>(),
+    signOut: vi.fn<() => Promise<void>>(),
+  }),
+}))
+
+function renderDashboard(path: string) {
+  return renderAt(path, '*', <Dashboard />)
+}
+
+// SPEC-005, "Contracts and integrations": the sidebar's "Agenda" leads to /schedule
+describe('Dashboard', () => {
+  beforeEach(() => {
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+    vi.spyOn(patientsApi, 'list').mockResolvedValue({ patients: [], total: 0, page: 1, size: 100 })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('opens the schedule for a psychologist who arrives at the start page', async () => {
+    // Act
+    renderDashboard('/')
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/schedule$/))
+    expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument()
+  })
+
+  it('"Pacientes" in the sidebar leads to the patients, and "Agenda" back to the schedule', async () => {
+    // Arrange
+    const { user } = renderDashboard('/patients')
+    await screen.findByRole('heading', { name: 'Pacientes' })
+
+    // Act
+    // The group "Agenda" of the sidebar is also a button: the menu item is the one that does not expand
+    const item = screen.getAllByRole('button', { name: 'Agenda' }).find((button) => !button.hasAttribute('aria-expanded'))!
+    await user.click(item)
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/schedule$/))
+  })
+})

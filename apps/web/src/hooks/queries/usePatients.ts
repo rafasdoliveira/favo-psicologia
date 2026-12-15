@@ -29,3 +29,11 @@ export function usePatientQuery(id: string) {
     retry: (failures, error) => !(error instanceof ApiRequestError && error.status >= 400 && error.status < 500) && failures < 2,
   })
 }
+
+/** The patients to choose from in a list: the first 100 by the name shown. */
+export function usePatientOptions(status: 'active' | 'all') {
+  return useQuery({
+    queryKey: [...patientKeys.all, 'options', status],
+    queryFn: () => patientsApi.list({ search: '', status, page: 1, size: 100 }),
+  })
+}

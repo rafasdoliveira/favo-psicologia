@@ -1,0 +1,184 @@
+import { APPOINTMENT_MESSAGES } from '@favo/shared'
+import { screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { appointmentsApi, patientsApi } from '@/lib/api'
+import { renderAt } from '@/test/render'
+import { appointment, PATIENTS, PEDRO_ID } from './fixtures'
+import { SchedulePage } from './SchedulePage'
+
+function renderSchedule(entry: Parameters<typeof renderAt>[0] = '/schedule') {
+  return renderAt(entry, '/schedule', <SchedulePage />)
+}
+
+describe('SchedulePage', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-12-16T15:00:00Z'), shouldAdvanceTime: true })
+    vi.spyOn(patientsApi, 'list').mockResolvedValue(PATIENTS)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  it('AC-12 · shows the current week, Monday to Sunday, with each appointment sorted by the start', async () => {
+    // Arrange
+    const list = vi.spyOn(appointmentsApi, 'list').mockResolvedValue({
+      appointments: [
+        appointment('2026-12-16T17:00:00.000Z'),
+        appointment('2026-12-17T12:00:00.000Z', { type: 'parent_guidance', patientName: 'Pedro Reis' }),
+      ],
+    })
+
+    // Act
+    renderSchedule()
+
+    // Assert
+    const thursday = await screen.findByRole('region', { name: /quinta-feira, 17\/12/i })
+    expect(within(thursday).getByRole('link')).toHaveTextContent('09:00–09:50 · Pedro Reis · Orientação parental')
+    const wednesday = screen.getByRole('region', { name: /quarta-feira, 16\/12/i })
+    expect(within(wednesday).getByRole('link')).toHaveTextContent('14:00–14:50 · Maria Oliveira · Atendimento')
+    expect(screen.getAllByRole('region').map((day) => day.getAttribute('aria-label'))).toHaveLength(7)
+    expect(list).toHaveBeenCalledWith({ from: '2026-12-14', to: '2026-12-20', patientId: null })
+  })
+
+  it('AC-12 · "Próxima" shows the next week', async () => {
+    // Arrange
+    const list = vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+    const { user } = renderSchedule()
+    await screen.findByText(APPOINTMENT_MESSAGES.emptyWeek)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Próxima' }))
+
+    // Assert
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ from: '2026-12-21', to: '2026-12-27', patientId: null }))
+  })
+
+  it('AC-12 · "Anterior" shows the week before', async () => {
+    // Arrange
+    const list = vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+    const { user } = renderSchedule()
+    await screen.findByText(APPOINTMENT_MESSAGES.emptyWeek)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Anterior' }))
+
+    // Assert
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ from: '2026-12-07', to: '2026-12-13', patientId: null }))
+  })
+
+  it('AC-12 · "Hoje" goes back to the current week', async () => {
+    // Arrange
+    const list = vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+    const { user } = renderSchedule('/schedule?date=2027-03-10')
+    await screen.findByText(APPOINTMENT_MESSAGES.emptyWeek)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Hoje' }))
+
+    // Assert
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ from: '2026-12-14', to: '2026-12-20', patientId: null }))
+  })
+
+  it('AC-13 · "Dia" shows only the chosen day and keeps the view in the URL', async () => {
+    // Arrange
+    const list = vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+    const { user } = renderSchedule()
+    await screen.findByText(APPOINTMENT_MESSAGES.emptyWeek)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Dia' }))
+
+    // Assert
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ from: '2026-12-16', to: '2026-12-16', patientId: null }))
+    expect(screen.getByTestId('path')).toHaveTextContent('/schedule?view=day&date=2026-12-16')
+  })
+
+  it('AC-13 · a URL with the day view opens that day', async () => {
+    // Arrange
+    const list = vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+
+    // Act
+    renderSchedule('/schedule?view=day&date=2026-12-18')
+
+    // Assert
+    expect(await screen.findByText(APPOINTMENT_MESSAGES.emptyDay)).toBeInTheDocument()
+    expect(list).toHaveBeenCalledWith({ from: '2026-12-18', to: '2026-12-18', patientId: null })
+  })
+
+  it('AC-14 · "Filtrar por paciente" asks only for the appointments of that patient', async () => {
+    // Arrange
+    const list = vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+    const { user } = renderSchedule()
+    await screen.findByRole('option', { name: 'Pedro Reis' })
+
+    // Act
+    await user.selectOptions(screen.getByLabelText('Filtrar por paciente'), 'Pedro Reis')
+
+    // Assert
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ from: '2026-12-14', to: '2026-12-20', patientId: PEDRO_ID }))
+  })
+
+  it('AC-14 · "Todos os pacientes" removes the filter', async () => {
+    // Arrange
+    const list = vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+    const { user } = renderSchedule(`/schedule?patientId=${PEDRO_ID}`)
+    await screen.findByRole('option', { name: 'Pedro Reis' })
+
+    // Act
+    await user.selectOptions(screen.getByLabelText('Filtrar por paciente'), 'Todos os pacientes')
+
+    // Assert
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ from: '2026-12-14', to: '2026-12-20', patientId: null }))
+  })
+
+  it('AC-15 · an empty week offers to schedule on the date shown', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+
+    // Act
+    renderSchedule()
+
+    // Assert
+    expect(await screen.findByText(APPOINTMENT_MESSAGES.emptyWeek)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Agendar atendimento' })).toHaveAttribute('href', '/schedule/new?date=2026-12-16')
+  })
+
+  it('AC-15 · an empty day offers to schedule on that day', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+
+    // Act
+    renderSchedule('/schedule?view=day&date=2026-12-18')
+
+    // Assert
+    expect(await screen.findByText(APPOINTMENT_MESSAGES.emptyDay)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Agendar atendimento' })).toHaveAttribute('href', '/schedule/new?date=2026-12-18')
+  })
+
+  it('AC-16 · shows the times in Brasília even in a device in Lisbon', async () => {
+    // Arrange
+    vi.stubEnv('TZ', 'Europe/Lisbon')
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [appointment('2026-12-16T23:30:00.000Z')] })
+
+    // Act
+    renderSchedule()
+
+    // Assert
+    const wednesday = await screen.findByRole('region', { name: /quarta-feira, 16\/12/i })
+    expect(await within(wednesday).findByRole('link')).toHaveTextContent('20:30–21:20 · Maria Oliveira')
+  })
+
+  it('AC-3 · shows the message left by the scheduling', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+
+    // Act
+    renderSchedule({ pathname: '/schedule', search: '?view=day&date=2026-12-16', state: { notice: APPOINTMENT_MESSAGES.created(10) } })
+
+    // Assert
+    expect(await screen.findByText('10 atendimentos agendados.')).toBeInTheDocument()
+  })
+})

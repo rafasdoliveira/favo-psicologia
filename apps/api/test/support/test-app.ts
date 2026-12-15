@@ -67,7 +67,8 @@ export async function deleteUsers(prisma: PrismaService, emails: string[]) {
   })
   const accountIds = users.flatMap((user) => user.memberships.map((m) => m.accountId))
   await prisma.user.deleteMany({ where: { email: { in: emails } } })
-  // Patients are never deleted by the app (SPEC-004); the tests remove their own before the account
+  // Patients and appointments are never deleted by the app (SPEC-004, SPEC-006); the tests remove their own before the account
+  await prisma.appointment.deleteMany({ where: { accountId: { in: accountIds } } })
   await prisma.patient.deleteMany({ where: { accountId: { in: accountIds } } })
   await prisma.account.deleteMany({ where: { id: { in: accountIds } } })
 }

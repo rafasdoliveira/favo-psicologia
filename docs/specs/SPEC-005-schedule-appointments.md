@@ -1,12 +1,12 @@
 # SPEC-005 · Schedule appointments and see the schedule
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-14
 - **Date:** 2026-12-14
 - **User story:** US-003 (#13)
-- **Issue:** —
+- **Issue:** #38
 - **Type:** feat
 - **Area:** `apps/api` (new `appointments` module), `packages/shared` (appointment schemas and the series rule), `apps/web` (schedule and appointment form)
 - **Source:** US-003 (#13); conversation with the owner on 2026-12-14 (only appointments with a registered patient, calendar months, series up to one year and 104 sessions)
@@ -120,3 +120,43 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `38-schedule-appointments` (#38). API in `apps/api/test/appointments.e2e-spec.ts` (e2e), rules in `packages/shared/src/appointments.test.ts` (shared), screens in `apps/web/src/pages/schedule/` (`AppointmentFormPage.test.tsx`, `SchedulePage.test.tsx`, `AppointmentPage.test.tsx`).
+
+| Criterion | Test | Status |
+| --------- | ---- | ------ |
+| AC-1 | e2e · AC-1; shared · AC-1 (2); `AppointmentFormPage.test.tsx` · AC-1 (2, one opening the schedule with the message and the appointment) | ✅ |
+| AC-2 | shared · AC-2 (2); `AppointmentFormPage.test.tsx` · AC-2 (4: the count and each change of the end, the frequency and the first date) | ✅ |
+| AC-3 | e2e · AC-3; `AppointmentFormPage.test.tsx` · AC-3 (2); `SchedulePage.test.tsx` · AC-3 | ✅ |
+| AC-4 | e2e · AC-4; shared · AC-4 | ✅ |
+| AC-5 | e2e · AC-5; shared · AC-5 | ✅ |
+| AC-6 | e2e · AC-6; shared · AC-6 (5, with the one-year limit also for "Após N sessões" and Portuguese messages for a malformed series); `AppointmentFormPage.test.tsx` · AC-6 | ✅ |
+| AC-7 | e2e · AC-7; `AppointmentFormPage.test.tsx` · AC-7 | ✅ |
+| AC-8 | e2e · AC-8; `AppointmentFormPage.test.tsx` · AC-8 (4: the resend, both appointments in the schedule, and a change after the warning closes it and is checked again) | ✅ |
+| AC-9 | `AppointmentFormPage.test.tsx` · AC-9 | ✅ |
+| AC-10 | e2e · AC-10 (2); `AppointmentFormPage.test.tsx` · AC-10 | ✅ |
+| AC-11 | e2e · AC-11 (2, also a cancelled appointment does not clash) | ✅ |
+| AC-12 | e2e · AC-12; shared · AC-12 (2); `SchedulePage.test.tsx` · AC-12 (4) | ✅ |
+| AC-13 | `SchedulePage.test.tsx` · AC-13 (2) | ✅ |
+| AC-14 | e2e · AC-14; `SchedulePage.test.tsx` · AC-14 (2) | ✅ |
+| AC-15 | `SchedulePage.test.tsx` · AC-15 (2, week and day); `AppointmentFormPage.test.tsx` · AC-15 | ✅ |
+| AC-16 | e2e · AC-16; shared · AC-16 (2, in Lisbon); `SchedulePage.test.tsx` · AC-16 | ✅ |
+| AC-17 | e2e · AC-17; shared · AC-17 (2) | ✅ |
+| AC-18 | e2e · AC-18 (2, also a series without a date); shared · AC-18 (3); `AppointmentFormPage.test.tsx` · AC-18 (4) | ✅ |
+| AC-19 | e2e · AC-19 (2); `AppointmentFormPage.test.tsx` · AC-19 (2) | ✅ |
+| AC-20 | e2e · AC-20 (3); `AppointmentPage.test.tsx` · AC-20 (2) | ✅ |
+| AC-21 | e2e · AC-21; `apps/web/src/App.test.tsx` · AC-21 | ✅ |
+| AC-22 | e2e · AC-22; shared · AC-22 | ✅ |
+| AC-23 | `AppointmentFormPage.test.tsx` · AC-23 (2, also the patients that could not be loaded) | ✅ |
+| AC-24 | e2e · AC-24 (4: clash, inactive patient, invalid fields, another account's read) | ✅ |
+
+Notes:
+
+- The type of AC-18 cannot be invalid on the screen (a select): only the API and the shared schema test it.
+- A `patientId` that is not a UUID in the list answers an empty list, as one of another account (AC-20).
+- An end date that gives too many sessions answers under `repeat.until`; a series ending "Após N sessões" more than one year later answers the end-date message under `repeat.count`.
+- The patient pickers load the first 100 patients (#40).
+- The clash check and the insert are not one transaction: two requests at the same moment may both pass, which only skips the warning (comment in `AppointmentsService`).
+- Manual check through the Vite proxy with a signed-in user: a weekly series of 3, the 409 on a clash and the list of the week; the API log had no name or notes.
