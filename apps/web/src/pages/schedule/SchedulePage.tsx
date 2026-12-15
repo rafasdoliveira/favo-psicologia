@@ -11,7 +11,7 @@ import { dayLabel, timeRange, typeLabel } from './format'
 
 type View = 'week' | 'day'
 
-/** `/schedule`: the week or the day, in Brasília time (SPEC-005, AC-12 to AC-16). */
+/** `/schedule`: the week or the day, in Brasília time (SPEC-005, AC-12 to AC-16), with the cancelled ones (SPEC-006, AC-5). */
 export function SchedulePage() {
   const [params, setParams] = useSearchParams()
   const location = useLocation()
@@ -131,6 +131,8 @@ function Day({ day, appointments }: Readonly<{ day: string; appointments: Appoin
               )}
             >
               {timeRange(appointment)} · {appointment.patientName} · {typeLabel(appointment)}
+              {/* inline-block keeps the line of the cancelled text out of the label */}
+              {appointment.status === 'cancelled' && <span className="ml-1 inline-block font-medium text-slate-600">Cancelado</span>}
             </Link>
           </li>
         ))}

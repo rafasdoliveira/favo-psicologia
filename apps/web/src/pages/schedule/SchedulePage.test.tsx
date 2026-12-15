@@ -181,4 +181,21 @@ describe('SchedulePage', () => {
     // Assert
     expect(await screen.findByText('10 atendimentos agendados.')).toBeInTheDocument()
   })
+
+  it('SPEC-006 AC-5 · keeps a cancelled appointment in the schedule, struck through and labeled "Cancelado"', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({
+      appointments: [appointment('2026-12-16T17:00:00.000Z', { status: 'cancelled' }), appointment('2026-12-17T17:00:00.000Z')],
+    })
+
+    // Act
+    renderSchedule()
+
+    // Assert
+    const [cancelled, kept] = await screen.findAllByRole('link', { name: /Maria Oliveira/ })
+    expect(cancelled).toHaveTextContent(/14:00–14:50 · Maria Oliveira · Atendimento\s*Cancelado/)
+    expect(cancelled).toHaveClass('line-through')
+    expect(kept).not.toHaveTextContent('Cancelado')
+    expect(kept).not.toHaveClass('line-through')
+  })
 })

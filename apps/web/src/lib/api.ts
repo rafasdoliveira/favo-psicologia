@@ -4,10 +4,13 @@ import type {
   ConfirmEmailResponse,
   MessageResponse,
   Appointment,
+  AppointmentChanged,
+  AppointmentChangeInput,
   AppointmentInput,
   AppointmentList,
   AppointmentListQuery,
   AppointmentsCreated,
+  ChangeScope,
   Patient,
   PatientCreated,
   PatientInput,
@@ -373,7 +376,7 @@ export const patientsApi = {
     authorizedJson<Patient>(`/api/patients/${encodeURIComponent(id)}/status`, 'PATCH', { active }),
 }
 
-// ── Appointments (SPEC-005) ─────────────────────────────────────────────────
+// ── Appointments (SPEC-005, SPEC-006) ─────────────────────────────────────────────────
 
 export const appointmentsApi = {
   list: (query: AppointmentListQuery) => {
@@ -383,4 +386,8 @@ export const appointmentsApi = {
   },
   get: (id: string) => authorizedJson<Appointment>(`/api/appointments/${encodeURIComponent(id)}`, 'GET'),
   create: (input: AppointmentInput) => authorizedJson<AppointmentsCreated>('/api/appointments', 'POST', input),
+  change: (id: string, input: AppointmentChangeInput) =>
+    authorizedJson<AppointmentChanged>(`/api/appointments/${encodeURIComponent(id)}`, 'PUT', input),
+  cancel: (id: string, scope: ChangeScope) =>
+    authorizedJson<AppointmentChanged>(`/api/appointments/${encodeURIComponent(id)}/cancel`, 'POST', { scope }),
 }

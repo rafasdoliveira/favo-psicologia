@@ -1,38 +1,28 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   APPOINTMENT_MESSAGES,
-  APPOINTMENT_TYPE_LABELS,
-  APPOINTMENT_TYPES,
   appointmentSchema,
   AUTH_MESSAGES,
   DEFAULT_DURATION_MINUTES,
   FREQUENCIES,
   FREQUENCY_LABELS,
-  formatDateBr,
   isRealDate,
   checkSeries,
   MAX_SERIES_SESSIONS,
-  saoPauloParts,
   todayInSaoPaulo,
   validate,
 } from '@favo/shared'
-import type { AppointmentConflict, AppointmentData, AppointmentInput, AppointmentType, Frequency } from '@favo/shared'
+import type { AppointmentConflict, AppointmentData, AppointmentInput, Frequency } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
-import { Button, Label } from '@/components/ui/index'
+import { Button } from '@/components/ui/index'
 import { useCreateAppointments } from '@/hooks/mutations/useAppointmentMutations'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
-import { ApiRequestError } from '@/lib/api'
-import { dateAndTimeRange } from './format'
+import { ChoiceField, ClashWarning, type Fields, readFailure, SELECT, SessionFields, sessionInput, type SessionForm } from './form-parts'
 
-interface Form {
+interface Form extends SessionForm {
   patientId: string
-  date: string
-  time: string
-  duration: string
-  type: AppointmentType
-  notes: string
   repeat: boolean
   frequency: Frequency
   ends: 'count' | 'until'
@@ -40,16 +30,10 @@ interface Form {
   until: string
 }
 
-type Fields = Record<string, string>
-
 function toInput(form: Form, allowOverlap: boolean): AppointmentInput {
   return {
     patientId: form.patientId,
-    date: form.date,
-    time: form.time,
-    durationMinutes: form.duration.trim() === '' ? Number.NaN : Number(form.duration),
-    type: form.type,
-    notes: form.notes,
+    ...sessionInput(form),
     repeat: form.repeat
       ? {
           frequency: form.frequency,
@@ -72,13 +56,6 @@ function seriesPreview(form: Form) {
   })
   if ('field' in series) return null
   return APPOINTMENT_MESSAGES.seriesPreview(series.dates.length, series.dates[0], series.dates[series.dates.length - 1])
-}
-
-function conflictText(conflict: AppointmentConflict, series: boolean) {
-  const other = `${dateAndTimeRange(conflict.appointment)} · ${conflict.appointment.patientName}.`
-  if (!series) return `Este horário coincide com: ${other}`
-  const session = saoPauloParts(conflict.start)
-  return `A sessão de ${formatDateBr(session.date)} ${session.time} coincide com: ${other}`
 }
 
 /** `/schedule/new`: one appointment or a series (SPEC-005). */
@@ -133,15 +110,10 @@ export function AppointmentFormPage() {
       const { appointments } = await create.mutateAsync(payload)
       navigate(`/schedule?view=day&date=${payload.date}`, { state: { notice: APPOINTMENT_MESSAGES.created(appointments.length) } })
     } catch (error) {
-      if (!(error instanceof ApiRequestError) || error.status === 0 || error.status >= 500) {
-        return refuse({}, AUTH_MESSAGES.unexpected)
-      }
-      if (error.status === 409 && Array.isArray(error.body.conflicts)) {
-        setClashed(payload)
-        return setConflicts(error.body.conflicts as AppointmentConflict[])
-      }
-      const hasFields = Object.keys(error.fields).length > 0
-      refuse(error.fields, hasFields ? AUTH_MESSAGES.invalidData : error.message)
+      const failure = readFailure(error)
+      if (!('conflicts' in failure)) return refuse(failure.fields, failure.message)
+      setClashed(payload)
+      setConflicts(failure.conflicts)
     }
   }
 
@@ -167,7 +139,7 @@ export function AppointmentFormPage() {
     <form onSubmit={handleSubmit} noValidate className="mx-auto max-w-2xl space-y-6">
       <h1 className="text-lg font-semibold text-slate-900">Agendar atendimento</h1>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <SessionFields form={form} fields={fields} onChange={(changes) => update({ ...form, ...changes })}>
         <ChoiceField label="Paciente" error={fields.patientId ?? (patients.isError ? AUTH_MESSAGES.unexpected : undefined)}>
           {(props) => (
             <select {...props} value={form.patientId} onChange={set('patientId')} className={SELECT}>
@@ -180,33 +152,7 @@ export function AppointmentFormPage() {
             </select>
           )}
         </ChoiceField>
-        <ChoiceField label="Tipo" error={fields.type}>
-          {(props) => (
-            <select {...props} value={form.type} onChange={set('type')} className={SELECT}>
-              {APPOINTMENT_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {APPOINTMENT_TYPE_LABELS[type]}
-                </option>
-              ))}
-            </select>
-          )}
-        </ChoiceField>
-        <TextField label="Data" type="date" value={form.date} onChange={set('date')} error={fields.date} />
-        <TextField label="Horário" type="time" value={form.time} onChange={set('time')} error={fields.time} hint="Horário de Brasília." />
-        <TextField
-          label="Duração (minutos)"
-          type="number"
-          min={10}
-          max={480}
-          value={form.duration}
-          onChange={set('duration')}
-          error={fields.durationMinutes}
-        />
-      </div>
-
-      <ChoiceField label="Observações" error={fields.notes}>
-        {(props) => <textarea {...props} value={form.notes} onChange={set('notes')} rows={3} className={`${SELECT} h-auto py-2`} />}
-      </ChoiceField>
+      </SessionFields>
 
       <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4">
         <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
@@ -259,24 +205,14 @@ export function AppointmentFormPage() {
       </fieldset>
 
       {conflicts.length > 0 && (
-        <div role="alertdialog" aria-labelledby="clash-title" className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
-          <p id="clash-title" className="text-sm font-medium text-amber-900">
-            {APPOINTMENT_MESSAGES.overlap}
-          </p>
-          <ul className="space-y-1 text-sm text-amber-900">
-            {conflicts.map((conflict) => (
-              <li key={`${conflict.start}-${conflict.appointment.id}`}>{conflictText(conflict, clashed?.repeat != null)}</li>
-            ))}
-          </ul>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={saveAnyway} disabled={create.isPending}>
-              Agendar mesmo assim
-            </Button>
-            <Button type="button" variant="outline" onClick={closeWarning}>
-              Escolher outro horário
-            </Button>
-          </div>
-        </div>
+        <ClashWarning
+          conflicts={conflicts}
+          series={clashed?.repeat != null}
+          confirmLabel="Agendar mesmo assim"
+          pending={create.isPending}
+          onConfirm={saveAnyway}
+          onClose={closeWarning}
+        />
       )}
 
       {formError && <FormAlert>{formError}</FormAlert>}
@@ -289,30 +225,5 @@ export function AppointmentFormPage() {
         </Link>
       </div>
     </form>
-  )
-}
-
-const SELECT = 'h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm'
-
-interface ChoiceProps {
-  id: string
-  'aria-invalid'?: boolean
-  'aria-describedby'?: string
-}
-
-/** A labeled select or textarea whose error is announced as its description, like TextField. */
-function ChoiceField({ label, error, children }: Readonly<{ label: string; error?: string; children: (props: ChoiceProps) => ReactNode }>) {
-  const id = useId()
-  const descriptionId = `${id}-description`
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? descriptionId : undefined })}
-      {error && (
-        <p id={descriptionId} className="text-xs text-red-600">
-          {error}
-        </p>
-      )}
-    </div>
   )
 }
