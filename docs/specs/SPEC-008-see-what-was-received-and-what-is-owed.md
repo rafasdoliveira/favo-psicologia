@@ -1,9 +1,9 @@
 # SPEC-008 · See what was received and what is owed
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-15
 - **Date:** 2026-12-15
 - **User story:** US-004 (#14)
 - **Issue:** —
@@ -91,7 +91,7 @@ Web routes, behind the sign-in: `/finances` (the sidebar's "Financeiro"), with `
 
 ## Risks and questions
 
-None blocks a criterion as written; each is the agent's proposal, confirmed or changed by the owner at the approval:
+Proposed by the agent and kept by the owner at the approval (2026-12-15); none blocks a criterion:
 
 - The month is the one of the session, not of the payment (AC-5), so "Recebido", "Pendente" and "A realizar" add up to what the month's sessions are worth. A report by payment date, useful for tax, would be another story.
 - Sessions still to come are separate from "Pendente" (AC-1): with series of up to one year, adding them up would show as owed sessions that have not happened.

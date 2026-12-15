@@ -1,9 +1,9 @@
 # SPEC-007 · Set the fee and record the payment of an appointment
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-15
 - **Date:** 2026-12-15
 - **User story:** US-004 (#14)
 - **Issue:** —
@@ -95,7 +95,7 @@ In the API an amount is text with two decimals and a dot (`"180.00"`), never a J
 
 ## Risks and questions
 
-None blocks a criterion as written; each is the agent's proposal, confirmed or changed by the owner at the approval:
+Proposed by the agent and kept by the owner at the approval (2026-12-15); none blocks a criterion:
 
 - The fee is optional, because the appointments already scheduled have none and the psychologist may not know it yet (AC-3). Alternative: required in new appointments.
 - A cancelled appointment that was paid leaves the totals, as the story asks, but its payment date stays stored (AC-14). If she keeps the money of a late cancellation, she leaves the session scheduled.
