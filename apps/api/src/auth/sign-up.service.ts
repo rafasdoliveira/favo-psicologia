@@ -119,7 +119,8 @@ export class SignUpService implements OnModuleDestroy {
       const warning = accountExistsEmail(email, `${this.appUrl}/sign-in`)
       this.background.run('send the account-exists e-mail', () => this.mail.send(warning))
     } else {
-      await this.sendNewLink(user.id, email)
+      // Not awaited: the link transaction waits behind any resend of the same user, and its time or failure would tell the account apart
+      this.background.run('issue the confirmation link', () => this.sendNewLink(user.id, email))
     }
     return true
   }
