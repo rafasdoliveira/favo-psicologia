@@ -11,13 +11,13 @@ import {
   FREQUENCY_LABELS,
   formatDateBr,
   isRealDate,
+  checkSeries,
   MAX_SERIES_SESSIONS,
   saoPauloParts,
-  seriesDates,
   todayInSaoPaulo,
   validate,
 } from '@favo/shared'
-import type { AppointmentConflict, AppointmentInput, AppointmentType, Frequency } from '@favo/shared'
+import type { AppointmentConflict, AppointmentData, AppointmentInput, AppointmentType, Frequency } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { Button, Label } from '@/components/ui/index'
@@ -64,13 +64,14 @@ function toInput(form: Form, allowOverlap: boolean): AppointmentInput {
 /** "Serão criados N atendimentos, de ... a ..." while the series is valid (AC-2). */
 function seriesPreview(form: Form) {
   if (!form.repeat || !isRealDate(form.date)) return null
-  const count = form.ends === 'count' ? Number(form.count) : null
-  const until = form.ends === 'until' && isRealDate(form.until) && form.until > form.date ? form.until : null
-  if (form.ends === 'count' && (!Number.isInteger(count) || count! < 2 || count! > MAX_SERIES_SESSIONS)) return null
-  if (form.ends === 'until' && !until) return null
-  const dates = seriesDates(form.date, { frequency: form.frequency, count, until })
-  if (dates.length < 2 || dates.length > MAX_SERIES_SESSIONS) return null
-  return APPOINTMENT_MESSAGES.seriesPreview(dates.length, dates[0], dates[dates.length - 1])
+  if (form.ends === 'until' && !isRealDate(form.until)) return null
+  const series = checkSeries(form.date, {
+    frequency: form.frequency,
+    count: form.ends === 'count' ? Number(form.count) : null,
+    until: form.ends === 'until' ? form.until : null,
+  })
+  if ('field' in series) return null
+  return APPOINTMENT_MESSAGES.seriesPreview(series.dates.length, series.dates[0], series.dates[series.dates.length - 1])
 }
 
 function conflictText(conflict: AppointmentConflict, series: boolean) {
@@ -103,30 +104,40 @@ export function AppointmentFormPage() {
   const [fields, setFields] = useState<Fields>({})
   const [formError, setFormError] = useState('')
   const [conflicts, setConflicts] = useState<AppointmentConflict[]>([])
+  // What was sent when the clash warning came: "Agendar mesmo assim" sends exactly that (AC-8)
+  const [clashed, setClashed] = useState<AppointmentData | null>(null)
+
+  const closeWarning = () => {
+    setConflicts([])
+    setClashed(null)
+  }
+
+  // A change makes the warning stale: closing it keeps a new time from going out unchecked
+  const update = (next: Form) => {
+    setForm(next)
+    closeWarning()
+  }
 
   const set =
     <K extends keyof Form>(field: K) =>
     (event: { target: { value: string } }) =>
-      setForm({ ...form, [field]: event.target.value as Form[K] })
+      update({ ...form, [field]: event.target.value as Form[K] })
 
   const refuse = (errors: Fields, message: string) => {
     setFields(errors)
     setFormError(message)
   }
 
-  const send = async (allowOverlap: boolean) => {
-    const result = validate(appointmentSchema, toInput(form, allowOverlap))
-    if (!result.success) return refuse(result.fields, AUTH_MESSAGES.invalidData)
-    refuse({}, '')
-    setConflicts([])
+  const save = async (payload: AppointmentData) => {
     try {
-      const { appointments } = await create.mutateAsync(result.data)
-      navigate(`/schedule?view=day&date=${form.date}`, { state: { notice: APPOINTMENT_MESSAGES.created(appointments.length) } })
+      const { appointments } = await create.mutateAsync(payload)
+      navigate(`/schedule?view=day&date=${payload.date}`, { state: { notice: APPOINTMENT_MESSAGES.created(appointments.length) } })
     } catch (error) {
       if (!(error instanceof ApiRequestError) || error.status === 0 || error.status >= 500) {
         return refuse({}, AUTH_MESSAGES.unexpected)
       }
       if (error.status === 409 && Array.isArray(error.body.conflicts)) {
+        setClashed(payload)
         return setConflicts(error.body.conflicts as AppointmentConflict[])
       }
       const hasFields = Object.keys(error.fields).length > 0
@@ -136,7 +147,18 @@ export function AppointmentFormPage() {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    void send(false)
+    closeWarning()
+    const result = validate(appointmentSchema, toInput(form, false))
+    if (!result.success) return refuse(result.fields, AUTH_MESSAGES.invalidData)
+    refuse({}, '')
+    void save(result.data)
+  }
+
+  const saveAnyway = () => {
+    if (!clashed) return
+    const payload = { ...clashed, allowOverlap: true }
+    closeWarning()
+    void save(payload)
   }
 
   const preview = seriesPreview(form)
@@ -146,7 +168,7 @@ export function AppointmentFormPage() {
       <h1 className="text-lg font-semibold text-slate-900">Agendar atendimento</h1>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <ChoiceField label="Paciente" error={fields.patientId}>
+        <ChoiceField label="Paciente" error={fields.patientId ?? (patients.isError ? AUTH_MESSAGES.unexpected : undefined)}>
           {(props) => (
             <select {...props} value={form.patientId} onChange={set('patientId')} className={SELECT}>
               <option value="">Escolha o paciente</option>
@@ -188,7 +210,7 @@ export function AppointmentFormPage() {
 
       <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4">
         <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
-          <input type="checkbox" checked={form.repeat} onChange={(event) => setForm({ ...form, repeat: event.target.checked })} />
+          <input type="checkbox" checked={form.repeat} onChange={(event) => update({ ...form, repeat: event.target.checked })} />
           Repetir
         </label>
         {form.repeat && (
@@ -208,11 +230,11 @@ export function AppointmentFormPage() {
               <legend className="text-sm font-medium text-slate-800">Termina</legend>
               <div className="flex flex-wrap items-start gap-4">
                 <label className="flex items-center gap-2 text-sm">
-                  <input type="radio" name="ends" checked={form.ends === 'count'} onChange={() => setForm({ ...form, ends: 'count' })} />
+                  <input type="radio" name="ends" checked={form.ends === 'count'} onChange={() => update({ ...form, ends: 'count' })} />
                   Após
                 </label>
                 <label className="flex items-center gap-2 text-sm">
-                  <input type="radio" name="ends" checked={form.ends === 'until'} onChange={() => setForm({ ...form, ends: 'until' })} />
+                  <input type="radio" name="ends" checked={form.ends === 'until'} onChange={() => update({ ...form, ends: 'until' })} />
                   Em
                 </label>
               </div>
@@ -243,14 +265,14 @@ export function AppointmentFormPage() {
           </p>
           <ul className="space-y-1 text-sm text-amber-900">
             {conflicts.map((conflict) => (
-              <li key={`${conflict.start}-${conflict.appointment.id}`}>{conflictText(conflict, form.repeat)}</li>
+              <li key={`${conflict.start}-${conflict.appointment.id}`}>{conflictText(conflict, clashed?.repeat != null)}</li>
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => void send(true)} disabled={create.isPending}>
+            <Button type="button" onClick={saveAnyway} disabled={create.isPending}>
               Agendar mesmo assim
             </Button>
-            <Button type="button" variant="outline" onClick={() => setConflicts([])}>
+            <Button type="button" variant="outline" onClick={closeWarning}>
               Escolher outro horário
             </Button>
           </div>

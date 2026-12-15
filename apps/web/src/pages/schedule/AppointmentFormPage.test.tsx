@@ -5,6 +5,15 @@ import { ApiRequestError, appointmentsApi, patientsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
 import { appointment, MARIA_ID, PATIENTS } from './fixtures'
 import { AppointmentFormPage } from './AppointmentFormPage'
+import { ScheduleRoutes } from './ScheduleRoutes'
+
+/** The form with the schedule it leads to, to see what the schedule shows after saving. */
+function renderWithSchedule() {
+  return renderAt('/schedule/new', '*', <ScheduleRoutes />)
+}
+
+const series = (count: number) =>
+  Array.from({ length: count }, (_, i) => appointment(new Date(Date.UTC(2026, 11, 16 + 7 * i, 17)).toISOString()))
 
 function renderForm(entry = '/schedule/new') {
   return renderAt(entry, '/schedule/new', <AppointmentFormPage />)
@@ -88,18 +97,88 @@ describe('AppointmentFormPage', () => {
     expect(screen.getByText(APPOINTMENT_MESSAGES.seriesPreview(10, '2026-12-16', '2027-02-17'))).toBeInTheDocument()
   })
 
+  it('AC-1 · the schedule opens on the day with the message and the appointment', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'create').mockResolvedValue({ appointments: [appointment('2026-12-16T17:00:00.000Z')] })
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [appointment('2026-12-16T17:00:00.000Z')] })
+    const { user } = renderWithSchedule()
+    await fillOne(user)
+
+    // Act
+    await save(user)
+
+    // Assert
+    expect(await screen.findByText('Atendimento agendado.')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /14:00–14:50 · Maria Oliveira/ })).toBeInTheDocument()
+  })
+
   it('AC-2 · the count follows a change of the end', async () => {
+    // Arrange
+    const { user } = renderForm()
+    await fillOne(user)
+    await repeatWeekly(user, '10')
+    await user.click(screen.getByLabelText('Em'))
+
+    // Act
+    await user.type(screen.getByLabelText('Data final'), '2027-01-13')
+
+    // Assert
+    expect(screen.getByText(APPOINTMENT_MESSAGES.seriesPreview(5, '2026-12-16', '2027-01-13'))).toBeInTheDocument()
+  })
+
+  it('AC-2 · the count follows a change of the frequency', async () => {
     // Arrange
     const { user } = renderForm()
     await fillOne(user)
     await repeatWeekly(user, '10')
 
     // Act
-    await user.click(screen.getByLabelText('Em'))
-    await user.type(screen.getByLabelText('Data final'), '2027-01-13')
+    await user.selectOptions(screen.getByLabelText('Repetir a cada'), 'A cada 2 semanas')
 
     // Assert
-    expect(screen.getByText(APPOINTMENT_MESSAGES.seriesPreview(5, '2026-12-16', '2027-01-13'))).toBeInTheDocument()
+    expect(screen.getByText(APPOINTMENT_MESSAGES.seriesPreview(10, '2026-12-16', '2027-04-21'))).toBeInTheDocument()
+  })
+
+  it('AC-2 · the count follows a change of the first date', async () => {
+    // Arrange
+    const { user } = renderForm()
+    await fillOne(user)
+    await repeatWeekly(user, '10')
+    const date = screen.getByLabelText('Data')
+    await user.clear(date)
+
+    // Act
+    await user.type(date, '2026-12-17')
+
+    // Assert
+    expect(screen.getByText(APPOINTMENT_MESSAGES.seriesPreview(10, '2026-12-17', '2027-02-18'))).toBeInTheDocument()
+  })
+
+  it('AC-6 · shows no count for a series ending more than one year after the first session', async () => {
+    // Arrange
+    const { user } = renderForm()
+    await fillOne(user)
+
+    // Act
+    await repeatWeekly(user, '54')
+
+    // Assert
+    expect(screen.queryByText(/Serão criados/)).not.toBeInTheDocument()
+  })
+
+  it('AC-3 · the schedule shows how many appointments were scheduled', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'create').mockResolvedValue({ appointments: series(10) })
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+    const { user } = renderWithSchedule()
+    await fillOne(user)
+    await repeatWeekly(user, '10')
+
+    // Act
+    await save(user)
+
+    // Assert
+    expect(await screen.findByText('10 atendimentos agendados.')).toBeInTheDocument()
   })
 
   it('AC-3 · sends the series of 10 weekly sessions', async () => {
@@ -150,6 +229,64 @@ describe('AppointmentFormPage', () => {
     // Assert
     expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ allowOverlap: true }))
     expect(await screen.findByTestId('path')).toHaveTextContent('/schedule?view=day&date=2026-12-16')
+  })
+
+  it('AC-8 · after "Agendar mesmo assim" the schedule shows both appointments', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'create')
+      .mockRejectedValueOnce(overlap([{ start: '2026-12-16T17:00:00.000Z', other: '2026-12-16T17:00:00.000Z' }]))
+      .mockResolvedValueOnce({ appointments: [appointment('2026-12-16T17:00:00.000Z', { id: 'new' })] })
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({
+      appointments: [appointment('2026-12-16T17:00:00.000Z'), appointment('2026-12-16T17:00:00.000Z', { id: 'new', patientName: 'Pedro Reis' })],
+    })
+    const { user } = renderWithSchedule()
+    await fillOne(user)
+    await save(user)
+
+    // Act
+    await user.click(await screen.findByRole('button', { name: 'Agendar mesmo assim' }))
+
+    // Assert
+    expect(await screen.findByRole('link', { name: /Maria Oliveira/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Pedro Reis/ })).toBeInTheDocument()
+  })
+
+  it('AC-8 · a change of the form after the warning closes it', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'create').mockRejectedValue(
+      overlap([{ start: '2026-12-16T17:00:00.000Z', other: '2026-12-16T17:00:00.000Z' }]),
+    )
+    const { user } = renderForm()
+    await fillOne(user)
+    await save(user)
+    await screen.findByRole('alertdialog')
+
+    // Act
+    await user.type(screen.getByLabelText('Observações'), 'x')
+
+    // Assert
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('AC-8 · after a change, saving checks the new time for clashes again', async () => {
+    // Arrange
+    const create = vi
+      .spyOn(appointmentsApi, 'create')
+      .mockRejectedValueOnce(overlap([{ start: '2026-12-16T17:00:00.000Z', other: '2026-12-16T17:00:00.000Z' }]))
+      .mockResolvedValueOnce({ appointments: [appointment('2026-12-16T19:00:00.000Z')] })
+    const { user } = renderForm()
+    await fillOne(user)
+    await save(user)
+    await screen.findByRole('alertdialog')
+    const time = screen.getByLabelText('Horário')
+    await user.clear(time)
+    await user.type(time, '16:00')
+
+    // Act
+    await save(user)
+
+    // Assert
+    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ time: '16:00', allowOverlap: false }))
   })
 
   it('AC-9 · "Escolher outro horário" closes the warning, sends nothing and keeps what was typed', async () => {
@@ -220,6 +357,48 @@ describe('AppointmentFormPage', () => {
     expect(screen.getByLabelText('Duração (minutos)')).toHaveValue(5)
     expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
     expect(create).not.toHaveBeenCalled()
+  })
+
+  it('AC-18 · shows the date message for a date that is not real', async () => {
+    // Arrange
+    const create = vi.spyOn(appointmentsApi, 'create')
+    const { user } = renderForm()
+    await fillOne(user)
+    await user.clear(screen.getByLabelText('Data'))
+
+    // Act
+    await save(user)
+
+    // Assert
+    expect(screen.getByLabelText('Data')).toHaveAccessibleDescription(APPOINTMENT_MESSAGES.date)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('AC-18 · shows the notes message for notes over 2,000 characters', async () => {
+    // Arrange
+    const create = vi.spyOn(appointmentsApi, 'create')
+    const { user } = renderForm()
+    await fillOne(user)
+    await user.click(screen.getByLabelText('Observações'))
+    await user.paste('a'.repeat(2001))
+
+    // Act
+    await save(user)
+
+    // Assert
+    expect(screen.getByLabelText('Observações')).toHaveAccessibleDescription(APPOINTMENT_MESSAGES.notes)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('AC-23 · says when the patients to choose from could not be loaded', async () => {
+    // Arrange
+    vi.mocked(patientsApi.list).mockRejectedValue(new ApiRequestError(500, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected }))
+
+    // Act
+    renderForm()
+
+    // Assert
+    expect(await screen.findByLabelText('Paciente')).toHaveAccessibleDescription(AUTH_MESSAGES.unexpected)
   })
 
   it('AC-18 · shows under the field the message of the series', async () => {

@@ -146,6 +146,18 @@ describe('SchedulePage', () => {
     expect(screen.getByRole('link', { name: 'Agendar atendimento' })).toHaveAttribute('href', '/schedule/new?date=2026-12-16')
   })
 
+  it('AC-15 · an empty day offers to schedule on that day', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+
+    // Act
+    renderSchedule('/schedule?view=day&date=2026-12-18')
+
+    // Assert
+    expect(await screen.findByText(APPOINTMENT_MESSAGES.emptyDay)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Agendar atendimento' })).toHaveAttribute('href', '/schedule/new?date=2026-12-18')
+  })
+
   it('AC-16 · shows the times in Brasília even in a device in Lisbon', async () => {
     // Arrange
     vi.stubEnv('TZ', 'Europe/Lisbon')
