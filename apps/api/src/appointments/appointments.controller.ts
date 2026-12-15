@@ -34,7 +34,7 @@ export class AppointmentsController {
   change(
     @Auth() auth: AuthContext,
     @Param('id') id: string,
-    @Body(new SchemaValidationPipe((body) => validate(appointmentChangeSchema, body))) body: AppointmentChangeData,
+    @Body(new SchemaValidationPipe((body) => validate(appointmentChangeSchema, body ?? {}))) body: AppointmentChangeData,
   ) {
     return this.appointments.change(auth.accountId, id, body)
   }
@@ -44,7 +44,7 @@ export class AppointmentsController {
   cancel(
     @Auth() auth: AuthContext,
     @Param('id') id: string,
-    @Body(new SchemaValidationPipe((body) => validate(appointmentCancelSchema, body))) body: AppointmentCancelData,
+    @Body(new SchemaValidationPipe((body) => validate(appointmentCancelSchema, body ?? {}))) body: AppointmentCancelData,
   ) {
     return this.appointments.cancel(auth.accountId, id, body.scope)
   }

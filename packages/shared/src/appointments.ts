@@ -181,7 +181,10 @@ export function checkSeries(first: string, repeat: Repeat): { dates: string[] } 
 
 // ── Schemas ────────────────────────────────────────────────────────────────
 
-const date = (message: string) => z.unknown().refine(isRealDate, { error: message }).transform((value) => value as string)
+/** A year typed by halves, such as 0202, is a real date that the conversion to Brasília time does not take. */
+const isScheduleDate = (value: unknown) => isRealDate(value) && value >= '1900-01-01' && value <= '2100-12-31'
+
+const date = (message: string) => z.unknown().refine(isScheduleDate, { error: message }).transform((value) => value as string)
 
 const repeatSchema = z
   .object(

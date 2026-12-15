@@ -33,7 +33,7 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     list: (query: Record<string, string>) => as('get', '/api/appointments').query(query),
     get: (id: string) => as('get', `/api/appointments/${id}`),
     change: (id: string, body: object) => as('put', `/api/appointments/${id}`).send(body),
-    cancel: (id: string, body: object) => as('post', `/api/appointments/${id}/cancel`).send(body),
+    cancel: (id: string, body?: object) => as('post', `/api/appointments/${id}/cancel`).send(body),
   }
 }
 

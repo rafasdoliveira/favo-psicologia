@@ -115,6 +115,20 @@ describe('appointment changes', () => {
       })
     })
 
+    it('AC-3 · "following" without any change from the opened one counts and changes only that one', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const ids = await weeklySeries(owner)
+      await owner.change(ids[3], { ...FOURTH, durationMinutes: 80, scope: 'this' }).expect(200)
+
+      // Act
+      const response = await owner.change(ids[3], { ...FOURTH, durationMinutes: 80, scope: 'following' })
+
+      // Assert
+      expect(response.body.changed).toBe(1)
+      expect((await stored(ids)).map((r) => r.durationMinutes)).toEqual(ids.map((_, i) => (i === 3 ? 80 : 50)))
+    })
+
     it('AC-4 · a clash answers 409 with the warning before anything changes', async () => {
       // Arrange
       const owner = await psychologist()
@@ -313,7 +327,7 @@ describe('appointment changes', () => {
       expect(await stored(ids)).toEqual(before)
     })
 
-    it.each([[{}], [{ scope: 'all' }]])('AC-10 · a cancellation with the body %o answers 400 and changes nothing', async (body) => {
+    it.each([[undefined], [{}], [{ scope: 'all' }]])('AC-10 · a cancellation with the body %o answers 400 and changes nothing', async (body?: object) => {
       // Arrange
       const owner = await psychologist()
       const ids = await scheduled(owner)

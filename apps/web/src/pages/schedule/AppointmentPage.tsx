@@ -37,7 +37,8 @@ export function AppointmentPage() {
   const query = useAppointmentQuery(id)
 
   if (query.isPending) return <p className="text-sm text-slate-500">Carregando...</p>
-  if (query.isError) {
+  // A failure to load it again keeps the appointment on the screen, and what is being typed in its form
+  if (!query.data) {
     const notFound = query.error instanceof ApiRequestError && query.error.status === 404
     return (
       <div className="mx-auto max-w-2xl space-y-3">
@@ -83,6 +84,10 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
           appointment={appointment}
           onSaved={(changed) => {
             setNotice(APPOINTMENT_MESSAGES.updated(changed))
+            setEditing(false)
+          }}
+          onCancelledMeanwhile={(message) => {
+            setError(message)
             setEditing(false)
           }}
           onClose={() => setEditing(false)}

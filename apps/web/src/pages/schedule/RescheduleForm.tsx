@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { appointmentChangeSchema, AUTH_MESSAGES, saoPauloParts, validate } from '@favo/shared'
+import { APPOINTMENT_MESSAGES, appointmentChangeSchema, AUTH_MESSAGES, saoPauloParts, validate } from '@favo/shared'
 import type { Appointment, AppointmentChangeData, AppointmentConflict, ChangeScope } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/index'
@@ -9,11 +9,13 @@ import { ClashWarning, type Fields, readFailure, SessionFields, sessionInput, ty
 interface RescheduleFormProps {
   appointment: Appointment
   onSaved: (changed: number) => void
+  /** Cancelled in another tab or device since it was opened: there is nothing left to edit (AC-7). */
+  onCancelledMeanwhile: (message: string) => void
   onClose: () => void
 }
 
 /** Changes an appointment; for one of a series, asks whether the following ones change too (SPEC-006). */
-export function RescheduleForm({ appointment, onSaved, onClose }: Readonly<RescheduleFormProps>) {
+export function RescheduleForm({ appointment, onSaved, onCancelledMeanwhile, onClose }: Readonly<RescheduleFormProps>) {
   const change = useChangeAppointment(appointment.id)
   const [form, setForm] = useState<SessionForm>(() => ({
     ...saoPauloParts(appointment.start),
@@ -46,6 +48,7 @@ export function RescheduleForm({ appointment, onSaved, onClose }: Readonly<Resch
     } catch (error) {
       const failure = readFailure(error)
       if ('conflicts' in failure) setClash({ data, conflicts: failure.conflicts })
+      else if (failure.message === APPOINTMENT_MESSAGES.alreadyCancelled) onCancelledMeanwhile(failure.message)
       else refuse(failure.fields, failure.message)
     }
   }
@@ -66,15 +69,17 @@ export function RescheduleForm({ appointment, onSaved, onClose }: Readonly<Resch
 
   return (
     <form onSubmit={handleSubmit} noValidate aria-label="Remarcar atendimento" className="space-y-6">
-      <SessionFields
-        form={form}
-        fields={fields}
-        onChange={(changes) => {
-          setForm({ ...form, ...changes })
-          // A change makes the questions stale: closing them keeps a new time from going out unchecked
-          closeQuestions()
-        }}
-      />
+      <fieldset disabled={change.isPending} className="min-w-0 space-y-6">
+        <SessionFields
+          form={form}
+          fields={fields}
+          onChange={(changes) => {
+            setForm({ ...form, ...changes })
+            // A change makes the questions stale: closing them keeps a new time from going out unchecked
+            closeQuestions()
+          }}
+        />
+      </fieldset>
 
       {unscoped && (
         <div role="alertdialog" aria-labelledby="scope-title" className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
@@ -108,7 +113,7 @@ export function RescheduleForm({ appointment, onSaved, onClose }: Readonly<Resch
         <Button type="submit" disabled={change.isPending}>
           {change.isPending ? 'Salvando...' : 'Salvar'}
         </Button>
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose} disabled={change.isPending}>
           Voltar sem salvar
         </Button>
       </div>

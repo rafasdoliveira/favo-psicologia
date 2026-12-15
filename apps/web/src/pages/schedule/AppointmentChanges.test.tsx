@@ -1,6 +1,6 @@
 import { APPOINTMENT_MESSAGES, AUTH_MESSAGES } from '@favo/shared'
 import type { Appointment } from '@favo/shared'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
@@ -70,13 +70,26 @@ describe('AppointmentPage changes', () => {
     expect(screen.getByText('07/01/2027, 15:00–15:50')).toBeInTheDocument()
   })
 
+  it('AC-4 · shows what the change clashes with', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'change').mockRejectedValue(CLASH)
+    const { user } = await open(ONE)
+    await move(user)
+
+    // Act
+    await click(user, 'Salvar')
+
+    // Assert
+    expect(await screen.findByText('Este horário coincide com: 07/01/2027 15:00–15:50 · Pedro Reis.')).toBeInTheDocument()
+  })
+
   it('AC-4 · "Salvar mesmo assim" sends the clashing change again with allowOverlap', async () => {
     // Arrange
     const change = vi.spyOn(appointmentsApi, 'change').mockRejectedValueOnce(CLASH).mockResolvedValueOnce({ appointment: ONE, changed: 1 })
     const { user } = await open(ONE)
     await move(user)
     await click(user, 'Salvar')
-    expect(await screen.findByText('Este horário coincide com: 07/01/2027 15:00–15:50 · Pedro Reis.')).toBeInTheDocument()
+    await screen.findByRole('alertdialog')
 
     // Act
     await click(user, 'Salvar mesmo assim')
@@ -158,6 +171,23 @@ describe('AppointmentPage changes', () => {
     expect(await screen.findByText('Cancelado')).toBeInTheDocument()
   })
 
+  it('AC-7 · saving one cancelled meanwhile closes the form and shows the message', async () => {
+    // Arrange
+    const message = APPOINTMENT_MESSAGES.alreadyCancelled
+    vi.spyOn(appointmentsApi, 'change').mockRejectedValue(new ApiRequestError(409, message, { message }))
+    const { user } = await open(ONE)
+    await move(user)
+    vi.spyOn(appointmentsApi, 'get').mockResolvedValue({ ...ONE, status: 'cancelled' })
+
+    // Act
+    await click(user, 'Salvar')
+
+    // Assert
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(await screen.findByText('Cancelado')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
   it('AC-10 · shows the message under an invalid field and sends nothing', async () => {
     // Arrange
     const change = vi.spyOn(appointmentsApi, 'change')
@@ -229,5 +259,38 @@ describe('AppointmentPage changes', () => {
     expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
     expect(screen.getByText('Agendado')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remarcar' })).toBeEnabled()
+  })
+
+  it('AC-14 · while the change is being saved, the form cannot be edited or closed', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'change').mockReturnValue(new Promise(() => {}))
+    const { user } = await open(ONE)
+    await move(user)
+
+    // Act
+    await click(user, 'Salvar')
+
+    // Assert
+    expect(await screen.findByRole('button', { name: 'Salvando...' })).toBeDisabled()
+    expect(screen.getByLabelText('Horário')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Voltar sem salvar' })).toBeDisabled()
+  })
+
+  it('AC-14 · a failure to load the appointment again keeps what was typed', async () => {
+    // Arrange
+    const { user, queryClient } = await open(ONE)
+    await move(user)
+    const get = vi.spyOn(appointmentsApi, 'get').mockClear().mockRejectedValue(new ApiRequestError(400, 'x', { message: 'x' }))
+
+    // Act
+    await act(async () => {
+      await queryClient.invalidateQueries()
+      // TanStack Query tells the screen in the next tick
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+
+    // Assert
+    expect(get).toHaveBeenCalled()
+    expect(screen.getByLabelText('Horário')).toHaveValue('15:00')
   })
 })

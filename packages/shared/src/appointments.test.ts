@@ -266,6 +266,14 @@ describe('SPEC-006 · changes', () => {
     expect(result).toEqual({ success: false, fields: { [field]: message } })
   })
 
+  it.each([['0202-12-16'], ['1899-12-31'], ['2101-01-01']])('AC-10 · refuses the date %s, out of the years of a schedule', (date) => {
+    // Act
+    const result = validate(appointmentChangeSchema, { ...CHANGE, date })
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { date: APPOINTMENT_MESSAGES.date } })
+  })
+
   it('AC-12 · drops an account, a series, a patient and a status sent in a change', () => {
     // Act
     const result = validate(appointmentChangeSchema, { ...CHANGE, accountId: 'x', seriesId: 'x', patientId: 'x', status: 'cancelled' })

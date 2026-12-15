@@ -108,7 +108,9 @@ export class AppointmentsService {
       ...(data.type === target.type ? {} : { type: data.type }),
       ...(data.notes === target.notes ? {} : { notes: data.notes }),
     }
-    const appointments = [target, ...(data.scope === 'following' ? await this.findFollowing(target) : [])]
+    // Nothing to change, nothing to pass on: counting the following ones would say they were updated
+    const differs = moved || resized || Object.keys(details).length > 0
+    const appointments = [target, ...(data.scope === 'following' && differs ? await this.findFollowing(target) : [])]
     const changes = appointments.map((appointment) => {
       const startsAt = moved ? shiftLike(appointment.startsAt, target.startsAt, start) : appointment.startsAt
       const durationMinutes = resized ? data.durationMinutes : appointment.durationMinutes
