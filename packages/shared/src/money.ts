@@ -12,7 +12,7 @@ export function parseFee(typed: string): string | null {
   const text = typed.trim()
   if (!text) return null
   // With the dot only where it separates thousands: "1.234" is one thousand, as Brazilians write it
-  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(text)) return text.replaceAll('.', '').replace(',', '.')
+  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(text)) return text.replaceAll('.', '').replace(',', '.')
   return /^\d+,\d+$/.test(text) ? text.replace(',', '.') : text
 }
 

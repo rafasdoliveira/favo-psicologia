@@ -243,16 +243,32 @@ describe('fee and payment', () => {
   })
 
   describe('errors and access', () => {
-    it.each([['-1.00'], ['100000.00'], ['180.505'], ['abc'], [180]])('AC-16 · refuses the fee %p when scheduling and when changing', async (fee) => {
+    const INVALID_FEES: [string | number][] = [['-1.00'], ['100000.00'], ['180.505'], ['abc'], [180]]
+
+    it.each(INVALID_FEES)('AC-16 · refuses to schedule with the fee %p and creates nothing', async (fee) => {
+      // Arrange
+      const owner = await psychologist()
+
+      // Act
+      const response = await owner.schedule({ ...SESSION, fee })
+
+      // Assert
+      expect(response.status).toBe(400)
+      expect(response.body.fields).toEqual({ fee: PAYMENT_MESSAGES.fee })
+      expect(await t.prisma.appointment.count({ where: { accountId: owner.accountId } })).toBe(0)
+    })
+
+    it.each(INVALID_FEES)('AC-16 · refuses to change the fee to %p', async (fee) => {
       // Arrange
       const owner = await psychologist()
       const [id] = await scheduled(owner)
 
       // Act
-      const answers = await Promise.all([owner.schedule({ ...SESSION, time: '18:00', fee }), owner.setFee(id, { fee, scope: 'this' })])
+      const response = await owner.setFee(id, { fee, scope: 'this' })
 
       // Assert
-      expect(answers.map((a) => [a.status, a.body.fields])).toEqual(Array(2).fill([400, { fee: PAYMENT_MESSAGES.fee }]))
+      expect(response.status).toBe(400)
+      expect(response.body.fields).toEqual({ fee: PAYMENT_MESSAGES.fee })
       expect(await fees([id])).toEqual(['180.00'])
     })
 
@@ -336,6 +352,26 @@ describe('fee and payment', () => {
       const seen = t.logger.lines.join('\n') + JSON.stringify(answer.body)
       expect(answer.status).toBe(status)
       for (const secret of ['Lucas Sigiloso', 'Relato sigiloso', '7531', '2025-03-09']) expect(seen).not.toContain(secret)
+    })
+
+    it.each([
+      ['a future date', 400, '2097-03-09'],
+      ['a cancelled appointment', 409, '2025-03-10'],
+    ])('AC-23 · the error of paying with %s carries no name, notes, fee or payment date', async (which, status, paidOn) => {
+      // Arrange
+      const owner = await psychologist('Lucas Sigiloso')
+      const [id] = await scheduled(owner, { fee: '7531.59', notes: 'Relato sigiloso' })
+      await owner.pay(id, { paidOn: '2025-03-09' }).expect(200)
+      if (which === 'a cancelled appointment') await owner.cancel(id, { scope: 'this' }).expect(200)
+      t.logger.lines.length = 0
+
+      // Act
+      const answer = await owner.pay(id, { paidOn })
+
+      // Assert
+      const seen = t.logger.lines.join('\n') + JSON.stringify(answer.body)
+      expect(answer.status).toBe(status)
+      for (const secret of ['Lucas Sigiloso', 'Relato sigiloso', '7531', '2025-03-09', paidOn]) expect(seen).not.toContain(secret)
     })
   })
 })

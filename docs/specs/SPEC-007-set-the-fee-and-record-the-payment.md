@@ -134,14 +134,14 @@ Branch `46-set-the-fee-and-record-the-payment` (#46). API in `apps/api/test/paym
 | AC-13 | e2e · AC-13; shared · AC-13 (3); web · AC-13 (2) | ✅ |
 | AC-14 | e2e · AC-14 (4); web · AC-14 | ✅ |
 | AC-15 | e2e · AC-15; schedule · SPEC-007 AC-15 | ✅ |
-| AC-16 | e2e · AC-16 (5); shared · AC-16 (10); web · AC-16; form · SPEC-007 AC-16 | ✅ |
+| AC-16 | e2e · AC-16 (10); shared · AC-16 (12); web · AC-16; form · SPEC-007 AC-16 | ✅ |
 | AC-17 | e2e · AC-17 (3); shared · AC-17 (5); web · AC-17 (2) | ✅ |
 | AC-18 | shared · AC-18; web · AC-18 | ✅ |
 | AC-19 | e2e · AC-19 (9) | ✅ |
 | AC-20 | e2e · AC-20 (3) | ✅ |
 | AC-21 | e2e · AC-21 | ✅ |
 | AC-22 | web · AC-22 (5) | ✅ |
-| AC-23 | e2e · AC-23 (3) | ✅ |
+| AC-23 | e2e · AC-23 (5) | ✅ |
 
 Notes:
 

@@ -22,7 +22,7 @@ describe('fee', () => {
     expect(result).toEqual({ success: true, data: { fee, scope: 'this' } })
   })
 
-  it.each([['-10'], ['100.000'], ['99999,995'], ['180,505'], ['abc'], ['1.23,45'], ['1,2,3'], ['1e3']])('AC-16 · refuses "%s"', (typed) => {
+  it.each([['-10'], ['100.000'], ['99999,995'], ['180,505'], ['abc'], ['1.23,45'], ['1,2,3'], ['1e3'], ['0.500'], ['00.180']])('AC-16 · refuses "%s"', (typed) => {
     // Act
     const result = validate(feeChangeSchema, { fee: parseFee(typed), scope: 'this' })
 
