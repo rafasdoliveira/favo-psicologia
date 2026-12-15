@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { APPOINTMENT_MESSAGES, APPOINTMENT_TYPE_LABELS, APPOINTMENT_TYPES, AUTH_MESSAGES, formatDateBr, saoPauloParts } from '@favo/shared'
-import type { AppointmentConflict, AppointmentType } from '@favo/shared'
+import type { AppointmentConflict, AppointmentType, ChangeScope } from '@favo/shared'
 import { TextField } from '@/components/auth/TextField'
 import { Button, Label } from '@/components/ui/index'
 import { ApiRequestError } from '@/lib/api'
@@ -145,6 +145,30 @@ export function ClashWarning({ conflicts, series, confirmLabel, pending, onConfi
       </div>
     </div>
   )
+}
+
+/** Asks whether a change of one of a series is also for the following ones (SPEC-006, SPEC-007). */
+export function ScopeQuestion({ onChoose }: Readonly<{ onChoose: (scope: ChangeScope) => void }>) {
+  return (
+    <div role="alertdialog" aria-labelledby="scope-title" className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+      <p id="scope-title" className="text-sm font-medium text-slate-900">
+        Este atendimento faz parte de uma série. O que você quer alterar?
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" onClick={() => onChoose('this')}>
+          Somente este
+        </Button>
+        <Button type="button" onClick={() => onChoose('following')}>
+          Este e os seguintes
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/** The API refused the action because of the state the appointment is in now. */
+export function isConflict(error: unknown) {
+  return error instanceof ApiRequestError && error.status === 409
 }
 
 /** What a refused save shows: the clashes to decide on, or the message of each field and of the form. */

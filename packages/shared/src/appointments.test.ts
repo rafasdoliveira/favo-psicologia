@@ -23,7 +23,7 @@ describe('appointmentSchema', () => {
     // Assert
     expect(result).toEqual({
       success: true,
-      data: { ...ONE, durationMinutes: 50, type: 'session', notes: null, repeat: null, allowOverlap: false },
+      data: { ...ONE, durationMinutes: 50, type: 'session', notes: null, fee: null, repeat: null, allowOverlap: false },
     })
   })
 
@@ -59,7 +59,7 @@ describe('appointmentSchema', () => {
 
     // Assert
     expect(result.success && Object.keys(result.data).sort()).toEqual(
-      ['allowOverlap', 'date', 'durationMinutes', 'notes', 'patientId', 'repeat', 'time', 'type'],
+      ['allowOverlap', 'date', 'durationMinutes', 'fee', 'notes', 'patientId', 'repeat', 'time', 'type'],
     )
   })
 

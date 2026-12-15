@@ -17,7 +17,7 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
   const signedIn = await post('/api/auth/sign-in', { email, password }).expect(200)
   const token = signedIn.body.accessToken as string
   const accountId = signedIn.body.user.account.id as string
-  const as = (method: 'get' | 'post' | 'put' | 'patch', path: string) => http()[method](path).set('Authorization', `Bearer ${token}`)
+  const as = (method: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string) => http()[method](path).set('Authorization', `Bearer ${token}`)
   const addPatient = async (name: string) => {
     const response = await as('post', '/api/patients').send({ name, birthDate: ADULT_BIRTH, phone: '11912345678' })
     if (response.status !== 201) throw new Error(`patient answered ${response.status}`)
@@ -34,7 +34,23 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     get: (id: string) => as('get', `/api/appointments/${id}`),
     change: (id: string, body: object) => as('put', `/api/appointments/${id}`).send(body),
     cancel: (id: string, body?: object) => as('post', `/api/appointments/${id}/cancel`).send(body),
+    setFee: (id: string, body: object) => as('put', `/api/appointments/${id}/fee`).send(body),
+    pay: (id: string, body: object) => as('put', `/api/appointments/${id}/payment`).send(body),
+    undoPayment: (id: string) => as('delete', `/api/appointments/${id}/payment`),
   }
 }
 
 export type Psychologist = Awaited<ReturnType<typeof signedInPsychologist>>
+
+/** Schedules and gives the ids of the appointments, in the order of the series. */
+export async function scheduledIds(owner: Psychologist, body: object) {
+  const response = await owner.schedule(body)
+  if (response.status !== 201) throw new Error(`schedule answered ${response.status}`)
+  return (response.body.appointments as { id: string }[]).map((appointment) => appointment.id)
+}
+
+/** The appointments with these ids as stored, in the order of the ids. */
+export async function storedAppointments(t: TestApp, ids: string[]) {
+  const rows = await t.prisma.appointment.findMany({ where: { id: { in: ids } } })
+  return ids.map((id) => rows.find((row) => row.id === id)!)
+}

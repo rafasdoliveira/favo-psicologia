@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { AppointmentChanged, AppointmentChangeInput, AppointmentInput, ChangeScope } from '@favo/shared'
+import type { Appointment, AppointmentChanged, AppointmentChangeInput, AppointmentInput, ChangeScope, FeeChangeData } from '@favo/shared'
 import { appointmentKeys } from '@/hooks/queryKeys'
 import { ApiRequestError, appointmentsApi } from '@/lib/api'
 
@@ -21,7 +21,7 @@ function useSaveAppointment<T>(id: string, save: (value: T) => Promise<Appointme
       return queryClient.invalidateQueries({ queryKey: appointmentKeys.all, predicate: (query) => query.queryKey[2] !== id })
     },
     onError: (error) => {
-      // Cancelled meanwhile, in another tab or device: what is on the screen is out of date
+      // Cancelled or paid meanwhile, in another tab or device: what is on the screen is out of date
       if (error instanceof ApiRequestError && error.status === 409 && !error.body.conflicts) {
         void queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
       }
@@ -35,4 +35,18 @@ export function useChangeAppointment(id: string) {
 
 export function useCancelAppointment(id: string) {
   return useSaveAppointment(id, (scope: ChangeScope) => appointmentsApi.cancel(id, scope))
+}
+
+export function useChangeFee(id: string) {
+  return useSaveAppointment(id, (input: FeeChangeData) => appointmentsApi.changeFee(id, input))
+}
+
+const onlyThis = (appointment: Appointment): AppointmentChanged => ({ appointment, changed: 1 })
+
+export function usePay(id: string) {
+  return useSaveAppointment(id, async (paidOn: string) => onlyThis(await appointmentsApi.pay(id, paidOn)))
+}
+
+export function useUndoPayment(id: string) {
+  return useSaveAppointment<void>(id, async () => onlyThis(await appointmentsApi.undoPayment(id)))
 }

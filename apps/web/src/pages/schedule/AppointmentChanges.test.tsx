@@ -1,20 +1,15 @@
 import { APPOINTMENT_MESSAGES, AUTH_MESSAGES } from '@favo/shared'
 import type { Appointment } from '@favo/shared'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi } from '@/lib/api'
-import { renderAt } from '@/test/render'
-import { AppointmentPage } from './AppointmentPage'
 import { appointment } from './fixtures'
+import { click, FAILURES, fill, openAppointment, type User } from './test-support'
 
 const ONE: Appointment = { ...appointment('2027-01-06T17:00:00.000Z', { id: 'a1' }), notes: 'Trazer desenho' }
 const OF_SERIES: Appointment = { ...ONE, seriesId: 's1' }
 /** What the form sends when nothing is changed. */
 const UNCHANGED = { date: '2027-01-06', time: '14:00', durationMinutes: 50, type: 'session', notes: 'Trazer desenho', scope: 'this', allowOverlap: false }
-const FAILURES = [
-  ['a network failure', new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })],
-  ['a 500', new ApiRequestError(500, 'Internal', { message: 'Internal' })],
-] as const
 
 const CLASH = new ApiRequestError(409, APPOINTMENT_MESSAGES.overlap, {
   message: APPOINTMENT_MESSAGES.overlap,
@@ -26,22 +21,11 @@ const CLASH = new ApiRequestError(409, APPOINTMENT_MESSAGES.overlap, {
   ],
 })
 
-async function open(data: Appointment) {
-  vi.spyOn(appointmentsApi, 'get').mockResolvedValue(data)
-  const view = renderAt('/schedule/a1', '/schedule/:id', <AppointmentPage />)
-  await screen.findByRole('heading', { name: 'Maria Oliveira' })
-  return view
-}
-
-type User = Awaited<ReturnType<typeof open>>['user']
-
-const click = (user: User, name: string) => user.click(screen.getByRole('button', { name }))
-
 /** Opens the form and moves the appointment to 2027-01-07 at 15:00, without saving. */
 async function move(user: User) {
   await click(user, 'Remarcar')
-  fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-01-07' } })
-  fireEvent.change(screen.getByLabelText('Horário'), { target: { value: '15:00' } })
+  fill('Data', '2027-01-07')
+  fill('Horário', '15:00')
 }
 
 // SPEC-006 · Reschedule and cancel appointments
@@ -57,7 +41,7 @@ describe('AppointmentPage changes', () => {
     // Arrange
     const moved = { ...OF_SERIES, start: '2027-01-07T18:00:00.000Z', end: '2027-01-07T18:50:00.000Z' }
     const change = vi.spyOn(appointmentsApi, 'change').mockResolvedValue({ appointment: moved, changed })
-    const { user } = await open(OF_SERIES)
+    const { user } = await openAppointment(OF_SERIES)
     await move(user)
     await click(user, 'Salvar')
 
@@ -73,7 +57,7 @@ describe('AppointmentPage changes', () => {
   it('AC-4 · shows what the change clashes with', async () => {
     // Arrange
     vi.spyOn(appointmentsApi, 'change').mockRejectedValue(CLASH)
-    const { user } = await open(ONE)
+    const { user } = await openAppointment(ONE)
     await move(user)
 
     // Act
@@ -86,7 +70,7 @@ describe('AppointmentPage changes', () => {
   it('AC-4 · "Salvar mesmo assim" sends the clashing change again with allowOverlap', async () => {
     // Arrange
     const change = vi.spyOn(appointmentsApi, 'change').mockRejectedValueOnce(CLASH).mockResolvedValueOnce({ appointment: ONE, changed: 1 })
-    const { user } = await open(ONE)
+    const { user } = await openAppointment(ONE)
     await move(user)
     await click(user, 'Salvar')
     await screen.findByRole('alertdialog')
@@ -102,13 +86,13 @@ describe('AppointmentPage changes', () => {
   it('AC-4 · a change after the warning closes it', async () => {
     // Arrange
     vi.spyOn(appointmentsApi, 'change').mockRejectedValue(CLASH)
-    const { user } = await open(ONE)
+    const { user } = await openAppointment(ONE)
     await move(user)
     await click(user, 'Salvar')
     await screen.findByRole('alertdialog')
 
     // Act
-    fireEvent.change(screen.getByLabelText('Horário'), { target: { value: '16:00' } })
+    fill('Horário', '16:00')
 
     // Assert
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
@@ -121,7 +105,7 @@ describe('AppointmentPage changes', () => {
   ] as const)('AC-5 · "%s" cancels and shows the result', async (choice, scope, changed, message) => {
     // Arrange
     const cancel = vi.spyOn(appointmentsApi, 'cancel').mockResolvedValue({ appointment: { ...OF_SERIES, status: 'cancelled' }, changed })
-    const { user } = await open(OF_SERIES)
+    const { user } = await openAppointment(OF_SERIES)
     await click(user, 'Cancelar atendimento')
 
     // Act
@@ -136,7 +120,7 @@ describe('AppointmentPage changes', () => {
   it('AC-5 · "Voltar" cancels nothing', async () => {
     // Arrange
     const cancel = vi.spyOn(appointmentsApi, 'cancel')
-    const { user } = await open(ONE)
+    const { user } = await openAppointment(ONE)
     await click(user, 'Cancelar atendimento')
 
     // Act
@@ -149,7 +133,7 @@ describe('AppointmentPage changes', () => {
 
   it('AC-7 · a cancelled appointment shows no edit or cancel button', async () => {
     // Act
-    await open({ ...ONE, status: 'cancelled' })
+    await openAppointment({ ...ONE, status: 'cancelled' })
 
     // Assert
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
@@ -159,7 +143,7 @@ describe('AppointmentPage changes', () => {
     // Arrange
     const message = APPOINTMENT_MESSAGES.alreadyCancelled
     vi.spyOn(appointmentsApi, 'cancel').mockRejectedValue(new ApiRequestError(409, message, { message }))
-    const { user } = await open(ONE)
+    const { user } = await openAppointment(ONE)
     vi.spyOn(appointmentsApi, 'get').mockResolvedValue({ ...ONE, status: 'cancelled' })
     await click(user, 'Cancelar atendimento')
 
@@ -175,7 +159,7 @@ describe('AppointmentPage changes', () => {
     // Arrange
     const message = APPOINTMENT_MESSAGES.alreadyCancelled
     vi.spyOn(appointmentsApi, 'change').mockRejectedValue(new ApiRequestError(409, message, { message }))
-    const { user } = await open(ONE)
+    const { user } = await openAppointment(ONE)
     await move(user)
     vi.spyOn(appointmentsApi, 'get').mockResolvedValue({ ...ONE, status: 'cancelled' })
 
@@ -191,9 +175,9 @@ describe('AppointmentPage changes', () => {
   it('AC-10 · shows the message under an invalid field and sends nothing', async () => {
     // Arrange
     const change = vi.spyOn(appointmentsApi, 'change')
-    const { user } = await open(OF_SERIES)
+    const { user } = await openAppointment(OF_SERIES)
     await click(user, 'Remarcar')
-    fireEvent.change(screen.getByLabelText('Duração (minutos)'), { target: { value: '5' } })
+    fill('Duração (minutos)', '5')
 
     // Act
     await click(user, 'Salvar')
@@ -207,7 +191,7 @@ describe('AppointmentPage changes', () => {
   it('AC-11 · outside a series, saving does not ask about the following ones', async () => {
     // Arrange
     const change = vi.spyOn(appointmentsApi, 'change').mockResolvedValue({ appointment: ONE, changed: 1 })
-    const { user } = await open(ONE)
+    const { user } = await openAppointment(ONE)
     await move(user)
 
     // Act
@@ -220,7 +204,7 @@ describe('AppointmentPage changes', () => {
 
   it('AC-11 · outside a series, cancelling offers only this one', async () => {
     // Arrange
-    const { user } = await open(ONE)
+    const { user } = await openAppointment(ONE)
 
     // Act
     await click(user, 'Cancelar atendimento')
@@ -234,7 +218,7 @@ describe('AppointmentPage changes', () => {
   it.each(FAILURES)('AC-14 · %s while saving keeps what was typed', async (_, failure) => {
     // Arrange
     vi.spyOn(appointmentsApi, 'change').mockRejectedValue(failure)
-    const { user } = await open(ONE)
+    const { user } = await openAppointment(ONE)
     await move(user)
 
     // Act
@@ -249,7 +233,7 @@ describe('AppointmentPage changes', () => {
   it.each(FAILURES)('AC-14 · %s while cancelling leaves the appointment as it was', async (_, failure) => {
     // Arrange
     vi.spyOn(appointmentsApi, 'cancel').mockRejectedValue(failure)
-    const { user } = await open(ONE)
+    const { user } = await openAppointment(ONE)
     await click(user, 'Cancelar atendimento')
 
     // Act
@@ -264,7 +248,7 @@ describe('AppointmentPage changes', () => {
   it('AC-14 · while the change is being saved, the form cannot be edited or closed', async () => {
     // Arrange
     vi.spyOn(appointmentsApi, 'change').mockReturnValue(new Promise(() => {}))
-    const { user } = await open(ONE)
+    const { user } = await openAppointment(ONE)
     await move(user)
 
     // Act
@@ -278,7 +262,7 @@ describe('AppointmentPage changes', () => {
 
   it('AC-14 · a failure to load the appointment again keeps what was typed', async () => {
     // Arrange
-    const { user, queryClient } = await open(ONE)
+    const { user, queryClient } = await openAppointment(ONE)
     await move(user)
     const get = vi.spyOn(appointmentsApi, 'get').mockClear().mockRejectedValue(new ApiRequestError(400, 'x', { message: 'x' }))
 
