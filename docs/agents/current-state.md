@@ -26,7 +26,7 @@ Rules for this file:
 - `sessions` and `refresh_tokens` are never cleaned up; a periodic removal of ended and expired sessions is pending.
 - After a sign-out or a password reset, the access token already issued keeps working until it expires (at most 15 minutes, ADR-024).
 - `Referrer-Policy: no-referrer` comes from the `<meta>` of `index.html` and the Vite dev and preview servers; in production the header comes with the deploy (SPEC-003, AC-10).
-- The API needs `JWT_SECRET` (see `.env.example`); the e2e tests set a fake one in `apps/api/test/support/env.ts`.
+- The API needs `JWT_SECRET` (see `.env.example`) and refuses to start when it is missing or blank; the e2e tests set a fake one in `apps/api/test/support/env.ts`.
 - The attempt limits (`RateLimiter`) count in the memory of the API: with more than one instance they move to a shared store (PostgreSQL or Redis), to be decided with the deploy.
 - `pnpm dev` does not rebuild `packages/shared`: after changing it, run `pnpm --filter @favo/shared build` (or `pnpm install`), or the API and the web keep the old `dist`.
 - The sign-up with a registered CRP points to a support ticket, which needs a signed-in user: a public support channel is pending before production (SPEC-001, risks).
