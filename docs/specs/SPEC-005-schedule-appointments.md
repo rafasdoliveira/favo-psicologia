@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-14
 - **Date:** 2026-12-14
 - **User story:** US-003 (#13)
-- **Issue:** —
+- **Issue:** #38
 - **Type:** feat
 - **Area:** `apps/api` (new `appointments` module), `packages/shared` (appointment schemas and the series rule), `apps/web` (schedule and appointment form)
 - **Source:** US-003 (#13); conversation with the owner on 2026-12-14 (only appointments with a registered patient, calendar months, series up to one year and 104 sessions)

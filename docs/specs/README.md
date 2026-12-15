@@ -10,5 +10,5 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-002](SPEC-002-sign-in-and-out.md) | Sign in and out | US-001 (#11) | implemented | #24 |
 | [SPEC-003](SPEC-003-reset-a-forgotten-password.md) | Reset a forgotten password | US-001 (#11) | implemented | #28 |
 | [SPEC-004](SPEC-004-register-patients-and-guardians.md) | Register patients and their guardians | US-002 (#12) | implemented | #34 |
-| [SPEC-005](SPEC-005-schedule-appointments.md) | Schedule appointments and see the schedule | US-003 (#13) | approved | — |
+| [SPEC-005](SPEC-005-schedule-appointments.md) | Schedule appointments and see the schedule | US-003 (#13) | approved | #38 |
 | [SPEC-006](SPEC-006-reschedule-and-cancel-appointments.md) | Reschedule and cancel appointments | US-003 (#13) | approved | — |
