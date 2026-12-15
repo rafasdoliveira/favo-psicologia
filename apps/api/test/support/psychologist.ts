@@ -17,7 +17,7 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
   const signedIn = await post('/api/auth/sign-in', { email, password }).expect(200)
   const token = signedIn.body.accessToken as string
   const accountId = signedIn.body.user.account.id as string
-  const as = (method: 'get' | 'post' | 'put' | 'patch', path: string) => http()[method](path).set('Authorization', `Bearer ${token}`)
+  const as = (method: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string) => http()[method](path).set('Authorization', `Bearer ${token}`)
   const addPatient = async (name: string) => {
     const response = await as('post', '/api/patients').send({ name, birthDate: ADULT_BIRTH, phone: '11912345678' })
     if (response.status !== 201) throw new Error(`patient answered ${response.status}`)
@@ -34,6 +34,9 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     get: (id: string) => as('get', `/api/appointments/${id}`),
     change: (id: string, body: object) => as('put', `/api/appointments/${id}`).send(body),
     cancel: (id: string, body?: object) => as('post', `/api/appointments/${id}/cancel`).send(body),
+    setFee: (id: string, body: object) => as('put', `/api/appointments/${id}/fee`).send(body),
+    pay: (id: string, body: object) => as('put', `/api/appointments/${id}/payment`).send(body),
+    undoPayment: (id: string) => as('delete', `/api/appointments/${id}/payment`),
   }
 }
 

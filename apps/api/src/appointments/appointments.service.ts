@@ -21,6 +21,7 @@ import type {
   AppointmentSummary,
   AppointmentType,
   ChangeScope,
+  PaymentStatus,
 } from '@favo/shared'
 import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
@@ -82,6 +83,7 @@ export class AppointmentsService {
       durationMinutes: data.durationMinutes,
       type: data.type,
       notes: data.notes,
+      fee: data.fee,
     }))
     await this.prisma.appointment.createMany({ data: rows })
     const appointments = await this.prisma.appointment.findMany({
@@ -162,7 +164,8 @@ export class AppointmentsService {
     return appointment
   }
 
-  private async findScheduled(accountId: string, id: string) {
+  /** The appointment, or the 404 or 409 that says why it cannot be changed. */
+  async findScheduled(accountId: string, id: string) {
     const appointment = await this.find(accountId, id)
     if (appointment.status === 'cancelled') throw alreadyCancelled()
     return appointment
@@ -217,7 +220,7 @@ export class AppointmentsService {
 }
 
 /** The scheduled appointments of the series that start after this one (SPEC-006). */
-function followingOf(target: StoredAppointment, seriesId: string) {
+export function followingOf(target: StoredAppointment, seriesId: string) {
   return { accountId: target.accountId, seriesId, status: 'scheduled', startsAt: { gt: target.startsAt } }
 }
 
@@ -244,5 +247,14 @@ function toSummary(appointment: StoredAppointment): AppointmentSummary {
     type: appointment.type as AppointmentType,
     status: appointment.status as AppointmentStatus,
     seriesId: appointment.seriesId,
+    fee: appointment.fee?.toFixed(2) ?? null,
+    paymentStatus: paymentStatus(appointment),
+    paidOn: appointment.paidOn?.toISOString().slice(0, 10) ?? null,
   }
+}
+
+/** A cancelled appointment is not paid nor pending, whatever was recorded (SPEC-007, AC-14). */
+function paymentStatus(appointment: Pick<StoredAppointment, 'status' | 'paidOn'>): PaymentStatus {
+  if (appointment.status === 'cancelled') return 'cancelled'
+  return appointment.paidOn ? 'paid' : 'pending'
 }

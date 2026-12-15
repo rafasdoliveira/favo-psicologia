@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { newFee } from './money.js'
+import type { PaymentStatus } from './payments.js'
 
 /** Texts of SPEC-005 and SPEC-006, as the psychologist reads them. */
 export const APPOINTMENT_MESSAGES = {
@@ -184,7 +186,7 @@ export function checkSeries(first: string, repeat: Repeat): { dates: string[] } 
 /** A year typed by halves, such as 0202, is a real date that the conversion to Brasília time does not take. */
 const isScheduleDate = (value: unknown) => isRealDate(value) && value >= '1900-01-01' && value <= '2100-12-31'
 
-const date = (message: string) => z.unknown().refine(isScheduleDate, { error: message }).transform((value) => value as string)
+export const scheduleDate = (message: string) => z.unknown().refine(isScheduleDate, { error: message }).transform((value) => value as string)
 
 const repeatSchema = z
   .object(
@@ -217,11 +219,12 @@ const notesFit = (value: string | null) => value === null || value.length <= 200
 export const appointmentSchema = z
   .object({
     patientId: z.string({ error: APPOINTMENT_MESSAGES.patient }).min(1, { error: APPOINTMENT_MESSAGES.patient }),
-    date: date(APPOINTMENT_MESSAGES.date),
+    date: scheduleDate(APPOINTMENT_MESSAGES.date),
     time,
     durationMinutes: durationMinutes.default(DEFAULT_DURATION_MINUTES),
     type: type.default('session'),
     notes: notesText.nullish().transform(trimmedNotes).refine(notesFit, { error: APPOINTMENT_MESSAGES.notes }),
+    fee: newFee,
     repeat: repeatSchema.nullish().transform((value) => value ?? null),
     allowOverlap: z.boolean().default(false),
   })
@@ -236,28 +239,28 @@ export const appointmentSchema = z
 export const CHANGE_SCOPES = ['this', 'following'] as const
 export type ChangeScope = (typeof CHANGE_SCOPES)[number]
 
-const scope = z.enum(CHANGE_SCOPES, { error: APPOINTMENT_MESSAGES.scope })
+export const changeScope = z.enum(CHANGE_SCOPES, { error: APPOINTMENT_MESSAGES.scope })
 
 /**
  * A change of an appointment (SPEC-006). Every field is required, without the defaults of a new appointment: a
  * field left out would silently reset the duration or erase the notes.
  */
 export const appointmentChangeSchema = z.object({
-  date: date(APPOINTMENT_MESSAGES.date),
+  date: scheduleDate(APPOINTMENT_MESSAGES.date),
   time,
   durationMinutes,
   type,
   notes: notesText.nullable().transform(trimmedNotes).refine(notesFit, { error: APPOINTMENT_MESSAGES.notes }),
-  scope,
+  scope: changeScope,
   allowOverlap: z.boolean().default(false),
 })
 
-export const appointmentCancelSchema = z.object({ scope })
+export const appointmentCancelSchema = z.object({ scope: changeScope })
 
 export const appointmentListQuerySchema = z
   .object({
-    from: date(APPOINTMENT_MESSAGES.date),
-    to: date(APPOINTMENT_MESSAGES.date),
+    from: scheduleDate(APPOINTMENT_MESSAGES.date),
+    to: scheduleDate(APPOINTMENT_MESSAGES.date),
     patientId: z
       .string({ error: APPOINTMENT_MESSAGES.patient })
       .optional()
@@ -291,6 +294,11 @@ export interface Appointment {
   type: AppointmentType
   status: AppointmentStatus
   seriesId: string | null
+  /** In reais, with two decimals ("180.00"); null when not informed (SPEC-007). */
+  fee: string | null
+  paymentStatus: PaymentStatus
+  /** The day it was paid (YYYY-MM-DD); kept when a paid appointment is cancelled. */
+  paidOn: string | null
   notes: string | null
 }
 

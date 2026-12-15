@@ -195,6 +195,10 @@ model Appointment {
   /// scheduled or cancelled (SPEC-006)
   status          String    @default("scheduled")
   cancelledAt     DateTime? @map("cancelled_at") @db.Timestamptz
+  /// In reais; null when not informed, zero when there is no charge (SPEC-007)
+  fee             Decimal?  @db.Decimal(10, 2)
+  /// The day it was paid; kept when a paid appointment is cancelled (SPEC-007, AC-14)
+  paidOn          DateTime? @map("paid_on") @db.Date
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
