@@ -7,7 +7,7 @@ export function useCreateAppointments() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: AppointmentInput) => appointmentsApi.create(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: appointmentKeys.lists() }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: appointmentKeys.all }),
   })
 }
 

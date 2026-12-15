@@ -1,7 +1,8 @@
 import { PATIENT_MESSAGES } from '@favo/shared'
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiRequestError, patientsApi } from '@/lib/api'
+import { ApiRequestError, billingApi, patientsApi } from '@/lib/api'
+import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { renderAt } from '@/test/render'
 import { adult, child } from './fixtures'
 import { PatientRecordPage } from './PatientRecordPage'
@@ -13,6 +14,8 @@ function renderRecord(entry: Parameters<typeof renderAt>[0] = '/patients/p2') {
 describe('PatientRecordPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-14T15:00:00Z'), shouldAdvanceTime: true })
+    vi.spyOn(billingApi, 'summary').mockResolvedValue(NO_TOTALS)
+    vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
   })
 
   afterEach(() => {

@@ -263,6 +263,23 @@ describe('App · schedule', () => {
   })
 })
 
+describe('App · finances', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('SPEC-008 AC-20 · the finances without a session open the sign-in, keeping where to return', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'refresh').mockRejectedValue(refused(401, SESSION_MESSAGES.sessionExpired, 'no-session'))
+
+    // Act
+    renderApp('/finances')
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in\?next=\/finances$/))
+  })
+})
+
 describe('App · patients', () => {
   afterEach(() => {
     vi.restoreAllMocks()

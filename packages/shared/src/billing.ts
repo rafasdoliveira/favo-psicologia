@@ -7,6 +7,7 @@ export const BILLING_MESSAGES = {
   period: 'Informe um período de até 366 dias.',
   situation: 'Escolha uma situação válida.',
   empty: 'Nenhum atendimento neste período.',
+  emptySituation: 'Nenhum atendimento com esta situação neste período.',
   nothingDue: 'Nenhum pagamento pendente.',
   appointments: (count: number) => (count === 1 ? '1 atendimento' : `${count} atendimentos`),
   withoutFee: (count: number) =>

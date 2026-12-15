@@ -55,3 +55,10 @@ export const appointmentKeys = {
   list: (query: { from: string; to: string; patientId: string | null }) => [...appointmentKeys.lists(), query] as const,
   detail: (id: string) => [...appointmentKeys.all, 'detail', id] as const,
 }
+
+/** Under the appointments, so whatever changes one of them also makes its totals load again (SPEC-008, AC-17). */
+export const billingKeys = {
+  all: [...appointmentKeys.all, 'billing'] as const,
+  summary: (filters: object) => [...billingKeys.all, 'summary', filters] as const,
+  list: (filters: object) => [...billingKeys.all, 'list', filters] as const,
+}

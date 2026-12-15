@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Brain, CalendarDays, Users, LogOut, LayoutList, MessageCircle, Headphones, FileText } from 'lucide-react'
+import { Brain, CalendarDays, Users, LogOut, LayoutList, MessageCircle, Headphones, FileText, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Sidebar, SidebarHeader, SidebarContent, SidebarFooter,
@@ -33,6 +33,7 @@ const NAV_BASE: NavGroup[] = [
     defaultOpen: true,
     items: [
       { id: 'agenda', label: 'Agenda', icon: CalendarDays },
+      { id: 'financeiro', label: 'Financeiro', icon: Wallet },
     ],
   },
   {

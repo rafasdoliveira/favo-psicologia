@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { FinancesPage } from '@/pages/finances/FinancesPage'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { ScheduleRoutes } from '@/pages/schedule/ScheduleRoutes'
-import { Brain, CalendarDays, Users, LayoutList, MessageCircle, Headphones, FileText } from 'lucide-react'
+import { Brain, CalendarDays, Users, LayoutList, MessageCircle, Headphones, FileText, Wallet } from 'lucide-react'
 import { AdminAtendimentos } from '@/components/AdminAtendimentos'
 import { AdminUsuarios } from '@/components/AdminUsuarios'
 import { SuportePsicologo } from '@/components/SuportePsicologo'
@@ -16,7 +17,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 
-type AbaId = 'agenda' | 'pacientes' | 'anamnese' | 'todos-atendimentos' | 'admin-pacientes' | 'admin-anamneses' | 'usuarios' | 'suporte' | 'admin-suporte'
+type AbaId = 'agenda' | 'financeiro' | 'pacientes' | 'anamnese' | 'todos-atendimentos' | 'admin-pacientes' | 'admin-anamneses' | 'usuarios' | 'suporte' | 'admin-suporte'
 
 interface Tab {
   id: AbaId
@@ -29,6 +30,7 @@ interface Tab {
 
 const ALL_TABS: Tab[] = [
   { id: 'agenda',             label: 'Agenda',                labelMobile: 'Agenda',    icon: CalendarDays,  psicologoOnly: true },
+  { id: 'financeiro',         label: 'Financeiro',            labelMobile: 'Financeiro', icon: Wallet,       psicologoOnly: true },
   { id: 'pacientes',          label: 'Pacientes',             labelMobile: 'Pacientes', icon: Users,         psicologoOnly: true },
   { id: 'anamnese',           label: 'Anamnese',              labelMobile: 'Anamnese',  icon: FileText,      psicologoOnly: true },
   { id: 'suporte',            label: 'Suporte',               labelMobile: 'Suporte',   icon: MessageCircle, psicologoOnly: true },
@@ -42,6 +44,7 @@ const ALL_TABS: Tab[] = [
 const ROUTED_TABS: { id: AbaId; path: string }[] = [
   { id: 'agenda', path: '/schedule' },
   { id: 'pacientes', path: '/patients' },
+  { id: 'financeiro', path: '/finances' },
 ]
 
 function isUnder(pathname: string, path: string) {
@@ -53,7 +56,7 @@ export function Dashboard() {
   const [tab, setTab] = useState<AbaId>(isAdmin ? 'todos-atendimentos' : 'agenda')
   const location = useLocation()
   const navigate = useNavigate()
-  // The schedule and the patients have their own routes (SPEC-004, SPEC-005); the other tabs are still the prototype's
+  // The schedule, the patients and the finances have their own routes (SPEC-004, SPEC-005, SPEC-008); the other tabs are still the prototype's
   const routed = isAdmin ? undefined : ROUTED_TABS.find((route) => isUnder(location.pathname, route.path))
   const aba: AbaId = routed?.id ?? tab
   const setAba = (id: AbaId) => {
@@ -105,6 +108,7 @@ export function Dashboard() {
         {/* ── Content ── */}
         <div className="flex-1 p-4 md:p-6 pb-24 md:pb-6">
           {aba === 'agenda' && !isAdmin && <ScheduleRoutes />}
+          {aba === 'financeiro' && !isAdmin && <FinancesPage />}
           {aba === 'pacientes' && !isAdmin && <PatientRoutes />}
           {aba === 'anamnese' && !isAdmin && <Anamneses />}
           {aba === 'suporte'   && !isAdmin && <SuportePsicologo />}
