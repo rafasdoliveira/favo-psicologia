@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { validate } from './auth.js'
 import {
   APPOINTMENT_MESSAGES,
@@ -122,10 +122,8 @@ describe('seriesDates', () => {
 })
 
 describe('Brasília time', () => {
-  const original = process.env.TZ
-
   afterEach(() => {
-    process.env.TZ = original
+    vi.unstubAllEnvs()
   })
 
   it('AC-1 · 14:00 on 2026-12-16 in Brasília is 17:00 UTC', () => {
@@ -138,7 +136,7 @@ describe('Brasília time', () => {
 
   it('AC-16 · 23:30 UTC on 2026-12-16 is 20:30 of the same day in Brasília, even in a device in Lisbon', () => {
     // Arrange
-    process.env.TZ = 'Europe/Lisbon'
+    vi.stubEnv('TZ', 'Europe/Lisbon')
 
     // Act
     const parts = saoPauloParts('2026-12-16T23:30:00Z')
