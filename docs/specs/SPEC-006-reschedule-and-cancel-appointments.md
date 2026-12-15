@@ -1,12 +1,12 @@
 # SPEC-006 · Reschedule and cancel appointments
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-14
 - **Date:** 2026-12-14
 - **User story:** US-003 (#13)
-- **Issue:** —
+- **Issue:** #39
 - **Type:** feat
 - **Area:** `apps/api` (`appointments` module of SPEC-005), `packages/shared` (change schemas), `apps/web` (appointment page `/schedule/:id`)
 - **Source:** US-003 (#13); split from SPEC-005 on 2026-12-14 to keep each spec deliverable on its own
@@ -76,3 +76,34 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `39-reschedule-and-cancel-appointments` (#39). API in `apps/api/test/appointment-changes.e2e-spec.ts` (e2e), rules in `packages/shared/src/appointments.test.ts` (shared), screens in `apps/web/src/pages/schedule/AppointmentChanges.test.tsx` (web) and `SchedulePage.test.tsx`.
+
+| Criterion | Test | Status |
+| --------- | ---- | ------ |
+| AC-1 | e2e · AC-1; web · AC-1 | ✅ |
+| AC-2 | e2e · AC-2; shared · AC-2 (2); web · AC-2 | ✅ |
+| AC-3 | e2e · AC-3 (3, also what each session had of its own is kept) | ✅ |
+| AC-4 | e2e · AC-4 (4); web · AC-4 (3) | ✅ |
+| AC-5 | e2e · AC-5 (2); web · AC-5 (3); `SchedulePage.test.tsx` · SPEC-006 AC-5 | ✅ |
+| AC-6 | e2e · AC-6 | ✅ |
+| AC-7 | e2e · AC-7 (3, also two cancellations at once); web · AC-7 (3) | ✅ |
+| AC-8 | e2e · AC-8 (2) | ✅ |
+| AC-9 | e2e · AC-9 (6) | ✅ |
+| AC-10 | e2e · AC-10 (4); shared · AC-10 (7); web · AC-10 | ✅ |
+| AC-11 | e2e · AC-11 (2); web · AC-11 (2) | ✅ |
+| AC-12 | e2e · AC-12; shared · AC-12 | ✅ |
+| AC-13 | e2e · AC-13 (2) | ✅ |
+| AC-14 | web · AC-14 (6) | ✅ |
+| AC-15 | e2e · AC-15 (4) | ✅ |
+
+Notes:
+
+- With "Este e os seguintes", the following sessions get only the fields that were changed: moving the time does not overwrite the notes, duration or type each one has of its own.
+- The clash is checked only when the date, the time or the duration changes, and the appointments being moved do not clash with one another.
+- A change must carry every field: one left out answers 400 instead of going back to a default or erasing the notes.
+- "Este e os seguintes" without any change from the opened appointment updates and counts only that one.
+- Accepted limits: the sessions moved together are not checked against one another at their new times; and a form left open compares with the appointment as it is when saved, not as it was when opened (#44).
+- Appointment dates go from 1900 to 2100: a year typed by halves (0202) answered 500.

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-/** Texts of SPEC-005, as the psychologist reads them. */
+/** Texts of SPEC-005 and SPEC-006, as the psychologist reads them. */
 export const APPOINTMENT_MESSAGES = {
   patient: 'Escolha um paciente ativo.',
   date: 'Informe uma data válida.',
@@ -17,6 +17,10 @@ export const APPOINTMENT_MESSAGES = {
   created: (count: number) => (count === 1 ? 'Atendimento agendado.' : `${count} atendimentos agendados.`),
   seriesPreview: (count: number, first: string, last: string) =>
     `Serão criados ${count} atendimentos, de ${formatDateBr(first)} a ${formatDateBr(last)}.`,
+  scope: 'Escolha se a mudança vale para este ou para os seguintes.',
+  alreadyCancelled: 'Este atendimento foi cancelado e não pode ser alterado.',
+  updated: (count: number) => (count === 1 ? 'Atendimento atualizado.' : `${count} atendimentos atualizados.`),
+  cancelled: (count: number) => (count === 1 ? 'Atendimento cancelado.' : `${count} atendimentos cancelados.`),
   emptyWeek: 'Nenhum atendimento nesta semana.',
   emptyDay: 'Nenhum atendimento neste dia.',
 } as const
@@ -121,6 +125,18 @@ export function saoPauloInstant(date: string, time: string) {
   return new Date(asIfUtc - saoPauloOffsetMs(guess))
 }
 
+/** The date and time of an instant in Brasília, in milliseconds, to add and subtract them. */
+function saoPauloClock(instant: Date | string) {
+  const { date, time } = saoPauloParts(instant)
+  return Date.parse(`${date}T${time}:00Z`)
+}
+
+/** Moves `instant` by the same difference of date and time, in Brasília, as from `from` to `to` (SPEC-006, AC-2). */
+export function shiftLike(instant: Date | string, from: Date | string, to: Date | string) {
+  const shifted = new Date(saoPauloClock(instant) + saoPauloClock(to) - saoPauloClock(from)).toISOString()
+  return saoPauloInstant(shifted.slice(0, 10), shifted.slice(11, 16))
+}
+
 // ── Series ─────────────────────────────────────────────────────────────────
 
 export interface Repeat {
@@ -165,7 +181,10 @@ export function checkSeries(first: string, repeat: Repeat): { dates: string[] } 
 
 // ── Schemas ────────────────────────────────────────────────────────────────
 
-const date = (message: string) => z.unknown().refine(isRealDate, { error: message }).transform((value) => value as string)
+/** A year typed by halves, such as 0202, is a real date that the conversion to Brasília time does not take. */
+const isScheduleDate = (value: unknown) => isRealDate(value) && value >= '1900-01-01' && value <= '2100-12-31'
+
+const date = (message: string) => z.unknown().refine(isScheduleDate, { error: message }).transform((value) => value as string)
 
 const repeatSchema = z
   .object(
@@ -184,23 +203,25 @@ const repeatSchema = z
     return { frequency: repeat.frequency, count: repeat.count ?? null, until: (repeat.until as string | null) ?? null }
   })
 
+const time = z.string({ error: APPOINTMENT_MESSAGES.time }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: APPOINTMENT_MESSAGES.time })
+const durationMinutes = z
+  .number({ error: APPOINTMENT_MESSAGES.duration })
+  .int({ error: APPOINTMENT_MESSAGES.duration })
+  .min(10, { error: APPOINTMENT_MESSAGES.duration })
+  .max(480, { error: APPOINTMENT_MESSAGES.duration })
+const type = z.enum(APPOINTMENT_TYPES, { error: APPOINTMENT_MESSAGES.type })
+const notesText = z.string({ error: APPOINTMENT_MESSAGES.notes })
+const trimmedNotes = (value: string | null | undefined) => (value?.trim() ? value.trim() : null)
+const notesFit = (value: string | null) => value === null || value.length <= 2000
+
 export const appointmentSchema = z
   .object({
     patientId: z.string({ error: APPOINTMENT_MESSAGES.patient }).min(1, { error: APPOINTMENT_MESSAGES.patient }),
     date: date(APPOINTMENT_MESSAGES.date),
-    time: z.string({ error: APPOINTMENT_MESSAGES.time }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: APPOINTMENT_MESSAGES.time }),
-    durationMinutes: z
-      .number({ error: APPOINTMENT_MESSAGES.duration })
-      .int({ error: APPOINTMENT_MESSAGES.duration })
-      .min(10, { error: APPOINTMENT_MESSAGES.duration })
-      .max(480, { error: APPOINTMENT_MESSAGES.duration })
-      .default(DEFAULT_DURATION_MINUTES),
-    type: z.enum(APPOINTMENT_TYPES, { error: APPOINTMENT_MESSAGES.type }).default('session'),
-    notes: z
-      .string({ error: APPOINTMENT_MESSAGES.notes })
-      .nullish()
-      .transform((value) => (value?.trim() ? value.trim() : null))
-      .refine((value) => value === null || value.length <= 2000, { error: APPOINTMENT_MESSAGES.notes }),
+    time,
+    durationMinutes: durationMinutes.default(DEFAULT_DURATION_MINUTES),
+    type: type.default('session'),
+    notes: notesText.nullish().transform(trimmedNotes).refine(notesFit, { error: APPOINTMENT_MESSAGES.notes }),
     repeat: repeatSchema.nullish().transform((value) => value ?? null),
     allowOverlap: z.boolean().default(false),
   })
@@ -210,6 +231,28 @@ export const appointmentSchema = z
     const series = checkSeries(input.date, input.repeat)
     if ('field' in series) context.addIssue({ code: 'custom', path: ['repeat', series.field], message: series.message })
   })
+
+/** Only this appointment, or it and the ones of its series that start after it (SPEC-006). */
+export const CHANGE_SCOPES = ['this', 'following'] as const
+export type ChangeScope = (typeof CHANGE_SCOPES)[number]
+
+const scope = z.enum(CHANGE_SCOPES, { error: APPOINTMENT_MESSAGES.scope })
+
+/**
+ * A change of an appointment (SPEC-006). Every field is required, without the defaults of a new appointment: a
+ * field left out would silently reset the duration or erase the notes.
+ */
+export const appointmentChangeSchema = z.object({
+  date: date(APPOINTMENT_MESSAGES.date),
+  time,
+  durationMinutes,
+  type,
+  notes: notesText.nullable().transform(trimmedNotes).refine(notesFit, { error: APPOINTMENT_MESSAGES.notes }),
+  scope,
+  allowOverlap: z.boolean().default(false),
+})
+
+export const appointmentCancelSchema = z.object({ scope })
 
 export const appointmentListQuerySchema = z
   .object({
@@ -228,6 +271,9 @@ export const appointmentListQuerySchema = z
 
 export type AppointmentInput = z.input<typeof appointmentSchema>
 export type AppointmentData = z.output<typeof appointmentSchema>
+export type AppointmentChangeInput = z.input<typeof appointmentChangeSchema>
+export type AppointmentChangeData = z.output<typeof appointmentChangeSchema>
+export type AppointmentCancelData = z.output<typeof appointmentCancelSchema>
 export type AppointmentListQuery = z.output<typeof appointmentListQuerySchema>
 
 // ── Contract of the routes ─────────────────────────────────────────────────
@@ -256,6 +302,12 @@ export interface AppointmentList {
 
 export interface AppointmentsCreated {
   appointments: AppointmentSummary[]
+}
+
+/** The answer to a change or a cancellation: the appointment as it is now and how many were changed, it included. */
+export interface AppointmentChanged {
+  appointment: Appointment
+  changed: number
 }
 
 /** One session being scheduled that clashes with an appointment already in the schedule (AC-7). */

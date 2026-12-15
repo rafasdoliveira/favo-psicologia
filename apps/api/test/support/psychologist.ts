@@ -1,0 +1,40 @@
+import { todayInSaoPaulo } from '@favo/shared'
+import { randomUUID } from 'node:crypto'
+import request from 'supertest'
+import { fakeCrp, fakeEmail, fakeIp, TestApp } from './test-app'
+
+const ADULT_BIRTH = `${Number(todayInSaoPaulo().slice(0, 4)) - 35}-05-20`
+
+/** A confirmed psychologist with her own account, signed in, and one active patient; `created` gets her e-mail. */
+export async function signedInPsychologist(t: TestApp, created: string[], patientName = 'Maria Oliveira') {
+  const http = () => request(t.app.getHttpServer())
+  const post = (path: string, body: object) => http().post(path).set('X-Forwarded-For', fakeIp()).send(body)
+  const email = fakeEmail()
+  const password = `Aa1#${randomUUID()}`
+  created.push(email)
+  await post('/api/auth/sign-up', { name: 'Ana Souza', crp: fakeCrp(), email, password, acceptedTerms: true }).expect(201)
+  await post('/api/auth/confirm-email', { token: t.mail.lastLinkTo(email) }).expect(200)
+  const signedIn = await post('/api/auth/sign-in', { email, password }).expect(200)
+  const token = signedIn.body.accessToken as string
+  const accountId = signedIn.body.user.account.id as string
+  const as = (method: 'get' | 'post' | 'put' | 'patch', path: string) => http()[method](path).set('Authorization', `Bearer ${token}`)
+  const addPatient = async (name: string) => {
+    const response = await as('post', '/api/patients').send({ name, birthDate: ADULT_BIRTH, phone: '11912345678' })
+    if (response.status !== 201) throw new Error(`patient answered ${response.status}`)
+    return response.body.id as string
+  }
+  const patientId = await addPatient(patientName)
+  return {
+    accountId,
+    patientId,
+    addPatient,
+    deactivate: (id: string) => as('patch', `/api/patients/${id}/status`).send({ active: false }),
+    schedule: (body: object) => as('post', '/api/appointments').send({ patientId, ...body }),
+    list: (query: Record<string, string>) => as('get', '/api/appointments').query(query),
+    get: (id: string) => as('get', `/api/appointments/${id}`),
+    change: (id: string, body: object) => as('put', `/api/appointments/${id}`).send(body),
+    cancel: (id: string, body?: object) => as('post', `/api/appointments/${id}/cancel`).send(body),
+  }
+}
+
+export type Psychologist = Awaited<ReturnType<typeof signedInPsychologist>>

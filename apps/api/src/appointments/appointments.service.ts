@@ -6,9 +6,12 @@ import {
   AUTH_MESSAGES,
   saoPauloInstant,
   seriesDates,
+  shiftLike,
 } from '@favo/shared'
 import type {
   Appointment as AppointmentResponse,
+  AppointmentChangeData,
+  AppointmentChanged,
   AppointmentConflict,
   AppointmentData,
   AppointmentList,
@@ -17,6 +20,7 @@ import type {
   AppointmentStatus,
   AppointmentSummary,
   AppointmentType,
+  ChangeScope,
 } from '@favo/shared'
 import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
@@ -28,12 +32,15 @@ const CLASH_FIELDS = { id: true, startsAt: true, endsAt: true, ...WITH_PATIENT }
 
 type StoredAppointment = Prisma.AppointmentGetPayload<{ include: typeof WITH_PATIENT }>
 
+/** A change of a whole series, up to 104 sessions, is one transaction: more than Prisma's 5 seconds on a slow database. */
+const CHANGE_TIMEOUT_MS = 20_000
+
 interface Session {
   start: Date
   end: Date
 }
 
-/** SPEC-005: the schedule of an account. Every query is filtered by the account. */
+/** SPEC-005 and SPEC-006: the schedule of an account. Every query is filtered by the account. */
 @Injectable()
 export class AppointmentsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -87,11 +94,87 @@ export class AppointmentsService {
 
   /** Another account's appointment answers as one that does not exist (AC-20). */
   async get(accountId: string, id: string): Promise<AppointmentResponse> {
+    return toResponse(await this.find(accountId, id))
+  }
+
+  /** Changes one appointment, or it and the following ones of its series (SPEC-006, AC-1 to AC-4). */
+  async change(accountId: string, id: string, data: AppointmentChangeData): Promise<AppointmentChanged> {
+    const target = await this.findScheduled(accountId, id)
+    const start = saoPauloInstant(data.date, data.time)
+    const moved = start.getTime() !== target.startsAt.getTime()
+    const resized = data.durationMinutes !== target.durationMinutes
+    // The following ones get only what was changed here: what each one has of its own, such as its notes, stays
+    const details = {
+      ...(data.type === target.type ? {} : { type: data.type }),
+      ...(data.notes === target.notes ? {} : { notes: data.notes }),
+    }
+    // Nothing to change, nothing to pass on: counting the following ones would say they were updated
+    const differs = moved || resized || Object.keys(details).length > 0
+    const appointments = [target, ...(data.scope === 'following' && differs ? await this.findFollowing(target) : [])]
+    const changes = appointments.map((appointment) => {
+      const startsAt = moved ? shiftLike(appointment.startsAt, target.startsAt, start) : appointment.startsAt
+      const durationMinutes = resized ? data.durationMinutes : appointment.durationMinutes
+      return { id: appointment.id, startsAt, endsAt: new Date(startsAt.getTime() + durationMinutes * 60_000), durationMinutes, ...details }
+    })
+    if (!data.allowOverlap && (moved || resized)) {
+      await this.rejectClashes(
+        accountId,
+        changes.map((change) => ({ start: change.startsAt, end: change.endsAt })),
+        changes.map((change) => change.id),
+      )
+    }
+
+    const changed = await this.prisma.$transaction(
+      async (tx) => {
+        let count = 0
+        for (const { id: changeId, ...values } of changes) {
+          // An appointment cancelled since it was read is not changed (AC-7, AC-8)
+          const result = await tx.appointment.updateMany({ where: { id: changeId, accountId, status: 'scheduled' }, data: values })
+          if (changeId === target.id && result.count === 0) throw alreadyCancelled()
+          count += result.count
+        }
+        return count
+      },
+      { timeout: CHANGE_TIMEOUT_MS },
+    )
+    return { appointment: await this.get(accountId, target.id), changed }
+  }
+
+  /** Cancels one appointment, or it and the following ones of its series; nothing is deleted (SPEC-006, AC-5). */
+  async cancel(accountId: string, id: string, scope: ChangeScope): Promise<AppointmentChanged> {
+    const target = await this.findScheduled(accountId, id)
+    const changed = await this.prisma.$transaction(async (tx) => {
+      const cancellation = { status: 'cancelled', cancelledAt: new Date() }
+      const { count } = await tx.appointment.updateMany({ where: { id: target.id, accountId, status: 'scheduled' }, data: cancellation })
+      if (count === 0) throw alreadyCancelled()
+      if (scope === 'this' || !target.seriesId) return count
+      const following = await tx.appointment.updateMany({ where: followingOf(target, target.seriesId), data: cancellation })
+      return count + following.count
+    })
+    return { appointment: await this.get(accountId, target.id), changed }
+  }
+
+  private async find(accountId: string, id: string) {
     const appointment = UUID.test(id)
       ? await this.prisma.appointment.findFirst({ where: { id, accountId }, include: WITH_PATIENT })
       : null
     if (!appointment) throw new NotFoundException({ message: APPOINTMENT_MESSAGES.notFound })
-    return { ...toSummary(appointment), notes: appointment.notes }
+    return appointment
+  }
+
+  private async findScheduled(accountId: string, id: string) {
+    const appointment = await this.find(accountId, id)
+    if (appointment.status === 'cancelled') throw alreadyCancelled()
+    return appointment
+  }
+
+  private async findFollowing(target: StoredAppointment) {
+    if (!target.seriesId) return []
+    return this.prisma.appointment.findMany({
+      where: followingOf(target, target.seriesId),
+      select: { id: true, startsAt: true, durationMinutes: true },
+      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+    })
   }
 
   /** Another account's patient, or one that does not exist, gets the same answer as an inactive one (AC-19). */
@@ -104,12 +187,15 @@ export class AppointmentsService {
     }
   }
 
-  /** Scheduled appointments of the account that overlap a session; one ending as another starts does not (AC-7, AC-11). */
-  private async rejectClashes(accountId: string, sessions: Session[]) {
+  /**
+   * Scheduled appointments of the account that overlap a session; one ending as another starts does not (AC-7,
+   * AC-11). The ones in `ignored` are being moved themselves. `sessions` come sorted by the start.
+   */
+  private async rejectClashes(accountId: string, sessions: Session[], ignored: string[] = []) {
     const first = sessions[0].start
-    const last = sessions[sessions.length - 1].end
+    const last = new Date(Math.max(...sessions.map((session) => session.end.getTime())))
     const existing = await this.prisma.appointment.findMany({
-      where: { accountId, status: 'scheduled', startsAt: { lt: last }, endsAt: { gt: first } },
+      where: { accountId, status: 'scheduled', startsAt: { lt: last }, endsAt: { gt: first }, id: { notIn: ignored } },
       select: CLASH_FIELDS,
       orderBy: { startsAt: 'asc' },
     })
@@ -128,6 +214,19 @@ export class AppointmentsService {
     )
     if (conflicts.length) throw new ConflictException({ message: APPOINTMENT_MESSAGES.overlap, conflicts })
   }
+}
+
+/** The scheduled appointments of the series that start after this one (SPEC-006). */
+function followingOf(target: StoredAppointment, seriesId: string) {
+  return { accountId: target.accountId, seriesId, status: 'scheduled', startsAt: { gt: target.startsAt } }
+}
+
+function alreadyCancelled() {
+  return new ConflictException({ message: APPOINTMENT_MESSAGES.alreadyCancelled })
+}
+
+function toResponse(appointment: StoredAppointment): AppointmentResponse {
+  return { ...toSummary(appointment), notes: appointment.notes }
 }
 
 function shownName(appointment: Pick<StoredAppointment, 'patient'>) {

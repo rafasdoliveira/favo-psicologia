@@ -26,5 +26,5 @@ export function renderAt(path: InitialEntry, routePath: string, page: ReactEleme
       </QueryClientProvider>
     </StrictMode>,
   )
-  return { user, ...view }
+  return { user, queryClient, ...view }
 }

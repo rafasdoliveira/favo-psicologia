@@ -1,9 +1,8 @@
-import { APPOINTMENT_MESSAGES, SESSION_MESSAGES, todayInSaoPaulo } from '@favo/shared'
+import { APPOINTMENT_MESSAGES, SESSION_MESSAGES } from '@favo/shared'
 import request from 'supertest'
-import { createTestApp, deleteUsers, fakeCrp, fakeEmail, fakeIp, TestApp } from './support/test-app'
+import { type Psychologist, signedInPsychologist } from './support/psychologist'
+import { createTestApp, deleteUsers, TestApp } from './support/test-app'
 
-const PASSWORD = 'Segura#2026'
-const ADULT_BIRTH = `${Number(todayInSaoPaulo().slice(0, 4)) - 35}-05-20`
 const NO_ID = '00000000-0000-4000-8000-000000000000'
 
 // SPEC-005 · Schedule appointments and see the schedule (needs the database from docker-compose.yml)
@@ -24,40 +23,11 @@ describe('appointments', () => {
     return request(t.app.getHttpServer())
   }
 
-  function post(path: string, body: object) {
-    return http().post(path).set('X-Forwarded-For', fakeIp()).send(body)
+  function psychologist(patientName?: string) {
+    return signedInPsychologist(t, created, patientName)
   }
 
-  /** A confirmed psychologist with her own account, signed in, and one active patient. */
-  async function psychologist(patientName = 'Maria Oliveira') {
-    const email = fakeEmail()
-    created.push(email)
-    await post('/api/auth/sign-up', { name: 'Ana Souza', crp: fakeCrp(), email, password: PASSWORD, acceptedTerms: true }).expect(201)
-    await post('/api/auth/confirm-email', { token: t.mail.lastLinkTo(email) }).expect(200)
-    const signedIn = await post('/api/auth/sign-in', { email, password: PASSWORD }).expect(200)
-    const token = signedIn.body.accessToken as string
-    const accountId = signedIn.body.user.account.id as string
-    const as = (method: 'get' | 'post' | 'patch', path: string) => http()[method](path).set('Authorization', `Bearer ${token}`)
-    const addPatient = async (name: string) => {
-      const response = await as('post', '/api/patients').send({ name, birthDate: ADULT_BIRTH, phone: '11912345678' })
-      if (response.status !== 201) throw new Error(`patient answered ${response.status}`)
-      return response.body.id as string
-    }
-    const patientId = await addPatient(patientName)
-    return {
-      accountId,
-      patientId,
-      addPatient,
-      deactivate: (id: string) => as('patch', `/api/patients/${id}/status`).send({ active: false }),
-      schedule: (body: object) => as('post', '/api/appointments').send({ patientId, ...body }),
-      list: (query: Record<string, string>) => as('get', '/api/appointments').query(query),
-      get: (id: string) => as('get', `/api/appointments/${id}`),
-    }
-  }
-
-  type Owner = Awaited<ReturnType<typeof psychologist>>
-
-  async function scheduled(owner: Owner, body: object) {
+  async function scheduled(owner: Psychologist, body: object) {
     const response = await owner.schedule(body)
     if (response.status !== 201) throw new Error(`schedule answered ${response.status}`)
     return response.body.appointments as { id: string; start: string }[]
@@ -446,7 +416,7 @@ describe('appointments', () => {
 
     describe('AC-24 · personal data in answers and logs', () => {
       const notes = 'Relato sigiloso da sessão'
-      let owner: Owner
+      let owner: Psychologist
       let existingId: string
 
       beforeEach(async () => {
