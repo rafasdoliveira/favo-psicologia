@@ -15,6 +15,9 @@ export function appointment(start: string, overrides: Partial<AppointmentSummary
     type: 'session',
     status: 'scheduled',
     seriesId: null,
+    fee: null,
+    paymentStatus: 'pending',
+    paidOn: null,
     ...overrides,
   }
 }

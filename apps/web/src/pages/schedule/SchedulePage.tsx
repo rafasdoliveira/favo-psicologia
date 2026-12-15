@@ -7,11 +7,11 @@ import { Button, Label } from '@/components/ui/index'
 import { useAppointmentsQuery } from '@/hooks/queries/useAppointments'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
 import { cn } from '@/lib/utils'
-import { dayLabel, timeRange, typeLabel } from './format'
+import { dayLabel, scheduleLabel, timeRange, typeLabel } from './format'
 
 type View = 'week' | 'day'
 
-/** `/schedule`: the week or the day, in Brasília time (SPEC-005, AC-12 to AC-16), with the cancelled ones (SPEC-006, AC-5). */
+/** `/schedule`: the week or the day, in Brasília time (SPEC-005, AC-12 to AC-16), with the cancelled ones (SPEC-006, AC-5) and the payments (SPEC-007, AC-15). */
 export function SchedulePage() {
   const [params, setParams] = useSearchParams()
   const location = useLocation()
@@ -132,7 +132,7 @@ function Day({ day, appointments }: Readonly<{ day: string; appointments: Appoin
             >
               {timeRange(appointment)} · {appointment.patientName} · {typeLabel(appointment)}
               {/* inline-block keeps the line of the cancelled text out of the label */}
-              {appointment.status === 'cancelled' && <span className="ml-1 inline-block font-medium text-slate-600">Cancelado</span>}
+              {scheduleLabel(appointment) && <span className="ml-1 inline-block font-medium text-slate-600">{scheduleLabel(appointment)}</span>}
             </Link>
           </li>
         ))}

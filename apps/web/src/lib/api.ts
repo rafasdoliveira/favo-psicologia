@@ -11,6 +11,7 @@ import type {
   AppointmentListQuery,
   AppointmentsCreated,
   ChangeScope,
+  FeeChangeData,
   Patient,
   PatientCreated,
   PatientInput,
@@ -376,7 +377,7 @@ export const patientsApi = {
     authorizedJson<Patient>(`/api/patients/${encodeURIComponent(id)}/status`, 'PATCH', { active }),
 }
 
-// ── Appointments (SPEC-005, SPEC-006) ─────────────────────────────────────────────────
+// ── Appointments (SPEC-005 to SPEC-007) ─────────────────────────────────────────────────
 
 export const appointmentsApi = {
   list: (query: AppointmentListQuery) => {
@@ -390,4 +391,9 @@ export const appointmentsApi = {
     authorizedJson<AppointmentChanged>(`/api/appointments/${encodeURIComponent(id)}`, 'PUT', input),
   cancel: (id: string, scope: ChangeScope) =>
     authorizedJson<AppointmentChanged>(`/api/appointments/${encodeURIComponent(id)}/cancel`, 'POST', { scope }),
+  changeFee: (id: string, input: FeeChangeData) =>
+    authorizedJson<AppointmentChanged>(`/api/appointments/${encodeURIComponent(id)}/fee`, 'PUT', input),
+  pay: (id: string, paidOn: string) =>
+    authorizedJson<Appointment>(`/api/appointments/${encodeURIComponent(id)}/payment`, 'PUT', { paidOn }),
+  undoPayment: (id: string) => authorizedJson<Appointment>(`/api/appointments/${encodeURIComponent(id)}/payment`, 'DELETE'),
 }

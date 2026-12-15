@@ -1,0 +1,276 @@
+import { AUTH_MESSAGES, PAYMENT_MESSAGES } from '@favo/shared'
+import type { Appointment } from '@favo/shared'
+import { fireEvent, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiRequestError, appointmentsApi } from '@/lib/api'
+import { renderAt } from '@/test/render'
+import { AppointmentPage } from './AppointmentPage'
+import { appointment } from './fixtures'
+
+const PENDING: Appointment = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1', fee: '180.00' }), notes: null }
+const PAID: Appointment = { ...PENDING, paymentStatus: 'paid', paidOn: '2026-12-14' }
+const OFFLINE = new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })
+const FAILURES = [
+  ['a network failure', OFFLINE],
+  ['a 500', new ApiRequestError(500, 'Internal', { message: 'Internal' })],
+] as const
+
+async function open(data: Appointment) {
+  vi.spyOn(appointmentsApi, 'get').mockResolvedValue(data)
+  const view = renderAt('/schedule/a1', '/schedule/:id', <AppointmentPage />)
+  await screen.findByRole('heading', { name: 'Maria Oliveira' })
+  return view
+}
+
+type User = Awaited<ReturnType<typeof open>>['user']
+
+const click = (user: User, name: string) => user.click(screen.getByRole('button', { name }))
+const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+// SPEC-007 · Set the fee and record the payment of an appointment
+describe('AppointmentPage fee and payment', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-12-15T15:00:00Z'), shouldAdvanceTime: true })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  it('AC-1 · shows the fee in reais and "Pendente"', async () => {
+    // Act
+    await open({ ...PENDING, fee: '1180.00' })
+
+    // Assert
+    expect(screen.getByText('R$ 1.180,00')).toBeInTheDocument()
+    expect(screen.getByText('Pendente')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['AC-3 · without a fee, says so', null, 'Valor não informado'],
+    ['AC-13 · with the fee zero, says there is no charge', '0.00', 'Sem cobrança'],
+  ])('%s, without a payment status', async (_, fee, text) => {
+    // Act
+    await open({ ...PENDING, fee })
+
+    // Assert
+    expect(screen.getByText(text)).toBeInTheDocument()
+    expect(screen.queryByText('Pendente')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['AC-12 · without a fee', null],
+    ['AC-13 · with the fee zero', '0.00'],
+  ])('%s, only the fee can be changed, not paid', async (_, fee) => {
+    // Act
+    await open({ ...PENDING, fee })
+
+    // Assert
+    expect(screen.queryByRole('button', { name: 'Marcar como pago' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Alterar valor' })).toBeInTheDocument()
+  })
+
+  it('AC-4 · changes the fee', async () => {
+    // Arrange
+    const changeFee = vi.spyOn(appointmentsApi, 'changeFee').mockResolvedValue({ appointment: { ...PENDING, fee: '200.00' }, changed: 1 })
+    const { user } = await open(PENDING)
+    await click(user, 'Alterar valor')
+    fill('Valor (R$)', '200')
+
+    // Act
+    await click(user, 'Salvar valor')
+
+    // Assert
+    expect(await screen.findByText('Valor atualizado.')).toBeInTheDocument()
+    expect(screen.getByText('R$ 200,00')).toBeInTheDocument()
+    expect(changeFee).toHaveBeenCalledWith('a1', { fee: '200.00', scope: 'this' })
+  })
+
+  it('AC-5 · in a series, "Este e os seguintes" says how many changed', async () => {
+    // Arrange
+    const ofSeries = { ...PENDING, seriesId: 's1' }
+    const changeFee = vi.spyOn(appointmentsApi, 'changeFee').mockResolvedValue({ appointment: { ...ofSeries, fee: '200.00' }, changed: 7 })
+    const { user } = await open(ofSeries)
+    await click(user, 'Alterar valor')
+    fill('Valor (R$)', '200,00')
+    await click(user, 'Salvar valor')
+
+    // Act
+    await click(user, 'Este e os seguintes')
+
+    // Assert
+    expect(await screen.findByText('Valor atualizado em 7 atendimentos.')).toBeInTheDocument()
+    expect(changeFee).toHaveBeenCalledWith('a1', { fee: '200.00', scope: 'following' })
+  })
+
+  it('AC-7 · a paid appointment does not offer to change the fee', async () => {
+    // Act
+    await open(PAID)
+
+    // Assert
+    expect(screen.queryByRole('button', { name: 'Alterar valor' })).not.toBeInTheDocument()
+  })
+
+  it('AC-7 · one paid elsewhere meanwhile closes the form and shows why', async () => {
+    // Arrange
+    const message = PAYMENT_MESSAGES.undoToChangeFee
+    vi.spyOn(appointmentsApi, 'changeFee').mockRejectedValue(new ApiRequestError(409, message, { message }))
+    const { user } = await open(PENDING)
+    await click(user, 'Alterar valor')
+    vi.spyOn(appointmentsApi, 'get').mockResolvedValue(PAID)
+
+    // Act
+    await click(user, 'Salvar valor')
+
+    // Assert
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(await screen.findByText('Pago em 14/12/2026')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Valor (R$)')).not.toBeInTheDocument()
+  })
+
+  it('AC-8 · "Marcar como pago" asks the date, with today, before sending', async () => {
+    // Arrange
+    const pay = vi.spyOn(appointmentsApi, 'pay')
+    const { user } = await open(PENDING)
+
+    // Act
+    await click(user, 'Marcar como pago')
+
+    // Assert
+    expect(screen.getByLabelText('Data do pagamento')).toHaveValue('2026-12-15')
+    expect(pay).not.toHaveBeenCalled()
+  })
+
+  it('AC-9 · confirms the payment on the date chosen', async () => {
+    // Arrange
+    const pay = vi.spyOn(appointmentsApi, 'pay').mockResolvedValue(PAID)
+    const { user } = await open(PENDING)
+    await click(user, 'Marcar como pago')
+    fill('Data do pagamento', '2026-12-14')
+
+    // Act
+    await click(user, 'Confirmar pagamento')
+
+    // Assert
+    expect(await screen.findByText('Pagamento registrado.')).toBeInTheDocument()
+    expect(screen.getByText('Pago em 14/12/2026')).toBeInTheDocument()
+    expect(pay).toHaveBeenCalledWith('a1', '2026-12-14')
+  })
+
+  it('AC-10 · undoes the payment after the confirmation', async () => {
+    // Arrange
+    const undo = vi.spyOn(appointmentsApi, 'undoPayment').mockResolvedValue(PENDING)
+    const { user } = await open(PAID)
+    await click(user, 'Desfazer pagamento')
+
+    // Act
+    await click(user, 'Desfazer')
+
+    // Assert
+    expect(await screen.findByText('Pagamento desfeito.')).toBeInTheDocument()
+    expect(screen.getByText('Pendente')).toBeInTheDocument()
+    expect(undo).toHaveBeenCalledWith('a1')
+  })
+
+  it('AC-14 · a cancelled one that was paid shows "Cancelado" and no action', async () => {
+    // Act
+    await open({ ...PAID, status: 'cancelled', paymentStatus: 'cancelled' })
+
+    // Assert
+    expect(screen.getAllByText('Cancelado')).toHaveLength(2)
+    expect(screen.queryByText(/Pago/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('AC-16 · shows the message under an invalid fee, keeps it and sends nothing', async () => {
+    // Arrange
+    const changeFee = vi.spyOn(appointmentsApi, 'changeFee')
+    const { user } = await open(PENDING)
+    await click(user, 'Alterar valor')
+    fill('Valor (R$)', '100.000')
+
+    // Act
+    await click(user, 'Salvar valor')
+
+    // Assert
+    expect(screen.getByLabelText('Valor (R$)')).toHaveAccessibleDescription(PAYMENT_MESSAGES.fee)
+    expect(screen.getByLabelText('Valor (R$)')).toHaveValue('100.000')
+    expect(changeFee).not.toHaveBeenCalled()
+  })
+
+  it.each([[''], ['2026-12-16']])('AC-17 · refuses the payment date "%s"', async (date) => {
+    // Arrange
+    const pay = vi.spyOn(appointmentsApi, 'pay')
+    const { user } = await open(PENDING)
+    await click(user, 'Marcar como pago')
+    fill('Data do pagamento', date)
+
+    // Act
+    await click(user, 'Confirmar pagamento')
+
+    // Assert
+    expect(screen.getByLabelText('Data do pagamento')).toHaveAccessibleDescription(PAYMENT_MESSAGES.paidOn)
+    expect(pay).not.toHaveBeenCalled()
+  })
+
+  it('AC-18 · in Lisbon, "today" is still the day in Brasília', async () => {
+    // Arrange
+    vi.stubEnv('TZ', 'Europe/Lisbon')
+    vi.setSystemTime(new Date('2026-12-16T01:00:00Z'))
+    const { user } = await open(PENDING)
+
+    // Act
+    await click(user, 'Marcar como pago')
+
+    // Assert
+    expect(screen.getByLabelText('Data do pagamento')).toHaveValue('2026-12-15')
+  })
+
+  it.each(FAILURES)('AC-22 · %s while saving the fee keeps what was typed', async (_, failure) => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'changeFee').mockRejectedValue(failure)
+    const { user } = await open(PENDING)
+    await click(user, 'Alterar valor')
+    fill('Valor (R$)', '200')
+
+    // Act
+    await click(user, 'Salvar valor')
+
+    // Assert
+    expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
+    expect(screen.getByLabelText('Valor (R$)')).toHaveValue('200')
+    expect(screen.getByText('R$ 180,00')).toBeInTheDocument()
+  })
+
+  it.each(FAILURES)('AC-22 · %s while paying keeps the date and the appointment pending', async (_, failure) => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'pay').mockRejectedValue(failure)
+    const { user } = await open(PENDING)
+    await click(user, 'Marcar como pago')
+    fill('Data do pagamento', '2026-12-14')
+
+    // Act
+    await click(user, 'Confirmar pagamento')
+
+    // Assert
+    expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
+    expect(screen.getByLabelText('Data do pagamento')).toHaveValue('2026-12-14')
+    expect(screen.getByText('Pendente')).toBeInTheDocument()
+  })
+
+  it('AC-22 · a failure while undoing leaves the appointment paid', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'undoPayment').mockRejectedValue(OFFLINE)
+    const { user } = await open(PAID)
+    await click(user, 'Desfazer pagamento')
+
+    // Act
+    await click(user, 'Desfazer')
+
+    // Assert
+    expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
+    expect(screen.getByText('Pago em 14/12/2026')).toBeInTheDocument()
+  })
+})

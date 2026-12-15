@@ -1,4 +1,4 @@
-import { APPOINTMENT_MESSAGES, AUTH_MESSAGES } from '@favo/shared'
+import { APPOINTMENT_MESSAGES, AUTH_MESSAGES, PAYMENT_MESSAGES } from '@favo/shared'
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi, patientsApi } from '@/lib/api'
@@ -79,6 +79,7 @@ describe('AppointmentFormPage', () => {
       durationMinutes: 50,
       type: 'session',
       notes: null,
+      fee: null,
       repeat: null,
       allowOverlap: false,
     })
@@ -458,5 +459,35 @@ describe('AppointmentFormPage', () => {
     // Assert
     expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
     expect(screen.getByLabelText('Horário')).toHaveValue('14:00')
+  })
+
+  it('SPEC-007 AC-1 · sends the fee typed in reais', async () => {
+    // Arrange
+    const create = vi.spyOn(appointmentsApi, 'create').mockResolvedValue({ appointments: [appointment('2026-12-16T17:00:00.000Z')] })
+    const { user } = renderForm()
+    await fillOne(user)
+    await user.type(screen.getByLabelText('Valor (R$)'), '1.180,5')
+
+    // Act
+    await save(user)
+
+    // Assert
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ fee: '1180.50' }))
+  })
+
+  it('SPEC-007 AC-16 · shows the message under an invalid fee, keeps it and sends nothing', async () => {
+    // Arrange
+    const create = vi.spyOn(appointmentsApi, 'create')
+    const { user } = renderForm()
+    await fillOne(user)
+    await user.type(screen.getByLabelText('Valor (R$)'), '180,505')
+
+    // Act
+    await save(user)
+
+    // Assert
+    expect(screen.getByLabelText('Valor (R$)')).toHaveAccessibleDescription(PAYMENT_MESSAGES.fee)
+    expect(screen.getByLabelText('Valor (R$)')).toHaveValue('180,505')
+    expect(create).not.toHaveBeenCalled()
   })
 })

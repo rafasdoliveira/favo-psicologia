@@ -1,4 +1,4 @@
-import { APPOINTMENT_TYPE_LABELS, formatDateBr, saoPauloParts } from '@favo/shared'
+import { APPOINTMENT_TYPE_LABELS, formatDateBr, isCharged, PAYMENT_STATUS_LABELS, saoPauloParts } from '@favo/shared'
 import type { AppointmentSummary } from '@favo/shared'
 
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' })
@@ -19,4 +19,10 @@ export function dateAndTimeRange(appointment: Pick<AppointmentSummary, 'start' |
 
 export function typeLabel(appointment: Pick<AppointmentSummary, 'type'>) {
   return APPOINTMENT_TYPE_LABELS[appointment.type]
+}
+
+/** "Pago", "Pendente" or "Cancelado" in the schedule; nothing when there is no fee to pay (SPEC-007, AC-15). */
+export function scheduleLabel(appointment: Pick<AppointmentSummary, 'fee' | 'paymentStatus'>) {
+  if (appointment.paymentStatus !== 'cancelled' && !isCharged(appointment.fee)) return null
+  return PAYMENT_STATUS_LABELS[appointment.paymentStatus]
 }

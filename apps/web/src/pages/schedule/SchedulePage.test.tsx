@@ -185,7 +185,7 @@ describe('SchedulePage', () => {
   it('SPEC-006 AC-5 · keeps a cancelled appointment in the schedule, struck through and labeled "Cancelado"', async () => {
     // Arrange
     vi.spyOn(appointmentsApi, 'list').mockResolvedValue({
-      appointments: [appointment('2026-12-16T17:00:00.000Z', { status: 'cancelled' }), appointment('2026-12-17T17:00:00.000Z')],
+      appointments: [appointment('2026-12-16T17:00:00.000Z', { status: 'cancelled', paymentStatus: 'cancelled' }), appointment('2026-12-17T17:00:00.000Z')],
     })
 
     // Act
@@ -197,5 +197,26 @@ describe('SchedulePage', () => {
     expect(cancelled).toHaveClass('line-through')
     expect(kept).not.toHaveTextContent('Cancelado')
     expect(kept).not.toHaveClass('line-through')
+  })
+
+  it('SPEC-007 AC-15 · labels the payment of the appointments with a fee above zero', async () => {
+    // Arrange
+    const at = (hour: number, overrides: object) => appointment(`2026-12-16T${hour}:00:00.000Z`, overrides)
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({
+      appointments: [
+        at(12, { fee: '180.00', paymentStatus: 'paid', paidOn: '2026-12-14' }),
+        at(13, { fee: '180.00' }),
+        at(14, { fee: '180.00', status: 'cancelled', paymentStatus: 'cancelled' }),
+        at(15, { fee: '0.00' }),
+        at(16, { fee: null }),
+      ],
+    })
+
+    // Act
+    renderSchedule()
+
+    // Assert
+    const links = await screen.findAllByRole('link', { name: /Maria Oliveira/ })
+    expect(links.map((link) => link.textContent?.split(' · Atendimento')[1].trim())).toEqual(['Pago', 'Pendente', 'Cancelado', '', ''])
   })
 })

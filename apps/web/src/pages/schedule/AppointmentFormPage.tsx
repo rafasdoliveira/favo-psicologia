@@ -10,6 +10,7 @@ import {
   isRealDate,
   checkSeries,
   MAX_SERIES_SESSIONS,
+  parseFee,
   todayInSaoPaulo,
   validate,
 } from '@favo/shared'
@@ -23,6 +24,7 @@ import { ChoiceField, ClashWarning, type Fields, readFailure, SELECT, SessionFie
 
 interface Form extends SessionForm {
   patientId: string
+  fee: string
   repeat: boolean
   frequency: Frequency
   ends: 'count' | 'until'
@@ -34,6 +36,7 @@ function toInput(form: Form, allowOverlap: boolean): AppointmentInput {
   return {
     patientId: form.patientId,
     ...sessionInput(form),
+    fee: parseFee(form.fee),
     repeat: form.repeat
       ? {
           frequency: form.frequency,
@@ -58,7 +61,7 @@ function seriesPreview(form: Form) {
   return APPOINTMENT_MESSAGES.seriesPreview(series.dates.length, series.dates[0], series.dates[series.dates.length - 1])
 }
 
-/** `/schedule/new`: one appointment or a series (SPEC-005). */
+/** `/schedule/new`: one appointment or a series (SPEC-005), with its fee (SPEC-007). */
 export function AppointmentFormPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -72,6 +75,7 @@ export function AppointmentFormPage() {
     duration: String(DEFAULT_DURATION_MINUTES),
     type: 'session',
     notes: '',
+    fee: '',
     repeat: false,
     frequency: 'weekly',
     ends: 'count',
@@ -153,6 +157,14 @@ export function AppointmentFormPage() {
           )}
         </ChoiceField>
       </SessionFields>
+      <TextField
+        label="Valor (R$)"
+        inputMode="decimal"
+        value={form.fee}
+        onChange={set('fee')}
+        error={fields.fee}
+        hint="Opcional. Em uma série, vale para todas as sessões."
+      />
 
       <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4">
         <label className="flex items-center gap-2 text-sm font-medium text-slate-800">

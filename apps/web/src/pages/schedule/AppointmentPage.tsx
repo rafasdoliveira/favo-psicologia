@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { APPOINTMENT_MESSAGES, AUTH_MESSAGES, formatDateBr, saoPauloParts } from '@favo/shared'
+import {
+  APPOINTMENT_MESSAGES,
+  AUTH_MESSAGES,
+  formatAmount,
+  formatDateBr,
+  isCharged,
+  PAYMENT_MESSAGES,
+  PAYMENT_STATUS_LABELS,
+  saoPauloParts,
+} from '@favo/shared'
 import type { Appointment, ChangeScope } from '@favo/shared'
 import { FormAlert, Notice } from '@/components/auth/AuthLayout'
 import {
@@ -14,11 +23,12 @@ import {
   AlertDialogTrigger,
   Button,
 } from '@/components/ui/index'
-import { useCancelAppointment } from '@/hooks/mutations/useAppointmentMutations'
+import { useCancelAppointment, useUndoPayment } from '@/hooks/mutations/useAppointmentMutations'
 import { useAppointmentQuery } from '@/hooks/queries/useAppointments'
 import { ApiRequestError } from '@/lib/api'
 import { readFailure } from './form-parts'
 import { timeRange, typeLabel } from './format'
+import { FeeForm, PaymentForm } from './PaymentForms'
 import { RescheduleForm } from './RescheduleForm'
 
 const OUTLINE =
@@ -31,7 +41,7 @@ const backLink = (
   </Link>
 )
 
-/** `/schedule/:id`: one appointment (SPEC-005), to reschedule or cancel (SPEC-006). */
+/** `/schedule/:id`: one appointment (SPEC-005), to reschedule or cancel (SPEC-006), with its fee and payment (SPEC-007). */
 export function AppointmentPage() {
   const { id = '' } = useParams()
   const query = useAppointmentQuery(id)
@@ -53,7 +63,9 @@ export function AppointmentPage() {
 
 function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment }>) {
   const cancel = useCancelAppointment(appointment.id)
-  const [editing, setEditing] = useState(false)
+  const undo = useUndoPayment(appointment.id)
+  const busy = cancel.isPending || undo.isPending
+  const [open, setOpen] = useState<'reschedule' | 'fee' | 'payment' | null>(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
@@ -62,14 +74,33 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
     setError('')
   }
 
+  const openForm = (form: typeof open) => {
+    clearMessages()
+    setOpen(form)
+  }
+  const saved = (message: string) => {
+    setNotice(message)
+    setOpen(null)
+  }
+  const refused = (message: string) => {
+    setError(message)
+    setOpen(null)
+  }
+  const showFailure = (failure: unknown) => {
+    const read = readFailure(failure)
+    setError('message' in read ? read.message : AUTH_MESSAGES.unexpected)
+  }
+
+  const undoPayment = () => {
+    clearMessages()
+    undo.mutate(undefined, { onSuccess: () => setNotice(PAYMENT_MESSAGES.undone), onError: showFailure })
+  }
+
   const cancelWith = (scope: ChangeScope) => {
     clearMessages()
     cancel.mutate(scope, {
       onSuccess: ({ changed }) => setNotice(APPOINTMENT_MESSAGES.cancelled(changed)),
-      onError: (failure) => {
-        const read = readFailure(failure)
-        setError('message' in read ? read.message : AUTH_MESSAGES.unexpected)
-      },
+      onError: showFailure,
     })
   }
 
@@ -79,18 +110,12 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
       <h1 className="text-lg font-semibold text-slate-900">{appointment.patientName}</h1>
       {notice && <Notice>{notice}</Notice>}
       {error && <FormAlert>{error}</FormAlert>}
-      {editing ? (
+      {open === 'reschedule' ? (
         <RescheduleForm
           appointment={appointment}
-          onSaved={(changed) => {
-            setNotice(APPOINTMENT_MESSAGES.updated(changed))
-            setEditing(false)
-          }}
-          onCancelledMeanwhile={(message) => {
-            setError(message)
-            setEditing(false)
-          }}
-          onClose={() => setEditing(false)}
+          onSaved={(changed) => saved(APPOINTMENT_MESSAGES.updated(changed))}
+          onCancelledMeanwhile={refused}
+          onClose={() => setOpen(null)}
         />
       ) : (
         <>
@@ -99,25 +124,80 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
             <Item label="Tipo" value={typeLabel(appointment)} />
             <Item label="Duração" value={`${appointment.durationMinutes} minutos`} />
             <Item label="Situação" value={appointment.status === 'cancelled' ? 'Cancelado' : 'Agendado'} />
+            <Item label="Valor" value={feeText(appointment.fee)} />
+            {isCharged(appointment.fee) && <Item label="Pagamento" value={paymentText(appointment)} />}
             <Item label="Observações" value={appointment.notes ?? '—'} />
           </dl>
-          {appointment.status === 'scheduled' && (
+          {open === 'fee' && (
+            <FeeForm
+              appointment={appointment}
+              onSaved={(changed) => saved(PAYMENT_MESSAGES.feeUpdated(changed))}
+              onRefused={refused}
+              onClose={() => setOpen(null)}
+            />
+          )}
+          {open === 'payment' && (
+            <PaymentForm
+              appointment={appointment}
+              onSaved={() => saved(PAYMENT_MESSAGES.paid)}
+              onRefused={refused}
+              onClose={() => setOpen(null)}
+            />
+          )}
+          {open === null && appointment.status === 'scheduled' && (
             <div className="flex flex-wrap gap-3">
-              <Button
-                disabled={cancel.isPending}
-                onClick={() => {
-                  clearMessages()
-                  setEditing(true)
-                }}
-              >
+              {appointment.paymentStatus === 'pending' && isCharged(appointment.fee) && (
+                <Button disabled={busy} onClick={() => openForm('payment')}>
+                  Marcar como pago
+                </Button>
+              )}
+              {appointment.paymentStatus === 'pending' && (
+                <Button variant="outline" disabled={busy} onClick={() => openForm('fee')}>
+                  Alterar valor
+                </Button>
+              )}
+              {appointment.paymentStatus === 'paid' && <UndoPaymentDialog pending={busy} onConfirm={undoPayment} />}
+              <Button variant="outline" disabled={busy} onClick={() => openForm('reschedule')}>
                 Remarcar
               </Button>
-              <CancelDialog series={appointment.seriesId !== null} pending={cancel.isPending} onConfirm={cancelWith} />
+              <CancelDialog series={appointment.seriesId !== null} pending={busy} onConfirm={cancelWith} />
             </div>
           )}
         </>
       )}
     </div>
+  )
+}
+
+function feeText(fee: string | null) {
+  if (fee === null) return PAYMENT_MESSAGES.noFee
+  return isCharged(fee) ? formatAmount(fee) : PAYMENT_MESSAGES.noCharge
+}
+
+function paymentText(appointment: Pick<Appointment, 'paymentStatus' | 'paidOn'>) {
+  const label = PAYMENT_STATUS_LABELS[appointment.paymentStatus]
+  return appointment.paymentStatus === 'paid' && appointment.paidOn ? `${label} em ${formatDateBr(appointment.paidOn)}` : label
+}
+
+function UndoPaymentDialog({ pending, onConfirm }: Readonly<{ pending: boolean; onConfirm: () => void }>) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger className={OUTLINE} disabled={pending}>
+        Desfazer pagamento
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Desfazer pagamento</AlertDialogTitle>
+          <AlertDialogDescription>O atendimento volta a ficar pendente e a data do pagamento é apagada.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="flex flex-col gap-2">
+          <AlertDialogAction className={DANGER} onClick={onConfirm}>
+            Desfazer
+          </AlertDialogAction>
+          <AlertDialogCancel className={OUTLINE}>Voltar</AlertDialogCancel>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 

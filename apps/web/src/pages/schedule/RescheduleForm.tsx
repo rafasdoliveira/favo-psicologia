@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { APPOINTMENT_MESSAGES, appointmentChangeSchema, AUTH_MESSAGES, saoPauloParts, validate } from '@favo/shared'
-import type { Appointment, AppointmentChangeData, AppointmentConflict, ChangeScope } from '@favo/shared'
+import type { Appointment, AppointmentChangeData, AppointmentConflict } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/index'
 import { useChangeAppointment } from '@/hooks/mutations/useAppointmentMutations'
-import { ClashWarning, type Fields, readFailure, SessionFields, sessionInput, type SessionForm } from './form-parts'
+import { ClashWarning, type Fields, readFailure, ScopeQuestion, SessionFields, sessionInput, type SessionForm } from './form-parts'
 
 interface RescheduleFormProps {
   appointment: Appointment
@@ -63,10 +63,6 @@ export function RescheduleForm({ appointment, onSaved, onCancelledMeanwhile, onC
     else void save(result.data)
   }
 
-  const saveWith = (scope: ChangeScope) => {
-    if (unscoped) void save({ ...unscoped, scope })
-  }
-
   return (
     <form onSubmit={handleSubmit} noValidate aria-label="Remarcar atendimento" className="space-y-6">
       <fieldset disabled={change.isPending} className="min-w-0 space-y-6">
@@ -81,21 +77,7 @@ export function RescheduleForm({ appointment, onSaved, onCancelledMeanwhile, onC
         />
       </fieldset>
 
-      {unscoped && (
-        <div role="alertdialog" aria-labelledby="scope-title" className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <p id="scope-title" className="text-sm font-medium text-slate-900">
-            Este atendimento faz parte de uma série. O que você quer alterar?
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => saveWith('this')}>
-              Somente este
-            </Button>
-            <Button type="button" onClick={() => saveWith('following')}>
-              Este e os seguintes
-            </Button>
-          </div>
-        </div>
-      )}
+      {unscoped && <ScopeQuestion onChoose={(scope) => void save({ ...unscoped, scope })} />}
 
       {clash && (
         <ClashWarning
