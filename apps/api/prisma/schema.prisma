@@ -43,7 +43,8 @@ model Account {
 
   memberships Membership[]
   sessions    Session[]
-  patients    Patient[]
+  patients     Patient[]
+  appointments Appointment[]
 
   @@map("accounts")
 }
@@ -151,8 +152,9 @@ model Patient {
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  account   Account    @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  guardians Guardian[]
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  guardians    Guardian[]
+  appointments Appointment[]
 
   @@unique([accountId, cpf])
   @@index([accountId, active, sortKey])
@@ -174,4 +176,33 @@ model Guardian {
 
   @@unique([patientId, position])
   @@map("guardians")
+}
+
+/// A session in the schedule of an account (SPEC-005)
+model Appointment {
+  id              String    @id @default(uuid()) @db.Uuid
+  accountId       String    @map("account_id") @db.Uuid
+  patientId       String    @map("patient_id") @db.Uuid
+  /// The sessions scheduled together by "Repetir" share it; null for a single appointment
+  seriesId        String?   @map("series_id") @db.Uuid
+  startsAt        DateTime  @map("starts_at") @db.Timestamptz
+  endsAt          DateTime  @map("ends_at") @db.Timestamptz
+  durationMinutes Int       @map("duration_minutes")
+  /// session, neuropsychological_assessment, parent_guidance or school_visit
+  type            String
+  /// Clinical content: read only by the psychologist, never logged
+  notes           String?
+  /// scheduled or cancelled (SPEC-006)
+  status          String    @default("scheduled")
+  cancelledAt     DateTime? @map("cancelled_at") @db.Timestamptz
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@index([accountId, startsAt])
+  @@index([accountId, patientId, startsAt])
+  @@index([seriesId])
+  @@map("appointments")
 }

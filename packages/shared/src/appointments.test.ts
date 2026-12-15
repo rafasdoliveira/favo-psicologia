@@ -1,0 +1,196 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { validate } from './auth.js'
+import {
+  APPOINTMENT_MESSAGES,
+  appointmentListQuerySchema,
+  appointmentSchema,
+  saoPauloInstant,
+  saoPauloParts,
+  seriesDates,
+  weekDays,
+} from './appointments.js'
+
+const PATIENT_ID = '7d3f0c62-2a4b-4c1e-9a55-1f2d3c4b5a69'
+const ONE = { patientId: PATIENT_ID, date: '2026-12-16', time: '14:00' }
+
+describe('appointmentSchema', () => {
+  it('AC-1 · fills in 50 minutes and the type "Atendimento" when they are not changed', () => {
+    // Act
+    const result = validate(appointmentSchema, ONE)
+
+    // Assert
+    expect(result).toEqual({
+      success: true,
+      data: { ...ONE, durationMinutes: 50, type: 'session', notes: null, repeat: null, allowOverlap: false },
+    })
+  })
+
+  it.each([
+    [{ patientId: '' }, 'patientId', APPOINTMENT_MESSAGES.patient],
+    [{ date: '2026-02-30' }, 'date', APPOINTMENT_MESSAGES.date],
+    [{ time: '24:00' }, 'time', APPOINTMENT_MESSAGES.time],
+    [{ time: '9:00' }, 'time', APPOINTMENT_MESSAGES.time],
+    [{ durationMinutes: 9 }, 'durationMinutes', APPOINTMENT_MESSAGES.duration],
+    [{ durationMinutes: 481 }, 'durationMinutes', APPOINTMENT_MESSAGES.duration],
+    [{ durationMinutes: 50.5 }, 'durationMinutes', APPOINTMENT_MESSAGES.duration],
+    [{ type: 'lecture' }, 'type', APPOINTMENT_MESSAGES.type],
+    [{ notes: 'a'.repeat(2001) }, 'notes', APPOINTMENT_MESSAGES.notes],
+  ])('AC-18 · refuses %o with the message of the field', (change, field, message) => {
+    // Act
+    const result = validate(appointmentSchema, { ...ONE, ...change })
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { [field]: message } })
+  })
+
+  it('AC-18 · accepts notes of 2,000 characters and a past date', () => {
+    // Act
+    const result = validate(appointmentSchema, { ...ONE, date: '2020-01-06', notes: 'a'.repeat(2000) })
+
+    // Assert
+    expect(result.success).toBe(true)
+  })
+
+  it('AC-22 · drops an account id, a series id and a status sent in the body', () => {
+    // Act
+    const result = validate(appointmentSchema, { ...ONE, accountId: 'x', seriesId: 'y', status: 'cancelled' })
+
+    // Assert
+    expect(result.success && Object.keys(result.data).sort()).toEqual(
+      ['allowOverlap', 'date', 'durationMinutes', 'notes', 'patientId', 'repeat', 'time', 'type'],
+    )
+  })
+
+  it.each([
+    [{ frequency: 'weekly', count: 105 }, 'repeat.count', APPOINTMENT_MESSAGES.count],
+    [{ frequency: 'weekly', count: 1 }, 'repeat.count', APPOINTMENT_MESSAGES.count],
+    [{ frequency: 'weekly', until: '2027-12-17' }, 'repeat.until', APPOINTMENT_MESSAGES.until],
+    [{ frequency: 'weekly', until: '2026-12-16' }, 'repeat.until', APPOINTMENT_MESSAGES.until],
+    [{ frequency: 'daily', until: '2027-06-01' }, 'repeat.until', APPOINTMENT_MESSAGES.count],
+    [{ frequency: 'yearly', count: 4 }, 'repeat.frequency', APPOINTMENT_MESSAGES.frequency],
+    [{ frequency: 'weekly' }, 'repeat.count', APPOINTMENT_MESSAGES.count],
+  ])('AC-6 · refuses the series %o', (repeat, field, message) => {
+    // Act
+    const result = validate(appointmentSchema, { ...ONE, repeat })
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { [field]: message } })
+  })
+
+  it('AC-6 · accepts a series ending exactly one year after the first session', () => {
+    // Act
+    const result = validate(appointmentSchema, { ...ONE, repeat: { frequency: 'weekly', until: '2027-12-16' } })
+
+    // Assert
+    expect(result.success).toBe(true)
+  })
+})
+
+describe('seriesDates', () => {
+  it('AC-2 · a weekly series of 10 sessions goes from 16/12/2026 to 17/02/2027', () => {
+    // Act
+    const dates = seriesDates('2026-12-16', { frequency: 'weekly', count: 10 })
+
+    // Assert
+    expect(dates).toHaveLength(10)
+    expect([dates[0], dates[9]]).toEqual(['2026-12-16', '2027-02-17'])
+  })
+
+  it('AC-4 · a monthly series falls on the last day of a shorter month', () => {
+    // Act
+    const dates = seriesDates('2027-01-31', { frequency: 'monthly', count: 4 })
+
+    // Assert
+    expect(dates).toEqual(['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30'])
+  })
+
+  it('AC-5 · a series every two weeks includes its end date', () => {
+    // Act
+    const dates = seriesDates('2026-12-16', { frequency: 'biweekly', until: '2027-01-13' })
+
+    // Assert
+    expect(dates).toEqual(['2026-12-16', '2026-12-30', '2027-01-13'])
+  })
+
+  it('AC-2 · a daily series adds one day at a time across the year', () => {
+    // Act
+    const dates = seriesDates('2026-12-30', { frequency: 'daily', count: 3 })
+
+    // Assert
+    expect(dates).toEqual(['2026-12-30', '2026-12-31', '2027-01-01'])
+  })
+})
+
+describe('Brasília time', () => {
+  const original = process.env.TZ
+
+  afterEach(() => {
+    process.env.TZ = original
+  })
+
+  it('AC-1 · 14:00 on 2026-12-16 in Brasília is 17:00 UTC', () => {
+    // Act
+    const instant = saoPauloInstant('2026-12-16', '14:00')
+
+    // Assert
+    expect(instant.toISOString()).toBe('2026-12-16T17:00:00.000Z')
+  })
+
+  it('AC-16 · 23:30 UTC on 2026-12-16 is 20:30 of the same day in Brasília, even in a device in Lisbon', () => {
+    // Arrange
+    process.env.TZ = 'Europe/Lisbon'
+
+    // Act
+    const parts = saoPauloParts('2026-12-16T23:30:00Z')
+
+    // Assert
+    expect(parts).toEqual({ date: '2026-12-16', time: '20:30' })
+  })
+
+  it('AC-16 · 02:30 UTC belongs to the day before in Brasília', () => {
+    // Act
+    const parts = saoPauloParts('2026-12-17T02:30:00Z')
+
+    // Assert
+    expect(parts).toEqual({ date: '2026-12-16', time: '23:30' })
+  })
+
+  it('AC-12 · the week of a date goes from Monday to Sunday', () => {
+    // Act
+    const days = weekDays('2026-12-16')
+
+    // Assert
+    expect([days[0], days[6]]).toEqual(['2026-12-14', '2026-12-20'])
+  })
+
+  it('AC-12 · the week of a Sunday starts on the Monday before it', () => {
+    // Act
+    const days = weekDays('2026-12-20')
+
+    // Assert
+    expect(days[0]).toBe('2026-12-14')
+  })
+})
+
+describe('appointmentListQuerySchema', () => {
+  it('AC-17 · accepts a period of 42 days and an optional patient', () => {
+    // Act
+    const result = validate(appointmentListQuerySchema, { from: '2026-12-01', to: '2027-01-11' })
+
+    // Assert
+    expect(result).toEqual({ success: true, data: { from: '2026-12-01', to: '2027-01-11', patientId: null } })
+  })
+
+  it.each([
+    [{ from: '2026-12-01', to: '2027-01-12' }, 'to', APPOINTMENT_MESSAGES.period],
+    [{ from: '2026-12-10', to: '2026-12-09' }, 'to', APPOINTMENT_MESSAGES.period],
+    [{ from: '2026-13-01', to: '2026-12-09' }, 'from', APPOINTMENT_MESSAGES.date],
+    [{ from: '2026-12-01' }, 'to', APPOINTMENT_MESSAGES.date],
+  ])('AC-17 · refuses %o', (query, field, message) => {
+    // Act
+    const result = validate(appointmentListQuerySchema, query)
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { [field]: message } })
+  })
+})
