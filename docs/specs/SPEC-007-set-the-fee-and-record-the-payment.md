@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-15
 - **Date:** 2026-12-15
 - **User story:** US-004 (#14)
-- **Issue:** —
+- **Issue:** #46
 - **Type:** feat
 - **Area:** `apps/api` (`appointments` module of SPEC-005), `packages/shared` (fee and payment schemas), `apps/web` (appointment form and page)
 - **Source:** US-004 (#14); rules of the prototype `psycho`
