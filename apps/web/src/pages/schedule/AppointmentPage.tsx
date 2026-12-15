@@ -181,23 +181,12 @@ function paymentText(appointment: Pick<Appointment, 'paymentStatus' | 'paidOn'>)
 
 function UndoPaymentDialog({ pending, onConfirm }: Readonly<{ pending: boolean; onConfirm: () => void }>) {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger className={OUTLINE} disabled={pending}>
-        Desfazer pagamento
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Desfazer pagamento</AlertDialogTitle>
-          <AlertDialogDescription>O atendimento volta a ficar pendente e a data do pagamento é apagada.</AlertDialogDescription>
-        </AlertDialogHeader>
-        <div className="flex flex-col gap-2">
-          <AlertDialogAction className={DANGER} onClick={onConfirm}>
-            Desfazer
-          </AlertDialogAction>
-          <AlertDialogCancel className={OUTLINE}>Voltar</AlertDialogCancel>
-        </div>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      title="Desfazer pagamento"
+      description="O atendimento volta a ficar pendente e a data do pagamento é apagada."
+      pending={pending}
+      actions={[{ label: 'Desfazer', onConfirm }]}
+    />
   )
 }
 
@@ -209,24 +198,43 @@ interface CancelDialogProps {
 
 function CancelDialog({ series, pending, onConfirm }: Readonly<CancelDialogProps>) {
   return (
+    <ConfirmDialog
+      title="Cancelar atendimento"
+      description="O que for cancelado continua na agenda como cancelado e não pode ser reativado."
+      pending={pending}
+      actions={[
+        { label: 'Cancelar somente este', onConfirm: () => onConfirm('this') },
+        ...(series ? [{ label: 'Cancelar este e os seguintes', onConfirm: () => onConfirm('following') }] : []),
+      ]}
+    />
+  )
+}
+
+interface ConfirmDialogProps {
+  /** Also the text of the button that opens it. */
+  title: string
+  description: string
+  pending: boolean
+  actions: { label: string; onConfirm: () => void }[]
+}
+
+function ConfirmDialog({ title, description, pending, actions }: Readonly<ConfirmDialogProps>) {
+  return (
     <AlertDialog>
       <AlertDialogTrigger className={OUTLINE} disabled={pending}>
-        Cancelar atendimento
+        {title}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Cancelar atendimento</AlertDialogTitle>
-          <AlertDialogDescription>O que for cancelado continua na agenda como cancelado e não pode ser reativado.</AlertDialogDescription>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <div className="flex flex-col gap-2">
-          <AlertDialogAction className={DANGER} onClick={() => onConfirm('this')}>
-            Cancelar somente este
-          </AlertDialogAction>
-          {series && (
-            <AlertDialogAction className={DANGER} onClick={() => onConfirm('following')}>
-              Cancelar este e os seguintes
+          {actions.map(({ label, onConfirm }) => (
+            <AlertDialogAction key={label} className={DANGER} onClick={onConfirm}>
+              {label}
             </AlertDialogAction>
-          )}
+          ))}
           <AlertDialogCancel className={OUTLINE}>Voltar</AlertDialogCancel>
         </div>
       </AlertDialogContent>

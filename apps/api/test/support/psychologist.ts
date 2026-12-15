@@ -41,3 +41,16 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
 }
 
 export type Psychologist = Awaited<ReturnType<typeof signedInPsychologist>>
+
+/** Schedules and gives the ids of the appointments, in the order of the series. */
+export async function scheduledIds(owner: Psychologist, body: object) {
+  const response = await owner.schedule(body)
+  if (response.status !== 201) throw new Error(`schedule answered ${response.status}`)
+  return (response.body.appointments as { id: string }[]).map((appointment) => appointment.id)
+}
+
+/** The appointments with these ids as stored, in the order of the ids. */
+export async function storedAppointments(t: TestApp, ids: string[]) {
+  const rows = await t.prisma.appointment.findMany({ where: { id: { in: ids } } })
+  return ids.map((id) => rows.find((row) => row.id === id)!)
+}

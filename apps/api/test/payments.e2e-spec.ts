@@ -1,6 +1,6 @@
 import { addDays, APPOINTMENT_MESSAGES, PAYMENT_MESSAGES, SESSION_MESSAGES, todayInSaoPaulo } from '@favo/shared'
 import request from 'supertest'
-import { type Psychologist, signedInPsychologist } from './support/psychologist'
+import { type Psychologist, scheduledIds, signedInPsychologist, storedAppointments } from './support/psychologist'
 import { createTestApp, deleteUsers, TestApp } from './support/test-app'
 
 const NO_ID = '00000000-0000-4000-8000-000000000000'
@@ -25,19 +25,16 @@ describe('fee and payment', () => {
     return signedInPsychologist(t, created, patientName)
   }
 
-  async function scheduled(owner: Psychologist, body: object = {}) {
-    const response = await owner.schedule({ ...SESSION, ...body })
-    if (response.status !== 201) throw new Error(`schedule answered ${response.status}`)
-    return (response.body.appointments as { id: string }[]).map((a) => a.id)
+  function scheduled(owner: Psychologist, body: object = {}) {
+    return scheduledIds(owner, { ...SESSION, ...body })
   }
 
   function weeklySeries(owner: Psychologist) {
     return scheduled(owner, { repeat: { frequency: 'weekly', count: 10 } })
   }
 
-  async function stored(ids: string[]) {
-    const rows = await t.prisma.appointment.findMany({ where: { id: { in: ids } } })
-    return ids.map((id) => rows.find((row) => row.id === id)!)
+  function stored(ids: string[]) {
+    return storedAppointments(t, ids)
   }
 
   async function fees(ids: string[]) {

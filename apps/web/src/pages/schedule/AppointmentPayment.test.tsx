@@ -1,31 +1,13 @@
 import { AUTH_MESSAGES, PAYMENT_MESSAGES } from '@favo/shared'
 import type { Appointment } from '@favo/shared'
-import { fireEvent, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi } from '@/lib/api'
-import { renderAt } from '@/test/render'
-import { AppointmentPage } from './AppointmentPage'
 import { appointment } from './fixtures'
+import { click, FAILURES, fill, OFFLINE, openAppointment } from './test-support'
 
 const PENDING: Appointment = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1', fee: '180.00' }), notes: null }
 const PAID: Appointment = { ...PENDING, paymentStatus: 'paid', paidOn: '2026-12-14' }
-const OFFLINE = new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })
-const FAILURES = [
-  ['a network failure', OFFLINE],
-  ['a 500', new ApiRequestError(500, 'Internal', { message: 'Internal' })],
-] as const
-
-async function open(data: Appointment) {
-  vi.spyOn(appointmentsApi, 'get').mockResolvedValue(data)
-  const view = renderAt('/schedule/a1', '/schedule/:id', <AppointmentPage />)
-  await screen.findByRole('heading', { name: 'Maria Oliveira' })
-  return view
-}
-
-type User = Awaited<ReturnType<typeof open>>['user']
-
-const click = (user: User, name: string) => user.click(screen.getByRole('button', { name }))
-const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
 // SPEC-007 · Set the fee and record the payment of an appointment
 describe('AppointmentPage fee and payment', () => {
@@ -41,7 +23,7 @@ describe('AppointmentPage fee and payment', () => {
 
   it('AC-1 · shows the fee in reais and "Pendente"', async () => {
     // Act
-    await open({ ...PENDING, fee: '1180.00' })
+    await openAppointment({ ...PENDING, fee: '1180.00' })
 
     // Assert
     expect(screen.getByText('R$ 1.180,00')).toBeInTheDocument()
@@ -53,7 +35,7 @@ describe('AppointmentPage fee and payment', () => {
     ['AC-13 · with the fee zero, says there is no charge', '0.00', 'Sem cobrança'],
   ])('%s, without a payment status', async (_, fee, text) => {
     // Act
-    await open({ ...PENDING, fee })
+    await openAppointment({ ...PENDING, fee })
 
     // Assert
     expect(screen.getByText(text)).toBeInTheDocument()
@@ -65,7 +47,7 @@ describe('AppointmentPage fee and payment', () => {
     ['AC-13 · with the fee zero', '0.00'],
   ])('%s, only the fee can be changed, not paid', async (_, fee) => {
     // Act
-    await open({ ...PENDING, fee })
+    await openAppointment({ ...PENDING, fee })
 
     // Assert
     expect(screen.queryByRole('button', { name: 'Marcar como pago' })).not.toBeInTheDocument()
@@ -75,7 +57,7 @@ describe('AppointmentPage fee and payment', () => {
   it('AC-4 · changes the fee', async () => {
     // Arrange
     const changeFee = vi.spyOn(appointmentsApi, 'changeFee').mockResolvedValue({ appointment: { ...PENDING, fee: '200.00' }, changed: 1 })
-    const { user } = await open(PENDING)
+    const { user } = await openAppointment(PENDING)
     await click(user, 'Alterar valor')
     fill('Valor (R$)', '200')
 
@@ -92,7 +74,7 @@ describe('AppointmentPage fee and payment', () => {
     // Arrange
     const ofSeries = { ...PENDING, seriesId: 's1' }
     const changeFee = vi.spyOn(appointmentsApi, 'changeFee').mockResolvedValue({ appointment: { ...ofSeries, fee: '200.00' }, changed: 7 })
-    const { user } = await open(ofSeries)
+    const { user } = await openAppointment(ofSeries)
     await click(user, 'Alterar valor')
     fill('Valor (R$)', '200,00')
     await click(user, 'Salvar valor')
@@ -107,7 +89,7 @@ describe('AppointmentPage fee and payment', () => {
 
   it('AC-7 · a paid appointment does not offer to change the fee', async () => {
     // Act
-    await open(PAID)
+    await openAppointment(PAID)
 
     // Assert
     expect(screen.queryByRole('button', { name: 'Alterar valor' })).not.toBeInTheDocument()
@@ -117,7 +99,7 @@ describe('AppointmentPage fee and payment', () => {
     // Arrange
     const message = PAYMENT_MESSAGES.undoToChangeFee
     vi.spyOn(appointmentsApi, 'changeFee').mockRejectedValue(new ApiRequestError(409, message, { message }))
-    const { user } = await open(PENDING)
+    const { user } = await openAppointment(PENDING)
     await click(user, 'Alterar valor')
     vi.spyOn(appointmentsApi, 'get').mockResolvedValue(PAID)
 
@@ -133,7 +115,7 @@ describe('AppointmentPage fee and payment', () => {
   it('AC-8 · "Marcar como pago" asks the date, with today, before sending', async () => {
     // Arrange
     const pay = vi.spyOn(appointmentsApi, 'pay')
-    const { user } = await open(PENDING)
+    const { user } = await openAppointment(PENDING)
 
     // Act
     await click(user, 'Marcar como pago')
@@ -146,7 +128,7 @@ describe('AppointmentPage fee and payment', () => {
   it('AC-9 · confirms the payment on the date chosen', async () => {
     // Arrange
     const pay = vi.spyOn(appointmentsApi, 'pay').mockResolvedValue(PAID)
-    const { user } = await open(PENDING)
+    const { user } = await openAppointment(PENDING)
     await click(user, 'Marcar como pago')
     fill('Data do pagamento', '2026-12-14')
 
@@ -162,7 +144,7 @@ describe('AppointmentPage fee and payment', () => {
   it('AC-10 · undoes the payment after the confirmation', async () => {
     // Arrange
     const undo = vi.spyOn(appointmentsApi, 'undoPayment').mockResolvedValue(PENDING)
-    const { user } = await open(PAID)
+    const { user } = await openAppointment(PAID)
     await click(user, 'Desfazer pagamento')
 
     // Act
@@ -176,7 +158,7 @@ describe('AppointmentPage fee and payment', () => {
 
   it('AC-14 · a cancelled one that was paid shows "Cancelado" and no action', async () => {
     // Act
-    await open({ ...PAID, status: 'cancelled', paymentStatus: 'cancelled' })
+    await openAppointment({ ...PAID, status: 'cancelled', paymentStatus: 'cancelled' })
 
     // Assert
     expect(screen.getAllByText('Cancelado')).toHaveLength(2)
@@ -187,7 +169,7 @@ describe('AppointmentPage fee and payment', () => {
   it('AC-16 · shows the message under an invalid fee, keeps it and sends nothing', async () => {
     // Arrange
     const changeFee = vi.spyOn(appointmentsApi, 'changeFee')
-    const { user } = await open(PENDING)
+    const { user } = await openAppointment(PENDING)
     await click(user, 'Alterar valor')
     fill('Valor (R$)', '100.000')
 
@@ -203,7 +185,7 @@ describe('AppointmentPage fee and payment', () => {
   it.each([[''], ['2026-12-16']])('AC-17 · refuses the payment date "%s"', async (date) => {
     // Arrange
     const pay = vi.spyOn(appointmentsApi, 'pay')
-    const { user } = await open(PENDING)
+    const { user } = await openAppointment(PENDING)
     await click(user, 'Marcar como pago')
     fill('Data do pagamento', date)
 
@@ -219,7 +201,7 @@ describe('AppointmentPage fee and payment', () => {
     // Arrange
     vi.stubEnv('TZ', 'Europe/Lisbon')
     vi.setSystemTime(new Date('2026-12-16T01:00:00Z'))
-    const { user } = await open(PENDING)
+    const { user } = await openAppointment(PENDING)
 
     // Act
     await click(user, 'Marcar como pago')
@@ -231,7 +213,7 @@ describe('AppointmentPage fee and payment', () => {
   it.each(FAILURES)('AC-22 · %s while saving the fee keeps what was typed', async (_, failure) => {
     // Arrange
     vi.spyOn(appointmentsApi, 'changeFee').mockRejectedValue(failure)
-    const { user } = await open(PENDING)
+    const { user } = await openAppointment(PENDING)
     await click(user, 'Alterar valor')
     fill('Valor (R$)', '200')
 
@@ -247,7 +229,7 @@ describe('AppointmentPage fee and payment', () => {
   it.each(FAILURES)('AC-22 · %s while paying keeps the date and the appointment pending', async (_, failure) => {
     // Arrange
     vi.spyOn(appointmentsApi, 'pay').mockRejectedValue(failure)
-    const { user } = await open(PENDING)
+    const { user } = await openAppointment(PENDING)
     await click(user, 'Marcar como pago')
     fill('Data do pagamento', '2026-12-14')
 
@@ -263,7 +245,7 @@ describe('AppointmentPage fee and payment', () => {
   it('AC-22 · a failure while undoing leaves the appointment paid', async () => {
     // Arrange
     vi.spyOn(appointmentsApi, 'undoPayment').mockRejectedValue(OFFLINE)
-    const { user } = await open(PAID)
+    const { user } = await openAppointment(PAID)
     await click(user, 'Desfazer pagamento')
 
     // Act

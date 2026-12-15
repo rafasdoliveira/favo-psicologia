@@ -1,6 +1,6 @@
 import { APPOINTMENT_MESSAGES, SESSION_MESSAGES } from '@favo/shared'
 import request from 'supertest'
-import { type Psychologist, signedInPsychologist } from './support/psychologist'
+import { type Psychologist, scheduledIds, signedInPsychologist, storedAppointments } from './support/psychologist'
 import { createTestApp, deleteUsers, TestApp } from './support/test-app'
 
 const NO_ID = '00000000-0000-4000-8000-000000000000'
@@ -26,10 +26,8 @@ describe('appointment changes', () => {
     return signedInPsychologist(t, created, patientName)
   }
 
-  async function scheduled(owner: Psychologist, body: object = {}) {
-    const response = await owner.schedule({ ...FIRST, ...body })
-    if (response.status !== 201) throw new Error(`schedule answered ${response.status}`)
-    return (response.body.appointments as { id: string }[]).map((a) => a.id)
+  function scheduled(owner: Psychologist, body: object = {}) {
+    return scheduledIds(owner, { ...FIRST, ...body })
   }
 
   /** Ten sessions on Wednesdays at 14:00, from 2026-12-16; the 4th is on 2027-01-06. */
@@ -37,10 +35,8 @@ describe('appointment changes', () => {
     return scheduled(owner, { repeat: { frequency: 'weekly', count: 10 } })
   }
 
-  /** The appointments with these ids, in their order. */
-  async function stored(ids: string[]) {
-    const rows = await t.prisma.appointment.findMany({ where: { id: { in: ids } } })
-    return ids.map((id) => rows.find((row) => row.id === id)!)
+  function stored(ids: string[]) {
+    return storedAppointments(t, ids)
   }
 
   const starts = (rows: { startsAt: Date }[]) => rows.map((row) => row.startsAt.toISOString())

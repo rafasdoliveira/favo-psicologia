@@ -19,7 +19,7 @@ export function parseFee(typed: string): string | null {
 /** "1234.50" as "R$ 1.234,50". */
 export function formatAmount(amount: string) {
   const [whole, cents] = amount.split('.')
-  return `R$ ${whole.replace(/\B(?=(\d{3})+$)/g, '.')},${cents}`
+  return `R$ ${BigInt(whole).toLocaleString('pt-BR')},${cents}`
 }
 
 /** "1234.50" as "1.234,50", to edit. */
