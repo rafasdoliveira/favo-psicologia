@@ -44,7 +44,7 @@ export class ProgressNotesService {
     // Before the appointment: the one of a note already stored is taken by the note itself, or was cancelled since
     const stored = await this.alreadyStored(auth, patientId, data)
     if (stored) return { note: toResponse(stored), created: false }
-    if (data.appointmentId) await this.requireLinkable(auth.accountId, patientId, data.appointmentId)
+    if (data.appointmentId) await this.requireLinkable(auth.accountId, patientId, data.appointmentId, data.id)
     try {
       const note = await this.prisma.progressNote.create({
         data: {
@@ -63,7 +63,7 @@ export class ProgressNotesService {
       // The id or the appointment was taken since it was checked, or the id is of another account: reading again tells which
       const winner = await this.alreadyStored(auth, patientId, data)
       if (winner) return { note: toResponse(winner), created: false }
-      if (data.appointmentId) await this.requireLinkable(auth.accountId, patientId, data.appointmentId)
+      if (data.appointmentId) await this.requireLinkable(auth.accountId, patientId, data.appointmentId, data.id)
       throw alreadySaved()
     }
   }
@@ -79,7 +79,7 @@ export class ProgressNotesService {
     if (sameContent(stored, data)) throw new BadRequestException({ message: PROGRESS_NOTE_MESSAGES.unchanged })
     // The one it already has stays accepted, even cancelled or moved to the future since (AC-6)
     if (data.appointmentId && data.appointmentId !== stored.appointmentId) {
-      await this.requireLinkable(auth.accountId, stored.patientId, data.appointmentId)
+      await this.requireLinkable(auth.accountId, stored.patientId, data.appointmentId, stored.id)
     }
     const now = new Date()
     try {
@@ -175,7 +175,7 @@ export class ProgressNotesService {
   }
 
   /** The same answer for an appointment of another patient or account, not started, cancelled or unknown (AC-9). */
-  private async requireLinkable(accountId: string, patientId: string, id: string) {
+  private async requireLinkable(accountId: string, patientId: string, id: string, noteId: string) {
     const appointment = await this.prisma.appointment.findFirst({
       where: { id, ...startedSessions(accountId, patientId) },
       select: { progressNote: { select: { id: true } } },
@@ -183,7 +183,8 @@ export class ProgressNotesService {
     if (!appointment) {
       throw new BadRequestException({ message: AUTH_MESSAGES.invalidData, fields: { appointmentId: PROGRESS_NOTE_MESSAGES.appointment } })
     }
-    if (appointment.progressNote) throw appointmentTaken()
+    // The note itself may have been stored since it was looked for: the same save sent twice at once
+    if (appointment.progressNote && appointment.progressNote.id !== noteId) throw appointmentTaken()
   }
 }
 

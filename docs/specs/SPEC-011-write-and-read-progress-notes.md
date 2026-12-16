@@ -128,7 +128,7 @@ Tests: `packages/shared/src/progress-notes.test.ts` (shared), `apps/api/test/pro
 | AC-8 | shared · AC-8 (16); e2e · AC-8 (2); web · AC-8 |
 | AC-9 | e2e · AC-9 (6); web · AC-9 |
 | AC-10 | e2e · AC-10 (2); web · AC-10 |
-| AC-11 | e2e · AC-11 (8); web · AC-11 (2) |
+| AC-11 | e2e · AC-11 (9); web · AC-11 (2) |
 | AC-12 | web · AC-12 (5), and SPEC-011 AC-12 of `Dashboard.test.tsx` (menu) |
 | AC-13 | e2e · AC-13; web · AC-13 |
 | AC-14 | e2e · AC-14; web · AC-14 (2) |
