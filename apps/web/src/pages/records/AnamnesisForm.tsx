@@ -53,7 +53,7 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
 
   const open = (target: number) => setParams({ section: String(target) })
 
-  const { form, answers, change, errors, formError, unsaved, hasBrokenDate, submit } = useAnamnesisAnswers(anamnesis, (first) => {
+  const { form, answers, change, errors, formError, unsaved, hasBrokenDate, refuseBrokenDate, submit } = useAnamnesisAnswers(anamnesis, (first) => {
     if (sectionOf(first) !== number) open(sectionOf(first))
   })
   const submitSection = (finish = false) =>
@@ -144,7 +144,7 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
           <Button type="button" variant="outline" className="sm:ml-auto" onClick={() => void saveAndLeave()}>
             Salvar e continuar depois
           </Button>
-          {anamnesis.status !== 'not_started' && <PrintButton disabled={unsaved} />}
+          {anamnesis.status !== 'not_started' && <PrintButton disabled={unsaved} onPrint={() => refuseBrokenDate() || window.print()} />}
         </div>
       </fieldset>
     </form>

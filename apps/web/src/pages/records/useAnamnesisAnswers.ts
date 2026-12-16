@@ -59,14 +59,18 @@ export function useAnamnesisAnswers(anamnesis: Anamnesis, onError: (first: Anamn
     if (first) onError(first)
   }
 
+  /** True, with the error on the screen, when there is a date typed by halves. */
+  const refuseBrokenDate = () => {
+    if (!hasBrokenDate()) return false
+    showErrors(brokenDates())
+    return true
+  }
+
   /** True when the answers were stored and the page is still open, to go on from here. */
   const submit = async <Data>(check: (sent: SentAnswers) => ValidationResult<Data>, send: (data: Data) => Promise<Anamnesis>) => {
     setFormError('')
     setErrors({})
-    if (hasBrokenDate()) {
-      showErrors(brokenDates())
-      return false
-    }
+    if (refuseBrokenDate()) return false
     const result = check({ revision, answers })
     if (!result.success) {
       showErrors(result.fields)
@@ -90,5 +94,5 @@ export function useAnamnesisAnswers(anamnesis: Anamnesis, onError: (first: Anamn
     if (errors[id]) setErrors(Object.fromEntries(Object.entries(errors).filter(([key]) => key !== id)))
   }
 
-  return { form, answers, change, errors, formError, unsaved, hasBrokenDate, submit }
+  return { form, answers, change, errors, formError, unsaved, hasBrokenDate, refuseBrokenDate, submit }
 }

@@ -55,9 +55,16 @@ export function AnamnesisCorrection({ patientId, anamnesis, onCorrected }: Reado
         <Button type="button" disabled={correct.isPending} onClick={() => void save()}>
           Salvar correção
         </Button>
-        <Link to={`/patients/${patientId}/anamnesis`} className="text-sm text-slate-600 hover:underline">
-          Cancelar
-        </Link>
+        {correct.isPending ? (
+          // The version being sent cannot be taken back
+          <Button type="button" variant="ghost" disabled>
+            Cancelar
+          </Button>
+        ) : (
+          <Link to={`/patients/${patientId}/anamnesis`} className="text-sm text-slate-600 hover:underline">
+            Cancelar
+          </Link>
+        )}
       </div>
     </form>
   )

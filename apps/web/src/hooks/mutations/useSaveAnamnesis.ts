@@ -13,6 +13,8 @@ function useAnamnesisMutation<Input>(patientId: string, send: (patientId: string
       const key = anamnesisKeys.detail(patientId)
       // With the screen already closed, this would keep the answers in memory again
       if (queryClient.getQueryState(key)) queryClient.setQueryData(key, anamnesis)
+      // A history already on the screen does not have the version just created
+      void queryClient.invalidateQueries({ queryKey: anamnesisKeys.versions(patientId) })
     },
   })
 }

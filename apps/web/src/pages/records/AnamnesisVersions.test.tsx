@@ -1,5 +1,5 @@
 import { ANAMNESIS_MESSAGES, ANAMNESIS_QUESTIONS, ANAMNESIS_SECTIONS, AUTH_MESSAGES, PATIENT_MESSAGES } from '@favo/shared'
-import type { AnamnesisAnswers } from '@favo/shared'
+import type { Anamnesis, AnamnesisAnswers } from '@favo/shared'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
@@ -33,7 +33,7 @@ const button = (name: string) => screen.getByRole('button', { name })
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const answerTo = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling
 /** What stays out of the paper; the styles are not loaded in the tests. */
-const onPaper = (element: Element) => element.closest(String.raw`.print\:hidden`) === null
+const onPaper = (element: Element) => element.closest(String.raw`.print\:hidden, .hidden:not(.print\:block)`) === null
 
 // SPEC-010 · Print and correct the anamnesis
 describe('anamnesis versions', () => {
@@ -141,8 +141,8 @@ describe('anamnesis versions', () => {
       await user.click(screen.getByRole('link', { name: 'Cancelar' }))
 
       // Assert
+      expect(await screen.findByRole('link', { name: 'Corrigir respostas' })).toBeInTheDocument()
       expect(path()).toBe('/patients/p2/anamnesis')
-      expect(screen.getByRole('link', { name: 'Corrigir respostas' })).toBeInTheDocument()
     })
 
     it('AC-7 · "Cancelar" asks before losing what was typed', async () => {
@@ -174,7 +174,55 @@ describe('anamnesis versions', () => {
     })
   })
 
+  describe('leaving the correction', () => {
+    it('AC-7 · while the correction is being sent it cannot be cancelled', async () => {
+      // Arrange
+      vi.spyOn(anamnesesApi, 'correct').mockReturnValue(new Promise<Anamnesis>(() => {}))
+      const { user } = await open('?edit=1')
+      type(SCHOOL, 'Escola Azul')
+
+      // Act
+      await user.click(button('Salvar correção'))
+
+      // Assert
+      expect(await screen.findByRole('button', { name: 'Cancelar' })).toBeDisabled()
+      expect(screen.queryByRole('link', { name: 'Cancelar' })).not.toBeInTheDocument()
+    })
+
+    it('AC-5 · leaving one refused as outdated shows the version of the other tab', async () => {
+      // Arrange
+      vi.spyOn(anamnesesApi, 'correct').mockRejectedValue(refused(409, ANAMNESIS_MESSAGES.outdated))
+      const { user } = await open('?edit=1')
+      vi.spyOn(anamnesesApi, 'get').mockResolvedValue(corrected(3, { ...REQUIRED_ANSWERS, school: 'Escola Verde' }))
+      type(SCHOOL, 'Escola Azul')
+      await user.click(button('Salvar correção'))
+      await screen.findByRole('alert')
+      await user.click(screen.getByRole('link', { name: 'Cancelar' }))
+
+      // Act
+      await user.click(button('Sair sem salvar'))
+
+      // Assert
+      expect(await screen.findByText('Versão 3, corrigida em 17/12/2026')).toBeInTheDocument()
+      expect(answerTo(SCHOOL)).toHaveTextContent('Escola Verde')
+    })
+  })
+
   describe('history', () => {
+    it('AC-8 · a correction made meanwhile in another tab brings its answers', async () => {
+      // Arrange
+      vi.spyOn(anamnesesApi, 'get')
+        .mockResolvedValueOnce(corrected(2))
+        .mockResolvedValue(corrected(3, { ...REQUIRED_ANSWERS, school: 'Escola Verde' }))
+
+      // Act
+      await open('')
+
+      // Assert
+      expect(await screen.findByText(/Versão 3 \(atual\)/)).toBeInTheDocument()
+      expect(answerTo(SCHOOL)).toHaveTextContent('Escola Verde')
+    })
+
     it('AC-8 · lists the versions with date and time in Brasília', async () => {
       // Arrange
       vi.spyOn(anamnesesApi, 'get').mockResolvedValue(corrected(3))
@@ -243,7 +291,21 @@ describe('anamnesis versions', () => {
       expect(screen.getByRole('link', { name: 'Voltar para pacientes' })).toBeInTheDocument()
     })
 
-    it('AC-18 · when the history fails, the answers stay and it can be tried again', async () => {
+    it('AC-18 · when the history fails, the message takes its place and the answers stay', async () => {
+      // Arrange
+      vi.spyOn(anamnesesApi, 'get').mockResolvedValue(corrected(3))
+      vi.spyOn(anamnesesApi, 'versions').mockRejectedValue(refused(500, 'Internal'))
+
+      // Act
+      await open('')
+
+      // Assert
+      const history = within(await screen.findByRole('region', { name: 'Histórico' }))
+      expect(await history.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent(AUTH_MESSAGES.unexpected)
+      expect(answerTo('Data da entrevista')).toHaveTextContent('01/12/2026')
+    })
+
+    it('AC-18 · "Tentar novamente" loads the history', async () => {
       // Arrange
       vi.spyOn(anamnesesApi, 'get').mockResolvedValue(corrected(3))
       vi.spyOn(anamnesesApi, 'versions')
@@ -252,14 +314,12 @@ describe('anamnesis versions', () => {
         .mockResolvedValue({ versions: [{ number: 3, savedAt: '2026-12-17T12:05:00.000Z' }] })
       const { user } = await open('')
       const retry = await screen.findByRole('button', { name: 'Tentar novamente' }, { timeout: 3000 })
-      expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
 
       // Act
       await user.click(retry)
 
       // Assert
       expect(await screen.findByText(/Versão 3 \(atual\)/)).toBeInTheDocument()
-      expect(answerTo('Data da entrevista')).toHaveTextContent('01/12/2026')
     })
   })
 
@@ -290,6 +350,22 @@ describe('anamnesis versions', () => {
 
       // Assert
       expect(button('Imprimir ou salvar em PDF')).toBeDisabled()
+    })
+
+    it('AC-13 · with a date typed by halves, shows the error instead of printing', async () => {
+      // Arrange
+      vi.spyOn(anamnesesApi, 'get').mockResolvedValue(incomplete())
+      const { user } = await open('')
+      const date = screen.getByLabelText(/Data da entrevista/)
+      // jsdom does not have this state, which a browser sets for 31/02 or a missing year
+      Object.defineProperty(date, 'validity', { value: { badInput: true } })
+
+      // Act
+      await user.click(button('Imprimir ou salvar em PDF'))
+
+      // Assert
+      expect(date).toHaveAccessibleDescription(ANAMNESIS_MESSAGES.date)
+      expect(window.print).not.toHaveBeenCalled()
     })
 
     it('AC-13 · one not started has nothing to print', async () => {
@@ -345,6 +421,20 @@ describe('anamnesis versions', () => {
       // Assert
       expect(onPaper(screen.getByText('Incompleta'))).toBe(true)
       expect(answerTo(SCHOOL)).toHaveTextContent('Escola Azul')
+      expect(onPaper(answerTo(SCHOOL)!)).toBe(true)
+      expect(onPaper(screen.getByLabelText(SCHOOL))).toBe(false)
+    })
+
+    it('AC-14 · printing from the browser during a correction gives what is stored', async () => {
+      // Arrange
+      await open('?edit=1')
+
+      // Act
+      type(SCHOOL, 'Escola Azul')
+
+      // Assert
+      expect(answerTo(SCHOOL)).toHaveTextContent(ANAMNESIS_MESSAGES.noAnswer)
+      expect(onPaper(answerTo(SCHOOL)!)).toBe(true)
       expect(onPaper(screen.getByLabelText(SCHOOL))).toBe(false)
     })
 

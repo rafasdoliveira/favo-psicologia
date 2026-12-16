@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDateBr, saoPauloParts } from '@favo/shared'
 import { useAnamnesisVersionsQuery } from '@/hooks/queries/useAnamnesis'
@@ -8,9 +9,21 @@ function dateAndTime(instant: string) {
   return `${formatDateBr(date)} às ${time}`
 }
 
+interface AnamnesisHistoryProps {
+  patientId: string
+  current: number
+  /** The list has a version newer than `current`, made in another tab. */
+  onOutdated: () => unknown
+}
+
 /** The versions of a corrected anamnesis (SPEC-010, AC-8). */
-export function AnamnesisHistory({ patientId, current }: Readonly<{ patientId: string; current: number }>) {
+export function AnamnesisHistory({ patientId, current, onOutdated }: Readonly<AnamnesisHistoryProps>) {
   const { data, isPending, isError, refetch } = useAnamnesisVersionsQuery(patientId)
+  const newest = data?.versions[0]?.number ?? current
+  useEffect(() => {
+    if (newest > current) onOutdated()
+  }, [newest, current, onOutdated])
+
   return (
     <section aria-labelledby="anamnesis-history" className="space-y-2 print:hidden">
       <h2 id="anamnesis-history" className="text-sm font-semibold text-slate-900">

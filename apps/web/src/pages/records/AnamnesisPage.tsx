@@ -31,11 +31,16 @@ export function AnamnesisPage() {
   // Reading and correcting are long pages at the same address: each starts from its title
   const title = useRef<HTMLHeadingElement>(null)
   const shown = useRef(correcting)
+  const corrected = useRef(false)
+  const { refetch } = anamnesis
   useEffect(() => {
     if (shown.current === correcting) return
     shown.current = correcting
     title.current?.focus()
-  }, [correcting])
+    // Without saving: maybe refused because another tab corrected it, and what is here is no longer the current version
+    if (!correcting && !corrected.current) void refetch()
+    corrected.current = false
+  }, [correcting, refetch])
 
   // The page of the patient leaves its copy, maybe older than what was saved in another device: the form starts
   // only from what this page read
@@ -54,13 +59,15 @@ export function AnamnesisPage() {
           </div>
         )}
         <div className="flex flex-wrap items-center gap-4 print:hidden">
-          <PrintButton />
-          <Link to="?edit=1" onClick={() => setNotice('')} className="text-sm font-medium text-verde hover:underline">
-            Corrigir respostas
-          </Link>
+          <PrintButton disabled={anamnesis.isFetching} />
+          {!anamnesis.isFetching && (
+            <Link to="?edit=1" onClick={() => setNotice('')} className="text-sm font-medium text-verde hover:underline">
+              Corrigir respostas
+            </Link>
+          )}
         </div>
         {record}
-        {data.version !== null && data.version > 1 && <AnamnesisHistory patientId={id} current={data.version} />}
+        {data.version !== null && data.version > 1 && <AnamnesisHistory patientId={id} current={data.version} onOutdated={refetch} />}
       </AnamnesisLayout>
     )
   }
@@ -72,6 +79,7 @@ export function AnamnesisPage() {
           patientId={id}
           anamnesis={data}
           onCorrected={() => {
+            corrected.current = true
             setNotice(ANAMNESIS_MESSAGES.corrected)
             setParams({}, { replace: true })
           }}
