@@ -1,9 +1,9 @@
 # SPEC-011 · Write and read progress notes
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-16
 - **Date:** 2026-12-16
 - **User story:** US-006 (#16)
 - **Issue:** —
@@ -93,7 +93,7 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
-Proposals of the agent, for the owner to confirm or change at the approval; none blocks AC-1:
+Proposed by the agent and confirmed by the owner at the approval (2026-12-16); none blocks AC-1:
 
 - **An anamnesis only started is enough (AC-6, AC-7):** the intake may take more than one session, and each one needs its note. The alternative is to require it to be finished.
 - **One note per appointment (AC-10):** what is missing is added by a correction (SPEC-012), or in a note without an appointment.

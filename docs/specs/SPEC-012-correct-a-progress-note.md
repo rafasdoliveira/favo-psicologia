@@ -1,9 +1,9 @@
 # SPEC-012 · Correct a progress note
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-16
 - **Date:** 2026-12-16
 - **User story:** US-006 (#16)
 - **Issue:** —
@@ -65,7 +65,7 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
-Proposals of the agent, for the owner to confirm or change at the approval; none blocks AC-1:
+Proposed by the agent and confirmed by the owner at the approval (2026-12-16); none blocks AC-1:
 
 - **A note written for the wrong patient (out of scope):** it cannot be deleted or moved; she can correct the text to say it was written by mistake, but the text stays in the history of the wrong patient. Solving it needs a rule of its own, to be decided with the retention policy before production.
 - **No reason asked for a correction (AC-1),** as in the anamnesis (SPEC-010).
