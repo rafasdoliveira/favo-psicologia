@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-16
 - **Date:** 2026-12-16
 - **User story:** US-005 (#15)
-- **Issue:** —
+- **Issue:** #54
 - **Type:** feat
 - **Area:** `apps/api` (new `records` module), `packages/shared` (the questions, schemas and messages), `apps/web` (new `/patients/:id/anamnesis` page and the patient page)
 - **Source:** US-005 (#15); child and adolescent model of the prototype `psycho` (`apps/web/src/types/anamnese.ts`)
