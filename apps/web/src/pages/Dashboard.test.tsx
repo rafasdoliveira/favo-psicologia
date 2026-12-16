@@ -1,9 +1,13 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { appointmentsApi, billingApi, patientsApi } from '@/lib/api'
+import { anamnesesApi, appointmentsApi, billingApi, patientsApi } from '@/lib/api'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
+import { child } from '@/pages/patients/fixtures'
+import { NOT_STARTED } from '@/pages/records/fixtures'
 import { renderAt } from '@/test/render'
 import { Dashboard } from './Dashboard'
+
+const signOut = vi.hoisted(() => vi.fn<() => Promise<void>>())
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -12,7 +16,7 @@ vi.mock('@/contexts/AuthContext', () => ({
     isLoading: false,
     notice: null,
     signIn: vi.fn<() => Promise<void>>(),
-    signOut: vi.fn<() => Promise<void>>(),
+    signOut,
   }),
 }))
 
@@ -66,5 +70,36 @@ describe('Dashboard', () => {
     // Assert
     await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances$/))
     expect(await screen.findByRole('heading', { name: 'Financeiro' })).toBeInTheDocument()
+  })
+
+  it('SPEC-009 AC-16 · the menu asks before losing what was typed in the anamnesis', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+    vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
+    const { user } = renderDashboard('/patients/p2/anamnesis')
+    fireEvent.change(await screen.findByLabelText('Qual o nome da escola que estuda?'), { target: { value: 'Escola Azul' } })
+
+    // Act
+    await user.click(screen.getAllByRole('button', { name: 'Financeiro' })[0])
+
+    // Assert
+    expect(screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/patients\/p2\/anamnesis$/)
+  })
+
+  it('SPEC-009 AC-16 · signing out asks before losing what was typed in the anamnesis', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+    vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
+    const { user } = renderDashboard('/patients/p2/anamnesis')
+    fireEvent.change(await screen.findByLabelText('Qual o nome da escola que estuda?'), { target: { value: 'Escola Azul' } })
+    await user.click(screen.getByTitle('Sair'))
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Sair' }))
+
+    // Assert
+    expect(await screen.findByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
+    expect(signOut).not.toHaveBeenCalled()
   })
 })

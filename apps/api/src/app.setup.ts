@@ -7,6 +7,8 @@ import { HttpErrorFilter } from './common/http-error.filter'
 export function configureApp(app: INestApplication) {
   const config = app.get(ConfigService)
 
+  // The default of 100 kB refuses an anamnesis with long answers (SPEC-009); all of them at the limit stay under 1 MB
+  ;(app as NestExpressApplication).useBodyParser('json', { limit: '1mb' })
   app.setGlobalPrefix('api', { exclude: ['health'] })
   // credentials: the web app on another origin sends the refresh cookie (SPEC-002)
   app.enableCors({ origin: parseOrigins(config.get<string>('CORS_ORIGIN', 'http://localhost:5173')), credentials: true })

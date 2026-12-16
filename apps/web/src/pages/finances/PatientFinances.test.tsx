@@ -1,9 +1,10 @@
 import { AUTH_MESSAGES, BILLING_MESSAGES } from '@favo/shared'
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiRequestError, billingApi, patientsApi } from '@/lib/api'
+import { anamnesesApi, ApiRequestError, billingApi, patientsApi } from '@/lib/api'
 import { adult } from '@/pages/patients/fixtures'
 import { PatientRecordPage } from '@/pages/patients/PatientRecordPage'
+import { NOT_STARTED } from '@/pages/records/fixtures'
 import { renderAt } from '@/test/render'
 import { billed, billingList, DECEMBER } from './fixtures'
 
@@ -16,6 +17,7 @@ async function openRecord() {
 describe('PatientFinances', () => {
   beforeEach(() => {
     vi.spyOn(patientsApi, 'get').mockResolvedValue({ ...adult, id: 'p1' })
+    vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
     vi.spyOn(billingApi, 'summary').mockResolvedValue(DECEMBER)
     vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
   })

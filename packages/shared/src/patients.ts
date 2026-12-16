@@ -89,9 +89,9 @@ function isValidBirthDate(value: string) {
   return value <= today && value >= oldest
 }
 
-const digitsOf = (value: string) => value.replace(/\D/g, '')
+export const digitsOf = (value: string) => value.replace(/\D/g, '')
 const blankToNull = (value: string | null | undefined) => (value?.trim() ? value.trim() : null)
-const isPhone = (digits: string) => /^[1-9][1-9]\d{8,9}$/.test(digits)
+export const isPhone = (digits: string) => /^[1-9][1-9]\d{8,9}$/.test(digits)
 
 const socialName = z
   .string({ error: PATIENT_MESSAGES.socialName })

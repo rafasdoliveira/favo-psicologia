@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-16
 - **Date:** 2026-12-16
 - **User story:** US-005 (#15)
-- **Issue:** —
+- **Issue:** #55
 - **Type:** feat
 - **Area:** `apps/api` (`records` module of SPEC-009), `packages/shared` (messages and types), `apps/web` (page `/patients/:id/anamnesis`)
 - **Source:** US-005 (#15); split from SPEC-009 on 2026-12-16 to keep each spec deliverable on its own

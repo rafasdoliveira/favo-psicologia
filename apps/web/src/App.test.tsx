@@ -280,6 +280,23 @@ describe('App · finances', () => {
   })
 })
 
+describe('App · anamnesis', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('SPEC-009 AC-20 · the anamnesis without a session opens the sign-in, keeping where to return', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'refresh').mockRejectedValue(refused(401, SESSION_MESSAGES.sessionExpired, 'no-session'))
+
+    // Act
+    renderApp('/patients/p1/anamnesis')
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in\?next=\/patients\/p1\/anamnesis$/))
+  })
+})
+
 describe('App · patients', () => {
   afterEach(() => {
     vi.restoreAllMocks()

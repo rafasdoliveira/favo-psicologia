@@ -19,6 +19,7 @@ import { useSetPatientActive } from '@/hooks/mutations/usePatientMutations'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { ApiRequestError } from '@/lib/api'
 import { PatientFinances } from '@/pages/finances/PatientFinances'
+import { PatientAnamnesis } from '@/pages/records/PatientAnamnesis'
 import { formatDate, phoneOrDash, years } from './format'
 
 const OUTLINE =
@@ -114,6 +115,8 @@ function PatientRecord({ patient, notice, error, pending, onChangeStatus }: Read
           </ul>
         )}
       </section>
+
+      <PatientAnamnesis patientId={patient.id} />
 
       <PatientFinances patientId={patient.id} />
 
