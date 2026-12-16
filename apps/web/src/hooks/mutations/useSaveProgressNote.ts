@@ -10,8 +10,6 @@ function useSaveProgressNote<Input>(patientId: string, save: (input: Input) => P
     mutationFn: save,
     // The text is clinical content: the mutation does not keep it after the screen closes
     gcTime: 0,
-    // By default, without a connection it would wait and be sent later, even after she chose to leave without saving
-    networkMode: 'always',
     onSuccess: ({ appointmentId }) => {
       void queryClient.invalidateQueries({ queryKey: progressNoteKeys.patient(patientId) })
       // Their pages offer "Ver evoluções" or "Escrever evolução"

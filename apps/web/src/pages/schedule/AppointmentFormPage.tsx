@@ -144,18 +144,25 @@ export function AppointmentFormPage() {
       <h1 className="text-lg font-semibold text-slate-900">Agendar atendimento</h1>
 
       <SessionFields form={form} fields={fields} onChange={(changes) => update({ ...form, ...changes })}>
-        <ChoiceField label="Paciente" error={fields.patientId ?? (patients.isError ? AUTH_MESSAGES.unexpected : undefined)}>
-          {(props) => (
-            <select {...props} value={form.patientId} onChange={set('patientId')} className={SELECT}>
-              <option value="">Escolha o paciente</option>
-              {patients.data?.patients.map((patient) => (
-                <option key={patient.id} value={patient.id}>
-                  {patient.displayName}
-                </option>
-              ))}
-            </select>
+        <div className="space-y-2">
+          <ChoiceField label="Paciente" error={fields.patientId ?? (patients.isError ? AUTH_MESSAGES.unexpected : undefined)}>
+            {(props) => (
+              <select {...props} value={form.patientId} onChange={set('patientId')} className={SELECT}>
+                <option value="">Escolha o paciente</option>
+                {patients.data?.patients.map((patient) => (
+                  <option key={patient.id} value={patient.id}>
+                    {patient.displayName}
+                  </option>
+                ))}
+              </select>
+            )}
+          </ChoiceField>
+          {patients.isError && (
+            <Button type="button" variant="outline" onClick={() => void patients.refetch()}>
+              Tentar novamente
+            </Button>
           )}
-        </ChoiceField>
+        </div>
       </SessionFields>
       <TextField
         label="Valor (R$)"

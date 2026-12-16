@@ -1,0 +1,77 @@
+import { AUTH_MESSAGES } from '@favo/shared'
+import type { Appointment } from '@favo/shared'
+import { screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { anamnesesApi, appointmentsApi, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
+import { renderAt } from '@/test/render'
+import { billingList, NO_TOTALS } from './finances/fixtures'
+import { adultSummary, child, page } from './patients/fixtures'
+import { PatientFormPage } from './patients/PatientFormPage'
+import { PatientRecordPage } from './patients/PatientRecordPage'
+import { PatientsPage } from './patients/PatientsPage'
+import { NOT_STARTED, progressNoteList } from './records/fixtures'
+import { AppointmentFormPage } from './schedule/AppointmentFormPage'
+import { AppointmentPage } from './schedule/AppointmentPage'
+import { appointment } from './schedule/fixtures'
+import { SchedulePage } from './schedule/SchedulePage'
+import { OFFLINE } from './schedule/test-support'
+
+const SESSION: Appointment = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1' }), notes: null, progressNoteId: null }
+
+/** The read that fails until the connection is back, and then answers. */
+const patients = {
+  fail: () => vi.spyOn(patientsApi, 'list').mockRejectedValue(OFFLINE),
+  answer: () => vi.mocked(patientsApi.list).mockResolvedValue(page([adultSummary])),
+}
+const patient = {
+  fail: () => vi.spyOn(patientsApi, 'get').mockRejectedValue(OFFLINE),
+  answer: () => vi.mocked(patientsApi.get).mockResolvedValue(child),
+}
+const session = {
+  fail: () => vi.spyOn(appointmentsApi, 'get').mockRejectedValue(OFFLINE),
+  answer: () => vi.mocked(appointmentsApi.get).mockResolvedValue(SESSION),
+}
+const schedule = {
+  fail: () => {
+    vi.spyOn(patientsApi, 'list').mockResolvedValue(page([adultSummary]))
+    vi.spyOn(appointmentsApi, 'list').mockRejectedValue(OFFLINE)
+  },
+  answer: () => vi.mocked(appointmentsApi.list).mockResolvedValue({ appointments: [] }),
+}
+
+// #64 · What did not load says so, with the way to try again
+describe('screens that did not load', () => {
+  beforeEach(() => {
+    // The sections of the page of the patient, which read by themselves
+    vi.spyOn(billingApi, 'summary').mockResolvedValue(NO_TOTALS)
+    vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
+    vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
+    vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList())
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['the patients', '/patients', '/patients', PatientsPage, patients, () => screen.findByRole('link', { name: /Maria Oliveira/ })],
+    ['the record', '/patients/p2', '/patients/:id', PatientRecordPage, patient, () => screen.findByRole('heading', { name: 'Lucas Lima' })],
+    ['the edit of a patient', '/patients/p2/edit', '/patients/:id/edit', PatientFormPage, patient, () => screen.findByDisplayValue('Lucas Lima')],
+    ['the schedule', '/schedule', '/schedule', SchedulePage, schedule, () => screen.findByRole('link', { name: 'Agendar atendimento' })],
+    ['an appointment', '/schedule/a1', '/schedule/:id', AppointmentPage, session, () => screen.findByRole('heading', { name: SESSION.patientName })],
+    ['the patients of a new appointment', '/schedule/new', '/schedule/new', AppointmentFormPage, patients, () => screen.findByRole('option', { name: 'Maria Oliveira' })],
+  ])('%s can be tried again', async (_, path, route, Page, read, findLoaded) => {
+    // Arrange
+    read.fail()
+    const { user } = renderAt(path, route, <Page />)
+    const retry = await screen.findByRole('button', { name: 'Tentar novamente' })
+    read.answer()
+
+    // Act
+    await user.click(retry)
+
+    // Assert
+    expect(await findLoaded()).toBeInTheDocument()
+    expect(screen.queryByText(AUTH_MESSAGES.unexpected)).not.toBeInTheDocument()
+  })
+})

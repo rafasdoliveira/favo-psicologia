@@ -12,6 +12,7 @@ import {
 import type { Patient } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
+import { LoadFailure } from '@/components/LoadFailure'
 import { Button } from '@/components/ui/index'
 import { useCreatePatient, useUpdatePatient } from '@/hooks/mutations/usePatientMutations'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
@@ -65,9 +66,10 @@ export function PatientFormPage() {
 function EditPatient({ id }: Readonly<{ id: string }>) {
   const patient = usePatientQuery(id)
   if (patient.isPending) return <p className="text-sm text-slate-500">Carregando...</p>
-  if (patient.isError) {
+  // A failure to read it again keeps the form, with what is being typed
+  if (!patient.data) {
     const notFound = patient.error instanceof ApiRequestError && patient.error.status === 404
-    return <FormAlert>{notFound ? PATIENT_MESSAGES.notFound : AUTH_MESSAGES.unexpected}</FormAlert>
+    return notFound ? <FormAlert>{PATIENT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void patient.refetch()} />
   }
   return <PatientEditor id={id} initial={fromPatient(patient.data)} />
 }

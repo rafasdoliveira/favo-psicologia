@@ -1,7 +1,8 @@
 import { AUTH_MESSAGES, BILLING_MESSAGES } from '@favo/shared'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { billingKeys } from '@/hooks/queryKeys'
 import { ApiRequestError, appointmentsApi, billingApi, patientsApi } from '@/lib/api'
 import { AppointmentPage } from '@/pages/schedule/AppointmentPage'
 import { appointment, PATIENTS, PEDRO_ID } from '@/pages/schedule/fixtures'
@@ -328,6 +329,22 @@ describe('FinancesPage', () => {
     // Assert
     expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
     expect(screen.queryByText(/R\$/)).not.toBeInTheDocument()
+  })
+
+  it('#64 · totals already read stay on the screen when reading them again fails', async () => {
+    // Arrange
+    const { queryClient } = renderFinances()
+    await screen.findByText('4 atendimentos')
+    vi.mocked(billingApi.summary).mockRejectedValue(FAILURES[0][1])
+    vi.mocked(billingApi.list).mockRejectedValue(FAILURES[0][1])
+
+    // Act
+    await act(() => queryClient.invalidateQueries({ queryKey: billingKeys.all }))
+
+    // Assert
+    expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
+    expect(total('Recebido')).toHaveTextContent('R$ 330,50')
+    expect(screen.getByRole('link', { name: /10\/12/ })).toBeInTheDocument()
   })
 
   it('AC-21 · "Tentar novamente" loads again', async () => {

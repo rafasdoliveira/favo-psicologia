@@ -12,10 +12,11 @@ import {
   validate,
 } from '@favo/shared'
 import type { Situation } from '@favo/shared'
+import { LoadFailure } from '@/components/LoadFailure'
 import { Button, Input, Label } from '@/components/ui/index'
 import { useBilledAppointmentsQuery, useBillingSummaryQuery } from '@/hooks/queries/useBilling'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
-import { BilledAppointments, LoadFailure, Totals } from './parts'
+import { BilledAppointments, Totals } from './parts'
 
 const PAGE_SIZE = 50
 const SELECT = 'h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm'
@@ -127,7 +128,7 @@ export function FinancesPage() {
 
       {failed.length > 0 && <LoadFailure onRetry={() => failed.forEach((query) => void query.refetch())} />}
       {(summary.isPending || list.isPending) && <p className="text-sm text-slate-500">Carregando...</p>}
-      {summary.isSuccess && (
+      {summary.data && (
         <div className="space-y-2">
           <Totals summary={summary.data} />
           <p className="text-sm text-slate-600">{BILLING_MESSAGES.appointments(summary.data.appointments)}</p>
@@ -141,7 +142,7 @@ export function FinancesPage() {
           {situation ? BILLING_MESSAGES.emptySituation : BILLING_MESSAGES.empty}
         </p>
       )}
-      {list.isSuccess && list.data.total > 0 && (
+      {list.data && list.data.total > 0 && (
         <BilledAppointments list={list.data} showPatient onPage={(next, replace) => go({ page: next > 1 ? String(next) : null }, replace)} />
       )}
     </div>
