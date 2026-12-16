@@ -88,7 +88,7 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
   const perfilLabel = isAdmin ? 'Administrador' : 'Psicólogo'
 
   return (
-    <Sidebar>
+    <Sidebar className="print:!hidden">
       <SidebarHeader>
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-verde-claro">

@@ -229,12 +229,32 @@ model Anamnesis {
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   /// Null while incomplete
   finishedAt     DateTime? @map("finished_at") @db.Timestamptz
+  /// The number of the version in `answers`; the ones before are in AnamnesisVersion (SPEC-010)
+  version        Int       @default(1)
+  /// When the current version was saved, if it is a correction
+  correctedAt    DateTime? @map("corrected_at") @db.Timestamptz
 
   account      Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
   patient      Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
   psychologist User    @relation(fields: [psychologistId], references: [id], onDelete: Restrict)
+  replaced     AnamnesisVersion[]
 
   @@index([accountId])
   @@index([psychologistId])
   @@map("anamneses")
+}
+
+/// What a finished anamnesis said before a correction (SPEC-010). Clinical content, never changed or deleted.
+model AnamnesisVersion {
+  id          String   @id @default(uuid()) @db.Uuid
+  anamnesisId String   @map("anamnesis_id") @db.Uuid
+  number      Int
+  answers     Json
+  savedAt     DateTime @map("saved_at") @db.Timestamptz
+  replacedAt  DateTime @map("replaced_at") @db.Timestamptz
+
+  anamnesis Anamnesis @relation(fields: [anamnesisId], references: [id], onDelete: Restrict)
+
+  @@unique([anamnesisId, number])
+  @@map("anamnesis_versions")
 }

@@ -1,0 +1,39 @@
+import { Link } from 'react-router-dom'
+import { formatDateBr, saoPauloParts } from '@favo/shared'
+import { useAnamnesisVersionsQuery } from '@/hooks/queries/useAnamnesis'
+import { LoadFailure } from '@/pages/finances/parts'
+
+function dateAndTime(instant: string) {
+  const { date, time } = saoPauloParts(instant)
+  return `${formatDateBr(date)} às ${time}`
+}
+
+/** The versions of a corrected anamnesis (SPEC-010, AC-8). */
+export function AnamnesisHistory({ patientId, current }: Readonly<{ patientId: string; current: number }>) {
+  const { data, isPending, isError, refetch } = useAnamnesisVersionsQuery(patientId)
+  return (
+    <section aria-labelledby="anamnesis-history" className="space-y-2 print:hidden">
+      <h2 id="anamnesis-history" className="text-sm font-semibold text-slate-900">
+        Histórico
+      </h2>
+      {isPending && <p className="text-sm text-slate-500">Carregando...</p>}
+      {isError && <LoadFailure onRetry={() => void refetch()} />}
+      {data && (
+        <ul className="space-y-1 text-sm text-slate-700">
+          {data.versions.map(({ number, savedAt }) => (
+            <li key={number}>
+              {number === current ? (
+                `Versão ${number} (atual)`
+              ) : (
+                <Link to={`/patients/${patientId}/anamnesis/versions/${number}`} className="text-verde hover:underline">
+                  Versão {number}
+                </Link>
+              )}
+              {` · ${dateAndTime(savedAt)}`}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

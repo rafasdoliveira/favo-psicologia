@@ -47,7 +47,7 @@ describe('anamneses', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      expect(response.body).toEqual({ status: 'not_started', revision: 0, answers: {}, startedAt: null, updatedAt: null, finishedAt: null })
+      expect(response.body).toEqual({ status: 'not_started', revision: 0, answers: {}, startedAt: null, updatedAt: null, finishedAt: null, version: null, correctedAt: null, psychologist: null })
     })
 
     it('AC-4 · saves it unfinished', async () => {

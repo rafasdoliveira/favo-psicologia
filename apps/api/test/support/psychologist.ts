@@ -47,6 +47,10 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     summary: (query: Record<string, string>) => as('get', '/api/billing/summary').query(query),
     anamnesis: (id = patientId) => as('get', `/api/patients/${id}/anamnesis`),
     saveAnamnesis: (body: object, id = patientId) => as('put', `/api/patients/${id}/anamnesis`).send(body),
+    correctAnamnesis: (body: object, id = patientId) => as('post', `/api/patients/${id}/anamnesis/corrections`).send(body),
+    anamnesisVersions: (id = patientId) => as('get', `/api/patients/${id}/anamnesis/versions`),
+    anamnesisVersion: (number: number | string, id = patientId) => as('get', `/api/patients/${id}/anamnesis/versions/${number}`),
+    onAnamnesisVersion: (method: 'put' | 'patch' | 'delete', number: number) => as(method, `/api/patients/${patientId}/anamnesis/versions/${number}`),
     deleteAnamnesis: () => as('delete', `/api/patients/${patientId}/anamnesis`),
     billed: (query: Record<string, string>) => as('get', '/api/billing/appointments').query(query),
   }

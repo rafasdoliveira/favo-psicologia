@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANAMNESIS_MESSAGES, ANAMNESIS_QUESTIONS, anamnesisSaveSchema } from './anamnesis.js'
+import { ANAMNESIS_MESSAGES, ANAMNESIS_QUESTIONS, anamnesisCorrectionSchema, anamnesisSaveSchema, sameAnswers } from './anamnesis.js'
 import { ANAMNESIS_SECTIONS } from './anamnesis-model.js'
 import { addDays } from './appointments.js'
 import { validate } from './auth.js'
@@ -179,5 +179,36 @@ describe('anamnesis', () => {
 
     // Assert
     expect(result).toEqual({ success: false, fields: { revision: ANAMNESIS_MESSAGES.revision } })
+  })
+})
+
+// SPEC-010 · Print and correct the anamnesis
+describe('anamnesis correction', () => {
+  it('AC-3 · the same answers in another order are no change', () => {
+    // Act
+    const same = sameAnswers({ school: 'Azul', sleepNotes: 'Bem' }, { sleepNotes: 'Bem', school: 'Azul' })
+
+    // Assert
+    expect(same).toBe(true)
+  })
+
+  it.each([
+    ['changed', { school: 'Verde' }],
+    ['taken out', {}],
+    ['added', { school: 'Azul', sleepNotes: 'Bem' }],
+  ])('AC-3 · an answer %s is a change', (_, answers) => {
+    // Act
+    const same = sameAnswers({ school: 'Azul' }, answers)
+
+    // Assert
+    expect(same).toBe(false)
+  })
+
+  it('AC-4 · a correction cannot take out a required answer', () => {
+    // Act
+    const result = validate(anamnesisCorrectionSchema, { revision: 1, answers: { interviewDate: '2026-12-01', mainComplaint: ' ' } })
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { 'answers.mainComplaint': ANAMNESIS_MESSAGES.required } })
   })
 })

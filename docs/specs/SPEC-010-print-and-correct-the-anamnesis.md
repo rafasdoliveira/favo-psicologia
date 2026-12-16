@@ -1,6 +1,6 @@
 # SPEC-010 · Print and correct the anamnesis
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-16
@@ -98,3 +98,37 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+API tests in `apps/api/test/anamnesis-versions.e2e-spec.ts` (e2e), screen tests in `apps/web/src/pages/records/AnamnesisVersions.test.tsx` (web) and rules in `packages/shared/src/anamnesis.test.ts` (shared).
+
+| Criterion | Tests |
+| --------- | ----- |
+| AC-1 | e2e · AC-1; web · AC-1 (2) |
+| AC-2 | e2e · AC-2 |
+| AC-3 | e2e · AC-3; shared · AC-3 (2); web · AC-3 |
+| AC-4 | e2e · AC-4; shared · AC-4; web · AC-4 |
+| AC-5 | e2e · AC-5 (2); web · AC-5 |
+| AC-6 | e2e · AC-6 (2); web · AC-6 |
+| AC-7 | web · AC-7 (3) |
+| AC-8 | e2e · AC-8; web · AC-8 |
+| AC-9 | e2e · AC-9; web · AC-9 |
+| AC-10 | e2e · AC-10; web · AC-10 |
+| AC-11 | e2e · AC-11; web · AC-11 |
+| AC-12 | e2e · AC-12 |
+| AC-13 | web · AC-13 (3) |
+| AC-14 | e2e · AC-14; web · AC-14 (2) |
+| AC-15 | web · AC-15 (2) |
+| AC-16 | web · AC-16 (2) |
+| AC-17 | e2e · AC-17 (4); web · AC-17 |
+| AC-18 | web · AC-18 (2) |
+| AC-19 | e2e · AC-19 (2) |
+
+Notes:
+
+- The correction shows the ten sections in one page and saves once: each save is a version, so it does not save by section as the filling in does.
+- The versions replaced are in the table `anamnesis_versions`; the current one stays in `anamneses`, which gained `version` and `corrected_at`.
+- `GET` of the anamnesis and of a version also answer `psychologist` (name and CRP), for the paper (AC-14), and the first one `correctedAt`.
+- The CPF is on the screen but not on the paper, whose identification is the one listed in AC-14.
+- The tests do not load the styles: what goes to the paper was also checked in PDFs made by Edge, portrait and landscape, with invented data.

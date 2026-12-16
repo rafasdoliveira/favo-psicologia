@@ -42,7 +42,7 @@ export function SidebarProvider({ defaultOpen = true, children }: SidebarProvide
 
   return (
     <SidebarContext.Provider value={{ open, setOpen, toggleSidebar }}>
-      <div className="flex h-screen overflow-hidden bg-slate-50">
+      <div className="flex h-screen overflow-hidden bg-slate-50 print:block print:h-auto print:overflow-visible print:bg-white">
         {children}
       </div>
     </SidebarContext.Provider>
@@ -212,6 +212,6 @@ export function SidebarTrigger({ className }: { className?: string }) {
 
 export function SidebarInset({ className, ...props }: React.HTMLAttributes<HTMLElement>) {
   return (
-    <main className={cn('flex flex-1 flex-col overflow-auto min-w-0', className)} {...props} />
+    <main className={cn('flex flex-1 flex-col overflow-auto min-w-0 print:block print:overflow-visible', className)} {...props} />
   )
 }

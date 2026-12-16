@@ -20,6 +20,10 @@ export const ANAMNESIS_MESSAGES = {
   outdated: 'Esta anamnese foi alterada em outra aba ou aparelho. Copie o que digitou e recarregue a página.',
   notYours: 'Somente quem preencheu a anamnese pode vê-la.',
   noAnswer: 'Sem resposta',
+  unchanged: 'Nenhuma resposta foi alterada.',
+  notFinished: 'Finalize a anamnese antes de corrigir.',
+  corrected: 'Correção salva. A versão anterior continua no histórico.',
+  versionNotFound: 'Versão não encontrada.',
   leaveTitle: 'Sair sem salvar?',
   leave: 'As respostas digitadas nesta seção serão perdidas.',
 } as const
@@ -80,22 +84,44 @@ export function missingAnswers(answers: AnamnesisAnswers) {
   return ANAMNESIS_QUESTIONS.filter((question) => question.required && !answers[question.id])
 }
 
+function requireAnswers(answers: AnamnesisAnswers, context: z.RefinementCtx) {
+  for (const { id } of missingAnswers(answers)) {
+    context.addIssue({ code: 'custom', path: ['answers', id], message: ANAMNESIS_MESSAGES.required })
+  }
+}
+
 /** Every answer, replacing the stored ones; `revision` is the one read, 0 before the first save. */
+const sentAnswers = {
+  revision: z.int({ error: ANAMNESIS_MESSAGES.revision }).min(0, { error: ANAMNESIS_MESSAGES.revision }),
+  answers: anamnesisAnswersSchema,
+}
+
 export const anamnesisSaveSchema = z
-  .object({
-    revision: z.int({ error: ANAMNESIS_MESSAGES.revision }).min(0, { error: ANAMNESIS_MESSAGES.revision }),
-    answers: anamnesisAnswersSchema,
-    finish: z.boolean().default(false),
-  })
+  .object({ ...sentAnswers, finish: z.boolean().default(false) })
   .superRefine(({ answers, finish }, context) => {
-    if (!finish) return
-    for (const { id } of missingAnswers(answers)) {
-      context.addIssue({ code: 'custom', path: ['answers', id], message: ANAMNESIS_MESSAGES.required })
-    }
+    if (finish) requireAnswers(answers, context)
   })
 
+/** The correction of a finished anamnesis, which cannot lose a required answer (SPEC-010, AC-4). */
+export const anamnesisCorrectionSchema = z
+  .object(sentAnswers)
+  .superRefine(({ answers }, context) => requireAnswers(answers, context))
+
+/** If both have the same answers, whatever their order. */
+export function sameAnswers(a: AnamnesisAnswers, b: AnamnesisAnswers) {
+  return ANAMNESIS_QUESTIONS.every(({ id }) => (a[id] ?? '') === (b[id] ?? ''))
+}
+
+export type AnamnesisCorrectionInput = z.input<typeof anamnesisCorrectionSchema>
+export type AnamnesisCorrectionData = z.output<typeof anamnesisCorrectionSchema>
 export type AnamnesisSaveInput = z.input<typeof anamnesisSaveSchema>
 export type AnamnesisSaveData = z.output<typeof anamnesisSaveSchema>
+
+/** Who filled it in, as the printed page shows (SPEC-010, AC-14). */
+export interface AnamnesisPsychologist {
+  name: string
+  crp: string
+}
 
 export interface Anamnesis {
   status: AnamnesisStatus
@@ -104,4 +130,27 @@ export interface Anamnesis {
   startedAt: string | null
   updatedAt: string | null
   finishedAt: string | null
+  /** The number of the current version; null before finishing (SPEC-010). */
+  version: number | null
+  /** When the current version was saved, if it is a correction. */
+  correctedAt: string | null
+  /** Null before the first save. */
+  psychologist: AnamnesisPsychologist | null
+}
+
+export interface AnamnesisVersionSummary {
+  number: number
+  savedAt: string
+}
+
+/** The newest first. */
+export interface AnamnesisVersionList {
+  versions: AnamnesisVersionSummary[]
+}
+
+export interface AnamnesisVersion extends AnamnesisVersionSummary {
+  answers: AnamnesisAnswers
+  /** Null for the current version. */
+  replacedAt: string | null
+  psychologist: AnamnesisPsychologist
 }
