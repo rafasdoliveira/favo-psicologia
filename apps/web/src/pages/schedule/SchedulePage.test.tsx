@@ -1,9 +1,11 @@
 import { APPOINTMENT_MESSAGES } from '@favo/shared'
+import { onlineManager } from '@tanstack/react-query'
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appointmentsApi, patientsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
 import { appointment, PATIENTS, PEDRO_ID } from './fixtures'
+import { OFFLINE } from './test-support'
 import { SchedulePage } from './SchedulePage'
 
 function renderSchedule(entry: Parameters<typeof renderAt>[0] = '/schedule') {
@@ -17,6 +19,7 @@ describe('SchedulePage', () => {
   })
 
   afterEach(() => {
+    onlineManager.setOnline(true)
     vi.useRealTimers()
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
@@ -41,6 +44,37 @@ describe('SchedulePage', () => {
     expect(within(wednesday).getByRole('link')).toHaveTextContent('14:00–14:50 · Maria Oliveira · Atendimento')
     expect(screen.getAllByRole('region').map((day) => day.getAttribute('aria-label'))).toHaveLength(7)
     expect(list).toHaveBeenCalledWith({ from: '2026-12-14', to: '2026-12-20', patientId: null })
+  })
+
+  it('#64 · without a connection, a week already read stays on the screen', async () => {
+    // Arrange
+    const list = vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [appointment('2026-12-16T17:00:00.000Z')] })
+    const { user } = renderSchedule()
+    await screen.findByRole('link', { name: /Maria Oliveira/ })
+    await user.click(screen.getByRole('button', { name: 'Próxima' }))
+    await screen.findByRole('region', { name: /quarta-feira, 23\/12/i })
+    list.mockRejectedValue(OFFLINE)
+    onlineManager.setOnline(false)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Anterior' }))
+
+    // Assert
+    expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Maria Oliveira/ })).toBeInTheDocument()
+  })
+
+  it('#64 · the patients of the filter that did not load do not show as "Todos os pacientes"', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+    vi.mocked(patientsApi.list).mockRejectedValue(OFFLINE)
+
+    // Act
+    renderSchedule(`/schedule?patientId=${PEDRO_ID}`)
+
+    // Assert
+    expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Filtrar por paciente')).toHaveDisplayValue('Paciente selecionado')
   })
 
   it('AC-12 · "Próxima" shows the next week', async () => {

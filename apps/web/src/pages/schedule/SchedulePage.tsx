@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { addDays, APPOINTMENT_MESSAGES, AUTH_MESSAGES, isRealDate, saoPauloParts, todayInSaoPaulo, weekDays } from '@favo/shared'
+import { addDays, APPOINTMENT_MESSAGES, isRealDate, saoPauloParts, todayInSaoPaulo, weekDays } from '@favo/shared'
 import type { AppointmentSummary } from '@favo/shared'
-import { buttonLink, FormAlert, Notice } from '@/components/auth/AuthLayout'
+import { buttonLink, Notice } from '@/components/auth/AuthLayout'
+import { LoadFailure } from '@/components/LoadFailure'
 import { Button, Label } from '@/components/ui/index'
 import { useAppointmentsQuery } from '@/hooks/queries/useAppointments'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
@@ -29,6 +30,7 @@ export function SchedulePage() {
 
   const query = useAppointmentsQuery({ from: days[0], to: days[days.length - 1], patientId })
   const patients = usePatientOptions('all')
+  const failed = [query, patients].filter((read) => read.isError)
 
   const go = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
@@ -84,6 +86,10 @@ export function SchedulePage() {
             className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm"
           >
             <option value="">Todos os pacientes</option>
+            {/* Without its option, the select would read "Todos os pacientes" over the schedule of one */}
+            {patientId && !patients.data?.patients.some((patient) => patient.id === patientId) && (
+              <option value={patientId}>Paciente selecionado</option>
+            )}
             {patients.data?.patients.map((patient) => (
               <option key={patient.id} value={patient.id}>
                 {patient.displayName}
@@ -94,7 +100,7 @@ export function SchedulePage() {
       </div>
 
       {query.isPending && <p className="text-sm text-slate-500">Carregando...</p>}
-      {query.isError && <FormAlert>{AUTH_MESSAGES.unexpected}</FormAlert>}
+      {failed.length > 0 && <LoadFailure onRetry={() => failed.forEach((read) => void read.refetch())} />}
       {query.isSuccess && appointments.length === 0 && (
         <div className="space-y-3 rounded-lg border border-dashed border-slate-200 p-6 text-center">
           <p className="text-sm text-slate-600">{view === 'week' ? APPOINTMENT_MESSAGES.emptyWeek : APPOINTMENT_MESSAGES.emptyDay}</p>
@@ -104,7 +110,7 @@ export function SchedulePage() {
         </div>
       )}
 
-      {query.isSuccess && (
+      {query.data && (
         <div className={cn('grid gap-3', view === 'week' && 'md:grid-cols-7')}>
           {days.map((day) => (
             <Day key={day} day={day} appointments={byDay(day)} />

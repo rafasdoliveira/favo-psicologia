@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { AUTH_MESSAGES, formatCpf, formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { Patient } from '@favo/shared'
 import { FormAlert, Notice } from '@/components/auth/AuthLayout'
+import { LoadFailure } from '@/components/LoadFailure'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,11 +46,11 @@ export function PatientRecordPage() {
   const [actionError, setActionError] = useState('')
 
   if (patient.isPending) return <p className="text-sm text-slate-500">Carregando...</p>
-  if (patient.isError) {
+  if (!patient.data) {
     const notFound = patient.error instanceof ApiRequestError && patient.error.status === 404
     return (
       <div className="mx-auto max-w-2xl space-y-3">
-        <FormAlert>{notFound ? PATIENT_MESSAGES.notFound : AUTH_MESSAGES.unexpected}</FormAlert>
+        {notFound ? <FormAlert>{PATIENT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void patient.refetch()} />}
         {backLink}
       </div>
     )

@@ -50,7 +50,13 @@ import type { Anamnese } from '@/types/anamnese'
 export const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await authorizedFetch(url, { ...options, headers: { 'Content-Type': 'application/json' } })
+  let res: Response
+  try {
+    res = await authorizedFetch(url, { ...options, headers: { 'Content-Type': 'application/json' } })
+  } catch {
+    // These screens show the message of the error as it comes
+    throw new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })
+  }
 
   const text = await res.text()
   let json: { sucesso: boolean; erro?: string } & T

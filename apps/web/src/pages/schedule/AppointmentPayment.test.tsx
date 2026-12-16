@@ -1,5 +1,6 @@
 import { AUTH_MESSAGES, PAYMENT_MESSAGES } from '@favo/shared'
 import type { Appointment } from '@favo/shared'
+import { onlineManager } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi } from '@/lib/api'
@@ -16,6 +17,7 @@ describe('AppointmentPage fee and payment', () => {
   })
 
   afterEach(() => {
+    onlineManager.setOnline(true)
     vi.useRealTimers()
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
@@ -224,6 +226,22 @@ describe('AppointmentPage fee and payment', () => {
     expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
     expect(screen.getByLabelText('Valor (R$)')).toHaveValue('200')
     expect(screen.getByText('R$ 180,00')).toBeInTheDocument()
+  })
+
+  it('#64 · without a connection, saving the fee fails at once', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'changeFee').mockRejectedValue(OFFLINE)
+    const { user } = await openAppointment(PENDING)
+    await click(user, 'Alterar valor')
+    fill('Valor (R$)', '200')
+    onlineManager.setOnline(false)
+
+    // Act
+    await click(user, 'Salvar valor')
+
+    // Assert
+    expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
+    expect(screen.getByLabelText('Valor (R$)')).toHaveValue('200')
   })
 
   it.each(FAILURES)('AC-22 · %s while paying keeps the date and the appointment pending', async (_, failure) => {

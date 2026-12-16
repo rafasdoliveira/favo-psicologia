@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AUTH_MESSAGES, formatPhone, PATIENT_MESSAGES } from '@favo/shared'
+import { formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { PatientSummary } from '@favo/shared'
-import { buttonLink, FormAlert } from '@/components/auth/AuthLayout'
+import { buttonLink } from '@/components/auth/AuthLayout'
+import { LoadFailure } from '@/components/LoadFailure'
 import { Button, Input, Label } from '@/components/ui/index'
 import { usePatientsQuery } from '@/hooks/queries/usePatients'
 import { cn } from '@/lib/utils'
@@ -61,7 +62,7 @@ export function PatientsPage() {
       </div>
 
       {query.isPending && <p className="text-sm text-slate-500">Carregando...</p>}
-      {query.isError && <FormAlert>{AUTH_MESSAGES.unexpected}</FormAlert>}
+      {query.isError && <LoadFailure onRetry={() => void query.refetch()} />}
       {query.isSuccess && patients.length === 0 && <EmptyList search={search} />}
 
       {patients.length > 0 && (

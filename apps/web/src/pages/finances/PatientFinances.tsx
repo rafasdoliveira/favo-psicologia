@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { BILLING_MESSAGES } from '@favo/shared'
+import { LoadFailure } from '@/components/LoadFailure'
 import { useBilledAppointmentsQuery, useBillingSummaryQuery } from '@/hooks/queries/useBilling'
-import { BilledAppointments, LoadFailure, Totals } from './parts'
+import { BilledAppointments, Totals } from './parts'
 
 /** "Financeiro" in the page of the patient: the totals of all time and what is owed (SPEC-008, AC-13 to AC-16). */
 export function PatientFinances({ patientId }: Readonly<{ patientId: string }>) {
@@ -17,9 +18,9 @@ export function PatientFinances({ patientId }: Readonly<{ patientId: string }>) 
       </h2>
       {failed.length > 0 && <LoadFailure onRetry={() => failed.forEach((query) => void query.refetch())} />}
       {(summary.isPending || due.isPending) && <p className="text-sm text-slate-500">Carregando...</p>}
-      {summary.isSuccess && <Totals summary={summary.data} />}
+      {summary.data && <Totals summary={summary.data} />}
       {due.isSuccess && due.data.total === 0 && <p className="text-sm text-slate-500">{BILLING_MESSAGES.nothingDue}</p>}
-      {due.isSuccess && due.data.total > 0 && (
+      {due.data && due.data.total > 0 && (
         <div className="space-y-2">
           <h3 className="text-xs font-medium text-slate-500">Pagamentos pendentes</h3>
           <BilledAppointments list={due.data} onPage={setPage} />
