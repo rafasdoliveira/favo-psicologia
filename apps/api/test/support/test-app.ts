@@ -66,7 +66,8 @@ export async function deleteUsers(prisma: PrismaService, emails: string[]) {
     select: { memberships: { select: { accountId: true } } },
   })
   const accountIds = users.flatMap((user) => user.memberships.map((m) => m.accountId))
-  // The app never deletes an anamnesis either (SPEC-009, AC-22)
+  // The app never deletes a progress note or an anamnesis either (SPEC-009, AC-22; SPEC-011, AC-22)
+  await prisma.progressNote.deleteMany({ where: { accountId: { in: accountIds } } })
   await prisma.anamnesisVersion.deleteMany({ where: { anamnesis: { accountId: { in: accountIds } } } })
   await prisma.anamnesis.deleteMany({ where: { accountId: { in: accountIds } } })
   await prisma.user.deleteMany({ where: { email: { in: emails } } })

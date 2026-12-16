@@ -4,6 +4,8 @@ import type { Anamnesis, AnamnesisAnswers, AnamnesisQuestion, ValidationResult }
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { ApiRequestError } from '@/lib/api'
 
+const LEAVE = { description: ANAMNESIS_MESSAGES.leave, stay: 'Continuar preenchendo' }
+
 /** The stored answers as they are typed. */
 function toForm(answers: AnamnesisAnswers): AnamnesisAnswers {
   const phones = ANAMNESIS_QUESTIONS.filter(({ id, kind }) => kind === 'phone' && answers[id])
@@ -32,7 +34,7 @@ export function useAnamnesisAnswers(anamnesis: Anamnesis, onError: (first: Anamn
   const [formError, setFormError] = useState('')
 
   const unsaved = !sameAnswers(answers, stored)
-  useUnsavedChanges(unsaved)
+  useUnsavedChanges(unsaved, LEAVE)
 
   const mounted = useRef(false)
   useEffect(() => {

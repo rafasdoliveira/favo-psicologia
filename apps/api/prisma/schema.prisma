@@ -30,6 +30,7 @@ model User {
   resetTokens        PasswordResetToken[]
   sessions           Session[]
   anamneses          Anamnesis[]
+  progressNotes      ProgressNote[]
 
   @@map("users")
 }
@@ -42,11 +43,12 @@ model Account {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  memberships Membership[]
-  sessions    Session[]
-  patients     Patient[]
-  appointments Appointment[]
-  anamneses    Anamnesis[]
+  memberships   Membership[]
+  sessions      Session[]
+  patients      Patient[]
+  appointments  Appointment[]
+  anamneses     Anamnesis[]
+  progressNotes ProgressNote[]
 
   @@map("accounts")
 }
@@ -154,10 +156,11 @@ model Patient {
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  account      Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  guardians    Guardian[]
-  appointments Appointment[]
-  anamnesis    Anamnesis?
+  account       Account        @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  guardians     Guardian[]
+  appointments  Appointment[]
+  anamnesis     Anamnesis?
+  progressNotes ProgressNote[]
 
   @@unique([accountId, cpf])
   @@index([accountId, active, sortKey])
@@ -205,8 +208,9 @@ model Appointment {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  account Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  progressNote ProgressNote?
 
   @@index([accountId, startsAt])
   @@index([accountId, patientId, startsAt])
@@ -257,4 +261,29 @@ model AnamnesisVersion {
 
   @@unique([anamnesisId, number])
   @@map("anamnesis_versions")
+}
+
+/// What happened in a session (SPEC-011). Clinical content: read only by the psychologist who wrote it, never logged
+/// and never deleted.
+model ProgressNote {
+  /// Made by the screen, so a save repeated after a network failure does not write it twice
+  id             String   @id @db.Uuid
+  accountId      String   @map("account_id") @db.Uuid
+  patientId      String   @map("patient_id") @db.Uuid
+  psychologistId String   @map("psychologist_id") @db.Uuid
+  /// An appointment has at most one note
+  appointmentId  String?  @unique @map("appointment_id") @db.Uuid
+  /// The date and time she gave; they do not follow the appointment when it is rescheduled
+  sessionAt      DateTime @map("session_at") @db.Timestamptz
+  text           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  account      Account      @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  patient      Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  psychologist User         @relation(fields: [psychologistId], references: [id], onDelete: Restrict)
+  appointment  Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  @@index([accountId, patientId, sessionAt])
+  @@index([psychologistId])
+  @@map("progress_notes")
 }

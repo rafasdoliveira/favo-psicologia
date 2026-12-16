@@ -26,7 +26,7 @@ import { useCancelAppointment, useUndoPayment } from '@/hooks/mutations/useAppoi
 import { useAppointmentQuery } from '@/hooks/queries/useAppointments'
 import { ApiRequestError } from '@/lib/api'
 import { readFailure } from './form-parts'
-import { feeText, timeRange, typeLabel } from './format'
+import { feeText, hasStarted, timeRange, typeLabel } from './format'
 import { FeeForm, PaymentForm } from './PaymentForms'
 import { RescheduleForm } from './RescheduleForm'
 
@@ -127,6 +127,7 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
             {isCharged(appointment.fee) && <Item label="Pagamento" value={paymentText(appointment)} />}
             <Item label="Observações" value={appointment.notes ?? '—'} />
           </dl>
+          {hasStarted(appointment) && <ProgressNoteLink appointment={appointment} />}
           {open === 'fee' && (
             <FeeForm
               appointment={appointment}
@@ -165,6 +166,17 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
         </>
       )}
     </div>
+  )
+}
+
+/** The way to write the note of the session, or to the notes when it has one (SPEC-011, AC-4). */
+function ProgressNoteLink({ appointment }: Readonly<{ appointment: Appointment }>) {
+  const notes = `/patients/${appointment.patientId}/notes`
+  const [to, label] = appointment.progressNoteId ? [notes, 'Ver evoluções'] : [`${notes}/new?appointmentId=${appointment.id}`, 'Escrever evolução']
+  return (
+    <Link to={to} className="inline-block text-sm font-medium text-verde hover:underline">
+      {label}
+    </Link>
   )
 }
 

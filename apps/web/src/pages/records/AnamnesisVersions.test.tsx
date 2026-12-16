@@ -154,7 +154,7 @@ describe('anamnesis versions', () => {
       await user.click(screen.getByRole('link', { name: 'Cancelar' }))
 
       // Assert
-      expect(await screen.findByRole('alertdialog', { name: ANAMNESIS_MESSAGES.leaveTitle })).toBeInTheDocument()
+      expect(await screen.findByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
       expect(path()).toBe('/patients/p2/anamnesis?edit=1')
     })
 

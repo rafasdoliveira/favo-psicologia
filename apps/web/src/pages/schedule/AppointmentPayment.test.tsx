@@ -6,7 +6,7 @@ import { ApiRequestError, appointmentsApi } from '@/lib/api'
 import { appointment } from './fixtures'
 import { click, FAILURES, fill, OFFLINE, openAppointment } from './test-support'
 
-const PENDING: Appointment = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1', fee: '180.00' }), notes: null }
+const PENDING: Appointment = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1', fee: '180.00' }), notes: null, progressNoteId: null }
 const PAID: Appointment = { ...PENDING, paymentStatus: 'paid', paidOn: '2026-12-14' }
 
 // SPEC-007 · Set the fee and record the payment of an appointment

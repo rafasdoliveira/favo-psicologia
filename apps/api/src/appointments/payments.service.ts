@@ -1,6 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common'
 import { isCharged, PAYMENT_MESSAGES } from '@favo/shared'
 import type { Appointment, AppointmentChanged, FeeChangeData } from '@favo/shared'
+import type { AuthContext } from '../auth/access-token.guard'
 import { PrismaService } from '../prisma/prisma.service'
 import { AppointmentsService, followingOf } from './appointments.service'
 
@@ -13,7 +14,8 @@ export class PaymentsService {
   ) {}
 
   /** Changes the fee of one appointment, or of it and the following ones; the paid ones keep theirs (AC-4 to AC-7). */
-  async changeFee(accountId: string, id: string, { fee, scope }: FeeChangeData): Promise<AppointmentChanged> {
+  async changeFee(auth: AuthContext, id: string, { fee, scope }: FeeChangeData): Promise<AppointmentChanged> {
+    const { accountId } = auth
     const target = await this.appointments.findScheduled(accountId, id)
     const changed = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.appointment.updateMany({
@@ -33,29 +35,31 @@ export class PaymentsService {
       await this.appointments.findScheduled(accountId, id)
       throw new ConflictException({ message: PAYMENT_MESSAGES.undoToChangeFee })
     }
-    return { appointment: await this.appointments.get(accountId, target.id), changed }
+    return { appointment: await this.appointments.get(auth, target.id), changed }
   }
 
   /** Marks as paid, or corrects the date of a payment (AC-9, AC-11 to AC-13). */
-  async pay(accountId: string, id: string, paidOn: string): Promise<Appointment> {
+  async pay(auth: AuthContext, id: string, paidOn: string): Promise<Appointment> {
+    const { accountId } = auth
     const { count } = await this.prisma.appointment.updateMany({
       where: { id: await this.payableId(accountId, id), accountId, status: 'scheduled', fee: { gt: 0 } },
       data: { paidOn: new Date(`${paidOn}T00:00:00Z`) },
     })
     // Cancelled, or left without a fee, since it was read: reading again answers with the reason
     if (count === 0) await this.payableId(accountId, id)
-    return this.appointments.get(accountId, id)
+    return this.appointments.get(auth, id)
   }
 
   /** Undoes the payment (AC-10); one not paid stays as it is. */
-  async undo(accountId: string, id: string): Promise<Appointment> {
+  async undo(auth: AuthContext, id: string): Promise<Appointment> {
+    const { accountId } = auth
     const target = await this.appointments.findScheduled(accountId, id)
     const { count } = await this.prisma.appointment.updateMany({
       where: { id: target.id, accountId, status: 'scheduled' },
       data: { paidOn: null },
     })
     if (count === 0) await this.appointments.findScheduled(accountId, id)
-    return this.appointments.get(accountId, id)
+    return this.appointments.get(auth, id)
   }
 
   private async payableId(accountId: string, id: string) {

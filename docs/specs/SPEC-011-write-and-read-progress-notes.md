@@ -1,6 +1,6 @@
 # SPEC-011 · Write and read progress notes
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-16
@@ -111,3 +111,39 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Tests: `packages/shared/src/progress-notes.test.ts` (shared), `apps/api/test/progress-notes.e2e-spec.ts` (e2e) and `apps/web/src/pages/records/ProgressNotes.test.tsx` (web).
+
+| Criterion | Tests |
+| --------- | ----- |
+| AC-1 | shared · AC-1; e2e · AC-1; web · AC-1 (2) |
+| AC-2 | shared · AC-2 (3); web · AC-2 |
+| AC-3 | e2e · AC-3 (3); web · AC-3 (2) |
+| AC-4 | e2e · AC-4 (2); web · AC-4 (6), and AC-4 of `AppointmentPage.test.tsx` (2) |
+| AC-5 | web · AC-5 of `AppointmentPage.test.tsx` (3) |
+| AC-6 | e2e · AC-6; web · AC-6 (2) |
+| AC-7 | e2e · AC-7 |
+| AC-8 | shared · AC-8 (16); e2e · AC-8 (2); web · AC-8 |
+| AC-9 | e2e · AC-9 (6); web · AC-9 |
+| AC-10 | e2e · AC-10 (2); web · AC-10 |
+| AC-11 | e2e · AC-11 (8); web · AC-11 (2) |
+| AC-12 | web · AC-12 (5), and SPEC-011 AC-12 of `Dashboard.test.tsx` (menu) |
+| AC-13 | e2e · AC-13; web · AC-13 |
+| AC-14 | e2e · AC-14; web · AC-14 (2) |
+| AC-15 | e2e · AC-15; web · AC-15 |
+| AC-16 | shared · AC-16 (2); web · AC-16 (2) |
+| AC-17 | e2e · AC-17 (2) |
+| AC-18 | web · AC-18 (6) |
+| AC-19 | e2e · AC-19 (9); web · AC-19 (2) |
+| AC-20 | e2e · AC-20 (4); web · AC-20 (3) |
+| AC-21 | e2e · AC-21 (3) |
+| AC-22 | e2e · AC-22 |
+| AC-23 | e2e · AC-23 (6); web · AC-23 |
+
+Notes:
+
+- The notes are in the table `progress_notes`, whose unique `appointment_id` decides between two notes of one session sent at once (AC-10).
+- When the appointment of the address cannot be linked (AC-4), the form opens with "Sem atendimento" and says why under the field: ignoring it in silence would store a note without the link she asked for.
+- The question of AC-12 is asked once there is text; a changed date or appointment alone is not worth asking.

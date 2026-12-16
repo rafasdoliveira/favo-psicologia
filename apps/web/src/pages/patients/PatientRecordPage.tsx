@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { AUTH_MESSAGES, formatCpf, formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { Patient } from '@favo/shared'
 import { FormAlert, Notice } from '@/components/auth/AuthLayout'
@@ -17,9 +17,11 @@ import {
 } from '@/components/ui/index'
 import { useSetPatientActive } from '@/hooks/mutations/usePatientMutations'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
+import { useNotice } from '@/hooks/useNotice'
 import { ApiRequestError } from '@/lib/api'
 import { PatientFinances } from '@/pages/finances/PatientFinances'
 import { PatientAnamnesis } from '@/pages/records/PatientAnamnesis'
+import { PatientProgressNotes } from '@/pages/records/PatientProgressNotes'
 import { formatDate, phoneOrDash, years } from './format'
 
 const OUTLINE =
@@ -35,13 +37,8 @@ const backLink = (
 /** `/patients/:id`: the record of one patient (SPEC-004). */
 export function PatientRecordPage() {
   const { id = '' } = useParams()
-  const location = useLocation()
-  const navigate = useNavigate()
-  // The registration or the edit leaves its message; kept once and taken out of the history, which a reload would show again
-  const [notice, setNotice] = useState((location.state as { notice?: string } | null)?.notice)
-  useEffect(() => {
-    if (location.state) navigate(location.pathname, { replace: true, state: null })
-  }, [location, navigate])
+  // Left by the registration, the edit or the anamnesis
+  const [notice, setNotice] = useNotice()
 
   const patient = usePatientQuery(id)
   const setActive = useSetPatientActive(id)
@@ -117,6 +114,8 @@ function PatientRecord({ patient, notice, error, pending, onChangeStatus }: Read
       </section>
 
       <PatientAnamnesis patientId={patient.id} />
+
+      <PatientProgressNotes patientId={patient.id} />
 
       <PatientFinances patientId={patient.id} />
 

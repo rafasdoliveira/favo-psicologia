@@ -4,12 +4,12 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { anamnesisKeys } from '@/hooks/queryKeys'
-import { anamnesesApi, ApiRequestError, billingApi, patientsApi } from '@/lib/api'
+import { anamnesesApi, ApiRequestError, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { renderAt } from '@/test/render'
-import { finished, incomplete, NOT_STARTED, REQUIRED_ANSWERS } from './fixtures'
+import { finished, incomplete, NOT_STARTED, progressNoteList, REQUIRED_ANSWERS } from './fixtures'
 
 const LAST = ANAMNESIS_SECTIONS.length
 
@@ -39,6 +39,7 @@ describe('AnamnesisPage', () => {
     vi.spyOn(patientsApi, 'get').mockResolvedValue({ ...child, cpf: '52998224725' })
     vi.spyOn(billingApi, 'summary').mockResolvedValue(NO_TOTALS)
     vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
+    vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList())
     vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
     vi.spyOn(anamnesesApi, 'save').mockImplementation(async (_, { revision, answers, finish }: AnamnesisSaveInput) => {
       const saved = finish ? finished(answers as Record<string, string>) : incomplete(answers as Record<string, string>, revision + 1)
@@ -57,7 +58,8 @@ describe('AnamnesisPage', () => {
       const { user } = renderAt('/patients/p2', '*', <PatientRoutes />)
 
       // Act
-      await user.click(await screen.findByRole('link', { name: 'Preencher anamnese' }))
+      const section = within(await screen.findByRole('region', { name: 'Anamnese' }))
+      await user.click(await section.findByRole('link', { name: 'Preencher anamnese' }))
 
       // Assert
       expect(await screen.findByRole('heading', { name: 'Identificação' })).toBeInTheDocument()

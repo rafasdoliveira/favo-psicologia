@@ -27,7 +27,7 @@ export class AppointmentsController {
 
   @Get(':id')
   get(@Auth() auth: AuthContext, @Param('id') id: string) {
-    return this.appointments.get(auth.accountId, id)
+    return this.appointments.get(auth, id)
   }
 
   @Put(':id')
@@ -36,7 +36,7 @@ export class AppointmentsController {
     @Param('id') id: string,
     @Body(new SchemaValidationPipe((body) => validate(appointmentChangeSchema, body ?? {}))) body: AppointmentChangeData,
   ) {
-    return this.appointments.change(auth.accountId, id, body)
+    return this.appointments.change(auth, id, body)
   }
 
   @Post(':id/cancel')
@@ -46,6 +46,6 @@ export class AppointmentsController {
     @Param('id') id: string,
     @Body(new SchemaValidationPipe((body) => validate(appointmentCancelSchema, body ?? {}))) body: AppointmentCancelData,
   ) {
-    return this.appointments.cancel(auth.accountId, id, body.scope)
+    return this.appointments.cancel(auth, id, body.scope)
   }
 }

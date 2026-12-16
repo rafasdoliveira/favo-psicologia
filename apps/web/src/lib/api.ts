@@ -19,11 +19,16 @@ import type {
   BillingSummary,
   ChangeScope,
   FeeChangeData,
+  LinkableAppointments,
   Patient,
   PatientCreated,
   PatientInput,
   PatientList,
   PatientListQuery,
+  ProgressNote,
+  ProgressNoteInput,
+  ProgressNoteList,
+  ProgressNoteListQuery,
   ResetPasswordInput,
   SessionResponse,
   SignInInput,
@@ -157,24 +162,6 @@ export const suporteApi = {
 export interface AnamneseListaResponse { sucesso: boolean; dados: Anamnese[]; total: number }
 
 import type { Paciente, PacienteDetalhe } from '@/types/paciente'
-import type { Evolucao } from '@/types/evolucao'
-
-export interface EvolucaoListaResponse { sucesso: boolean; dados: Evolucao[]; total: number }
-export interface EvolucaoResponse      { sucesso: boolean; dados: Evolucao }
-
-export const evolucaoApi = {
-  listar: (paciente: string) =>
-    apiFetch<EvolucaoListaResponse>(`/api/evolucoes?paciente=${encodeURIComponent(paciente)}`),
-
-  criar: (paciente: string, dataHora: string, descricao: string) =>
-    apiFetch<EvolucaoResponse>('/api/evolucoes', {
-      method: 'POST',
-      body: JSON.stringify({ paciente, dataHora, descricao }),
-    }),
-
-  deletar: (id: string) =>
-    apiFetch<{ sucesso: boolean; mensagem: string }>(`/api/evolucoes/${id}`, { method: 'DELETE' }),
-}
 
 export interface PacienteListaResponse  { sucesso: boolean; dados: Paciente[];       total: number }
 export interface PacienteDetalheResponse { sucesso: boolean; dados: PacienteDetalhe }
@@ -422,4 +409,15 @@ export const anamnesesApi = {
       `/api/patients/${encodeURIComponent(patientId)}/anamnesis/versions/${encodeURIComponent(number)}`,
       'GET',
     ),
+}
+
+// ── Progress notes (SPEC-011) ───────────────────────────────────────────────
+
+const progressNotesUrl = (patientId: string) => `/api/patients/${encodeURIComponent(patientId)}/progress-notes`
+
+export const progressNotesApi = {
+  list: (patientId: string, { page, size }: ProgressNoteListQuery) =>
+    authorizedJson<ProgressNoteList>(`${progressNotesUrl(patientId)}?page=${page}&size=${size}`, 'GET'),
+  appointments: (patientId: string) => authorizedJson<LinkableAppointments>(`${progressNotesUrl(patientId)}/appointments`, 'GET'),
+  write: (patientId: string, input: ProgressNoteInput) => authorizedJson<ProgressNote>(progressNotesUrl(patientId), 'POST', input),
 }

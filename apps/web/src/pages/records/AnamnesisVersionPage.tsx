@@ -3,7 +3,8 @@ import { formatDateBr, saoPauloParts } from '@favo/shared'
 import type { AnamnesisVersion } from '@favo/shared'
 import { useAnamnesisVersionQuery } from '@/hooks/queries/useAnamnesis'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
-import { AnamnesisLayout, AnamnesisLoading } from './AnamnesisLayout'
+import { AnamnesisLayout } from './AnamnesisLayout'
+import { RecordLoading } from './RecordLoading'
 import { AnamnesisRecord } from './AnamnesisRecord'
 import { PrintButton } from './PrintButton'
 
@@ -17,7 +18,7 @@ export function AnamnesisVersionPage() {
   const { id = '', number = '' } = useParams()
   const patient = usePatientQuery(id)
   const version = useAnamnesisVersionQuery(id, number)
-  if (!patient.data || !version.data) return <AnamnesisLoading patientId={id} queries={[patient, version]} />
+  if (!patient.data || !version.data) return <RecordLoading patientId={id} queries={[patient, version]} />
 
   const { data } = version
   return (

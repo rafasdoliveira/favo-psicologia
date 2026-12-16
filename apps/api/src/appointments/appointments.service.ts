@@ -23,15 +23,19 @@ import type {
   ChangeScope,
   PaymentStatus,
 } from '@favo/shared'
+import type { AuthContext } from '../auth/access-token.guard'
 import { isUuid } from '../common/uuid'
 import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 
 const WITH_PATIENT = { patient: { select: { name: true, socialName: true } } } as const
+/** Whose the progress note is, to tell only her about it (SPEC-011, AC-20). */
+const WITH_NOTE = { ...WITH_PATIENT, progressNote: { select: { id: true, psychologistId: true } } } as const
 /** What the clash warning needs; the notes, clinical content, are not loaded for it. */
 const CLASH_FIELDS = { id: true, startsAt: true, endsAt: true, ...WITH_PATIENT } as const
 
 type StoredAppointment = Prisma.AppointmentGetPayload<{ include: typeof WITH_PATIENT }>
+type AppointmentWithNote = Prisma.AppointmentGetPayload<{ include: typeof WITH_NOTE }>
 
 /** A change of a whole series, up to 104 sessions, is one transaction: more than Prisma's 5 seconds on a slow database. */
 const CHANGE_TIMEOUT_MS = 20_000
@@ -95,12 +99,13 @@ export class AppointmentsService {
   }
 
   /** Another account's appointment answers as one that does not exist (AC-20). */
-  async get(accountId: string, id: string): Promise<AppointmentResponse> {
-    return toResponse(await this.find(accountId, id))
+  async get({ accountId, userId }: AuthContext, id: string): Promise<AppointmentResponse> {
+    return toResponse(await this.find(accountId, id), userId)
   }
 
   /** Changes one appointment, or it and the following ones of its series (SPEC-006, AC-1 to AC-4). */
-  async change(accountId: string, id: string, data: AppointmentChangeData): Promise<AppointmentChanged> {
+  async change(auth: AuthContext, id: string, data: AppointmentChangeData): Promise<AppointmentChanged> {
+    const { accountId } = auth
     const target = await this.findScheduled(accountId, id)
     const start = saoPauloInstant(data.date, data.time)
     const moved = start.getTime() !== target.startsAt.getTime()
@@ -139,11 +144,12 @@ export class AppointmentsService {
       },
       { timeout: CHANGE_TIMEOUT_MS },
     )
-    return { appointment: await this.get(accountId, target.id), changed }
+    return { appointment: await this.get(auth, target.id), changed }
   }
 
   /** Cancels one appointment, or it and the following ones of its series; nothing is deleted (SPEC-006, AC-5). */
-  async cancel(accountId: string, id: string, scope: ChangeScope): Promise<AppointmentChanged> {
+  async cancel(auth: AuthContext, id: string, scope: ChangeScope): Promise<AppointmentChanged> {
+    const { accountId } = auth
     const target = await this.findScheduled(accountId, id)
     const changed = await this.prisma.$transaction(async (tx) => {
       const cancellation = { status: 'cancelled', cancelledAt: new Date() }
@@ -153,12 +159,12 @@ export class AppointmentsService {
       const following = await tx.appointment.updateMany({ where: followingOf(target, target.seriesId), data: cancellation })
       return count + following.count
     })
-    return { appointment: await this.get(accountId, target.id), changed }
+    return { appointment: await this.get(auth, target.id), changed }
   }
 
   private async find(accountId: string, id: string) {
     const appointment = isUuid(id)
-      ? await this.prisma.appointment.findFirst({ where: { id, accountId }, include: WITH_PATIENT })
+      ? await this.prisma.appointment.findFirst({ where: { id, accountId }, include: WITH_NOTE })
       : null
     if (!appointment) throw new NotFoundException({ message: APPOINTMENT_MESSAGES.notFound })
     return appointment
@@ -228,8 +234,9 @@ function alreadyCancelled() {
   return new ConflictException({ message: APPOINTMENT_MESSAGES.alreadyCancelled })
 }
 
-function toResponse(appointment: StoredAppointment): AppointmentResponse {
-  return { ...toSummary(appointment), notes: appointment.notes }
+function toResponse(appointment: AppointmentWithNote, userId: string): AppointmentResponse {
+  const { notes, progressNote } = appointment
+  return { ...toSummary(appointment), notes, progressNoteId: progressNote?.psychologistId === userId ? progressNote.id : null }
 }
 
 function shownName(appointment: Pick<StoredAppointment, 'patient'>) {

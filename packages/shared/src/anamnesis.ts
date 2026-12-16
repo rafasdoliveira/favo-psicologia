@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { ANAMNESIS_SECTIONS, type AnamnesisQuestion } from './anamnesis-model.js'
 import { isRealDate } from './appointments.js'
 import { digitsOf, isPhone, PATIENT_MESSAGES, todayInSaoPaulo } from './patients.js'
+import { storableText } from './text.js'
 
 /** Texts of SPEC-009 (fill in the anamnesis), as the psychologist reads them. */
 export const ANAMNESIS_MESSAGES = {
@@ -24,7 +25,6 @@ export const ANAMNESIS_MESSAGES = {
   notFinished: 'Finalize a anamnese antes de corrigir.',
   corrected: 'Correção salva. A versão anterior continua no histórico.',
   versionNotFound: 'Versão não encontrada.',
-  leaveTitle: 'Sair sem salvar?',
   leave: 'As respostas digitadas nesta seção serão perdidas.',
 } as const
 
@@ -69,8 +69,7 @@ export const anamnesisAnswersSchema = z.record(z.string(), z.unknown()).transfor
     const question = QUESTION_BY_ID.get(id)
     if (!question) refuse(id, ANAMNESIS_MESSAGES.unknownQuestion)
     else if (typeof value === 'string') {
-      // PostgreSQL refuses the null character and half of an emoji, which a paste may bring
-      const text = value.replaceAll('\0', '').replace(/\p{Surrogate}/gu, '')
+      const text = storableText(value)
       if (!text.trim()) continue
       const read = readAnswer(question, text)
       if ('message' in read) refuse(id, read.message)
