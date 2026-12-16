@@ -18,3 +18,4 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-010](SPEC-010-print-and-correct-the-anamnesis.md) | Print and correct the anamnesis | US-005 (#15) | implemented | #55 |
 | [SPEC-011](SPEC-011-write-and-read-progress-notes.md) | Write and read progress notes | US-006 (#16) | implemented | #60 |
 | [SPEC-012](SPEC-012-correct-a-progress-note.md) | Correct a progress note | US-006 (#16) | implemented | #61 |
+| [SPEC-013](SPEC-013-open-and-follow-support-tickets.md) | Open and follow support tickets | US-007 (#17) | draft | — |
