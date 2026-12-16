@@ -1,6 +1,6 @@
 # SPEC-012 · Correct a progress note
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-16
@@ -82,3 +82,31 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Tests: `packages/shared/src/progress-notes.test.ts` (shared), `apps/api/test/progress-note-corrections.e2e-spec.ts` (e2e) and `apps/web/src/pages/records/ProgressNoteCorrection.test.tsx` (web).
+
+| Criterion | Tests |
+| --------- | ----- |
+| AC-1 | shared · AC-1; e2e · AC-1 (2); web · AC-1 (5) |
+| AC-2 | e2e · AC-2 |
+| AC-3 | e2e · AC-3; web · AC-3 |
+| AC-4 | e2e · AC-4; web · AC-4 |
+| AC-5 | e2e · AC-5; web · AC-5 |
+| AC-6 | shared · AC-6 (4); e2e · AC-6 (10); web · AC-6 (3) |
+| AC-7 | e2e · AC-7 |
+| AC-8 | e2e · AC-8 |
+| AC-9 | e2e · AC-9 (2); web · AC-9 (2) |
+| AC-10 | web · AC-10 (4) |
+| AC-11 | e2e · AC-11 (9) |
+| AC-12 | e2e · AC-12 (15) |
+| AC-13 | e2e · AC-13 (9); web · AC-13 (2) |
+| AC-14 | web · AC-14 (5) |
+| AC-15 | e2e · AC-15 (6) |
+
+Notes:
+
+- After saving, the list opens in the page she came from; a note whose date changed may now be in another one (AC-7).
+- The versions replaced are in the table `progress_note_versions`; the current one stays in `progress_notes`, which gained `version` and `corrected_at`.
+- A correction whose answer was lost in a network failure may have been stored: trying again answers the 409 of AC-9, as in the anamnesis (SPEC-010), and the list shows the note corrected.

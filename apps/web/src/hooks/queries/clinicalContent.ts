@@ -9,6 +9,8 @@ export const CLINICAL_CONTENT = {
   gcTime: 0,
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
+  // Without a connection it fails, with the way to try again, instead of waiting in silence
+  networkMode: 'always' as const,
   retry: (failures: number, error: Error) =>
     !(error instanceof ApiRequestError && error.status >= 400 && error.status < 500) && failures < 1,
 }

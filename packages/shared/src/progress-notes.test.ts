@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PROGRESS_NOTE_MESSAGES, progressNoteSchema, progressNotesCount } from './progress-notes.js'
+import { PROGRESS_NOTE_MESSAGES, progressNoteCorrectionSchema, progressNoteSchema, progressNotesCount } from './progress-notes.js'
 import { validate } from './auth.js'
 
 const NOTE = {
@@ -81,6 +81,32 @@ describe('progressNoteSchema', () => {
 
     // Assert
     expect(result).toMatchObject({ data: { text: 'Desenhou um  sol 😀' } })
+  })
+})
+
+// SPEC-012 · Correct a progress note
+describe('progressNoteCorrectionSchema', () => {
+  const { id: _, ...FIELDS } = NOTE
+
+  it('AC-1 · accepts the fields over the version read', () => {
+    // Act
+    const result = validate(progressNoteCorrectionSchema, { ...FIELDS, version: 1 })
+
+    // Assert
+    expect(result).toEqual({ success: true, data: { ...FIELDS, version: 1 } })
+  })
+
+  it.each([
+    ['no version', { version: undefined }, { version: PROGRESS_NOTE_MESSAGES.id }],
+    ['a version that is not one', { version: 0 }, { version: PROGRESS_NOTE_MESSAGES.id }],
+    ['a session in the future', { date: '2099-01-01' }, { date: PROGRESS_NOTE_MESSAGES.future }],
+    ['no text', { text: '' }, { text: PROGRESS_NOTE_MESSAGES.text }],
+  ])('AC-6 · refuses %s', (_, changes, fields) => {
+    // Act
+    const result = validate(progressNoteCorrectionSchema, { ...FIELDS, version: 1, ...changes })
+
+    // Assert
+    expect(result).toEqual({ success: false, fields })
   })
 })
 

@@ -1,5 +1,6 @@
 import { AUTH_MESSAGES, PATIENT_MESSAGES, PROGRESS_NOTE_MESSAGES } from '@favo/shared'
 import type { Appointment, ProgressNote } from '@favo/shared'
+import { onlineManager } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
@@ -61,6 +62,7 @@ describe('progress notes', () => {
   })
 
   afterEach(() => {
+    onlineManager.setOnline(true)
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -299,6 +301,21 @@ describe('progress notes', () => {
       expect(sent(1)).toEqual(sent(0))
     })
 
+    it('AC-18 · without a connection, the save fails at once instead of waiting to be sent later', async () => {
+      // Arrange
+      vi.spyOn(progressNotesApi, 'write').mockRejectedValue(OFFLINE)
+      const { user } = await openForm()
+      type('Evolução', TEXT)
+      onlineManager.setOnline(false)
+
+      // Act
+      await user.click(save())
+
+      // Assert
+      expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
+      expect(screen.getByLabelText('Evolução')).toBeEnabled()
+    })
+
     it.each(FAILURES)('AC-18 · %s keeps what was typed', async (_, failure) => {
       // Arrange
       vi.spyOn(progressNotesApi, 'write').mockRejectedValue(failure)
@@ -400,7 +417,7 @@ describe('progress notes', () => {
       expect(text).toHaveClass('whitespace-pre-wrap')
       expect(within(first).getByRole('link', { name: 'Ver atendimento' })).toHaveAttribute('href', '/schedule/a1')
       expect(within(second).getByRole('heading', { name: '02/12/2026, 14:00' })).toBeInTheDocument()
-      expect(within(second).queryByRole('link')).not.toBeInTheDocument()
+      expect(within(second).queryByRole('link', { name: 'Ver atendimento' })).not.toBeInTheDocument()
     })
 
     it('AC-14 · shows 20 and goes to the next ones', async () => {

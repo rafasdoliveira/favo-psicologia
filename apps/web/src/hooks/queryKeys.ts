@@ -64,5 +64,8 @@ export const progressNoteKeys = {
   patient: (patientId: string) => [...progressNoteKeys.all, patientId] as const,
   list: (patientId: string, query: { page: number; size: number }) => [...progressNoteKeys.patient(patientId), 'list', query] as const,
   appointments: (patientId: string) => [...progressNoteKeys.patient(patientId), 'appointments'] as const,
+  versions: (patientId: string, noteId: string) => [...progressNoteKeys.patient(patientId), 'versions', noteId] as const,
+  // Not under the patient: a save there would load them again, and change the form that is open over them
+  note: (patientId: string, noteId: string) => [...progressNoteKeys.all, 'note', patientId, noteId] as const,
   appointment: (id: string) => [...progressNoteKeys.all, 'appointment', id] as const,
 }

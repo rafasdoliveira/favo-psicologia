@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Header, HttpStatus, Param, Post, Query, Res } from '@nestjs/common'
-import { progressNoteListQuerySchema, progressNoteSchema, validate } from '@favo/shared'
-import type { ProgressNoteData, ProgressNoteListQuery } from '@favo/shared'
+import { progressNoteCorrectionSchema, progressNoteListQuerySchema, progressNoteSchema, validate } from '@favo/shared'
+import type { ProgressNoteCorrectionData, ProgressNoteData, ProgressNoteListQuery } from '@favo/shared'
 import type { Response } from 'express'
 import { Auth, type AuthContext } from '../auth/access-token.guard'
 import { SchemaValidationPipe } from '../common/schema-validation.pipe'
@@ -39,5 +39,28 @@ export class ProgressNotesController {
   @Header('Cache-Control', 'no-store')
   linkableAppointments(@Auth() auth: AuthContext, @Param('id') id: string) {
     return this.notes.linkableAppointments(auth, id)
+  }
+
+  @Get(':noteId')
+  @Header('Cache-Control', 'no-store')
+  get(@Auth() auth: AuthContext, @Param('id') id: string, @Param('noteId') noteId: string) {
+    return this.notes.get(auth, id, noteId)
+  }
+
+  @Post(':noteId/corrections')
+  @Header('Cache-Control', 'no-store')
+  correct(
+    @Auth() auth: AuthContext,
+    @Param('id') id: string,
+    @Param('noteId') noteId: string,
+    @Body(new SchemaValidationPipe((body) => validate(progressNoteCorrectionSchema, body ?? {}))) body: ProgressNoteCorrectionData,
+  ) {
+    return this.notes.correct(auth, id, noteId, body)
+  }
+
+  @Get(':noteId/versions')
+  @Header('Cache-Control', 'no-store')
+  versions(@Auth() auth: AuthContext, @Param('id') id: string, @Param('noteId') noteId: string) {
+    return this.notes.versions(auth, id, noteId)
   }
 }

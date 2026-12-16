@@ -57,6 +57,9 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     progressNotes: (id = patientId, query: Record<string, string> = {}) => as('get', `/api/patients/${id}/progress-notes`).query(query),
     writeNote: (body: object, id = patientId) => as('post', `/api/patients/${id}/progress-notes`).send(body),
     linkableAppointments: (id = patientId) => as('get', `/api/patients/${id}/progress-notes/appointments`),
+    progressNote: (noteId: string, id = patientId) => as('get', `/api/patients/${id}/progress-notes/${noteId}`),
+    correctNote: (noteId: string, body: object, id = patientId) => as('post', `/api/patients/${id}/progress-notes/${noteId}/corrections`).send(body),
+    noteVersions: (noteId: string, id = patientId) => as('get', `/api/patients/${id}/progress-notes/${noteId}/versions`),
     deleteNote: (noteId: string) => as('delete', `/api/patients/${patientId}/progress-notes/${noteId}`),
     billed: (query: Record<string, string>) => as('get', '/api/billing/appointments').query(query),
   }

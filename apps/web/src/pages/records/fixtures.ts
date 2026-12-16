@@ -44,7 +44,7 @@ export function version(number: number): AnamnesisVersion {
 /** A session on this day of December 2026, at 14:00 in Brasília. */
 export function progressNote(day: number, overrides: Partial<ProgressNote> = {}): ProgressNote {
   const date = String(day).padStart(2, '0')
-  return { id: `n${day}`, sessionAt: `2026-12-${date}T17:00:00.000Z`, text: `Sessão do dia ${day}.`, appointmentId: null, ...overrides }
+  return { id: `n${day}`, sessionAt: `2026-12-${date}T17:00:00.000Z`, text: `Sessão do dia ${day}.`, appointmentId: null, version: 1, correctedAt: null, ...overrides }
 }
 
 export function progressNoteList(notes: ProgressNote[] = [], overrides: Partial<ProgressNoteList> = {}): ProgressNoteList {

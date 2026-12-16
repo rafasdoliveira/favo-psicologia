@@ -1,40 +1,51 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { AUTH_MESSAGES, PROGRESS_NOTE_MESSAGES, progressNoteSchema, saoPauloParts, validate } from '@favo/shared'
-import type { LinkableAppointment } from '@favo/shared'
+import { Link, useNavigate } from 'react-router-dom'
+import { AUTH_MESSAGES, PROGRESS_NOTE_MESSAGES, saoPauloParts } from '@favo/shared'
+import type { LinkableAppointment, ProgressNote, ValidationResult } from '@favo/shared'
+import type { UseMutationResult } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { Button, Textarea } from '@/components/ui/index'
-import { useWriteProgressNote } from '@/hooks/mutations/useWriteProgressNote'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { ChoiceField, type Fields, readFailure, SELECT } from '@/pages/schedule/form-parts'
 import { dateAndTime, typeLabel } from '@/pages/schedule/format'
 
 const LEAVE = { description: PROGRESS_NOTE_MESSAGES.leave, stay: 'Continuar escrevendo' }
 
-interface ProgressNoteFormProps {
-  patientId: string
-  /** The most recent ones that can be linked. */
-  appointments: LinkableAppointment[]
-  /** The one she came from, maybe older than those. */
-  chosen?: LinkableAppointment
-  /** Why the one she came from is not chosen. */
-  refusal: string
+/** A note as it is typed. */
+export interface NoteForm {
+  date: string
+  time: string
+  text: string
+  appointmentId: string
 }
 
-export function ProgressNoteForm({ patientId, appointments, chosen, refusal }: Readonly<ProgressNoteFormProps>) {
+interface ProgressNoteFormProps<Data> {
+  /** Where the list of the notes is, opened after saving. */
+  notes: string
+  initial: NoteForm
+  /** The most recent ones that can be linked. */
+  appointments: LinkableAppointment[]
+  /** The one of the note, maybe older than those. */
+  chosen?: LinkableAppointment
+  /** Why the appointment she came from is not chosen. */
+  refusal?: string
+  isUnsaved: (form: NoteForm) => boolean
+  check: (form: NoteForm) => ValidationResult<Data>
+  mutation: UseMutationResult<ProgressNote, Error, Data>
+  submitLabel: string
+  /** What the list of the notes shows after saving. */
+  savedMessage: string
+  cancellable?: boolean
+}
+
+export function ProgressNoteForm<Data>(props: Readonly<ProgressNoteFormProps<Data>>) {
+  const { notes, initial, appointments, chosen, refusal, isUnsaved, check, mutation, submitLabel, savedMessage, cancellable } = props
   const navigate = useNavigate()
-  const write = useWriteProgressNote(patientId)
-  const [form, setForm] = useState(() => ({
-    // The same in every try, so a save whose answer was lost is not written twice (AC-11)
-    id: crypto.randomUUID() as string,
-    ...saoPauloParts(chosen?.start ?? new Date()),
-    text: '',
-    appointmentId: chosen?.id ?? '',
-  }))
+  const [form, setForm] = useState(initial)
   const [fields, setFields] = useState<Fields>(refusal ? { appointmentId: refusal } : {})
   const [formError, setFormError] = useState('')
-  useUnsavedChanges(form.text.trim() !== '', LEAVE)
+  useUnsavedChanges(isUnsaved(form), LEAVE)
 
   const options = chosen && !appointments.some(({ id }) => id === chosen.id) ? [chosen, ...appointments] : appointments
 
@@ -50,12 +61,12 @@ export function ProgressNoteForm({ patientId, appointments, chosen, refusal }: R
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    const result = validate(progressNoteSchema, form)
+    const result = check(form)
     if (!result.success) return refuse(result.fields, AUTH_MESSAGES.invalidData)
     refuse({}, '')
     // These callbacks do not run once the page is closed: a late answer does not pull her back
-    write.mutate(result.data, {
-      onSuccess: () => navigate(`/patients/${patientId}/notes`, { replace: true, state: { notice: PROGRESS_NOTE_MESSAGES.saved } }),
+    mutation.mutate(result.data, {
+      onSuccess: () => navigate(notes, { replace: true, state: { notice: savedMessage } }),
       onError: (error) => {
         const failure = readFailure(error)
         if ('message' in failure) refuse(failure.fields, failure.message)
@@ -64,11 +75,11 @@ export function ProgressNoteForm({ patientId, appointments, chosen, refusal }: R
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-label="Escrever evolução" className="space-y-5">
-      <fieldset disabled={write.isPending} className="min-w-0 space-y-4">
+    <form onSubmit={handleSubmit} noValidate aria-label={submitLabel} className="space-y-5">
+      <fieldset disabled={mutation.isPending} className="min-w-0 space-y-4">
         <ChoiceField label="Atendimento" error={fields.appointmentId}>
-          {(props) => (
-            <select {...props} value={form.appointmentId} onChange={(event) => chooseAppointment(event.target.value)} className={SELECT}>
+          {(choice) => (
+            <select {...choice} value={form.appointmentId} onChange={(event) => chooseAppointment(event.target.value)} className={SELECT}>
               <option value="">Sem atendimento</option>
               {options.map((appointment) => (
                 <option key={appointment.id} value={appointment.id}>
@@ -90,14 +101,27 @@ export function ProgressNoteForm({ patientId, appointments, chosen, refusal }: R
           />
         </div>
         <ChoiceField label="Evolução" error={fields.text}>
-          {(props) => <Textarea {...props} rows={12} value={form.text} onChange={(event) => setForm({ ...form, text: event.target.value })} />}
+          {(choice) => <Textarea {...choice} rows={12} value={form.text} onChange={(event) => setForm({ ...form, text: event.target.value })} />}
         </ChoiceField>
       </fieldset>
 
       {formError && <FormAlert>{formError}</FormAlert>}
-      <Button type="submit" disabled={write.isPending}>
-        {write.isPending ? 'Salvando...' : 'Salvar evolução'}
-      </Button>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" disabled={mutation.isPending}>
+          {mutation.isPending ? 'Salvando...' : submitLabel}
+        </Button>
+        {cancellable &&
+          (mutation.isPending ? (
+            // The version being sent cannot be taken back
+            <Button type="button" variant="ghost" disabled>
+              Cancelar
+            </Button>
+          ) : (
+            <Link to={notes} className="text-sm text-slate-600 hover:underline">
+              Cancelar
+            </Link>
+          ))}
+      </div>
     </form>
   )
 }

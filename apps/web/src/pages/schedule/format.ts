@@ -31,6 +31,12 @@ export function dateAndTime(instant: string) {
   return `${formatDateBr(date)}, ${time}`
 }
 
+/** "16/12/2026 às 14:00", in Brasília time: when something was saved. */
+export function dateAtTime(instant: string) {
+  const { date, time } = saoPauloParts(instant)
+  return `${formatDateBr(date)} às ${time}`
+}
+
 /** If the session happened, or is happening: not cancelled and already started (SPEC-011). */
 export function hasStarted(appointment: Pick<AppointmentSummary, 'start' | 'status'>) {
   return appointment.status === 'scheduled' && new Date(appointment.start) <= new Date()

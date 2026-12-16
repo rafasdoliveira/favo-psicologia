@@ -1,12 +1,15 @@
+import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { PROGRESS_NOTE_MESSAGES } from '@favo/shared'
-import type { Appointment } from '@favo/shared'
+import { PROGRESS_NOTE_MESSAGES, progressNoteSchema, saoPauloParts, validate } from '@favo/shared'
+import type { Appointment, LinkableAppointment } from '@favo/shared'
+import { useWriteProgressNote } from '@/hooks/mutations/useSaveProgressNote'
 import { useAnamnesisQuery } from '@/hooks/queries/useAnamnesis'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { useAppointmentOfNoteQuery, useLinkableAppointmentsQuery } from '@/hooks/queries/useProgressNotes'
 import { ApiRequestError } from '@/lib/api'
 import { hasStarted } from '@/pages/schedule/format'
 import { AnamnesisFirst } from './AnamnesisFirst'
+import { notesPath } from './notes-path'
 import { ProgressNoteForm } from './ProgressNoteForm'
 import { ProgressNotesLayout } from './ProgressNotesLayout'
 import { RecordLoading } from './RecordLoading'
@@ -38,7 +41,7 @@ export function ProgressNoteFormPage() {
       {anamnesis.data.status === 'not_started' ? (
         <AnamnesisFirst patientId={id} />
       ) : (
-        <ProgressNoteForm
+        <NewNote
           key={`${id} ${appointmentId}`}
           patientId={id}
           appointments={linkable.data.appointments}
@@ -47,5 +50,33 @@ export function ProgressNoteFormPage() {
         />
       )}
     </ProgressNotesLayout>
+  )
+}
+
+interface NewNoteProps {
+  patientId: string
+  appointments: LinkableAppointment[]
+  chosen?: LinkableAppointment
+  refusal: string
+}
+
+function NewNote({ patientId, appointments, chosen, refusal }: Readonly<NewNoteProps>) {
+  const write = useWriteProgressNote(patientId)
+  // The same in every try, so a save whose answer was lost is not written twice (AC-11)
+  const [id] = useState<string>(() => crypto.randomUUID())
+  const [initial] = useState(() => ({ ...saoPauloParts(chosen?.start ?? new Date()), text: '', appointmentId: chosen?.id ?? '' }))
+  return (
+    <ProgressNoteForm
+      notes={notesPath(patientId)}
+      initial={initial}
+      appointments={appointments}
+      chosen={chosen}
+      refusal={refusal}
+      isUnsaved={(form) => form.text.trim() !== ''}
+      check={(form) => validate(progressNoteSchema, { ...form, id })}
+      mutation={write}
+      submitLabel="Salvar evolução"
+      savedMessage={PROGRESS_NOTE_MESSAGES.saved}
+    />
   )
 }

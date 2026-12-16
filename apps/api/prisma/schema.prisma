@@ -138,23 +138,23 @@ model RefreshToken {
 
 /// A person in care, of one account (SPEC-004). Never deleted: only marked inactive (CFP record retention).
 model Patient {
-  id         String    @id @default(uuid()) @db.Uuid
-  accountId  String    @map("account_id") @db.Uuid
+  id         String   @id @default(uuid()) @db.Uuid
+  accountId  String   @map("account_id") @db.Uuid
   name       String
-  socialName String?   @map("social_name")
+  socialName String?  @map("social_name")
   /// The name shown, lowercase and without accents, to sort the list (AC-4)
-  sortKey    String    @map("sort_key")
+  sortKey    String   @map("sort_key")
   /// Full and social name, lowercase and without accents, to search (AC-5)
-  searchKey  String    @map("search_key")
-  birthDate  DateTime  @map("birth_date") @db.Date
+  searchKey  String   @map("search_key")
+  birthDate  DateTime @map("birth_date") @db.Date
   /// Digits only, with the area code
   phone      String?
   email      String?
   /// Digits only; unique in the account (AC-12)
   cpf        String?
-  active     Boolean   @default(true)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   account       Account        @relation(fields: [accountId], references: [id], onDelete: Restrict)
   guardians     Guardian[]
@@ -208,9 +208,10 @@ model Appointment {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  account      Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  progressNote ProgressNote?
+  account       Account               @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  patient       Patient               @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  progressNote  ProgressNote?
+  replacedNotes ProgressNoteVersion[]
 
   @@index([accountId, startsAt])
   @@index([accountId, patientId, startsAt])
@@ -238,9 +239,9 @@ model Anamnesis {
   /// When the current version was saved, if it is a correction
   correctedAt    DateTime? @map("corrected_at") @db.Timestamptz
 
-  account      Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  patient      Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  psychologist User    @relation(fields: [psychologistId], references: [id], onDelete: Restrict)
+  account      Account            @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  patient      Patient            @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  psychologist User               @relation(fields: [psychologistId], references: [id], onDelete: Restrict)
   replaced     AnamnesisVersion[]
 
   @@index([accountId])
@@ -267,23 +268,48 @@ model AnamnesisVersion {
 /// and never deleted.
 model ProgressNote {
   /// Made by the screen, so a save repeated after a network failure does not write it twice
-  id             String   @id @db.Uuid
-  accountId      String   @map("account_id") @db.Uuid
-  patientId      String   @map("patient_id") @db.Uuid
-  psychologistId String   @map("psychologist_id") @db.Uuid
+  id             String    @id @db.Uuid
+  accountId      String    @map("account_id") @db.Uuid
+  patientId      String    @map("patient_id") @db.Uuid
+  psychologistId String    @map("psychologist_id") @db.Uuid
   /// An appointment has at most one note
-  appointmentId  String?  @unique @map("appointment_id") @db.Uuid
+  appointmentId  String?   @unique @map("appointment_id") @db.Uuid
   /// The date and time she gave; they do not follow the appointment when it is rescheduled
-  sessionAt      DateTime @map("session_at") @db.Timestamptz
+  sessionAt      DateTime  @map("session_at") @db.Timestamptz
   text           String
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  /// The number of the version in this row; the ones before are in ProgressNoteVersion (SPEC-012)
+  version        Int       @default(1)
+  /// When the current version was saved, if it is a correction
+  correctedAt    DateTime? @map("corrected_at") @db.Timestamptz
 
-  account      Account      @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  patient      Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  psychologist User         @relation(fields: [psychologistId], references: [id], onDelete: Restrict)
-  appointment  Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  account      Account               @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  patient      Patient               @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  psychologist User                  @relation(fields: [psychologistId], references: [id], onDelete: Restrict)
+  appointment  Appointment?          @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  replaced     ProgressNoteVersion[]
 
   @@index([accountId, patientId, sessionAt])
   @@index([psychologistId])
   @@map("progress_notes")
+}
+
+/// What a progress note said before a correction (SPEC-012). Clinical content, never changed or deleted.
+model ProgressNoteVersion {
+  id             String   @id @default(uuid()) @db.Uuid
+  progressNoteId String   @map("progress_note_id") @db.Uuid
+  number         Int
+  /// Not unique: an appointment taken out of a note may have another one
+  appointmentId  String?  @map("appointment_id") @db.Uuid
+  sessionAt      DateTime @map("session_at") @db.Timestamptz
+  text           String
+  savedAt        DateTime @map("saved_at") @db.Timestamptz
+  replacedAt     DateTime @map("replaced_at") @db.Timestamptz
+
+  progressNote ProgressNote @relation(fields: [progressNoteId], references: [id], onDelete: Restrict)
+  appointment  Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  @@unique([progressNoteId, number])
+  @@index([appointmentId])
+  @@map("progress_note_versions")
 }

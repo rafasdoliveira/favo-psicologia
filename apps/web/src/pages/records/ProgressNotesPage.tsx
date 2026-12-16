@@ -8,30 +8,29 @@ import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { useProgressNotesQuery } from '@/hooks/queries/useProgressNotes'
 import { useNotice } from '@/hooks/useNotice'
 import { cn } from '@/lib/utils'
-import { dateAndTime } from '@/pages/schedule/format'
+import { dateAndTime, dateAtTime } from '@/pages/schedule/format'
+import { NOTE_LINK, NoteCard } from './NoteCard'
+import { pageQuery, readPage } from './notes-path'
 import { ProgressNotesLayout } from './ProgressNotesLayout'
 import { RecordLoading } from './RecordLoading'
 import { SectionFailure } from './SectionFailure'
 
 const PAGE_SIZE = 20
 
-function readPage(value: string | null) {
-  return value && /^[1-9]\d{0,5}$/.test(value) ? Number(value) : 1
-}
-
 /** `/patients/:id/notes`: the notes of a patient, the most recent session first (SPEC-011). */
 export function ProgressNotesPage() {
   const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
+  const page = readPage(params)
   const [notice, setNotice] = useNotice()
   const patient = usePatientQuery(id)
-  const notes = useProgressNotesQuery(id, { page: readPage(params.get('page')), size: PAGE_SIZE })
+  const notes = useProgressNotesQuery(id, { page, size: PAGE_SIZE })
 
   const title = useRef<HTMLHeadingElement>(null)
   const openPage = useCallback(
-    (page: number, replace = false) => {
+    (next: number, replace = false) => {
       setNotice(undefined)
-      setParams(page > 1 ? { page: String(page) } : {}, { replace })
+      setParams(pageQuery(next), { replace })
       // The texts are long: another page is read from its start
       title.current?.focus()
     },
@@ -54,7 +53,7 @@ export function ProgressNotesPage() {
           ) : (
             <Paged list={notes.data} onPage={openPage}>
               {notes.data.notes.map((note) => (
-                <NoteItem key={note.id} note={note} />
+                <NoteItem key={note.id} patientId={id} page={page} note={note} />
               ))}
             </Paged>
           )}
@@ -64,19 +63,27 @@ export function ProgressNotesPage() {
   )
 }
 
-function NoteItem({ note }: Readonly<{ note: ProgressNote }>) {
-  const titleId = `note-${note.id}`
+function NoteItem({ patientId, page, note }: Readonly<{ patientId: string; page: number; note: ProgressNote }>) {
+  const notePath = `/patients/${patientId}/notes/${note.id}`
   return (
-    <article aria-labelledby={titleId} className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm">
-      <h2 id={titleId} className="font-semibold text-slate-900">
-        {dateAndTime(note.sessionAt)}
-      </h2>
-      <p className="whitespace-pre-wrap break-words text-slate-700">{note.text}</p>
-      {note.appointmentId && (
-        <Link to={`/schedule/${note.appointmentId}`} className="inline-block font-medium text-verde hover:underline">
-          Ver atendimento
-        </Link>
-      )}
-    </article>
+    <NoteCard
+      title={dateAndTime(note.sessionAt)}
+      text={note.text}
+      appointmentId={note.appointmentId}
+      actions={
+        <>
+          <Link to={`${notePath}/edit${pageQuery(page)}`} className={NOTE_LINK}>
+            Corrigir
+          </Link>
+          {note.correctedAt && (
+            <Link to={`${notePath}/history${pageQuery(page)}`} className={NOTE_LINK}>
+              Ver histórico
+            </Link>
+          )}
+        </>
+      }
+    >
+      {note.correctedAt && <p className="text-xs text-slate-500">Corrigida em {dateAtTime(note.correctedAt)}</p>}
+    </NoteCard>
   )
 }
