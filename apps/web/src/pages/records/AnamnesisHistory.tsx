@@ -1,13 +1,8 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { formatDateBr, saoPauloParts } from '@favo/shared'
 import { useAnamnesisVersionsQuery } from '@/hooks/queries/useAnamnesis'
 import { LoadFailure } from '@/pages/finances/parts'
-
-function dateAndTime(instant: string) {
-  const { date, time } = saoPauloParts(instant)
-  return `${formatDateBr(date)} às ${time}`
-}
+import { dateAtTime } from '@/pages/schedule/format'
 
 interface AnamnesisHistoryProps {
   patientId: string
@@ -42,7 +37,7 @@ export function AnamnesisHistory({ patientId, current, onOutdated }: Readonly<An
                   Versão {number}
                 </Link>
               )}
-              {` · ${dateAndTime(savedAt)}`}
+              {` · ${dateAtTime(savedAt)}`}
             </li>
           ))}
         </ul>

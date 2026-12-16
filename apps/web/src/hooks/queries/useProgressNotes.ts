@@ -11,7 +11,23 @@ export function useProgressNotesQuery(patientId: string, query: { page: number; 
   })
 }
 
-/** The sessions a new note can be linked to. */
+export function useProgressNoteQuery(patientId: string, noteId: string) {
+  return useQuery({
+    queryKey: progressNoteKeys.note(patientId, noteId),
+    queryFn: () => progressNotesApi.get(patientId, noteId),
+    ...CLINICAL_CONTENT,
+  })
+}
+
+export function useProgressNoteVersionsQuery(patientId: string, noteId: string) {
+  return useQuery({
+    queryKey: progressNoteKeys.versions(patientId, noteId),
+    queryFn: () => progressNotesApi.versions(patientId, noteId),
+    ...CLINICAL_CONTENT,
+  })
+}
+
+/** The sessions a note can be linked to. */
 export function useLinkableAppointmentsQuery(patientId: string) {
   return useQuery({
     queryKey: progressNoteKeys.appointments(patientId),
@@ -21,8 +37,8 @@ export function useLinkableAppointmentsQuery(patientId: string) {
 }
 
 /**
- * The appointment a new note comes from, when there is one. Apart from the one of its page, which is read again when
- * she comes back to the tab: here that would change, or take away, the form being filled in.
+ * The appointment a new note comes from, or the one a note has, when there is one. Apart from the one of its page,
+ * which is read again when she comes back to the tab: here that would change, or take away, the form being filled in.
  */
 export function useAppointmentOfNoteQuery(id: string) {
   return useQuery({

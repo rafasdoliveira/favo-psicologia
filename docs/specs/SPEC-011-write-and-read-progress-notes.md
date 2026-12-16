@@ -135,7 +135,7 @@ Tests: `packages/shared/src/progress-notes.test.ts` (shared), `apps/api/test/pro
 | AC-15 | e2e · AC-15; web · AC-15 |
 | AC-16 | shared · AC-16 (2); web · AC-16 (2) |
 | AC-17 | e2e · AC-17 (2) |
-| AC-18 | web · AC-18 (6) |
+| AC-18 | web · AC-18 (7) |
 | AC-19 | e2e · AC-19 (9); web · AC-19 (2) |
 | AC-20 | e2e · AC-20 (4); web · AC-20 (3) |
 | AC-21 | e2e · AC-21 (3) |

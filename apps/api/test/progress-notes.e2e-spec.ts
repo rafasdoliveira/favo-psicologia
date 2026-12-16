@@ -61,7 +61,7 @@ describe('progress notes', () => {
 
       // Assert
       expect(response.status).toBe(201)
-      expect(response.body).toEqual({ id: sent.id, sessionAt: '2026-12-01T17:00:00.000Z', text: TEXT, appointmentId: null })
+      expect(response.body).toEqual({ id: sent.id, sessionAt: '2026-12-01T17:00:00.000Z', text: TEXT, appointmentId: null, version: 1, correctedAt: null })
       expect(await storedId(sent.id)).toMatchObject({
         accountId: owner.accountId,
         patientId: owner.patientId,
@@ -390,7 +390,7 @@ describe('progress notes', () => {
       expect(response.status).toBe(200)
       expect(response.body).toMatchObject({ total: 3, page: 1, size: 50 })
       expect(response.body.notes.map(({ id }: ProgressNote) => id)).toEqual([sent[1].id, sent[2].id, sent[0].id])
-      expect(response.body.notes[0]).toEqual({ id: sent[1].id, sessionAt: '2026-12-09T17:00:00.000Z', text: TEXT, appointmentId: null })
+      expect(response.body.notes[0]).toEqual({ id: sent[1].id, sessionAt: '2026-12-09T17:00:00.000Z', text: TEXT, appointmentId: null, version: 1, correctedAt: null })
     })
 
     it('AC-14 · gives the page asked for', async () => {

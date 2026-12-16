@@ -26,9 +26,11 @@ import type {
   PatientList,
   PatientListQuery,
   ProgressNote,
+  ProgressNoteCorrectionInput,
   ProgressNoteInput,
   ProgressNoteList,
   ProgressNoteListQuery,
+  ProgressNoteVersionList,
   ResetPasswordInput,
   SessionResponse,
   SignInInput,
@@ -411,7 +413,7 @@ export const anamnesesApi = {
     ),
 }
 
-// ── Progress notes (SPEC-011) ───────────────────────────────────────────────
+// ── Progress notes (SPEC-011, SPEC-012) ───────────────────────────────────────────────
 
 const progressNotesUrl = (patientId: string) => `/api/patients/${encodeURIComponent(patientId)}/progress-notes`
 
@@ -420,4 +422,10 @@ export const progressNotesApi = {
     authorizedJson<ProgressNoteList>(`${progressNotesUrl(patientId)}?page=${page}&size=${size}`, 'GET'),
   appointments: (patientId: string) => authorizedJson<LinkableAppointments>(`${progressNotesUrl(patientId)}/appointments`, 'GET'),
   write: (patientId: string, input: ProgressNoteInput) => authorizedJson<ProgressNote>(progressNotesUrl(patientId), 'POST', input),
+  get: (patientId: string, noteId: string) =>
+    authorizedJson<ProgressNote>(`${progressNotesUrl(patientId)}/${encodeURIComponent(noteId)}`, 'GET'),
+  correct: (patientId: string, noteId: string, input: ProgressNoteCorrectionInput) =>
+    authorizedJson<ProgressNote>(`${progressNotesUrl(patientId)}/${encodeURIComponent(noteId)}/corrections`, 'POST', input),
+  versions: (patientId: string, noteId: string) =>
+    authorizedJson<ProgressNoteVersionList>(`${progressNotesUrl(patientId)}/${encodeURIComponent(noteId)}/versions`, 'GET'),
 }
