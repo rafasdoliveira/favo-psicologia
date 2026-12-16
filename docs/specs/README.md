@@ -14,5 +14,5 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-006](SPEC-006-reschedule-and-cancel-appointments.md) | Reschedule and cancel appointments | US-003 (#13) | implemented | #39 |
 | [SPEC-007](SPEC-007-set-the-fee-and-record-the-payment.md) | Set the fee and record the payment of an appointment | US-004 (#14) | implemented | #46 |
 | [SPEC-008](SPEC-008-see-what-was-received-and-what-is-owed.md) | See what was received and what is owed | US-004 (#14) | implemented | #47 |
-| [SPEC-009](SPEC-009-fill-in-the-anamnesis.md) | Fill in the anamnesis of a patient | US-005 (#15) | draft | — |
-| [SPEC-010](SPEC-010-print-and-correct-the-anamnesis.md) | Print and correct the anamnesis | US-005 (#15) | draft | — |
+| [SPEC-009](SPEC-009-fill-in-the-anamnesis.md) | Fill in the anamnesis of a patient | US-005 (#15) | approved | — |
+| [SPEC-010](SPEC-010-print-and-correct-the-anamnesis.md) | Print and correct the anamnesis | US-005 (#15) | approved | — |

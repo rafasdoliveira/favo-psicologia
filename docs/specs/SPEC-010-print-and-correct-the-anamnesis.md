@@ -1,9 +1,9 @@
 # SPEC-010 · Print and correct the anamnesis
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-16
 - **Date:** 2026-12-16
 - **User story:** US-005 (#15)
 - **Issue:** —
@@ -80,7 +80,7 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
-Proposals of the agent, for the owner to confirm or change at the approval; none blocks AC-1:
+Proposed by the agent and kept by the owner at the approval (2026-12-16); none blocks AC-1:
 
 - **No reason asked for a correction (AC-1):** the history keeps what changed and when. If the owner wants a reason, it becomes a field of the version.
 - **PDF through the browser (AC-13):** "Salvar como PDF" of the print dialog avoids a new dependency and a file with clinical data generated on the server.

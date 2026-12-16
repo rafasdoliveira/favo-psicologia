@@ -1,9 +1,9 @@
 # SPEC-009 · Fill in the anamnesis of a patient
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-16
 - **Date:** 2026-12-16
 - **User story:** US-005 (#15)
 - **Issue:** —
@@ -211,7 +211,7 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
-Proposals of the agent, for the owner to confirm or change at the approval; none blocks AC-1:
+Proposed by the agent and kept by the owner at the approval (2026-12-16); none blocks AC-1:
 
 - **Required answers (AC-8, AC-9):** only "Data da entrevista" and the main complaint. The prototype required the name, the guardians and the date; the first two now come from the record.
 - **Any age (AC-7):** the model speaks of "a criança", but US-006 only accepts progress notes with an anamnesis, so refusing adults would leave them without notes until there is an adult model.
