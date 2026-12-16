@@ -25,6 +25,7 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
   }
   const patientId = await addPatient(patientName)
   return {
+    userId: signedIn.body.user.id as string,
     accountId,
     patientId,
     addPatient,
@@ -38,6 +39,9 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     pay: (id: string, body: object) => as('put', `/api/appointments/${id}/payment`).send(body),
     undoPayment: (id: string) => as('delete', `/api/appointments/${id}/payment`),
     summary: (query: Record<string, string>) => as('get', '/api/billing/summary').query(query),
+    anamnesis: (id = patientId) => as('get', `/api/patients/${id}/anamnesis`),
+    saveAnamnesis: (body: object, id = patientId) => as('put', `/api/patients/${id}/anamnesis`).send(body),
+    deleteAnamnesis: () => as('delete', `/api/patients/${patientId}/anamnesis`),
     billed: (query: Record<string, string>) => as('get', '/api/billing/appointments').query(query),
   }
 }

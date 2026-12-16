@@ -14,12 +14,6 @@ export const suporteKeys = {
   todos: () => [...suporteKeys.all, 'todos'] as const,
 }
 
-export const anamneseKeys = {
-  all:    ['anamneses'] as const,
-  lists:  () => [...anamneseKeys.all, 'list'] as const,
-  detail: (id: string) => [...anamneseKeys.all, id] as const,
-}
-
 export const evolucaoKeys = {
   all:  ['evolucoes'] as const,
   list: (paciente: string) => [...evolucaoKeys.all, paciente] as const,
@@ -61,4 +55,9 @@ export const billingKeys = {
   all: [...appointmentKeys.all, 'billing'] as const,
   summary: (filters: object) => [...billingKeys.all, 'summary', filters] as const,
   list: (filters: object) => [...billingKeys.all, 'list', filters] as const,
+}
+
+export const anamnesisKeys = {
+  all: ['anamneses'] as const,
+  detail: (patientId: string) => [...anamnesisKeys.all, patientId] as const,
 }

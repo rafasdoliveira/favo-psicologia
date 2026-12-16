@@ -29,6 +29,7 @@ model User {
   confirmationTokens EmailConfirmationToken[]
   resetTokens        PasswordResetToken[]
   sessions           Session[]
+  anamneses          Anamnesis[]
 
   @@map("users")
 }
@@ -45,6 +46,7 @@ model Account {
   sessions    Session[]
   patients     Patient[]
   appointments Appointment[]
+  anamneses    Anamnesis[]
 
   @@map("accounts")
 }
@@ -155,6 +157,7 @@ model Patient {
   account      Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
   guardians    Guardian[]
   appointments Appointment[]
+  anamnesis    Anamnesis?
 
   @@unique([accountId, cpf])
   @@index([accountId, active, sortKey])
@@ -209,4 +212,29 @@ model Appointment {
   @@index([accountId, patientId, startsAt])
   @@index([seriesId])
   @@map("appointments")
+}
+
+/// The intake form of a patient, one per patient (SPEC-009). Clinical content: read only by the psychologist
+/// who filled it in, never logged and never deleted.
+model Anamnesis {
+  id             String    @id @default(uuid()) @db.Uuid
+  accountId      String    @map("account_id") @db.Uuid
+  patientId      String    @unique @map("patient_id") @db.Uuid
+  psychologistId String    @map("psychologist_id") @db.Uuid
+  /// Goes up at each save, so an outdated screen never erases a newer one
+  revision       Int       @default(1)
+  /// The text of each answer by the id of its question, in packages/shared
+  answers        Json
+  startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  /// Null while incomplete
+  finishedAt     DateTime? @map("finished_at") @db.Timestamptz
+
+  account      Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  patient      Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  psychologist User    @relation(fields: [psychologistId], references: [id], onDelete: Restrict)
+
+  @@index([accountId])
+  @@index([psychologistId])
+  @@map("anamneses")
 }

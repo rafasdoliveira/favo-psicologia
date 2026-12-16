@@ -8,16 +8,17 @@ import { AdminAtendimentos } from '@/components/AdminAtendimentos'
 import { AdminUsuarios } from '@/components/AdminUsuarios'
 import { SuportePsicologo } from '@/components/SuportePsicologo'
 import { AdminSuporte } from '@/components/AdminSuporte'
-import { Anamneses } from '@/components/Anamneses'
 import { AdminAnamneses } from '@/components/AdminAnamneses'
 import { AdminPacientes } from '@/components/AdminPacientes'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/AppSidebar'
+import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { useAuth } from '@/contexts/AuthContext'
+import { useLeave } from '@/hooks/useUnsavedChanges'
 import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 
-type AbaId = 'agenda' | 'financeiro' | 'pacientes' | 'anamnese' | 'todos-atendimentos' | 'admin-pacientes' | 'admin-anamneses' | 'usuarios' | 'suporte' | 'admin-suporte'
+type AbaId = 'agenda' | 'financeiro' | 'pacientes' | 'todos-atendimentos' | 'admin-pacientes' | 'admin-anamneses' | 'usuarios' | 'suporte' | 'admin-suporte'
 
 interface Tab {
   id: AbaId
@@ -32,7 +33,6 @@ const ALL_TABS: Tab[] = [
   { id: 'agenda',             label: 'Agenda',                labelMobile: 'Agenda',    icon: CalendarDays,  psicologoOnly: true },
   { id: 'financeiro',         label: 'Financeiro',            labelMobile: 'Financeiro', icon: Wallet,       psicologoOnly: true },
   { id: 'pacientes',          label: 'Pacientes',             labelMobile: 'Pacientes', icon: Users,         psicologoOnly: true },
-  { id: 'anamnese',           label: 'Anamnese',              labelMobile: 'Anamnese',  icon: FileText,      psicologoOnly: true },
   { id: 'suporte',            label: 'Suporte',               labelMobile: 'Suporte',   icon: MessageCircle, psicologoOnly: true },
   { id: 'todos-atendimentos', label: 'Todos os atendimentos', labelMobile: 'Todos',     icon: LayoutList,    adminOnly: true },
   { id: 'admin-pacientes',    label: 'Pacientes',             labelMobile: 'Pacientes', icon: Users,         adminOnly: true },
@@ -52,10 +52,19 @@ function isUnder(pathname: string, path: string) {
 }
 
 export function Dashboard() {
+  return (
+    <UnsavedChangesProvider>
+      <DashboardLayout />
+    </UnsavedChangesProvider>
+  )
+}
+
+function DashboardLayout() {
   const { isAdmin } = useAuth()
   const [tab, setTab] = useState<AbaId>(isAdmin ? 'todos-atendimentos' : 'agenda')
   const location = useLocation()
   const navigate = useNavigate()
+  const leave = useLeave()
   // The schedule, the patients and the finances have their own routes (SPEC-004, SPEC-005, SPEC-008); the other tabs are still the prototype's
   const routed = isAdmin ? undefined : ROUTED_TABS.find((route) => isUnder(location.pathname, route.path))
   const aba: AbaId = routed?.id ?? tab
@@ -83,7 +92,7 @@ export function Dashboard() {
 
   return (
     <SidebarProvider>
-      <AppSidebar aba={aba} onChangeAba={(id) => setAba(id as AbaId)} />
+      <AppSidebar aba={aba} onChangeAba={(id) => leave(() => setAba(id as AbaId))} />
 
       <SidebarInset>
         {/* ── Desktop header ── */}
@@ -110,7 +119,6 @@ export function Dashboard() {
           {aba === 'agenda' && !isAdmin && <ScheduleRoutes />}
           {aba === 'financeiro' && !isAdmin && <FinancesPage />}
           {aba === 'pacientes' && !isAdmin && <PatientRoutes />}
-          {aba === 'anamnese' && !isAdmin && <Anamneses />}
           {aba === 'suporte'   && !isAdmin && <SuportePsicologo />}
           {aba === 'todos-atendimentos' && isAdmin && <AdminAtendimentos />}
           {aba === 'admin-pacientes' && isAdmin && <AdminPacientes />}
@@ -125,7 +133,7 @@ export function Dashboard() {
             {mobileTabs.map(tab => (
               <button
                 key={tab.id}
-                onClick={() => setAba(tab.id)}
+                onClick={() => leave(() => setAba(tab.id))}
                 className={cn(
                   'flex flex-1 flex-col items-center gap-1 py-3 text-xs font-medium transition-colors',
                   aba === tab.id ? 'text-verde' : 'text-slate-400 hover:text-slate-600'

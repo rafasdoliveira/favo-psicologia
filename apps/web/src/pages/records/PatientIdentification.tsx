@@ -1,0 +1,32 @@
+import { Link } from 'react-router-dom'
+import { formatCpf, formatPhone } from '@favo/shared'
+import type { Patient } from '@favo/shared'
+import { formatDate, years } from '@/pages/patients/format'
+
+/** What the anamnesis takes from the patient's record instead of asking again (SPEC-009, AC-2). */
+export function PatientIdentification({ patient, editable = false }: Readonly<{ patient: Patient; editable?: boolean }>) {
+  const guardians = patient.guardians.map(({ name, relationship, phone }) => `${name} · ${relationship} · ${formatPhone(phone)}`)
+  const items = [
+    ['Nome completo', patient.name],
+    ['Data de nascimento', `${formatDate(patient.birthDate)} (${years(patient.age)})`],
+    ['CPF', patient.cpf ? formatCpf(patient.cpf) : '—'],
+    ['Responsáveis', guardians.join('\n') || 'Nenhum responsável cadastrado.'],
+  ]
+  return (
+    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        {items.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs text-slate-500">{label}</dt>
+            <dd className="whitespace-pre-line text-slate-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {editable && (
+        <Link to={`/patients/${patient.id}/edit`} className="text-verde hover:underline">
+          Editar dados do paciente
+        </Link>
+      )}
+    </div>
+  )
+}

@@ -17,15 +17,6 @@ export interface Secao {
 
 export type Respostas = Record<string, string>
 
-export interface AgendamentoDados {
-  data: string           // datetime-local: "2026-06-25T10:00"
-  tipoRegistro: string
-  duracao: string        // minutos, ex: "50"
-  valor: string          // ex: "200"
-  statusPagamento: string
-  observacoes: string
-}
-
 export interface Anamnese {
   id: string
   tipo: 'infantojuvenil'

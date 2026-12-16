@@ -1,5 +1,7 @@
 import { AUTH_MESSAGES } from '@favo/shared'
 import type {
+  Anamnesis,
+  AnamnesisSaveInput,
   ApiError,
   ConfirmEmailResponse,
   MessageResponse,
@@ -31,7 +33,7 @@ import type {
 } from '@/types/atendimento'
 import type { Usuario, CriarUsuarioInput } from '@/types/usuario'
 import type { Suporte, CriarSuporteInput } from '@/types/suporte'
-import type { Anamnese, Respostas, AgendamentoDados } from '@/types/anamnese'
+import type { Anamnese } from '@/types/anamnese'
 
 // Empty in development, where the Vite proxy serves /api. In production the API must be on the same site as the
 // web app (e.g. app.<domain> and api.<domain>): the refresh cookie is SameSite=Strict (SPEC-002)
@@ -149,31 +151,7 @@ export const suporteApi = {
     apiFetch<SuporteResponse>(`/api/suporte/${id}/fechar`, { method: 'PATCH' }),
 }
 
-export interface AnamneseResponse      { sucesso: boolean; dados: Anamnese }
 export interface AnamneseListaResponse { sucesso: boolean; dados: Anamnese[]; total: number }
-
-export const anamneseApi = {
-  listar: () =>
-    apiFetch<AnamneseListaResponse>('/api/anamneses'),
-
-  buscar: (id: string) =>
-    apiFetch<AnamneseResponse>(`/api/anamneses/${id}`),
-
-  criar: (respostas: Respostas, tipo = 'infantojuvenil', agendamento?: AgendamentoDados) =>
-    apiFetch<AnamneseResponse>('/api/anamneses', {
-      method: 'POST',
-      body: JSON.stringify({ respostas, tipo, ...(agendamento ? { agendamento } : {}) }),
-    }),
-
-  editar: (id: string, respostas: Respostas, agendamento?: AgendamentoDados) =>
-    apiFetch<AnamneseResponse>(`/api/anamneses/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify({ respostas, ...(agendamento ? { agendamento } : {}) }),
-    }),
-
-  deletar: (id: string) =>
-    apiFetch<{ sucesso: boolean; mensagem: string }>(`/api/anamneses/${id}`, { method: 'DELETE' }),
-}
 
 import type { Paciente, PacienteDetalhe } from '@/types/paciente'
 import type { Evolucao } from '@/types/evolucao'
@@ -424,4 +402,12 @@ function billingUrl(path: string, filters: object) {
 export const billingApi = {
   summary: (filters: BillingFilters) => authorizedJson<BillingSummary>(billingUrl('summary', filters), 'GET'),
   list: (filters: BillingListFilters) => authorizedJson<BillingList>(billingUrl('appointments', filters), 'GET'),
+}
+
+// ── Anamnesis (SPEC-009) ────────────────────────────────────────────────────
+
+export const anamnesesApi = {
+  get: (patientId: string) => authorizedJson<Anamnesis>(`/api/patients/${encodeURIComponent(patientId)}/anamnesis`, 'GET'),
+  save: (patientId: string, input: AnamnesisSaveInput) =>
+    authorizedJson<Anamnesis>(`/api/patients/${encodeURIComponent(patientId)}/anamnesis`, 'PUT', input),
 }

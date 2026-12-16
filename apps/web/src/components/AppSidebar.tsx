@@ -13,6 +13,7 @@ import {
   AlertDialogFooter, AlertDialogAction, AlertDialogCancel,
 } from '@/components/ui/index'
 import { useAuth } from '@/contexts/AuthContext'
+import { useLeave } from '@/hooks/useUnsavedChanges'
 import { cn } from '@/lib/utils'
 
 interface NavItem {
@@ -41,7 +42,6 @@ const NAV_BASE: NavGroup[] = [
     defaultOpen: true,
     items: [
       { id: 'pacientes', label: 'Pacientes', icon: Users },
-      { id: 'anamnese',  label: 'Anamnese',  icon: FileText },
     ],
   },
   {
@@ -75,6 +75,7 @@ interface AppSidebarProps {
 export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
   const { open } = useSidebar()
   const { user, isAdmin, signOut } = useAuth()
+  const leave = useLeave()
   const [signOutFailed, setSignOutFailed] = useState(false)
 
   const handleSignOut = () => {
@@ -167,7 +168,7 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
                   </AlertDialogCancel>
                   <AlertDialogAction asChild>
                     <button
-                      onClick={handleSignOut}
+                      onClick={() => leave(handleSignOut)}
                       className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 transition-colors"
                     >
                       Sair
