@@ -1,5 +1,5 @@
-import { ANAMNESIS_MESSAGES, ANAMNESIS_SECTIONS, formatDateBr, formatPhone, saoPauloParts, YES_NO_LABELS } from '@favo/shared'
-import type { Anamnesis, AnamnesisQuestion, Patient } from '@favo/shared'
+import { ANAMNESIS_MESSAGES, ANAMNESIS_SECTIONS, formatDateBr, formatPhone, YES_NO_LABELS } from '@favo/shared'
+import type { AnamnesisAnswers, AnamnesisPsychologist, AnamnesisQuestion, Patient } from '@favo/shared'
 import { cn } from '@/lib/utils'
 import { PatientIdentification } from './PatientIdentification'
 
@@ -9,23 +9,35 @@ function answerText({ kind }: AnamnesisQuestion, answer: string) {
   return kind === 'phone' ? formatPhone(answer) : answer
 }
 
-/** A finished anamnesis, to read (SPEC-009, AC-10). */
-export function AnamnesisRecord({ patient, anamnesis }: Readonly<{ patient: Patient; anamnesis: Anamnesis }>) {
+interface AnamnesisRecordProps {
+  patient: Patient
+  content: { answers: AnamnesisAnswers; psychologist: AnamnesisPsychologist | null }
+  status: string
+}
+
+/** The answers to read, on the screen (SPEC-009, AC-10) and on paper (SPEC-010, AC-14). */
+export function AnamnesisRecord({ patient, content, status }: Readonly<AnamnesisRecordProps>) {
+  const { answers, psychologist } = content
   return (
     <div className="space-y-5">
-      {anamnesis.finishedAt && (
-        <p className="text-sm text-slate-600">Finalizada em {formatDateBr(saoPauloParts(anamnesis.finishedAt).date)}</p>
-      )}
+      <div className="text-sm text-slate-600">
+        <p>{status}</p>
+        {psychologist && (
+          <p>
+            Preenchida por {psychologist.name} · CRP {psychologist.crp}
+          </p>
+        )}
+      </div>
       <PatientIdentification patient={patient} />
       {ANAMNESIS_SECTIONS.map((section) => (
-        <section key={section.title} aria-label={section.title} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-          <h2 className="text-sm font-semibold text-slate-900">{section.title}</h2>
+        <section key={section.title} aria-label={section.title} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 print:border-0 print:p-0">
+          <h2 className="text-sm font-semibold text-slate-900 print:break-after-avoid">{section.title}</h2>
           <dl className="space-y-3 text-sm">
             {section.questions.map((question) => {
-              const answer = anamnesis.answers[question.id]
+              const answer = answers[question.id]
               return (
                 <div key={question.id}>
-                  <dt className="text-xs text-slate-500">{question.label}</dt>
+                  <dt className="text-xs text-slate-500 print:break-after-avoid">{question.label}</dt>
                   <dd className={cn('whitespace-pre-wrap break-words', answer ? 'text-slate-900' : 'text-slate-500')}>
                     {answer ? answerText(question, answer) : ANAMNESIS_MESSAGES.noAnswer}
                   </dd>

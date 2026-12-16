@@ -1,22 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ANAMNESIS_MESSAGES,
   ANAMNESIS_QUESTIONS,
   ANAMNESIS_SECTIONS,
   anamnesisSaveSchema,
-  AUTH_MESSAGES,
-  formatPhone,
   validate,
 } from '@favo/shared'
-import type { Anamnesis, AnamnesisAnswers, AnamnesisQuestion, Patient } from '@favo/shared'
+import type { Anamnesis, AnamnesisQuestion, Patient } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/index'
 import { useSaveAnamnesis } from '@/hooks/mutations/useSaveAnamnesis'
-import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
-import { ApiRequestError } from '@/lib/api'
 import { PatientIdentification } from './PatientIdentification'
+import { PrintButton } from './PrintButton'
 import { QuestionField } from './QuestionField'
+import { useAnamnesisAnswers } from './useAnamnesisAnswers'
 
 const LAST = ANAMNESIS_SECTIONS.length
 
@@ -28,17 +26,6 @@ function readSection(value: string | null) {
 
 function sectionOf(question: AnamnesisQuestion) {
   return ANAMNESIS_SECTIONS.findIndex((section) => section.questions.includes(question)) + 1
-}
-
-/** The stored answers as they are typed. */
-function toForm(answers: AnamnesisAnswers): AnamnesisAnswers {
-  const phones = ANAMNESIS_QUESTIONS.filter(({ id, kind }) => kind === 'phone' && answers[id])
-  return { ...answers, ...Object.fromEntries(phones.map(({ id }) => [id, formatPhone(answers[id])])) }
-}
-
-/** The messages of the API by question, without the `answers.` of the path. */
-function byQuestion(fields: Record<string, string>) {
-  return Object.fromEntries(Object.entries(fields).map(([path, message]) => [path.replace(/^answers\./, ''), message]))
 }
 
 interface AnamnesisFormProps {
@@ -53,15 +40,7 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
   const number = readSection(params.get('section'))
   const section = ANAMNESIS_SECTIONS[number - 1]
 
-  const [answers, setAnswers] = useState(() => toForm(anamnesis.answers))
-  const [stored, setStored] = useState(answers)
-  const [revision, setRevision] = useState(anamnesis.revision)
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [formError, setFormError] = useState('')
   const save = useSaveAnamnesis(patient.id)
-
-  const unsaved = ANAMNESIS_QUESTIONS.some(({ id }) => (answers[id] ?? '') !== (stored[id] ?? ''))
-  useUnsavedChanges(unsaved)
 
   // A new section starts from its title, for the keyboard and the screen reader too
   const title = useRef<HTMLHeadingElement>(null)
@@ -72,79 +51,28 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
     title.current?.focus()
   }, [number])
 
-  const mounted = useRef(false)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-
-  // A date typed by halves reaches the page as empty: only the field knows there is something in it
-  const form = useRef<HTMLFormElement>(null)
-  const brokenDates = () => {
-    const inputs = [...(form.current?.querySelectorAll<HTMLInputElement>('input[type="date"]') ?? [])]
-    return Object.fromEntries(inputs.filter((input) => input.validity.badInput).map((input) => [input.name, ANAMNESIS_MESSAGES.date]))
-  }
-
   const open = (target: number) => setParams({ section: String(target) })
 
-  const showErrors = (fields: Record<string, string>) => {
-    const found = byQuestion(fields)
-    setErrors(found)
-    const first = ANAMNESIS_QUESTIONS.find(({ id }) => found[id])
-    const isMissing = Object.values(found).includes(ANAMNESIS_MESSAGES.required)
-    setFormError(isMissing ? '' : AUTH_MESSAGES.invalidData)
-    if (first && sectionOf(first) !== number) open(sectionOf(first))
-  }
-
-  /** True when the answers were stored and the page is still open, to go on from here. */
-  const submit = async (finish = false) => {
-    setFormError('')
-    setErrors({})
-    const broken = brokenDates()
-    if (Object.keys(broken).length > 0) {
-      showErrors(broken)
-      return false
-    }
-    const result = validate(anamnesisSaveSchema, { revision, answers, finish })
-    if (!result.success) {
-      showErrors(result.fields)
-      return false
-    }
-    try {
-      const saved = await save.mutateAsync(result.data)
-      setRevision(saved.revision)
-      setStored(answers)
-      return mounted.current
-    } catch (error) {
-      const refused = error instanceof ApiRequestError && error.status >= 400 && error.status < 500
-      if (refused && Object.keys(error.fields).length > 0) showErrors(error.fields)
-      else setFormError(refused ? error.message : AUTH_MESSAGES.unexpected)
-      return false
-    }
-  }
+  const { form, answers, change, errors, formError, unsaved, hasBrokenDate, refuseBrokenDate, submit } = useAnamnesisAnswers(anamnesis, (first) => {
+    if (sectionOf(first) !== number) open(sectionOf(first))
+  })
+  const submitSection = (finish = false) =>
+    submit((sent) => validate(anamnesisSaveSchema, { ...sent, finish }), save.mutateAsync)
 
   const moveTo = async (target: number) => {
-    const nothingToSave = !unsaved && Object.keys(brokenDates()).length === 0
-    if (nothingToSave || (await submit())) open(target)
+    if ((!unsaved && !hasBrokenDate()) || (await submitSection())) open(target)
   }
   const saveAndLeave = async () => {
-    if (await submit()) navigate(`/patients/${patient.id}`, { state: { notice: ANAMNESIS_MESSAGES.saved } })
+    if (await submitSection()) navigate(`/patients/${patient.id}`, { state: { notice: ANAMNESIS_MESSAGES.saved } })
   }
   const finish = async () => {
-    if (await submit(true)) onFinished()
-  }
-
-  const change = (id: string, value: string) => {
-    setAnswers({ ...answers, [id]: value })
-    if (errors[id]) setErrors(Object.fromEntries(Object.entries(errors).filter(([key]) => key !== id)))
+    if (await submitSection(true)) onFinished()
   }
 
   const missing = ANAMNESIS_QUESTIONS.filter(({ id }) => errors[id] === ANAMNESIS_MESSAGES.required)
 
   return (
-    <form ref={form} noValidate onSubmit={(event) => event.preventDefault()} className="space-y-5">
+    <form ref={form} noValidate onSubmit={(event) => event.preventDefault()} className="space-y-5 print:hidden">
       <nav aria-label="Seções da anamnese">
         <ol className="flex flex-wrap gap-2">
           {ANAMNESIS_SECTIONS.map(({ title: name }, index) => (
@@ -216,6 +144,7 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
           <Button type="button" variant="outline" className="sm:ml-auto" onClick={() => void saveAndLeave()}>
             Salvar e continuar depois
           </Button>
+          {anamnesis.status !== 'not_started' && <PrintButton disabled={unsaved} onPrint={() => refuseBrokenDate() || window.print()} />}
         </div>
       </fieldset>
     </form>

@@ -102,4 +102,14 @@ describe('Dashboard', () => {
     expect(await screen.findByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
     expect(signOut).not.toHaveBeenCalled()
   })
+
+  it('SPEC-010 AC-14 · the menus and the headers stay out of the paper', () => {
+    // Act
+    const { container } = renderDashboard('/patients/p2/anamnesis')
+
+    // Assert
+    const layout = [...container.querySelectorAll('aside, header, nav:not(aside nav)')]
+    expect(layout).toHaveLength(4)
+    expect(layout.filter((element) => !element.classList.contains('print:!hidden'))).toEqual([])
+  })
 })

@@ -96,14 +96,14 @@ function DashboardLayout() {
 
       <SidebarInset>
         {/* ── Desktop header ── */}
-        <header className="hidden md:flex sticky top-0 z-10 h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4">
+        <header className="hidden md:flex print:!hidden sticky top-0 z-10 h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4">
           <SidebarTrigger />
           <div className="h-4 w-px bg-slate-200" />
           <span className="text-sm font-medium text-slate-700">{pageLabel}</span>
         </header>
 
         {/* ── Mobile header ── */}
-        <header className="flex md:hidden sticky top-0 z-10 h-14 shrink-0 items-center gap-2.5 border-b border-slate-200 bg-white px-4">
+        <header className="flex md:hidden print:!hidden sticky top-0 z-10 h-14 shrink-0 items-center gap-2.5 border-b border-slate-200 bg-white px-4">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-verde-claro">
             <Brain className="h-4 w-4 text-verde" />
           </div>
@@ -115,7 +115,7 @@ function DashboardLayout() {
         </header>
 
         {/* ── Content ── */}
-        <div className="flex-1 p-4 md:p-6 pb-24 md:pb-6">
+        <div className="flex-1 p-4 md:p-6 pb-24 md:pb-6 print:!p-0">
           {aba === 'agenda' && !isAdmin && <ScheduleRoutes />}
           {aba === 'financeiro' && !isAdmin && <FinancesPage />}
           {aba === 'pacientes' && !isAdmin && <PatientRoutes />}
@@ -128,7 +128,7 @@ function DashboardLayout() {
         </div>
 
         {/* ── Mobile bottom navigation ── */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-20 border-t border-slate-200 bg-white">
+        <nav className="md:hidden print:!hidden fixed bottom-0 inset-x-0 z-20 border-t border-slate-200 bg-white">
           <div className="flex">
             {mobileTabs.map(tab => (
               <button

@@ -1,10 +1,22 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
-import { ANAMNESIS_MESSAGES, PATIENT_MESSAGES } from '@favo/shared'
-import type { Anamnesis, AnamnesisAnswers, AnamnesisSaveData } from '@favo/shared'
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
+import { ANAMNESIS_MESSAGES, PATIENT_MESSAGES, sameAnswers } from '@favo/shared'
+import type {
+  Anamnesis,
+  AnamnesisAnswers,
+  AnamnesisCorrectionData,
+  AnamnesisSaveData,
+  AnamnesisVersion,
+  AnamnesisVersionList,
+} from '@favo/shared'
 import type { AuthContext } from '../auth/access-token.guard'
 import { isUuid } from '../common/uuid'
-import { Anamnesis as StoredAnamnesis, Prisma } from '../generated/prisma/client'
+import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
+
+const WITH_PSYCHOLOGIST = { psychologist: { select: { name: true, crp: true } } } as const
+
+type StoredAnamnesis = Prisma.AnamnesisGetPayload<{ include: typeof WITH_PSYCHOLOGIST }>
+type FinishedAnamnesis = StoredAnamnesis & { finishedAt: Date }
 
 const NOT_STARTED: Anamnesis = {
   status: 'not_started',
@@ -13,9 +25,12 @@ const NOT_STARTED: Anamnesis = {
   startedAt: null,
   updatedAt: null,
   finishedAt: null,
+  version: null,
+  correctedAt: null,
+  psychologist: null,
 }
 
-/** SPEC-009: the anamnesis of a patient, read and written only by the psychologist who started it. */
+/** SPEC-009 and SPEC-010: the anamnesis of a patient, read and written only by the psychologist who started it. */
 @Injectable()
 export class AnamnesesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -33,7 +48,7 @@ export class AnamnesesService {
     if (!stored) {
       const { accountId, userId: psychologistId } = auth
       const created = await this.prisma.anamnesis
-        .create({ data: { accountId, patientId, psychologistId, answers, finishedAt } })
+        .create({ data: { accountId, patientId, psychologistId, answers, finishedAt }, include: WITH_PSYCHOLOGIST })
         .catch(startedMeanwhile)
       return toAnamnesis(created)
     }
@@ -43,13 +58,71 @@ export class AnamnesesService {
       data: { answers, finishedAt, revision: { increment: 1 } },
     })
     if (!saved) throw outdated()
-    return toAnamnesis(saved)
+    return toAnamnesis({ ...saved, psychologist: stored.psychologist })
   }
 
-  /** Null when not started; another account's patient answers as one that does not exist (AC-18). */
+  /** The answers replaced stay as they were, in a version of their own (SPEC-010, AC-1, AC-2). */
+  async correct(auth: AuthContext, patientId: string, { revision, answers }: AnamnesisCorrectionData): Promise<Anamnesis> {
+    const stored = await this.find(auth, patientId)
+    if (!isFinished(stored)) throw new ConflictException({ message: ANAMNESIS_MESSAGES.notFinished })
+    if (stored.revision !== revision) throw outdated()
+    if (sameAnswers(stored.answers as AnamnesisAnswers, answers)) {
+      throw new BadRequestException({ message: ANAMNESIS_MESSAGES.unchanged })
+    }
+    const now = new Date()
+    const saved = await this.prisma.$transaction(async (tx) => {
+      // As in save: the update finds the revision only once, and what was read above is what it replaces
+      const [updated] = await tx.anamnesis.updateManyAndReturn({
+        where: { id: stored.id, accountId: auth.accountId, revision },
+        data: { answers, correctedAt: now, revision: { increment: 1 }, version: { increment: 1 } },
+      })
+      if (!updated) throw outdated()
+      await tx.anamnesisVersion.create({
+        data: {
+          anamnesisId: stored.id,
+          number: stored.version,
+          answers: stored.answers as AnamnesisAnswers,
+          savedAt: savedAt(stored),
+          replacedAt: now,
+        },
+      })
+      return updated
+    })
+    return toAnamnesis({ ...saved, psychologist: stored.psychologist })
+  }
+
+  async versions(auth: AuthContext, patientId: string): Promise<AnamnesisVersionList> {
+    const stored = await this.find(auth, patientId)
+    if (!isFinished(stored)) return { versions: [] }
+    const replaced = await this.prisma.anamnesisVersion.findMany({
+      // Not the ones of a correction made since the line above, which would repeat the current one
+      where: { anamnesisId: stored.id, number: { lt: stored.version } },
+      select: { number: true, savedAt: true },
+      orderBy: { number: 'desc' },
+    })
+    const all = [{ number: stored.version, savedAt: savedAt(stored) }, ...replaced]
+    return { versions: all.map((version) => ({ number: version.number, savedAt: version.savedAt.toISOString() })) }
+  }
+
+  async version(auth: AuthContext, patientId: string, number: string): Promise<AnamnesisVersion> {
+    const stored = await this.find(auth, patientId)
+    const wanted = /^[1-9]\d{0,8}$/.test(number) ? Number(number) : 0
+    if (!isFinished(stored) || wanted < 1 || wanted > stored.version) throw versionNotFound()
+    if (wanted === stored.version) return toVersion({ ...stored, number: wanted, savedAt: savedAt(stored), replacedAt: null }, stored)
+    const replaced = await this.prisma.anamnesisVersion.findUnique({
+      where: { anamnesisId_number: { anamnesisId: stored.id, number: wanted } },
+    })
+    if (!replaced) throw versionNotFound()
+    return toVersion(replaced, stored)
+  }
+
+  /** Null when not started; another account's patient answers as one that does not exist (SPEC-009, AC-18). */
   private async find({ accountId, userId }: AuthContext, patientId: string) {
     const patient = isUuid(patientId)
-      ? await this.prisma.patient.findFirst({ where: { id: patientId, accountId }, select: { anamnesis: true } })
+      ? await this.prisma.patient.findFirst({
+          where: { id: patientId, accountId },
+          select: { anamnesis: { include: WITH_PSYCHOLOGIST } },
+        })
       : null
     if (!patient) throw new NotFoundException({ message: PATIENT_MESSAGES.notFound })
     if (patient.anamnesis && patient.anamnesis.psychologistId !== userId) {
@@ -59,11 +132,24 @@ export class AnamnesesService {
   }
 }
 
+function isFinished(stored: StoredAnamnesis | null): stored is FinishedAnamnesis {
+  return Boolean(stored?.finishedAt)
+}
+
+/** When the current version was saved: the last correction or, without one, the finishing. */
+function savedAt(stored: FinishedAnamnesis) {
+  return stored.correctedAt ?? stored.finishedAt
+}
+
 function outdated() {
   return new ConflictException({ message: ANAMNESIS_MESSAGES.outdated })
 }
 
-/** The patient has one anamnesis: of two first saves at once, the second finds it taken (AC-14). */
+function versionNotFound() {
+  return new NotFoundException({ message: ANAMNESIS_MESSAGES.versionNotFound })
+}
+
+/** The patient has one anamnesis: of two first saves at once, the second finds it taken (SPEC-009, AC-14). */
 function startedMeanwhile(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw outdated()
   throw error
@@ -77,5 +163,25 @@ function toAnamnesis(stored: StoredAnamnesis): Anamnesis {
     startedAt: stored.startedAt.toISOString(),
     updatedAt: stored.updatedAt.toISOString(),
     finishedAt: stored.finishedAt?.toISOString() ?? null,
+    version: stored.finishedAt ? stored.version : null,
+    correctedAt: stored.correctedAt?.toISOString() ?? null,
+    psychologist: stored.psychologist,
+  }
+}
+
+interface VersionRow {
+  number: number
+  answers: Prisma.JsonValue
+  savedAt: Date
+  replacedAt: Date | null
+}
+
+function toVersion({ number, answers, savedAt: saved, replacedAt }: VersionRow, { psychologist }: StoredAnamnesis): AnamnesisVersion {
+  return {
+    number,
+    savedAt: saved.toISOString(),
+    replacedAt: replacedAt?.toISOString() ?? null,
+    answers: answers as AnamnesisAnswers,
+    psychologist,
   }
 }

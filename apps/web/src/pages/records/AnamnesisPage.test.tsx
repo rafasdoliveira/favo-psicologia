@@ -108,7 +108,7 @@ describe('AnamnesisPage', () => {
       await user.click(button(name))
 
       // Assert
-      expect(await screen.findByRole('heading', { name: ANAMNESIS_SECTIONS[to - 1].title })).toHaveFocus()
+      await waitFor(() => expect(screen.getByRole('heading', { name: ANAMNESIS_SECTIONS[to - 1].title })).toHaveFocus())
       expect(path()).toBe(`/patients/p2/anamnesis?section=${to}`)
       expect(anamnesesApi.save).toHaveBeenCalledWith('p2', { revision: 0, answers: { sleepNotes: 'Acorda cedo' }, finish: false })
     })

@@ -1,7 +1,10 @@
 import { AUTH_MESSAGES } from '@favo/shared'
 import type {
   Anamnesis,
+  AnamnesisCorrectionInput,
   AnamnesisSaveInput,
+  AnamnesisVersion,
+  AnamnesisVersionList,
   ApiError,
   ConfirmEmailResponse,
   MessageResponse,
@@ -410,4 +413,13 @@ export const anamnesesApi = {
   get: (patientId: string) => authorizedJson<Anamnesis>(`/api/patients/${encodeURIComponent(patientId)}/anamnesis`, 'GET'),
   save: (patientId: string, input: AnamnesisSaveInput) =>
     authorizedJson<Anamnesis>(`/api/patients/${encodeURIComponent(patientId)}/anamnesis`, 'PUT', input),
+  correct: (patientId: string, input: AnamnesisCorrectionInput) =>
+    authorizedJson<Anamnesis>(`/api/patients/${encodeURIComponent(patientId)}/anamnesis/corrections`, 'POST', input),
+  versions: (patientId: string) =>
+    authorizedJson<AnamnesisVersionList>(`/api/patients/${encodeURIComponent(patientId)}/anamnesis/versions`, 'GET'),
+  version: (patientId: string, number: string) =>
+    authorizedJson<AnamnesisVersion>(
+      `/api/patients/${encodeURIComponent(patientId)}/anamnesis/versions/${encodeURIComponent(number)}`,
+      'GET',
+    ),
 }

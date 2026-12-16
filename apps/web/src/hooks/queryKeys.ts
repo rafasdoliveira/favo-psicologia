@@ -60,4 +60,6 @@ export const billingKeys = {
 export const anamnesisKeys = {
   all: ['anamneses'] as const,
   detail: (patientId: string) => [...anamnesisKeys.all, patientId] as const,
+  versions: (patientId: string) => [...anamnesisKeys.detail(patientId), 'versions'] as const,
+  version: (patientId: string, number: string) => [...anamnesisKeys.versions(patientId), number] as const,
 }
