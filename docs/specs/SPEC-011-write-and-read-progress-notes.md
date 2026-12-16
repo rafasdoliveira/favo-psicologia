@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-16
 - **Date:** 2026-12-16
 - **User story:** US-006 (#16)
-- **Issue:** —
+- **Issue:** #60
 - **Type:** feat
 - **Area:** `apps/api` (`records` and `appointments` modules), `packages/shared` (schemas, messages and types), `apps/web` (pages under `/patients/:id/notes`, page of the patient and page of the appointment)
 - **Source:** US-006 (#16); rules of the prototype `psycho` (private repository, checked on 2026-12-14)

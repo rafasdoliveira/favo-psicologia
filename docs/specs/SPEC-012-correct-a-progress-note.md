@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-16
 - **Date:** 2026-12-16
 - **User story:** US-006 (#16)
-- **Issue:** —
+- **Issue:** #61
 - **Type:** feat
 - **Area:** `apps/api` (`records` module), `packages/shared` (schemas, messages and types), `apps/web` (pages under `/patients/:id/notes`)
 - **Source:** US-006 (#16); split from SPEC-011 on 2026-12-16 to keep each spec deliverable on its own
