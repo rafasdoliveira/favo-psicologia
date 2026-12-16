@@ -16,7 +16,9 @@ export function AnamnesisPage() {
   const anamnesis = useAnamnesisQuery(id)
   const [notice, setNotice] = useState('')
 
-  if (patient.data && anamnesis.data) {
+  // The page of the patient leaves its copy, maybe older than what was saved in another device: the form starts
+  // only from what this page read
+  if (patient.data && anamnesis.isSuccess && anamnesis.isFetchedAfterMount) {
     return (
       <div className="mx-auto max-w-3xl space-y-5">
         <Link to={`/patients/${id}`} className="text-sm text-verde hover:underline">

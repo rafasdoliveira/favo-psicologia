@@ -29,6 +29,12 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     accountId,
     patientId,
     addPatient,
+    addChild: async () => {
+      const birthDate = `${Number(todayInSaoPaulo().slice(0, 4)) - 9}-05-20`
+      const guardians = [{ name: 'Paula Lima', relationship: 'Mãe', phone: '11912345678' }]
+      const response = await as('post', '/api/patients').send({ name: 'Lucas Lima', birthDate, guardians }).expect(201)
+      return response.body.id as string
+    },
     deactivate: (id: string) => as('patch', `/api/patients/${id}/status`).send({ active: false }),
     schedule: (body: object) => as('post', '/api/appointments').send({ patientId, ...body }),
     list: (query: Record<string, string>) => as('get', '/api/appointments').query(query),

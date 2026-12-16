@@ -65,8 +65,8 @@ export const anamnesisAnswersSchema = z.record(z.string(), z.unknown()).transfor
     const question = QUESTION_BY_ID.get(id)
     if (!question) refuse(id, ANAMNESIS_MESSAGES.unknownQuestion)
     else if (typeof value === 'string') {
-      // PostgreSQL does not store the null character, which a paste may bring
-      const text = value.replaceAll('\0', '')
+      // PostgreSQL refuses the null character and half of an emoji, which a paste may bring
+      const text = value.replaceAll('\0', '').replace(/\p{Surrogate}/gu, '')
       if (!text.trim()) continue
       const read = readAnswer(question, text)
       if ('message' in read) refuse(id, read.message)

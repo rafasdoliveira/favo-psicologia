@@ -100,6 +100,18 @@ describe('anamneses', () => {
       expect((await stored(owner))?.answers).toEqual({ school: 'Escola Azul' })
     })
 
+    it('AC-7 · accepts a child', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const childId = await owner.addChild()
+
+      // Act
+      const response = await owner.saveAnamnesis({ revision: 0, answers: COMPLETE }, childId)
+
+      // Assert
+      expect(response.status).toBe(200)
+    })
+
     it('AC-7 · accepts an adult who is inactive', async () => {
       // Arrange
       const owner = await psychologist()
@@ -238,6 +250,7 @@ describe('anamneses', () => {
 
         // Assert
         expect(response.status).toBe(404)
+        expect(response.body).toEqual({ message: PATIENT_MESSAGES.notFound })
       },
     )
 

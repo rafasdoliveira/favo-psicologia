@@ -237,22 +237,22 @@ Branch `54-fill-in-the-anamnesis` (#54). API in `apps/api/test/anamneses.e2e-spe
 
 | Criterion | Test | Status |
 | --------- | ---- | ------ |
-| AC-1 | shared · AC-1; web · AC-1 (11) | ✅ |
+| AC-1 | shared · AC-1 (2); web · AC-1 (11) | ✅ |
 | AC-2 | web · AC-2 | ✅ |
 | AC-3 | web · AC-3 (4) | ✅ |
 | AC-4 | e2e · AC-4; web · AC-4 | ✅ |
-| AC-5 | e2e · AC-5 (2); shared · AC-5; web · AC-5 | ✅ |
-| AC-6 | e2e · AC-6; shared · AC-6 (4); web · AC-6 | ✅ |
-| AC-7 | e2e · AC-7 | ✅ |
+| AC-5 | e2e · AC-5 (2); shared · AC-5 (2); web · AC-5 (2) | ✅ |
+| AC-6 | e2e · AC-6; shared · AC-6 (4); web · AC-6 (2) | ✅ |
+| AC-7 | e2e · AC-7 (2) | ✅ |
 | AC-8 | e2e · AC-8; web · AC-8 | ✅ |
-| AC-9 | e2e · AC-9; shared · AC-9; web · AC-9 (2) | ✅ |
+| AC-9 | e2e · AC-9; shared · AC-9; web · AC-9 (3) | ✅ |
 | AC-10 | web · AC-10 | ✅ |
 | AC-11 | e2e · AC-11 | ✅ |
 | AC-12 | web · AC-12 (3) | ✅ |
-| AC-13 | e2e · AC-13 (2); shared · AC-13 (13); web · AC-13 (2) | ✅ |
+| AC-13 | e2e · AC-13 (2); shared · AC-13 (13); web · AC-13 (3) | ✅ |
 | AC-14 | e2e · AC-14 (4); shared · AC-14 (4); web · AC-14 | ✅ |
 | AC-15 | web · AC-15 (2) | ✅ |
-| AC-16 | web · AC-16 (6); `Dashboard.test.tsx` · SPEC-009 AC-16 | ✅ |
+| AC-16 | web · AC-16 (7); `Dashboard.test.tsx` · SPEC-009 AC-16 (2) | ✅ |
 | AC-17 | web · AC-17 (4) | ✅ |
 | AC-18 | e2e · AC-18 (6); web · AC-18 | ✅ |
 | AC-19 | e2e · AC-19 (2); web · AC-19 | ✅ |
@@ -266,3 +266,4 @@ Notes:
 - The API now accepts JSON bodies of up to 1 MB: with the default of 100 kB, an anamnesis with long answers was refused.
 - The screen always reads the anamnesis again when it opens and does not keep it in memory after it closes.
 - Signing out from the menu also asks before losing what was typed.
+- A session ended elsewhere (a sign-out in another tab) sends the next save to the sign-in, and the section being typed is lost: it is how SPEC-002 works for every screen, to be improved in #56.

@@ -9,6 +9,10 @@ export function useSaveAnamnesis(patientId: string) {
     mutationFn: (input: AnamnesisSaveInput) => anamnesesApi.save(patientId, input),
     // The answers are clinical content: the mutation does not keep them after the screen closes
     gcTime: 0,
-    onSuccess: (anamnesis) => queryClient.setQueryData(anamnesisKeys.detail(patientId), anamnesis),
+    onSuccess: (anamnesis) => {
+      const key = anamnesisKeys.detail(patientId)
+      // With the screen already closed, this would keep the answers in memory again
+      if (queryClient.getQueryState(key)) queryClient.setQueryData(key, anamnesis)
+    },
   })
 }

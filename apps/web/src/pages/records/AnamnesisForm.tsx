@@ -72,6 +72,21 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
     title.current?.focus()
   }, [number])
 
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
+  // A date typed by halves reaches the page as empty: only the field knows there is something in it
+  const form = useRef<HTMLFormElement>(null)
+  const brokenDates = () => {
+    const inputs = [...(form.current?.querySelectorAll<HTMLInputElement>('input[type="date"]') ?? [])]
+    return Object.fromEntries(inputs.filter((input) => input.validity.badInput).map((input) => [input.name, ANAMNESIS_MESSAGES.date]))
+  }
+
   const open = (target: number) => setParams({ section: String(target) })
 
   const showErrors = (fields: Record<string, string>) => {
@@ -83,10 +98,15 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
     if (first && sectionOf(first) !== number) open(sectionOf(first))
   }
 
-  /** True when the answers were stored. */
+  /** True when the answers were stored and the page is still open, to go on from here. */
   const submit = async (finish = false) => {
     setFormError('')
     setErrors({})
+    const broken = brokenDates()
+    if (Object.keys(broken).length > 0) {
+      showErrors(broken)
+      return false
+    }
     const result = validate(anamnesisSaveSchema, { revision, answers, finish })
     if (!result.success) {
       showErrors(result.fields)
@@ -96,7 +116,7 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
       const saved = await save.mutateAsync(result.data)
       setRevision(saved.revision)
       setStored(answers)
-      return true
+      return mounted.current
     } catch (error) {
       const refused = error instanceof ApiRequestError && error.status >= 400 && error.status < 500
       if (refused && Object.keys(error.fields).length > 0) showErrors(error.fields)
@@ -106,7 +126,8 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
   }
 
   const moveTo = async (target: number) => {
-    if (!unsaved || (await submit())) open(target)
+    const nothingToSave = !unsaved && Object.keys(brokenDates()).length === 0
+    if (nothingToSave || (await submit())) open(target)
   }
   const saveAndLeave = async () => {
     if (await submit()) navigate(`/patients/${patient.id}`, { state: { notice: ANAMNESIS_MESSAGES.saved } })
@@ -123,7 +144,7 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
   const missing = ANAMNESIS_QUESTIONS.filter(({ id }) => errors[id] === ANAMNESIS_MESSAGES.required)
 
   return (
-    <form noValidate onSubmit={(event) => event.preventDefault()} className="space-y-5">
+    <form ref={form} noValidate onSubmit={(event) => event.preventDefault()} className="space-y-5">
       <nav aria-label="Seções da anamnese">
         <ol className="flex flex-wrap gap-2">
           {ANAMNESIS_SECTIONS.map(({ title: name }, index) => (

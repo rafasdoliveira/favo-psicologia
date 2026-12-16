@@ -7,6 +7,8 @@ import { NOT_STARTED } from '@/pages/records/fixtures'
 import { renderAt } from '@/test/render'
 import { Dashboard } from './Dashboard'
 
+const signOut = vi.hoisted(() => vi.fn<() => Promise<void>>())
+
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'u1', name: 'Ana Souza', email: 'ana.souza@exemplo.com', account: { id: 'c1', name: 'Ana Souza' } },
@@ -14,7 +16,7 @@ vi.mock('@/contexts/AuthContext', () => ({
     isLoading: false,
     notice: null,
     signIn: vi.fn<() => Promise<void>>(),
-    signOut: vi.fn<() => Promise<void>>(),
+    signOut,
   }),
 }))
 
@@ -83,5 +85,21 @@ describe('Dashboard', () => {
     // Assert
     expect(screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
     expect(screen.getByTestId('path')).toHaveTextContent(/^\/patients\/p2\/anamnesis$/)
+  })
+
+  it('SPEC-009 AC-16 · signing out asks before losing what was typed in the anamnesis', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+    vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
+    const { user } = renderDashboard('/patients/p2/anamnesis')
+    fireEvent.change(await screen.findByLabelText('Qual o nome da escola que estuda?'), { target: { value: 'Escola Azul' } })
+    await user.click(screen.getByTitle('Sair'))
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Sair' }))
+
+    // Assert
+    expect(await screen.findByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
+    expect(signOut).not.toHaveBeenCalled()
   })
 })

@@ -1,8 +1,9 @@
 import { ANAMNESIS_MESSAGES, ANAMNESIS_SECTIONS, AUTH_MESSAGES, PATIENT_MESSAGES } from '@favo/shared'
-import type { AnamnesisSaveInput } from '@favo/shared'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import type { Anamnesis, AnamnesisSaveInput } from '@favo/shared'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
+import { anamnesisKeys } from '@/hooks/queryKeys'
 import { anamnesesApi, ApiRequestError, billingApi, patientsApi } from '@/lib/api'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
@@ -163,6 +164,34 @@ describe('AnamnesisPage', () => {
       for (const option of ['Sim', 'Não']) expect(empty.getByLabelText(option)).not.toBeChecked()
     })
 
+    it('AC-5 · coming from the patient, shows what was saved meanwhile in another device', async () => {
+      // Arrange
+      vi.spyOn(anamnesesApi, 'get')
+        .mockResolvedValueOnce(incomplete({ school: 'Escola Azul' }, 1))
+        .mockResolvedValue(incomplete({ school: 'Escola Verde' }, 2))
+      const { user } = renderAt('/patients/p2', '*', <PatientRoutes />)
+
+      // Act
+      await user.click(await screen.findByRole('link', { name: 'Continuar anamnese' }))
+
+      // Assert
+      expect(await screen.findByLabelText('Qual o nome da escola que estuda?')).toHaveValue('Escola Verde')
+    })
+
+    it('AC-6 · after "Limpar resposta" the keyboard stays in the question', async () => {
+      // Arrange
+      vi.spyOn(anamnesesApi, 'get').mockResolvedValue(incomplete({ sleepWalks: 'no' }))
+      const { user } = await openPage('?section=4')
+
+      // Act
+      await user.click(button('Limpar resposta'))
+
+      // Assert
+      const question = within(screen.getByRole('group', { name: 'A criança é sonâmbula?' }))
+      expect(question.getByLabelText('Sim')).toHaveFocus()
+      expect(question.getByLabelText('Sim')).not.toBeChecked()
+    })
+
     it('AC-6 · "Limpar resposta" takes the answer out', async () => {
       // Arrange
       vi.spyOn(anamnesesApi, 'get').mockResolvedValue(incomplete({ sleepWalks: 'no' }))
@@ -201,7 +230,7 @@ describe('AnamnesisPage', () => {
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     })
 
-    it('AC-9 · without the required answers, opens the first one missing and keeps what was typed', async () => {
+    it('AC-9 · without the required answers, opens the first one missing and lists them', async () => {
       // Arrange
       const { user } = await openPage(`?section=${LAST}`)
       type('Algo importante que não abordamos?', 'Mudou de casa')
@@ -221,7 +250,7 @@ describe('AnamnesisPage', () => {
       expect(anamnesesApi.save).not.toHaveBeenCalled()
     })
 
-    it('AC-9 · each question missing leads to its section, with what was typed', async () => {
+    it('AC-9 · each question missing leads to its section', async () => {
       // Arrange
       const { user } = await openPage(`?section=${LAST}`)
       type('Algo importante que não abordamos?', 'Mudou de casa')
@@ -233,6 +262,22 @@ describe('AnamnesisPage', () => {
       // Assert
       expect(screen.getByRole('heading', { name: 'Queixa Principal' })).toBeInTheDocument()
       expect(screen.getByLabelText(/Qual é a queixa/)).toHaveAccessibleDescription(new RegExp(ANAMNESIS_MESSAGES.required))
+    })
+
+    it('AC-9 · keeps what was typed in the last section', async () => {
+      // Arrange
+      const { user } = await openPage(`?section=${LAST}`)
+      type('Algo importante que não abordamos?', 'Mudou de casa')
+      await user.click(button('Finalizar anamnese'))
+      type(/Data da entrevista/, '2026-12-01')
+      await user.click(button('Qual é a queixa que motivou o acompanhamento?'))
+      type(/Qual é a queixa/, 'Medo de escuro')
+
+      // Act
+      await user.click(button(`${LAST}. Antecedentes Familiares`))
+
+      // Assert
+      expect(await screen.findByLabelText('Algo importante que não abordamos?')).toHaveValue('Mudou de casa')
     })
 
     it('AC-10 · a finished one shows the answers, the ones missing and the date in Brasília', async () => {
@@ -284,6 +329,21 @@ describe('AnamnesisPage', () => {
       expect(field).toHaveAccessibleDescription(ANAMNESIS_MESSAGES.phone)
       expect(field).toHaveValue('1234')
       expect(anamnesesApi.save).not.toHaveBeenCalled()
+    })
+
+    it('AC-13 · a date typed by halves, which the browser gives as empty, is refused', async () => {
+      // Arrange
+      const { user } = await openPage()
+      const date = screen.getByLabelText(/Data da entrevista/)
+      // jsdom does not have this state, which a browser sets for 31/02 or a missing year
+      Object.defineProperty(date, 'validity', { value: { badInput: true } })
+
+      // Act
+      await user.click(button('Próxima'))
+
+      // Assert
+      expect(date).toHaveAccessibleDescription(ANAMNESIS_MESSAGES.date)
+      expect(screen.getByRole('heading', { name: 'Identificação' })).toBeInTheDocument()
     })
 
     it('AC-13 · shows the message of the API under its question', async () => {
@@ -371,6 +431,26 @@ describe('AnamnesisPage', () => {
       expect(event.defaultPrevented).toBe(typed)
     })
 
+    it('AC-16 · a save that ends after leaving neither pulls her back nor keeps the answers', async () => {
+      // Arrange
+      let finishSave: (saved: Anamnesis) => void = () => {}
+      vi.spyOn(anamnesesApi, 'save').mockReturnValue(new Promise((resolve) => (finishSave = resolve)))
+      const { user, queryClient } = await openPage()
+      type('Qual o nome da escola que estuda?', 'Escola Azul')
+      await user.click(button('Próxima'))
+      await user.click(screen.getByRole('link', { name: 'Editar dados do paciente' }))
+      await user.click(button('Sair sem salvar'))
+      await waitFor(() => expect(path()).toBe('/patients/p2/edit'))
+      await waitFor(() => expect(queryClient.getQueryState(anamnesisKeys.detail('p2'))).toBeUndefined())
+
+      // Act
+      await act(async () => finishSave(incomplete({ school: 'Escola Azul' })))
+
+      // Assert
+      expect(path()).toBe('/patients/p2/edit')
+      expect(queryClient.getQueryState(anamnesisKeys.detail('p2'))).toBeUndefined()
+    })
+
     it('AC-16 · after saving, a link does not ask', async () => {
       // Arrange
       const { user } = await openPage()
@@ -387,19 +467,29 @@ describe('AnamnesisPage', () => {
   })
 
   describe('access and secrecy', () => {
-    it.each([
-      [404, PATIENT_MESSAGES.notFound],
-      [403, ANAMNESIS_MESSAGES.notYours],
-    ])('AC-18, AC-19 · a %i shows its message', async (status, message) => {
+    it('AC-18 · a patient that is not found shows the message', async () => {
       // Arrange
-      if (status === 404) vi.spyOn(patientsApi, 'get').mockRejectedValue(refused(status, message))
-      vi.spyOn(anamnesesApi, 'get').mockRejectedValue(refused(status, message))
+      const notFound = refused(404, PATIENT_MESSAGES.notFound)
+      vi.spyOn(patientsApi, 'get').mockRejectedValue(notFound)
+      vi.spyOn(anamnesesApi, 'get').mockRejectedValue(notFound)
 
       // Act
       renderAt('/patients/p2/anamnesis', '*', <PatientRoutes />)
 
       // Assert
-      expect(await screen.findByRole('alert')).toHaveTextContent(message)
+      expect(await screen.findByRole('alert')).toHaveTextContent(PATIENT_MESSAGES.notFound)
+      expect(screen.getByRole('link', { name: 'Voltar para pacientes' })).toHaveAttribute('href', '/patients')
+    })
+
+    it('AC-19 · the anamnesis of a colleague shows the refusal', async () => {
+      // Arrange
+      vi.spyOn(anamnesesApi, 'get').mockRejectedValue(refused(403, ANAMNESIS_MESSAGES.notYours))
+
+      // Act
+      renderAt('/patients/p2/anamnesis', '*', <PatientRoutes />)
+
+      // Assert
+      expect(await screen.findByRole('alert')).toHaveTextContent(ANAMNESIS_MESSAGES.notYours)
       expect(screen.getByRole('link', { name: 'Voltar para pacientes' })).toHaveAttribute('href', '/patients')
     })
 
