@@ -25,6 +25,17 @@ export function dateAndTimeRange(appointment: Pick<AppointmentSummary, 'start' |
   return `${formatDateBr(saoPauloParts(appointment.start).date)} ${timeRange(appointment)}`
 }
 
+/** "16/12/2026, 14:00", in Brasília time. */
+export function dateAndTime(instant: string) {
+  const { date, time } = saoPauloParts(instant)
+  return `${formatDateBr(date)}, ${time}`
+}
+
+/** If the session happened, or is happening: not cancelled and already started (SPEC-011). */
+export function hasStarted(appointment: Pick<AppointmentSummary, 'start' | 'status'>) {
+  return appointment.status === 'scheduled' && new Date(appointment.start) <= new Date()
+}
+
 export function typeLabel(appointment: Pick<AppointmentSummary, 'type'>) {
   return APPOINTMENT_TYPE_LABELS[appointment.type]
 }

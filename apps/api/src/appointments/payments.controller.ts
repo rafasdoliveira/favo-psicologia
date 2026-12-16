@@ -15,7 +15,7 @@ export class PaymentsController {
     @Param('id') id: string,
     @Body(new SchemaValidationPipe((body) => validate(feeChangeSchema, body ?? {}))) body: FeeChangeData,
   ) {
-    return this.payments.changeFee(auth.accountId, id, body)
+    return this.payments.changeFee(auth, id, body)
   }
 
   @Put('payment')
@@ -24,11 +24,11 @@ export class PaymentsController {
     @Param('id') id: string,
     @Body(new SchemaValidationPipe((body) => validate(paymentSchema, body ?? {}))) body: PaymentData,
   ) {
-    return this.payments.pay(auth.accountId, id, body.paidOn)
+    return this.payments.pay(auth, id, body.paidOn)
   }
 
   @Delete('payment')
   undo(@Auth() auth: AuthContext, @Param('id') id: string) {
-    return this.payments.undo(auth.accountId, id)
+    return this.payments.undo(auth, id)
   }
 }

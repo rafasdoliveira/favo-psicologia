@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ANAMNESIS_MESSAGES } from '@favo/shared'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/index'
-import { UnsavedChangesContext } from '@/hooks/useUnsavedChanges'
+import { UnsavedChangesContext, type LeaveTexts } from '@/hooks/useUnsavedChanges'
 
 /** The link of the app this click would follow in this tab, if it is one. */
 function linkOf(event: MouseEvent) {
@@ -24,10 +23,10 @@ function linkOf(event: MouseEvent) {
 /** Asks before a link, the menu or closing the tab throws away what a page inside it has not saved (SPEC-009, AC-16). */
 export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactNode }>) {
   const navigate = useNavigate()
-  const [unsaved, setUnsaved] = useState(false)
-  const [leaving, setLeaving] = useState<{ go: () => void } | null>(null)
+  const [unsaved, setUnsaved] = useState<LeaveTexts | null>(null)
+  const [leaving, setLeaving] = useState<{ go: () => void; texts: LeaveTexts } | null>(null)
 
-  const leave = useCallback((go: () => void) => (unsaved ? setLeaving({ go }) : go()), [unsaved])
+  const leave = useCallback((go: () => void) => (unsaved ? setLeaving({ go, texts: unsaved }) : go()), [unsaved])
   const value = useMemo(() => ({ setUnsaved, leave }), [leave])
 
   useEffect(() => {
@@ -38,7 +37,7 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
       if (!target) return
       event.preventDefault()
       event.stopPropagation()
-      setLeaving({ go: () => navigate(target) })
+      setLeaving({ go: () => navigate(target), texts: unsaved })
     }
     const onUnload = (event: BeforeUnloadEvent) => event.preventDefault()
     document.addEventListener('click', onClick, true)
@@ -55,12 +54,12 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
       <AlertDialog open={leaving !== null} onOpenChange={(open) => !open && setLeaving(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{ANAMNESIS_MESSAGES.leaveTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{ANAMNESIS_MESSAGES.leave}</AlertDialogDescription>
+            <AlertDialogTitle>Sair sem salvar?</AlertDialogTitle>
+            <AlertDialogDescription>{leaving?.texts.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-              Continuar preenchendo
+              {leaving?.texts.stay}
             </AlertDialogCancel>
             <AlertDialogAction
               className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"

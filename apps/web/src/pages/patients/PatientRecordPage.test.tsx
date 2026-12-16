@@ -1,9 +1,9 @@
 import { PATIENT_MESSAGES } from '@favo/shared'
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { anamnesesApi, ApiRequestError, billingApi, patientsApi } from '@/lib/api'
+import { anamnesesApi, ApiRequestError, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
-import { NOT_STARTED } from '@/pages/records/fixtures'
+import { NOT_STARTED, progressNoteList } from '@/pages/records/fixtures'
 import { renderAt } from '@/test/render'
 import { adult, child } from './fixtures'
 import { PatientRecordPage } from './PatientRecordPage'
@@ -16,6 +16,7 @@ describe('PatientRecordPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-14T15:00:00Z'), shouldAdvanceTime: true })
     vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
+    vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList())
     vi.spyOn(billingApi, 'summary').mockResolvedValue(NO_TOTALS)
     vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
   })

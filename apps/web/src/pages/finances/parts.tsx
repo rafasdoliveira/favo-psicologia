@@ -1,8 +1,8 @@
-import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AUTH_MESSAGES, formatAmount, SITUATION_LABELS } from '@favo/shared'
 import type { BillingAppointment, BillingList, BillingSummary } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
+import { Paged } from '@/components/Paged'
 import { Button } from '@/components/ui/index'
 import { dateAndTimeRange, feeText } from '@/pages/schedule/format'
 
@@ -46,16 +46,9 @@ interface BilledAppointmentsProps {
 }
 
 export function BilledAppointments({ list, showPatient = false, onPage }: Readonly<BilledAppointmentsProps>) {
-  const lastPage = Math.max(1, Math.ceil(list.total / list.size))
   // A payment may leave the list shorter than the page being read
-  const pastTheEnd = list.page > lastPage
-  useEffect(() => {
-    if (pastTheEnd) onPage(lastPage, true)
-  }, [pastTheEnd, lastPage, onPage])
-  if (pastTheEnd) return null
-
   return (
-    <div className="space-y-3">
+    <Paged list={list} onPage={onPage}>
       <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
         {list.appointments.map((appointment) => (
           <li key={appointment.id}>
@@ -63,20 +56,7 @@ export function BilledAppointments({ list, showPatient = false, onPage }: Readon
           </li>
         ))}
       </ul>
-      {lastPage > 1 && (
-        <div className="flex items-center justify-between gap-3">
-          <Button variant="outline" disabled={list.page <= 1} onClick={() => onPage(list.page - 1)}>
-            Anterior
-          </Button>
-          <span className="text-xs text-slate-500">
-            Página {list.page} de {lastPage}
-          </span>
-          <Button variant="outline" disabled={list.page >= lastPage} onClick={() => onPage(list.page + 1)}>
-            Próxima
-          </Button>
-        </div>
-      )}
-    </div>
+    </Paged>
   )
 }
 

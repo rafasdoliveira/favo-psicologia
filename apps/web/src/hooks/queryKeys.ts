@@ -14,11 +14,6 @@ export const suporteKeys = {
   todos: () => [...suporteKeys.all, 'todos'] as const,
 }
 
-export const evolucaoKeys = {
-  all:  ['evolucoes'] as const,
-  list: (paciente: string) => [...evolucaoKeys.all, paciente] as const,
-}
-
 export const pacienteKeys = {
   all:    ['pacientes'] as const,
   lists:  () => [...pacienteKeys.all, 'list'] as const,
@@ -62,4 +57,12 @@ export const anamnesisKeys = {
   detail: (patientId: string) => [...anamnesisKeys.all, patientId] as const,
   versions: (patientId: string) => [...anamnesisKeys.detail(patientId), 'versions'] as const,
   version: (patientId: string, number: string) => [...anamnesisKeys.versions(patientId), number] as const,
+}
+
+export const progressNoteKeys = {
+  all: ['progress-notes'] as const,
+  patient: (patientId: string) => [...progressNoteKeys.all, patientId] as const,
+  list: (patientId: string, query: { page: number; size: number }) => [...progressNoteKeys.patient(patientId), 'list', query] as const,
+  appointments: (patientId: string) => [...progressNoteKeys.patient(patientId), 'appointments'] as const,
+  appointment: (id: string) => [...progressNoteKeys.all, 'appointment', id] as const,
 }

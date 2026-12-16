@@ -1,11 +1,13 @@
 import { Route, Routes } from 'react-router-dom'
 import { AnamnesisPage } from '@/pages/records/AnamnesisPage'
 import { AnamnesisVersionPage } from '@/pages/records/AnamnesisVersionPage'
+import { ProgressNoteFormPage } from '@/pages/records/ProgressNoteFormPage'
+import { ProgressNotesPage } from '@/pages/records/ProgressNotesPage'
 import { PatientFormPage } from './PatientFormPage'
 import { PatientRecordPage } from './PatientRecordPage'
 import { PatientsPage } from './PatientsPage'
 
-/** The screens of SPEC-004 and the anamnesis of SPEC-009 and SPEC-010, inside the app's layout. */
+/** The screens of SPEC-004 and the clinical record (SPEC-009 to SPEC-011), inside the app's layout. */
 export function PatientRoutes() {
   return (
     <Routes>
@@ -14,6 +16,8 @@ export function PatientRoutes() {
       <Route path="patients/:id" element={<PatientRecordPage />} />
       <Route path="patients/:id/anamnesis" element={<AnamnesisPage />} />
       <Route path="patients/:id/anamnesis/versions/:number" element={<AnamnesisVersionPage />} />
+      <Route path="patients/:id/notes" element={<ProgressNotesPage />} />
+      <Route path="patients/:id/notes/new" element={<ProgressNoteFormPage />} />
       <Route path="patients/:id/edit" element={<PatientFormPage />} />
     </Routes>
   )

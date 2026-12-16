@@ -8,9 +8,10 @@ import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { AnamnesisCorrection } from './AnamnesisCorrection'
 import { AnamnesisForm } from './AnamnesisForm'
 import { AnamnesisHistory } from './AnamnesisHistory'
-import { AnamnesisLayout, AnamnesisLoading } from './AnamnesisLayout'
+import { AnamnesisLayout } from './AnamnesisLayout'
 import { AnamnesisRecord } from './AnamnesisRecord'
 import { PrintButton } from './PrintButton'
+import { RecordLoading } from './RecordLoading'
 
 function statusText({ finishedAt, correctedAt, version }: Anamnesis) {
   if (!finishedAt) return ANAMNESIS_STATUS_LABELS.incomplete
@@ -45,7 +46,7 @@ export function AnamnesisPage() {
   // The page of the patient leaves its copy, maybe older than what was saved in another device: the form starts
   // only from what this page read
   if (!patient.data || !anamnesis.isSuccess || !anamnesis.isFetchedAfterMount) {
-    return <AnamnesisLoading patientId={id} queries={[patient, anamnesis]} />
+    return <RecordLoading patientId={id} queries={[patient, anamnesis]} />
   }
 
   const { data } = anamnesis

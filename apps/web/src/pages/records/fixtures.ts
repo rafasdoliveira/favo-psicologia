@@ -1,4 +1,4 @@
-import type { Anamnesis, AnamnesisVersion } from '@favo/shared'
+import type { Anamnesis, AnamnesisVersion, ProgressNote, ProgressNoteList } from '@favo/shared'
 
 export const NOT_STARTED: Anamnesis = {
   status: 'not_started',
@@ -39,4 +39,14 @@ export function version(number: number): AnamnesisVersion {
     answers: REQUIRED_ANSWERS,
     psychologist: PSYCHOLOGIST,
   }
+}
+
+/** A session on this day of December 2026, at 14:00 in Brasília. */
+export function progressNote(day: number, overrides: Partial<ProgressNote> = {}): ProgressNote {
+  const date = String(day).padStart(2, '0')
+  return { id: `n${day}`, sessionAt: `2026-12-${date}T17:00:00.000Z`, text: `Sessão do dia ${day}.`, appointmentId: null, ...overrides }
+}
+
+export function progressNoteList(notes: ProgressNote[] = [], overrides: Partial<ProgressNoteList> = {}): ProgressNoteList {
+  return { notes, total: notes.length, page: 1, size: 20, ...overrides }
 }

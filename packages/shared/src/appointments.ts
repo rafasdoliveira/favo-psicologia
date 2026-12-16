@@ -205,7 +205,7 @@ const repeatSchema = z
     return { frequency: repeat.frequency, count: repeat.count ?? null, until: (repeat.until as string | null) ?? null }
   })
 
-const time = z.string({ error: APPOINTMENT_MESSAGES.time }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: APPOINTMENT_MESSAGES.time })
+export const scheduleTime = z.string({ error: APPOINTMENT_MESSAGES.time }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: APPOINTMENT_MESSAGES.time })
 const durationMinutes = z
   .number({ error: APPOINTMENT_MESSAGES.duration })
   .int({ error: APPOINTMENT_MESSAGES.duration })
@@ -220,7 +220,7 @@ export const appointmentSchema = z
   .object({
     patientId: z.string({ error: APPOINTMENT_MESSAGES.patient }).min(1, { error: APPOINTMENT_MESSAGES.patient }),
     date: scheduleDate(APPOINTMENT_MESSAGES.date),
-    time,
+    time: scheduleTime,
     durationMinutes: durationMinutes.default(DEFAULT_DURATION_MINUTES),
     type: type.default('session'),
     notes: notesText.nullish().transform(trimmedNotes).refine(notesFit, { error: APPOINTMENT_MESSAGES.notes }),
@@ -247,7 +247,7 @@ export const changeScope = z.enum(CHANGE_SCOPES, { error: APPOINTMENT_MESSAGES.s
  */
 export const appointmentChangeSchema = z.object({
   date: scheduleDate(APPOINTMENT_MESSAGES.date),
-  time,
+  time: scheduleTime,
   durationMinutes,
   type,
   notes: notesText.nullable().transform(trimmedNotes).refine(notesFit, { error: APPOINTMENT_MESSAGES.notes }),
@@ -300,9 +300,11 @@ export interface Appointment {
   /** The day it was paid (YYYY-MM-DD); kept when a paid appointment is cancelled. */
   paidOn: string | null
   notes: string | null
+  /** The progress note of the session; null when there is none, or it belongs to someone else (SPEC-011). */
+  progressNoteId: string | null
 }
 
-export type AppointmentSummary = Omit<Appointment, 'notes'>
+export type AppointmentSummary = Omit<Appointment, 'notes' | 'progressNoteId'>
 
 export interface AppointmentList {
   appointments: AppointmentSummary[]

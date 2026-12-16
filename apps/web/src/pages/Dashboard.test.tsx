@@ -1,9 +1,9 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { anamnesesApi, appointmentsApi, billingApi, patientsApi } from '@/lib/api'
+import { anamnesesApi, appointmentsApi, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
-import { NOT_STARTED } from '@/pages/records/fixtures'
+import { incomplete, NOT_STARTED } from '@/pages/records/fixtures'
 import { renderAt } from '@/test/render'
 import { Dashboard } from './Dashboard'
 
@@ -101,6 +101,22 @@ describe('Dashboard', () => {
     // Assert
     expect(await screen.findByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
     expect(signOut).not.toHaveBeenCalled()
+  })
+
+  it('SPEC-011 AC-12 · the menu asks before losing the text of a progress note', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+    vi.spyOn(anamnesesApi, 'get').mockResolvedValue(incomplete())
+    vi.spyOn(progressNotesApi, 'appointments').mockResolvedValue({ appointments: [] })
+    const { user } = renderDashboard('/patients/p2/notes/new')
+    fireEvent.change(await screen.findByLabelText('Evolução'), { target: { value: 'Falou da escola.' } })
+
+    // Act
+    await user.click(screen.getAllByRole('button', { name: 'Financeiro' })[0])
+
+    // Assert
+    expect(screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })).toHaveAccessibleDescription('O texto digitado será perdido.')
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/patients\/p2\/notes\/new$/)
   })
 
   it('SPEC-010 AC-14 · the menus and the headers stay out of the paper', () => {

@@ -1,7 +1,14 @@
 import { createContext, useContext, useEffect } from 'react'
 
+/** What the question says, in the words of the page that would lose something. */
+export interface LeaveTexts {
+  description: string
+  stay: string
+}
+
 interface UnsavedChanges {
-  setUnsaved: (unsaved: boolean) => void
+  /** Null when there is nothing to lose. */
+  setUnsaved: (texts: LeaveTexts | null) => void
   /** Runs `go`, asking first when there is something to lose. */
   leave: (go: () => void) => void
 }
@@ -14,11 +21,11 @@ export function useLeave() {
   return useContext(UnsavedChangesContext).leave
 }
 
-/** While `unsaved`, leaving the page asks for confirmation. */
-export function useUnsavedChanges(unsaved: boolean) {
+/** While `unsaved`, leaving the page asks for confirmation. `texts` is a constant of the page. */
+export function useUnsavedChanges(unsaved: boolean, texts: LeaveTexts) {
   const { setUnsaved } = useContext(UnsavedChangesContext)
   useEffect(() => {
-    setUnsaved(unsaved)
-    return () => setUnsaved(false)
-  }, [unsaved, setUnsaved])
+    setUnsaved(unsaved ? texts : null)
+    return () => setUnsaved(null)
+  }, [unsaved, texts, setUnsaved])
 }

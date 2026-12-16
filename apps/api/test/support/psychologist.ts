@@ -1,6 +1,8 @@
 import { todayInSaoPaulo } from '@favo/shared'
+import { JwtService } from '@nestjs/jwt'
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
+import { ACCESS_TOKEN_TYPE } from '../../src/auth/session.service'
 import { fakeCrp, fakeEmail, fakeIp, TestApp } from './test-app'
 
 const ADULT_BIRTH = `${Number(todayInSaoPaulo().slice(0, 4)) - 35}-05-20`
@@ -52,11 +54,22 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     anamnesisVersion: (number: number | string, id = patientId) => as('get', `/api/patients/${id}/anamnesis/versions/${number}`),
     onAnamnesisVersion: (method: 'put' | 'patch' | 'delete', number: number) => as(method, `/api/patients/${patientId}/anamnesis/versions/${number}`),
     deleteAnamnesis: () => as('delete', `/api/patients/${patientId}/anamnesis`),
+    progressNotes: (id = patientId, query: Record<string, string> = {}) => as('get', `/api/patients/${id}/progress-notes`).query(query),
+    writeNote: (body: object, id = patientId) => as('post', `/api/patients/${id}/progress-notes`).send(body),
+    linkableAppointments: (id = patientId) => as('get', `/api/patients/${id}/progress-notes/appointments`),
+    deleteNote: (noteId: string) => as('delete', `/api/patients/${patientId}/progress-notes/${noteId}`),
     billed: (query: Record<string, string>) => as('get', '/api/billing/appointments').query(query),
   }
 }
 
 export type Psychologist = Awaited<ReturnType<typeof signedInPsychologist>>
+
+/** What the sign-in gives to `colleague` as another member of the account of `owner`. */
+export function memberToken(t: TestApp, owner: Psychologist, colleague: Psychologist) {
+  return t.app
+    .get(JwtService, { strict: false })
+    .sign({ sub: colleague.userId, acc: owner.accountId, sid: randomUUID(), typ: ACCESS_TOKEN_TYPE })
+}
 
 /** Schedules and gives the ids of the appointments, in the order of the series. */
 export async function scheduledIds(owner: Psychologist, body: object) {

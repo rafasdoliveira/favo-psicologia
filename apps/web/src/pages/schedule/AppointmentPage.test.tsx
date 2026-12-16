@@ -1,9 +1,9 @@
 import { APPOINTMENT_MESSAGES } from '@favo/shared'
 import { screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
-import { appointment } from './fixtures'
+import { appointment, MARIA_ID } from './fixtures'
 import { AppointmentPage } from './AppointmentPage'
 
 function renderAppointment(id = 'a1') {
@@ -17,7 +17,7 @@ describe('AppointmentPage', () => {
 
   it('AC-20 · shows the appointment with its notes', async () => {
     // Arrange
-    vi.spyOn(appointmentsApi, 'get').mockResolvedValue({ ...appointment('2026-12-16T17:00:00.000Z'), notes: 'Primeira sessão' })
+    vi.spyOn(appointmentsApi, 'get').mockResolvedValue({ ...appointment('2026-12-16T17:00:00.000Z'), notes: 'Primeira sessão', progressNoteId: null })
 
     // Act
     renderAppointment()
@@ -40,5 +40,52 @@ describe('AppointmentPage', () => {
     // Assert
     expect(await screen.findByText(APPOINTMENT_MESSAGES.notFound)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voltar para a agenda' })).toHaveAttribute('href', '/schedule')
+  })
+})
+
+// SPEC-011 · Write and read progress notes
+describe('progress note of the appointment', () => {
+  const STARTED = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1' }), notes: null, progressNoteId: null }
+
+  beforeEach(() => {
+    // The minute it starts
+    vi.useFakeTimers({ now: new Date('2026-12-16T17:00:00Z'), shouldAdvanceTime: true })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['without a note leads to writing it', null, 'Escrever evolução', `/patients/${MARIA_ID}/notes/new?appointmentId=a1`],
+    ['with a note leads to the notes', 'n1', 'Ver evoluções', `/patients/${MARIA_ID}/notes`],
+  ])('AC-4 · a session that started %s', async (_, progressNoteId, name, href) => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'get').mockResolvedValue({ ...STARTED, progressNoteId })
+
+    // Act
+    renderAppointment()
+
+    // Assert
+    const link = await screen.findByRole('link', { name: /evolu/i })
+    expect(link).toHaveTextContent(name)
+    expect(link).toHaveAttribute('href', href)
+  })
+
+  it.each([
+    ['not started', { start: '2026-12-16T17:01:00.000Z' }],
+    ['cancelled', { status: 'cancelled' as const }],
+    ['cancelled after its note was written', { status: 'cancelled' as const, progressNoteId: 'n1' }],
+  ])('AC-5 · a session %s has no link', async (_, changes) => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'get').mockResolvedValue({ ...STARTED, ...changes })
+
+    // Act
+    renderAppointment()
+
+    // Assert
+    await screen.findByRole('heading', { name: 'Maria Oliveira' })
+    expect(screen.queryByRole('link', { name: /evolu/i })).not.toBeInTheDocument()
   })
 })

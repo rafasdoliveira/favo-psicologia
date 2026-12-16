@@ -6,7 +6,7 @@ import { ApiRequestError, appointmentsApi } from '@/lib/api'
 import { appointment } from './fixtures'
 import { click, FAILURES, fill, openAppointment, type User } from './test-support'
 
-const ONE: Appointment = { ...appointment('2027-01-06T17:00:00.000Z', { id: 'a1' }), notes: 'Trazer desenho' }
+const ONE: Appointment = { ...appointment('2027-01-06T17:00:00.000Z', { id: 'a1' }), notes: 'Trazer desenho', progressNoteId: null }
 const OF_SERIES: Appointment = { ...ONE, seriesId: 's1' }
 /** What the form sends when nothing is changed. */
 const UNCHANGED = { date: '2027-01-06', time: '14:00', durationMinutes: 50, type: 'session', notes: 'Trazer desenho', scope: 'this', allowOverlap: false }
