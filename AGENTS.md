@@ -220,6 +220,7 @@ The `pre-push` hook rejects a branch outside the `<N>-<slug>` format (it also ac
 - When you change architecture, structure or conventions, update this file (or the reference in `docs/agents/`) and the C4 diagram in `docs/architecture/` in the same PR
 - Tests can be written by the `test-writer` agent, which only creates and changes tests and reports any bug it finds without fixing it
 - Before finishing, the `code-reviewer` agent reviews the diff (against the spec and the ADRs, when there are any)
+- A change to a screen or component of `apps/web` follows `docs/agents/design.md`, and the `ux-reviewer` agent reviews it before finishing
 
 ### 4. Verification (before finishing)
 
@@ -275,6 +276,7 @@ Read the reference before touching its topic. They are part of the project rules
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `docs/agents/current-state.md`                                | Before starting any task: what is in transition, pending or different from what was agreed |
 | `docs/agents/code-map.md`                                     | To find where each thing lives; update it when creating, moving or removing files          |
+| `docs/agents/design.md`                                       | Before creating or changing a screen: layout, colors, components, states, texts, accessibility |
 | `docs/agents/tools.md`                                        | When configuring an AI tool or changing a permission                                       |
 | `.agents/skills/init-project/SKILL.md`                        | Skill: fill in the FILL IN parts of this file from the code                                |
 | `profiles/README.md`                                          | When adopting a stack or creating a profile for it (ready-made permissions, CI, hooks)     |
@@ -286,6 +288,7 @@ Read the reference before touching its topic. They are part of the project rules
 | `.agents/skills/record-decision/SKILL.md`                     | Skill: write an ADR or a postmortem                                                        |
 | `.claude/agents/code-reviewer.md`                             | Agent: review the diff before finishing                                                    |
 | `.claude/agents/test-writer.md`                               | Agent: write or complete the tests of the changed files, without touching production code  |
+| `.claude/agents/ux-reviewer.md`                               | Agent: review the changed screens (UI and UX) against the design guide                    |
 | `docs/README.md`, `docs/adr/README.md`                        | When writing a spec, ADR or postmortem; before changing a rule cited by an ADR             |
 | `docs/architecture/README.md`, `docs/templates/c4.md`         | To understand how the system is put together; when changing containers, external systems or components |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | When creating an issue or a user story, or writing the PR body                             |

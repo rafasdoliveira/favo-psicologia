@@ -66,7 +66,7 @@ During implementation:
 ## 6. Close
 
 1. Verification from step 4 of the "Workflow" in `AGENTS.md`, all green.
-2. Ask the `code-reviewer` agent (Claude Code) to review the diff against the spec and the ADRs, and fix what it points out. In another tool, do the check described in `.claude/agents/code-reviewer.md`.
+2. Ask the `code-reviewer` agent (Claude Code) to review the diff against the spec and the ADRs, and fix what it points out. In another tool, do the check described in `.claude/agents/code-reviewer.md`. If the spec changed a screen, do the same with the `ux-reviewer` agent (`.claude/agents/ux-reviewer.md`), against the design guide, `docs/agents/design.md`.
 3. Update the spec:
    - **Status:** "implemented" (or keep "approved" if a criterion is pending), also in `docs/specs/README.md`;
    - append an `## Implementation` section, with the branch and the `Criterion | Test | Status` table (✅ passed, ⏸ blocked by a question, 👁 manual check), plus notes on the manual check.
