@@ -9,8 +9,21 @@ import { AppointmentsModule } from './appointments/appointments.module'
 import { PatientsModule } from './patients/patients.module'
 import { RecordsModule } from './records/records.module'
 import { PrismaModule } from './prisma/prisma.module'
+import { SupportModule } from './support/support.module'
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, CommonModule, MailModule, HealthModule, AuthModule, PatientsModule, AppointmentsModule, BillingModule, RecordsModule],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    PrismaModule,
+    CommonModule,
+    MailModule,
+    HealthModule,
+    AuthModule,
+    PatientsModule,
+    AppointmentsModule,
+    BillingModule,
+    RecordsModule,
+    SupportModule,
+  ],
 })
 export class AppModule {}

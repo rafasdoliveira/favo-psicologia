@@ -3,10 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { FinancesPage } from '@/pages/finances/FinancesPage'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { ScheduleRoutes } from '@/pages/schedule/ScheduleRoutes'
+import { SupportRoutes } from '@/pages/support/SupportRoutes'
 import { Brain, CalendarDays, Users, LayoutList, MessageCircle, Headphones, FileText, Wallet } from 'lucide-react'
 import { AdminAtendimentos } from '@/components/AdminAtendimentos'
 import { AdminUsuarios } from '@/components/AdminUsuarios'
-import { SuportePsicologo } from '@/components/SuportePsicologo'
 import { AdminSuporte } from '@/components/AdminSuporte'
 import { AdminAnamneses } from '@/components/AdminAnamneses'
 import { AdminPacientes } from '@/components/AdminPacientes'
@@ -45,6 +45,7 @@ const ROUTED_TABS: { id: AbaId; path: string }[] = [
   { id: 'agenda', path: '/schedule' },
   { id: 'pacientes', path: '/patients' },
   { id: 'financeiro', path: '/finances' },
+  { id: 'suporte', path: '/support' },
 ]
 
 function isUnder(pathname: string, path: string) {
@@ -65,7 +66,7 @@ function DashboardLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const leave = useLeave()
-  // The schedule, the patients and the finances have their own routes (SPEC-004, SPEC-005, SPEC-008); the other tabs are still the prototype's
+  // Every screen of a psychologist has its own route; the tabs of the admin are still the prototype's
   const routed = isAdmin ? undefined : ROUTED_TABS.find((route) => isUnder(location.pathname, route.path))
   const aba: AbaId = routed?.id ?? tab
   const setAba = (id: AbaId) => {
@@ -119,7 +120,7 @@ function DashboardLayout() {
           {aba === 'agenda' && !isAdmin && <ScheduleRoutes />}
           {aba === 'financeiro' && !isAdmin && <FinancesPage />}
           {aba === 'pacientes' && !isAdmin && <PatientRoutes />}
-          {aba === 'suporte'   && !isAdmin && <SuportePsicologo />}
+          {aba === 'suporte'   && !isAdmin && <SupportRoutes />}
           {aba === 'todos-atendimentos' && isAdmin && <AdminAtendimentos />}
           {aba === 'admin-pacientes' && isAdmin && <AdminPacientes />}
           {aba === 'admin-anamneses' && isAdmin && <AdminAnamneses />}

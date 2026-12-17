@@ -1,12 +1,12 @@
 # SPEC-013 · Open and follow support tickets
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-17
 - **Date:** 2026-12-16
 - **User story:** US-007 (#17)
-- **Issue:** —
+- **Issue:** #70
 - **Type:** feat
 - **Area:** `apps/api` (new `support` module), `packages/shared` (schemas, messages and types), `apps/web` (pages under `/support`, replacing the prototype's support screen)
 - **Source:** US-007 (#17); screens of the prototype `psycho` still in `apps/web` (checked on 2026-12-16)
@@ -107,3 +107,34 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Tests: `packages/shared/src/support.test.ts` (shared), `apps/api/test/support-tickets.e2e-spec.ts` (e2e) and `apps/web/src/pages/support/Support.test.tsx` (web).
+
+| Criterion | Tests |
+| --------- | ----- |
+| AC-1 | shared · AC-1; e2e · AC-1; web · AC-1 (2) |
+| AC-2 | web · AC-2 (2) |
+| AC-3 | shared · AC-3 (10); e2e · AC-3 (2); web · AC-3 (2) |
+| AC-4 | e2e · AC-4 (5); web · AC-4 |
+| AC-5 | e2e · AC-5; web · AC-5 (2) |
+| AC-6 | e2e · AC-6; web · AC-6 (3) |
+| AC-7 | web · AC-7 |
+| AC-8 | e2e · AC-8; web · AC-8 |
+| AC-9 | e2e · AC-9; web · AC-9 (2) |
+| AC-10 | web · AC-10 (2) |
+| AC-11 | e2e · AC-11 (3); web · AC-11 |
+| AC-12 | web · AC-12 (4), and SPEC-013 AC-12 of `Dashboard.test.tsx` (menu) |
+| AC-13 | web · AC-13 (5) |
+| AC-14 | e2e · AC-14 (8); web · AC-14 |
+| AC-15 | e2e · AC-15 (2) |
+| AC-16 | e2e · AC-16 (4) |
+| AC-17 | e2e · AC-17 (6) |
+
+Notes:
+
+- The tickets are in `support_tickets` and every message, the first included, in `support_messages`, with who wrote it (`user` or `platform`). US-008 answers by adding a `platform` message and changing the status to `answered`.
+- A reply whose answer was lost in a network failure may have been stored: sending it again answers the 409 of AC-11, and the ticket shows it after a reload.
+- The ticket is not read again while its page is open, so an answer that arrives meanwhile does not take away what is being typed.
+- The 401 of AC-16 goes out before the route sets `Cache-Control: no-store`, as in the other routes; it carries nothing of a ticket.

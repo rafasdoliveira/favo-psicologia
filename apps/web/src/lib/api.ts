@@ -31,6 +31,11 @@ import type {
   ProgressNoteList,
   ProgressNoteListQuery,
   ProgressNoteVersionList,
+  SupportReplyInput,
+  SupportTicket,
+  SupportTicketInput,
+  SupportTicketList,
+  SupportTicketListQuery,
   ResetPasswordInput,
   SessionResponse,
   SignInInput,
@@ -42,7 +47,7 @@ import type {
   ResumoMes,
 } from '@/types/atendimento'
 import type { Usuario, CriarUsuarioInput } from '@/types/usuario'
-import type { Suporte, CriarSuporteInput } from '@/types/suporte'
+import type { Suporte } from '@/types/suporte'
 import type { Anamnese } from '@/types/anamnese'
 
 // Empty in development, where the Vite proxy serves /api. In production the API must be on the same site as the
@@ -149,12 +154,6 @@ export interface SuporteResponse      { sucesso: boolean; dados: Suporte }
 export interface SuporteListaResponse { sucesso: boolean; dados: Suporte[]; total: number }
 
 export const suporteApi = {
-  enviar: (dados: CriarSuporteInput) =>
-    apiFetch<SuporteResponse>('/api/suporte', { method: 'POST', body: JSON.stringify(dados) }),
-
-  listarMeus: () =>
-    apiFetch<SuporteListaResponse>('/api/suporte'),
-
   listarTodos: () =>
     apiFetch<SuporteListaResponse>('/api/suporte/todos'),
 
@@ -434,4 +433,17 @@ export const progressNotesApi = {
     authorizedJson<ProgressNote>(`${progressNotesUrl(patientId)}/${encodeURIComponent(noteId)}/corrections`, 'POST', input),
   versions: (patientId: string, noteId: string) =>
     authorizedJson<ProgressNoteVersionList>(`${progressNotesUrl(patientId)}/${encodeURIComponent(noteId)}/versions`, 'GET'),
+}
+
+// ── Support tickets (SPEC-013) ─────────────────────────────────────────────
+
+const supportUrl = `${API_BASE_URL}/api/support-tickets`
+
+export const supportTicketsApi = {
+  list: (query: SupportTicketListQuery) =>
+    authorizedJson<SupportTicketList>(`${supportUrl}?page=${query.page}&size=${query.size}`, 'GET'),
+  get: (id: string) => authorizedJson<SupportTicket>(`${supportUrl}/${encodeURIComponent(id)}`, 'GET'),
+  open: (input: SupportTicketInput) => authorizedJson<SupportTicket>(supportUrl, 'POST', input),
+  reply: (id: string, input: SupportReplyInput) =>
+    authorizedJson<SupportTicket>(`${supportUrl}/${encodeURIComponent(id)}/replies`, 'POST', input),
 }

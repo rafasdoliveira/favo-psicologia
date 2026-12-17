@@ -61,6 +61,10 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     correctNote: (noteId: string, body: object, id = patientId) => as('post', `/api/patients/${id}/progress-notes/${noteId}/corrections`).send(body),
     noteVersions: (noteId: string, id = patientId) => as('get', `/api/patients/${id}/progress-notes/${noteId}/versions`),
     deleteNote: (noteId: string) => as('delete', `/api/patients/${patientId}/progress-notes/${noteId}`),
+    tickets: (query: Record<string, string> = {}) => as('get', '/api/support-tickets').query(query),
+    openTicket: (body: object) => as('post', '/api/support-tickets').send(body),
+    ticket: (id: string) => as('get', `/api/support-tickets/${id}`),
+    replyToTicket: (id: string, body: object) => as('post', `/api/support-tickets/${id}/replies`).send(body),
     billed: (query: Record<string, string>) => as('get', '/api/billing/appointments').query(query),
   }
 }

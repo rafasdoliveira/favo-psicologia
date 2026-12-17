@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect } from 'react'
 
 /** What the question says, in the words of the page that would lose something. */
 export interface LeaveTexts {
+  /** "Sair sem salvar" when left out. */
+  action?: string
   description: string
   stay: string
 }
