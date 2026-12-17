@@ -1,5 +1,7 @@
 import '@testing-library/jest-dom'
 import { configure } from '@testing-library/react'
+import { toast } from 'sonner'
+import { afterEach } from 'vitest'
 
 // The first render of a test file loads its modules; with the whole suite running in parallel it may take over the default 1 s
 configure({ asyncUtilTimeout: 3000 })
@@ -10,3 +12,7 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 }
+
+// Sonner keeps the toasts out of React and shows the active ones again to every Toaster that mounts: one test's
+// toasts would appear in the next
+afterEach(() => toast.dismiss())

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { addDays, APPOINTMENT_MESSAGES, isRealDate, saoPauloParts, todayInSaoPaulo, weekDays } from '@favo/shared'
 import type { AppointmentSummary } from '@favo/shared'
-import { buttonLink, Notice } from '@/components/auth/AuthLayout'
+import { buttonLink } from '@/components/auth/AuthLayout'
+import { dismissNotices } from '@/components/ui/sonner'
 import { LoadFailure } from '@/components/LoadFailure'
 import { Button, Label, selectStyles } from '@/components/ui/index'
 import { useAppointmentsQuery } from '@/hooks/queries/useAppointments'
@@ -15,13 +15,6 @@ type View = 'week' | 'day'
 /** `/schedule`: the week or the day, in Brasília time (SPEC-005, AC-12 to AC-16), with the cancelled ones (SPEC-006, AC-5) and the payments (SPEC-007, AC-15). */
 export function SchedulePage() {
   const [params, setParams] = useSearchParams()
-  const location = useLocation()
-  const navigate = useNavigate()
-  // The scheduling leaves its message; kept once and taken out of the history, which a reload would show again
-  const [notice, setNotice] = useState((location.state as { notice?: string } | null)?.notice)
-  useEffect(() => {
-    if (location.state) navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })
-  }, [location, navigate])
   const view: View = params.get('view') === 'day' ? 'day' : 'week'
   const requested = params.get('date')
   const date = isRealDate(requested) ? requested : todayInSaoPaulo()
@@ -38,7 +31,7 @@ export function SchedulePage() {
       if (value) next.set(key, value)
       else next.delete(key)
     }
-    setNotice(undefined)
+    dismissNotices()
     setParams(next)
   }
   const step = view === 'week' ? 7 : 1
@@ -53,7 +46,6 @@ export function SchedulePage() {
           Novo atendimento
         </Link>
       </div>
-      {notice && <Notice>{notice}</Notice>}
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex gap-1">

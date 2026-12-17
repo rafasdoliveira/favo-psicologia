@@ -11,6 +11,7 @@ import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { appointment } from '@/pages/schedule/fixtures'
 import { FAILURES, OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
+import { findToast } from '@/test/toast'
 import { incomplete, NOT_STARTED, progressNote, progressNoteList } from './fixtures'
 
 const APPOINTMENT_ID = '1a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d'
@@ -92,8 +93,8 @@ describe('progress notes', () => {
       await user.click(save())
 
       // Assert
-      expect(await screen.findByText(PROGRESS_NOTE_MESSAGES.saved)).toBeInTheDocument()
-      expect(path()).toBe('/patients/p2/notes')
+      expect(await findToast(PROGRESS_NOTE_MESSAGES.saved)).toBeInTheDocument()
+      await waitFor(() => expect(path()).toBe('/patients/p2/notes'))
       expect(await screen.findByText(/Brincou com os bonecos/)).toBeInTheDocument()
       expect(progressNotesApi.write).toHaveBeenCalledExactlyOnceWith('p2', {
         id: expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -539,7 +540,7 @@ describe('progress notes', () => {
       await user.click(save())
 
       // Assert
-      await screen.findByText(PROGRESS_NOTE_MESSAGES.saved)
+      await findToast(PROGRESS_NOTE_MESSAGES.saved)
       expect(stored).not.toHaveBeenCalled()
       expect(openDatabase).not.toHaveBeenCalled()
     })

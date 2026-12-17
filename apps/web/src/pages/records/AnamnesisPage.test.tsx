@@ -11,6 +11,7 @@ import { child } from '@/pages/patients/fixtures'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
+import { findToast, pageRegions } from '@/test/toast'
 import { finished, incomplete, NOT_STARTED, progressNoteList, REQUIRED_ANSWERS } from './fixtures'
 
 const LAST = ANAMNESIS_SECTIONS.length
@@ -148,7 +149,7 @@ describe('AnamnesisPage', () => {
       await user.click(button('Salvar e continuar depois'))
 
       // Assert
-      expect(await screen.findByText(ANAMNESIS_MESSAGES.saved)).toBeInTheDocument()
+      expect(await findToast(ANAMNESIS_MESSAGES.saved)).toBeInTheDocument()
       const section = within(await screen.findByRole('region', { name: 'Anamnese' }))
       expect(await section.findByText(/Incompleta/)).toBeInTheDocument()
       expect(section.getByRole('link', { name: 'Continuar anamnese' })).toBeInTheDocument()
@@ -260,9 +261,9 @@ describe('AnamnesisPage', () => {
       await user.click(button('Finalizar anamnese'))
 
       // Assert
-      expect(await screen.findByText(ANAMNESIS_MESSAGES.finished)).toBeInTheDocument()
+      expect(await findToast(ANAMNESIS_MESSAGES.finished)).toBeInTheDocument()
       expect(anamnesesApi.save).toHaveBeenCalledWith('p2', { revision: 1, answers: REQUIRED_ANSWERS, finish: true })
-      expect(screen.getAllByRole('region')).toHaveLength(LAST)
+      await waitFor(() => expect(pageRegions()).toHaveLength(LAST))
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     })
 

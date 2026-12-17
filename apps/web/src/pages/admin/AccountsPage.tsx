@@ -2,7 +2,8 @@ import { useCallback, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AUTH_MESSAGES, formatDateBr, PLATFORM_ADMIN_MESSAGES, saoPauloParts } from '@favo/shared'
 import type { AccountSummary } from '@favo/shared'
-import { FormAlert, Notice } from '@/components/auth/AuthLayout'
+import { FormAlert } from '@/components/auth/AuthLayout'
+import { dismissNotices, notifySuccess } from '@/components/ui/sonner'
 import { LoadFailure } from '@/components/LoadFailure'
 import { Paged } from '@/components/Paged'
 import {
@@ -31,12 +32,11 @@ export function AccountsPage() {
   const accounts = usePlatformAccountsQuery({ page: readPage(params), size: PAGE_SIZE })
   const setActive = useSetAccountActive()
   const title = useRef<HTMLHeadingElement>(null)
-  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const openPage = useCallback(
     (next: number, replace = false) => {
       // About an account that may not be on the next page
-      setNotice('')
+      dismissNotices()
       setError('')
       setParams(pageQuery(next), { replace })
     },
@@ -44,12 +44,12 @@ export function AccountsPage() {
   )
 
   const change = (id: string, active: boolean) => {
-    setNotice('')
+    dismissNotices()
     setError('')
     setActive.mutate(
       { id, active },
       {
-        onSuccess: () => setNotice(active ? PLATFORM_ADMIN_MESSAGES.reactivated : PLATFORM_ADMIN_MESSAGES.deactivated),
+        onSuccess: () => notifySuccess(active ? PLATFORM_ADMIN_MESSAGES.reactivated : PLATFORM_ADMIN_MESSAGES.deactivated),
         onError: () => setError(AUTH_MESSAGES.unexpected),
         // The button that had the focus was disabled, and may have given place to the other one
         onSettled: () => title.current?.focus(),
@@ -62,7 +62,6 @@ export function AccountsPage() {
       <h1 ref={title} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
         Contas
       </h1>
-      {notice && <Notice>{notice}</Notice>}
       {error && <FormAlert>{error}</FormAlert>}
       {accounts.isPending && <p className="text-sm text-muted">Carregando...</p>}
       {accounts.isError && <LoadFailure onRetry={() => void accounts.refetch()} />}

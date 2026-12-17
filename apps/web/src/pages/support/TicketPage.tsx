@@ -3,13 +3,13 @@ import { Link, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { AUTH_MESSAGES, SUPPORT_MESSAGES, supportReplySchema, validate } from '@favo/shared'
 import type { SupportMessage, SupportTicket } from '@favo/shared'
-import { FormAlert, Notice } from '@/components/auth/AuthLayout'
+import { FormAlert } from '@/components/auth/AuthLayout'
 import { LoadFailure } from '@/components/LoadFailure'
 import { Button } from '@/components/ui/index'
+import { notifySuccess } from '@/components/ui/sonner'
 import { useReplyToTicket } from '@/hooks/mutations/useSupportTicketMutations'
 import { useSupportTicketQuery } from '@/hooks/queries/useSupportTickets'
 import { supportKeys } from '@/hooks/queryKeys'
-import { useNotice } from '@/hooks/useNotice'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { ApiRequestError } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -22,11 +22,10 @@ export function TicketPage() {
   const { id = '' } = useParams()
   const queryClient = useQueryClient()
   const ticket = useSupportTicketQuery(id)
-  const [notice, setNotice] = useNotice()
 
   const showReplied = (replied: SupportTicket) => {
     queryClient.setQueryData(supportKeys.detail(id), replied)
-    setNotice(SUPPORT_MESSAGES.replied)
+    notifySuccess(SUPPORT_MESSAGES.replied)
   }
 
   if (ticket.isPending) return <p className="text-sm text-muted">Carregando...</p>
@@ -34,8 +33,6 @@ export function TicketPage() {
     const notFound = ticket.error instanceof ApiRequestError && ticket.error.status === 404
     return (
       <div className="space-y-3">
-        {/* "Chamado enviado.": it was, even if it could not be read again */}
-        {notice && <Notice>{notice}</Notice>}
         {notFound ? <FormAlert>{SUPPORT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void ticket.refetch()} />}
         <Link to="/support" className="text-sm text-primary hover:underline">
           Ver chamados
@@ -52,7 +49,6 @@ export function TicketPage() {
         <h1 className="min-w-0 break-words text-xl font-semibold text-ink">{subject}</h1>
         <TicketStatusLabel status={status} />
       </div>
-      {notice && <Notice>{notice}</Notice>}
       <div className={cn('grid items-start gap-5', status === 'answered' && 'lg:grid-cols-2')}>
         <ol className="space-y-3">
           {messages.map((message) => (

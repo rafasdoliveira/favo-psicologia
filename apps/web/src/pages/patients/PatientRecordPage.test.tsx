@@ -5,6 +5,7 @@ import { anamnesesApi, ApiRequestError, billingApi, patientsApi, progressNotesAp
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { NOT_STARTED, progressNoteList } from '@/pages/records/fixtures'
 import { renderAt } from '@/test/render'
+import { findToast } from '@/test/toast'
 import { adult, child } from './fixtures'
 import { PatientRecordPage } from './PatientRecordPage'
 
@@ -24,17 +25,6 @@ describe('PatientRecordPage', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
-  })
-
-  it('AC-1 · shows the message left by the registration', async () => {
-    // Arrange
-    vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
-
-    // Act
-    renderRecord({ pathname: '/patients/p2', state: { notice: PATIENT_MESSAGES.created } })
-
-    // Assert
-    expect(await screen.findByText(PATIENT_MESSAGES.created)).toBeInTheDocument()
   })
 
   it('AC-2 · shows each guardian with name, relationship and phone', async () => {
@@ -63,17 +53,6 @@ describe('PatientRecordPage', () => {
     expect(screen.getByText('Nome civil').nextElementSibling).toHaveTextContent('Maria Oliveira')
   })
 
-  it('AC-6 · shows the message left by the edit', async () => {
-    // Arrange
-    vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
-
-    // Act
-    renderRecord({ pathname: '/patients/p2', state: { notice: PATIENT_MESSAGES.updated } })
-
-    // Assert
-    expect(await screen.findByText(PATIENT_MESSAGES.updated)).toBeInTheDocument()
-  })
-
   it('AC-7 · asks to confirm, naming the patient', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
@@ -100,7 +79,7 @@ describe('PatientRecordPage', () => {
 
     // Assert
     expect(setActive).toHaveBeenCalledWith('p2', false)
-    expect(await screen.findByText(PATIENT_MESSAGES.deactivated)).toBeInTheDocument()
+    expect(await findToast(PATIENT_MESSAGES.deactivated)).toBeInTheDocument()
     expect(screen.getByText('Inativo')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reativar' })).toBeInTheDocument()
   })
@@ -116,7 +95,7 @@ describe('PatientRecordPage', () => {
 
     // Assert
     expect(setActive).toHaveBeenCalledWith('p2', true)
-    expect(await screen.findByText(PATIENT_MESSAGES.reactivated)).toBeInTheDocument()
+    expect(await findToast(PATIENT_MESSAGES.reactivated)).toBeInTheDocument()
     expect(screen.queryByText('Inativo')).not.toBeInTheDocument()
   })
 
