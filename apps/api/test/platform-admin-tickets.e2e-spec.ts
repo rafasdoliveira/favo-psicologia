@@ -254,7 +254,7 @@ describe('platform admin and support tickets', () => {
       const responses = await Promise.all([admin.answer(id, { message: 'Primeira.' }), admin.answer(id, { message: 'Segunda.' })])
 
       // Assert
-      expect(responses.map((response) => response.status).sort()).toEqual([201, 409])
+      expect(responses.map((response) => response.status).sort((a, b) => a - b)).toEqual([201, 409])
       expect((await stored(id)).messages).toHaveLength(2)
     })
   })
