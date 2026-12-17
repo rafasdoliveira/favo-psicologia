@@ -286,6 +286,7 @@ Read the reference before touching its topic. They are part of the project rules
 | `.agents/skills/write-spec/SKILL.md`                          | Skill: write a spec from a user story and open the spec PR                                 |
 | `.agents/skills/review-spec/SKILL.md`                         | Skill: review a spec before approval                                                       |
 | `.agents/skills/implement-spec/SKILL.md`                      | Skill: implement an approved spec, criterion by criterion                                  |
+| `.agents/skills/manage-backlog/SKILL.md`                      | Skill: triage of the backlog and the board, planning an iteration, preparing a release     |
 | `.agents/skills/record-decision/SKILL.md`                     | Skill: write an ADR or a postmortem                                                        |
 | `.claude/agents/code-reviewer.md`                             | Agent: review the diff before finishing                                                    |
 | `.claude/agents/test-writer.md`                               | Agent: write or complete the tests of the changed files, without touching production code  |
