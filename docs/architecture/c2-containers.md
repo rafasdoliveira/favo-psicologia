@@ -37,7 +37,7 @@ C4Container
 
 | Element | Kind | Technology | Responsibility | Where it lives |
 | ------- | ---- | ---------- | -------------- | -------------- |
-| Web app | Container | React 18, Vite 7, Tailwind, TanStack Query and Table | Interface; hides what the profile cannot do, without being the access control | `apps/web` |
+| Web app | Container | React 18, Vite 7, Tailwind, TanStack Query | Interface; hides what the profile cannot do, without being the access control | `apps/web` |
 | API | Container | NestJS 12, Prisma 7 | Every rule and every access decision; `GET /health` and, under `/api`, the feature routes | `apps/api` |
 | Database | Container | PostgreSQL 17 | Persistent data; schema and migrations only through Prisma | `apps/api/prisma/`, `docker-compose.yml` locally |
 | Resend | External system | Resend e-mail API | E-mail delivery in production (`MAIL_DRIVER=resend`); locally the Mailpit container of `docker-compose.yml` replaces it, and the e2e tests use a fake | ADR-025, SPEC-001 |

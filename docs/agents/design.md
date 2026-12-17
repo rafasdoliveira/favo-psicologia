@@ -2,7 +2,7 @@
 
 How the screens of `apps/web` look, behave and talk to the person. Read it before creating or changing a screen; the `ux-reviewer` agent (`.claude/agents/ux-reviewer.md`) reviews against it.
 
-It describes the screens already rewritten (sign-in, patients, schedule, finances, records, support). The tabs of the platform admin in `apps/web/src/components/` (`Admin*.tsx`, `data-table.tsx`, the `badge-*` classes of `index.css`) come from the prototype and are not a model. A new pattern enters this file in the same PR that creates it.
+It describes the screens already rewritten (sign-in, patients, schedule, finances, records, support, platform admin). A new pattern enters this file in the same PR that creates it.
 
 ## Who uses it
 
@@ -11,6 +11,8 @@ A psychologist, often between two sessions, sometimes on the phone and sometimes
 - The main action of the screen is visible without searching, and the next step is always clear
 - Nothing typed is lost without asking
 - Clinical content appears only where she went to see it, never in a list, a notice or a page title
+
+The screens under `/admin` are for the platform admin, on a computer and now and then; they follow the same rules, and none shows patient data (ADR-023).
 
 ## Layout
 

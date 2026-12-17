@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, authApi, authorizedFetch, session } from '@/lib/api'
 import { renderApp } from '@/test/render-app'
 
-// The prototype's dashboard calls endpoints the API does not have yet; a stand-in keeps its real sidebar
+// The real dashboard would load the screens; a stand-in keeps its real sidebar
 vi.mock('@/pages/Dashboard', async () => {
   const { useAuth } = await import('@/contexts/AuthContext')
   const { AppSidebar } = await import('@/components/AppSidebar')
@@ -26,7 +26,7 @@ vi.mock('@/pages/Dashboard', async () => {
 const signedIn: SessionResponse = {
   accessToken: 'token-acesso',
   expiresIn: 900,
-  user: { id: 'u1', name: 'Ana Souza', email: 'ana.souza@exemplo.com', account: { id: 'a1', name: 'Ana Souza' } },
+  user: { id: 'u1', name: 'Ana Souza', email: 'ana.souza@exemplo.com', platformAdmin: false, account: { id: 'a1', name: 'Ana Souza' } },
 }
 
 function refused(status: number, message: string, reason?: string) {
@@ -61,6 +61,20 @@ describe('App · sign in and out', () => {
     expect(await screen.findByText('Painel de Ana Souza')).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
     expect(signIn).toHaveBeenCalledWith({ email: 'ana.souza@exemplo.com', password: 'Segura#2026' })
+  })
+
+  it('SPEC-014 AC-1 · signs in a platform admin with the menu of the admin', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'signIn').mockResolvedValue({ ...signedIn, user: { ...signedIn.user, platformAdmin: true, account: null } })
+    const { user } = renderApp('/sign-in')
+
+    // Act
+    await signInWith(user)
+
+    // Assert
+    expect(await screen.findByRole('button', { name: 'Contas' })).toBeInTheDocument()
+    expect(screen.getByText('Administrador')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pacientes' })).not.toBeInTheDocument()
   })
 
   it('AC-3 · on reload keeps her signed in through the refresh, without asking for the password', async () => {

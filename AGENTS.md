@@ -2,7 +2,7 @@
 
 ## Overview
 
-favo-psicologia is a SaaS for psychologists in Brazil: patients, schedule, clinical records (anamnesis and progress notes) and the finances of each appointment, plus, for psychologists who own a clinic, the sublet of their rooms by the hour or shift. It rebuilds the prototype `rafasdoliveira/psycho` (private, test data only): its business rules are requirements, its React frontend lives in `apps/web`, and the backend is rewritten in NestJS. Today the API has `GET /health`, the account and session routes of `/api/auth`, the patients of `/api/patients`, the schedule of `/api/appointments`, the totals of `/api/billing`, the anamnesis of each patient with its versions (`/api/patients/:id/anamnesis`), the progress notes, with their versions too (`/api/patients/:id/progress-notes`), and the support tickets of who opens them (`/api/support-tickets`); each feature arrives through a user story and a spec, and the rest of the frontend still calls the prototype's endpoints (see `docs/agents/current-state.md`).
+favo-psicologia is a SaaS for psychologists in Brazil: patients, schedule, clinical records (anamnesis and progress notes) and the finances of each appointment, plus, for psychologists who own a clinic, the sublet of their rooms by the hour or shift. It rebuilds the prototype `rafasdoliveira/psycho` (private, test data only): its business rules are requirements, its React frontend lives in `apps/web`, and the backend is rewritten in NestJS. Today the API has `GET /health`, the account and session routes of `/api/auth`, the patients of `/api/patients`, the schedule of `/api/appointments`, the totals of `/api/billing`, the anamnesis of each patient with its versions (`/api/patients/:id/anamnesis`), the progress notes, with their versions too (`/api/patients/:id/progress-notes`), the support tickets of who opens them (`/api/support-tickets`), and the accounts for the platform admin (`/api/platform-admin`); each feature arrives through a user story and a spec (what is in transition is in `docs/agents/current-state.md`).
 
 The API contract is the code of `apps/api` and the shared types and schemas in `packages/shared`: the agent does not invent fields or endpoints, it checks them there and in the approved spec. External systems: PostgreSQL and Resend (e-mails, ADR-025); Google Calendar comes after the MVP, connected per psychologist.
 
@@ -29,7 +29,7 @@ The API contract is the code of `apps/api` and the shared types and schemas in `
 - Node.js 24.9 or newer (`.nvmrc`; Jest needs its native `require` of ES modules to load NestJS 12), TypeScript 6, pnpm 11 workspaces (`packageManager` in `package.json`)
 - API (`apps/api`): NestJS 12 compiled to CommonJS (`module: nodenext`), `@nestjs/config` for environment variables
 - Database: PostgreSQL 17 (`docker-compose.yml` locally), Prisma 7 with the `prisma-client` generator and the `@prisma/adapter-pg` driver adapter; the client is generated into the `generated` folder of `apps/api/src/` (ignored by git, created by `postinstall`)
-- Web (`apps/web`): React 18, Vite 7, Tailwind CSS 3 with shadcn/ui-style components on Radix UI, TanStack Query 5 (server state) and TanStack Table 8, React Router 7, lucide-react icons
+- Web (`apps/web`): React 18, Vite 7, Tailwind CSS 3 with shadcn/ui-style components on Radix UI, TanStack Query 5 (server state), React Router 7, lucide-react icons
 - Shared (`packages/shared`): types of the API contract and the zod schemas and messages of its inputs, imported by `apps/api` and `apps/web`; built to `dist` as ESM (the CommonJS API loads it through Node's `require` of ES modules) by `prepare` on `pnpm install`
 - Tests: Jest 30 + ts-jest + supertest in the API (unit and e2e), Vitest 4 + Testing Library + jsdom in the web
 - Lint: oxlint (type-aware in the API); lint-staged runs it on the staged files in the pre-commit hook
@@ -80,10 +80,10 @@ Run from the repository root; `pnpm --filter @favo/api <script>` (or `@favo/web`
 
 ## Code conventions
 
-- Code, routes, tables, columns and commit messages in English, with the terms of the glossary in "Overview"; text the user reads (screens, API error messages) in Brazilian Portuguese. The code brought from the prototype into `apps/web` is still in Portuguese and is renamed as each feature is rewritten
+- Code, routes, tables, columns and commit messages in English, with the terms of the glossary in "Overview"; text the user reads (screens, API error messages) in Brazilian Portuguese. What is left of the code brought from the prototype into `apps/web` is in Portuguese and is renamed as it is touched
 - Files in kebab-case with the Nest suffix (`patients.service.ts`, `patients.controller.ts`); classes in PascalCase; Prisma models in PascalCase mapped to snake_case tables (`@@map`)
 - Every query is filtered by the account of the authenticated user in the service; a route never trusts an account or user id sent by the client
-- Every API route requires the access token (global `AccessTokenGuard`); only `@Public()` routes answer without it, and the user and account come from `@Auth()`, never from the request body
+- Every API route requires the access token (global `AccessTokenGuard`); only `@Public()` routes answer without it. A route is for who has an account; the ones of the platform admin say so with `@For('platform-admin')`, and the user and account come from `@Auth()`, never from the request body
 - Input is validated in the API with the schema of `packages/shared` (`SchemaValidationPipe`), which answers `400` with `{ message, fields }`; the web validates with the same schema, only for the user's convenience. After changing `packages/shared`, run `pnpm --filter @favo/shared build` so the API and the web see it
 - Errors: services throw Nest HTTP exceptions with a message for the user; an unexpected error reaches the client as a generic 500, with the detail only in the server log (without personal data)
 - Dates are stored in UTC (`timestamptz`) and shown in `America/Sao_Paulo`; money is `Decimal` in the database and is never a float in calculations
@@ -276,6 +276,7 @@ Read the reference before touching its topic. They are part of the project rules
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `docs/agents/current-state.md`                                | Before starting any task: what is in transition, pending or different from what was agreed |
 | `docs/agents/code-map.md`                                     | To find where each thing lives; update it when creating, moving or removing files          |
+| `docs/platform-admin.md`                                     | When giving or taking away the access of a platform admin, which is done in the database    |
 | `docs/agents/design.md`                                       | Before creating or changing a screen: layout, colors, components, states, texts, accessibility |
 | `docs/agents/tools.md`                                        | When configuring an AI tool or changing a permission                                       |
 | `.agents/skills/init-project/SKILL.md`                        | Skill: fill in the FILL IN parts of this file from the code                                |

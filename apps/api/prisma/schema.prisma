@@ -8,19 +8,22 @@ datasource db {
   provider = "postgresql"
 }
 
-/// A person who signs in. Belongs to accounts through memberships (ADR-022).
+/// A person who signs in: a psychologist, who belongs to accounts through memberships (ADR-022), or a platform admin,
+/// who has none and is created as in docs/platform-admin.md. What only an admin may lack is kept by the check
+/// users_psychologist_complete, in the migration (SPEC-014, AC-3).
 model User {
   id               String    @id @default(uuid()) @db.Uuid
   name             String
   email            String    @unique
+  platformAdmin    Boolean   @default(false) @map("platform_admin")
   /// As typed, leading zeros included
-  crp              String
+  crp              String?
   /// The CRP without the leading zeros of its number, unique (SPEC-001, AC-9)
-  crpKey           String    @unique @map("crp_key")
-  passwordHash     String    @map("password_hash")
+  crpKey           String?   @unique @map("crp_key")
+  passwordHash     String?   @map("password_hash")
   emailConfirmedAt DateTime? @map("email_confirmed_at") @db.Timestamptz
-  termsAcceptedAt  DateTime  @map("terms_accepted_at") @db.Timestamptz
-  termsVersion     String    @map("terms_version")
+  termsAcceptedAt  DateTime? @map("terms_accepted_at") @db.Timestamptz
+  termsVersion     String?   @map("terms_version")
   active           Boolean   @default(true)
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
@@ -110,16 +113,18 @@ model PasswordResetToken {
 model Session {
   id         String    @id @default(uuid()) @db.Uuid
   userId     String    @map("user_id") @db.Uuid
-  accountId  String    @map("account_id") @db.Uuid
+  /// Null for a platform admin, who has no account
+  accountId  String?   @map("account_id") @db.Uuid
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
   lastUsedAt DateTime  @default(now()) @map("last_used_at") @db.Timestamptz
   endedAt    DateTime? @map("ended_at") @db.Timestamptz
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  account       Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account       Account?       @relation(fields: [accountId], references: [id], onDelete: Cascade)
   refreshTokens RefreshToken[]
 
   @@index([userId])
+  @@index([accountId])
   @@map("sessions")
 }
 

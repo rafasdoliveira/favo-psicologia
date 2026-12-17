@@ -222,6 +222,7 @@ describe('sign in and out', () => {
         id: user.id,
         name: 'Ana Souza',
         email,
+        platformAdmin: false,
         account: { id: user.memberships[0].accountId, name: user.memberships[0].account.name },
       })
     })

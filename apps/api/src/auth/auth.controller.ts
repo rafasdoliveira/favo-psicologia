@@ -25,7 +25,8 @@ import type { EmailOnlyInput, SignUpData } from '@favo/shared'
 import type { Request, Response } from 'express'
 import { RateLimit } from '../common/rate-limit.guard'
 import { SchemaValidationPipe } from '../common/schema-validation.pipe'
-import { Auth, type AuthContext } from './access-token.guard'
+import { Auth, type SessionContext } from './access-token.guard'
+import { For } from './audience.decorator'
 import { Public } from './public.decorator'
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refresh-cookie'
 import { PasswordResetService } from './password-reset.service'
@@ -128,8 +129,9 @@ export class AuthController {
     throw new BadRequestException({ message: AUTH_MESSAGES.invalidData, fields: parsed.fields })
   }
 
+  @For('everyone')
   @Get('me')
-  me(@Auth() auth: AuthContext) {
+  me(@Auth() auth: SessionContext) {
     return this.sessions.me(auth.userId, auth.accountId)
   }
 }

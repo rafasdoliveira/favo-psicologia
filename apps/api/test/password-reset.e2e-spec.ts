@@ -67,7 +67,7 @@ describe('reset a forgotten password', () => {
   }
 
   async function passwordIs(email: string, password: string) {
-    return verify((await userOf(email)).passwordHash, password)
+    return verify((await userOf(email)).passwordHash!, password)
   }
 
   function resetEmailsTo(email: string) {
