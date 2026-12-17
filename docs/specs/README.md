@@ -19,3 +19,6 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-011](SPEC-011-write-and-read-progress-notes.md) | Write and read progress notes | US-006 (#16) | implemented | #60 |
 | [SPEC-012](SPEC-012-correct-a-progress-note.md) | Correct a progress note | US-006 (#16) | implemented | #61 |
 | [SPEC-013](SPEC-013-open-and-follow-support-tickets.md) | Open and follow support tickets | US-007 (#17) | implemented | #70 |
+| [SPEC-014](SPEC-014-manage-accounts-as-the-platform-admin.md) | Sign in as the platform admin and manage the accounts | US-008 (#18) | draft | — |
+| [SPEC-015](SPEC-015-answer-and-close-support-tickets.md) | Answer and close support tickets | US-008 (#18) | draft | — |
+| [SPEC-016](SPEC-016-see-the-usage-numbers.md) | See the usage numbers of the platform | US-008 (#18) | draft | — |
