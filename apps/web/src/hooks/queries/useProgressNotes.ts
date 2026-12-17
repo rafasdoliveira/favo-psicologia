@@ -3,10 +3,11 @@ import { progressNoteKeys } from '@/hooks/queryKeys'
 import { appointmentsApi, progressNotesApi } from '@/lib/api'
 import { CLINICAL_CONTENT } from './clinicalContent'
 
-export function useProgressNotesQuery(patientId: string, query: { page: number; size: number }) {
+export function useProgressNotesQuery(patientId: string, query: { page: number; size: number }, enabled = true) {
   return useQuery({
     queryKey: progressNoteKeys.list(patientId, query),
     queryFn: () => progressNotesApi.list(patientId, query),
+    enabled,
     ...CLINICAL_CONTENT,
   })
 }

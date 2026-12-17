@@ -26,6 +26,7 @@ The screens under `/admin` are for the platform admin, on a computer and now and
 - A surface is the `Card` or its classes, `rounded-xl border border-line bg-surface`, with `p-4` and no shadow; only what floats (dialog, menu) has one. A list is `listStyles`, and the whole row is the link, with `rowLinkStyles`: the hover follows the rounded corners and the focus is drawn inside
 - A list whose rows have several values shows them in aligned columns with titles (`BilledAppointments`), and on the phone in two lines without titles. Search and filters of one list go at its top, and the size of the page and the count at its foot, inside the same surface (`PatientsPage`)
 - Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a select with names of patients has `max-w-full`. Nothing scrolls sideways at 360 px
+- A history in time (the progress notes) is a timeline (`NoteTimeline`): a summary on top with counts and dates, never clinical text, and the items on a vertical line grouped by month in Brasília time, the most recent first, with the date beside the text on the computer and above it on the phone
 - What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it
 
 ## Colors
@@ -68,6 +69,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Success and error messages | `Notice` and `FormAlert`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Failure to load | `LoadFailure`, in `apps/web/src/components/LoadFailure.tsx` |
 | Pages of a list | `Paged`, in `apps/web/src/components/Paged.tsx` |
+| History in time, with its summary | `NoteTimeline` and `NotesSummary`, in `apps/web/src/pages/records/NoteTimeline.tsx` |
 | Confirmation | `AlertDialog`, in `apps/web/src/components/ui/index.tsx` |
 | Leaving with something not saved | `useUnsavedChanges`, in `apps/web/src/hooks/useUnsavedChanges.ts` |
 | Message left for the next page | `useNotice`, in `apps/web/src/hooks/useNotice.ts` |
