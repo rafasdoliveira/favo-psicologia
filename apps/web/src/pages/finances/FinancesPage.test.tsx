@@ -153,6 +153,15 @@ describe('FinancesPage', () => {
     expect(screen.getAllByRole('link')[0]).toHaveAttribute('href', '/schedule/a1')
   })
 
+  it('#85 · the list has a title for each column', async () => {
+    // Act
+    renderFinances()
+
+    // Assert
+    const titles = (await screen.findByText('Data e horário')).parentElement
+    expect([...titles!.children].map((title) => title.textContent)).toEqual(['Data e horário', 'Paciente', 'Valor', 'Situação'])
+  })
+
   it('AC-9 · a situation filters the list and leaves the totals as they are', async () => {
     // Arrange
     const { user } = renderFinances()

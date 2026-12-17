@@ -122,6 +122,19 @@ describe('PatientsPage', () => {
     expect(screen.queryByRole('button', { name: 'Mostrar mais' })).not.toBeInTheDocument()
   })
 
+  it('#85 · the foot of the list says how many are shown, with "Pacientes por página"', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'list').mockResolvedValue(page([adultSummary], 2))
+
+    // Act
+    renderPage()
+
+    // Assert
+    const count = await screen.findByText('1 de 2 pacientes')
+    expect(screen.getByRole('list').compareDocumentPosition(count)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.getByRole('list').compareDocumentPosition(screen.getByLabelText('Pacientes por página'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
   it('AC-18 · "Pacientes por página" reloads the list from the first patient', async () => {
     // Arrange
     const list = vi.spyOn(patientsApi, 'list').mockResolvedValue(page([adultSummary], 1))

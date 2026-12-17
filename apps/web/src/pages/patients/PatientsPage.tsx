@@ -4,7 +4,7 @@ import { formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { PatientSummary } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
 import { LoadFailure } from '@/components/LoadFailure'
-import { Button, Input, Label, selectStyles } from '@/components/ui/index'
+import { Button, Input, Label, listStyles, rowLinkStyles, selectStyles } from '@/components/ui/index'
 import { usePatientsQuery } from '@/hooks/queries/usePatients'
 import { cn } from '@/lib/utils'
 import { years } from './format'
@@ -25,6 +25,8 @@ export function PatientsPage() {
 
   const query = usePatientsQuery({ search, status: showInactive ? 'all' : 'active', size })
   const patients = query.data?.pages.flatMap((page) => page.patients) ?? []
+  const total = query.data?.pages[query.data.pages.length - 1]?.total ?? 0
+  const empty = query.isSuccess && patients.length === 0
 
   return (
     <div className="space-y-4">
@@ -35,51 +37,71 @@ export function PatientsPage() {
         </Link>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[200px] flex-1 space-y-1.5">
-          <Label htmlFor="patient-search">Buscar paciente</Label>
-          <Input id="patient-search" type="search" value={typed} onChange={(event) => setTyped(event.target.value)} />
+      <div className={listStyles}>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 p-4">
+          <div className="w-full space-y-1.5 sm:max-w-md">
+            <Label htmlFor="patient-search">Buscar paciente</Label>
+            <Input id="patient-search" type="search" value={typed} onChange={(event) => setTyped(event.target.value)} />
+          </div>
+          <label className="flex items-center gap-2 text-sm text-body sm:h-10">
+            <input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} />
+            Mostrar inativos
+          </label>
         </div>
-        <label className="flex items-center gap-2 text-sm text-body">
-          <input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} />
-          Mostrar inativos
-        </label>
-        <div className="space-y-1.5">
-          <Label htmlFor="patient-page-size">Pacientes por página</Label>
-          <select
-            id="patient-page-size"
-            value={size}
-            onChange={(event) => setSize(Number(event.target.value))}
-            className={selectStyles}
-          >
-            {PAGE_SIZES.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
+
+        {query.isPending && <p className="p-4 text-sm text-muted">Carregando...</p>}
+        {query.isError && (
+          <div className="p-4">
+            <LoadFailure onRetry={() => void query.refetch()} />
+          </div>
+        )}
+        {empty && <EmptyList search={search} />}
+
+        {patients.length > 0 && (
+          <ul className="divide-y divide-line">
+            {patients.map((patient) => (
+              <li key={patient.id}>
+                <PatientItem patient={patient} />
+              </li>
             ))}
-          </select>
-        </div>
+          </ul>
+        )}
+
+        {/* Stays while another size loads, so the select keeps the focus */}
+        {!empty && (
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="patient-page-size" className="font-normal text-muted">
+                Pacientes por página
+              </Label>
+              <select
+                id="patient-page-size"
+                value={size}
+                onChange={(event) => setSize(Number(event.target.value))}
+                className={selectStyles}
+              >
+                {PAGE_SIZES.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-4">
+              {total > 0 && (
+                <span className="text-sm text-muted">
+                  {patients.length} de {total} {total === 1 ? 'paciente' : 'pacientes'}
+                </span>
+              )}
+              {query.hasNextPage && (
+                <Button variant="outline" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage}>
+                  Mostrar mais
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
-
-      {query.isPending && <p className="text-sm text-muted">Carregando...</p>}
-      {query.isError && <LoadFailure onRetry={() => void query.refetch()} />}
-      {query.isSuccess && patients.length === 0 && <EmptyList search={search} />}
-
-      {patients.length > 0 && (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
-          {patients.map((patient) => (
-            <li key={patient.id}>
-              <PatientItem patient={patient} />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {query.hasNextPage && (
-        <Button variant="outline" className="w-full" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-          Mostrar mais
-        </Button>
-      )}
     </div>
   )
 }
@@ -89,27 +111,25 @@ function PatientItem({ patient }: Readonly<{ patient: PatientSummary }>) {
     ? formatPhone(patient.phone)
     : patient.firstGuardian && `Responsável: ${patient.firstGuardian.name} · ${formatPhone(patient.firstGuardian.phone)}`
   return (
-    <Link to={`/patients/${patient.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-ink">
-          {patient.displayName}
-          {!patient.active && (
-            <span className="ml-2 rounded bg-subtle px-1.5 py-0.5 text-xs font-medium text-muted">Inativo</span>
-          )}
-        </p>
-        <p className="text-xs text-muted">
-          {years(patient.age)}
-          {contact && ` · ${contact}`}
-        </p>
-      </div>
+    <Link to={`/patients/${patient.id}`} className={cn(rowLinkStyles, 'block')}>
+      <p className="truncate text-sm font-medium text-ink">
+        {patient.displayName}
+        {!patient.active && (
+          <span className="ml-2 rounded bg-subtle px-1.5 py-0.5 text-xs font-medium text-muted">Inativo</span>
+        )}
+      </p>
+      <p className="text-xs text-muted">
+        {years(patient.age)}
+        {contact && ` · ${contact}`}
+      </p>
     </Link>
   )
 }
 
 function EmptyList({ search }: Readonly<{ search: string }>) {
-  if (search) return <p className="text-sm text-muted">{PATIENT_MESSAGES.noMatch(search)}</p>
+  if (search) return <p className="p-4 text-sm text-muted">{PATIENT_MESSAGES.noMatch(search)}</p>
   return (
-    <div className="space-y-3 rounded-lg border border-dashed border-line p-6 text-center">
+    <div className="space-y-3 p-6 text-center">
       <p className="text-sm text-muted">{PATIENT_MESSAGES.noPatients}</p>
       <Link to="/patients/new" className={cn(buttonLink, 'w-auto px-6')}>
         Cadastrar paciente

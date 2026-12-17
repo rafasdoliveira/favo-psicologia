@@ -62,6 +62,15 @@ describe('PatientFinances', () => {
     expect(await section.findByText(BILLING_MESSAGES.nothingDue)).toBeInTheDocument()
   })
 
+  it('#85 · says it right below the title, before the totals', async () => {
+    // Act
+    const { section } = await openRecord()
+
+    // Assert
+    const message = await section.findByText(BILLING_MESSAGES.nothingDue)
+    expect(message.previousElementSibling).toBe(section.getByRole('heading', { name: 'Financeiro' }))
+  })
+
   it('AC-16 · an inactive patient still has the section', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue({ ...adult, id: 'p1', active: false })

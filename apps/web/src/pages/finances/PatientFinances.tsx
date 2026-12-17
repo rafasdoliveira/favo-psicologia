@@ -16,10 +16,10 @@ export function PatientFinances({ patientId }: Readonly<{ patientId: string }>) 
       <h2 id="record-finances" className="text-sm font-semibold text-ink">
         Financeiro
       </h2>
+      {due.isSuccess && due.data.total === 0 && <p className="text-sm text-muted">{BILLING_MESSAGES.nothingDue}</p>}
       {failed.length > 0 && <LoadFailure onRetry={() => failed.forEach((query) => void query.refetch())} />}
       {(summary.isPending || due.isPending) && <p className="text-sm text-muted">Carregando...</p>}
       {summary.data && <Totals summary={summary.data} />}
-      {due.isSuccess && due.data.total === 0 && <p className="text-sm text-muted">{BILLING_MESSAGES.nothingDue}</p>}
       {due.data && due.data.total > 0 && (
         <div className="space-y-2">
           <h3 className="text-xs font-medium text-muted">Pagamentos pendentes</h3>

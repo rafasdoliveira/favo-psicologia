@@ -23,7 +23,8 @@ The screens under `/admin` are for the platform admin, on a computer and now and
 - Before signing in, every page uses `AuthLayout`
 - Order of a page: the link back ("Voltar para a agenda"), the `h1` with the actions beside it, the notice, the filters, the content
 - One `h1` per page (`text-xl font-semibold text-ink`); sections with `h2` (`text-sm font-semibold text-ink`)
-- A surface is the `Card` or its classes, `rounded-xl border border-line bg-surface`, with `p-4` and no shadow; only what floats (dialog, menu) has one. A list is that surface with `divide-y divide-line`, and the whole row is the link
+- A surface is the `Card` or its classes, `rounded-xl border border-line bg-surface`, with `p-4` and no shadow; only what floats (dialog, menu) has one. A list is `listStyles`, and the whole row is the link, with `rowLinkStyles`: the hover follows the rounded corners and the focus is drawn inside
+- A list whose rows have several values shows them in aligned columns with titles (`BilledAppointments`), and on the phone in two lines without titles. Search and filters of one list go at its top, and the size of the page and the count at its foot, inside the same surface (`PatientsPage`)
 - Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a select with names of patients has `max-w-full`. Nothing scrolls sideways at 360 px
 - What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it
 
@@ -59,6 +60,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | The look of a button in a link or a part of a dialog | `buttonStyles({ variant })`, in the same file |
 | Native select | `selectStyles`, in the same file |
 | Surface | `Card`, in the same file |
+| List and its rows | `listStyles` and `rowLinkStyles`, in the same file |
 | Link that looks like the main button | `buttonLink`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Text field with label, hint and error | `TextField`, in `apps/web/src/components/auth/TextField.tsx` |
 | Labeled select or textarea with error | `ChoiceField`, in `apps/web/src/pages/schedule/form-parts.tsx` |

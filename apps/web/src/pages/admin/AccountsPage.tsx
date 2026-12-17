@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  listStyles,
 } from '@/components/ui/index'
 import { useSetAccountActive } from '@/hooks/mutations/useSetAccountActive'
 import { usePlatformAccountsQuery } from '@/hooks/queries/usePlatformAccounts'
@@ -68,7 +69,7 @@ export function AccountsPage() {
       {accounts.data?.total === 0 && <p className="text-sm text-muted">{PLATFORM_ADMIN_MESSAGES.noAccounts}</p>}
       {accounts.data && accounts.data.total > 0 && (
         <Paged list={accounts.data} onPage={openPage}>
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+          <ul className={listStyles}>
             {accounts.data.accounts.map((account) => (
               <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                 <AccountItem account={account} />
