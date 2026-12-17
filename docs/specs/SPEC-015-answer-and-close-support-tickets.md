@@ -1,9 +1,9 @@
 # SPEC-015 · Answer and close support tickets
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-17
 - **Date:** 2026-12-17
 - **User story:** US-008 (#18)
 - **Issue:** —
@@ -73,7 +73,7 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
-Proposed by the agent, to be confirmed at the approval; none blocks AC-1:
+Proposed by the agent and confirmed by the owner at the approval (2026-12-17); none blocks AC-1:
 
 - **One answer at a time (AC-8):** the platform answers once and waits for the psychologist, as she does for the platform (SPEC-013). It avoids the same answer stored twice; the cost is not being able to complete an answer already sent.
 - **No e-mail when a ticket is opened:** the admin has to look at the list. If tickets are forgotten, a warning becomes its own story.
