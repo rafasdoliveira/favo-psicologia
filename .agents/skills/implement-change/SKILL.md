@@ -23,7 +23,7 @@ Before changing any file, make sure the task has its issue and branch, following
 ## 1. Understand before touching
 
 - Read the code involved and its surroundings: existing patterns are followed, not reinvented.
-- Check `docs/agents/current-state.md` and the topic's ADRs (`docs/adr/README.md`).
+- Check `docs/agents/current-state.md` and the topic's ADRs (`docs/adr/README.md`); for a screen, also the design guide, `docs/agents/design.md`.
 - If the task uses an integration (API, queue, another system's database), check the contract before writing code. Do not invent fields or endpoints.
 - If the task depends on something that does not exist yet (endpoint, shared component, permission), stop and tell the user, unless the task is precisely to create that piece. Do not improvise a local version.
 - If the request is ambiguous enough to lead to different implementations, ask before starting. If it is only a detail, decide and mention the decision in the summary.
@@ -62,7 +62,7 @@ Run the commands from step 4 of the "Workflow" in `AGENTS.md`, in order, and fix
 
 ## 6. Finish
 
-Before the summary, ask the `code-reviewer` agent (Claude Code) to review the diff and fix what it points out; in another tool, do the check described in `.claude/agents/code-reviewer.md`. If the task made a decision that applies beyond it, write the ADR (`record-decision` skill) in the same PR.
+Before the summary, ask the `code-reviewer` agent (Claude Code) to review the diff and fix what it points out; in another tool, do the check described in `.claude/agents/code-reviewer.md`. If a screen or component of `apps/web` changed, do the same with the `ux-reviewer` agent (`.claude/agents/ux-reviewer.md`). If the task made a decision that applies beyond it, write the ADR (`record-decision` skill) in the same PR.
 
 End with a short summary containing:
 
