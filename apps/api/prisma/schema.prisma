@@ -353,6 +353,8 @@ model SupportTicket {
 
   @@index([accountId, userId, lastMessageAt])
   @@index([userId])
+  /// The lists of the platform admin, by status (SPEC-015)
+  @@index([status, lastMessageAt])
   @@map("support_tickets")
 }
 

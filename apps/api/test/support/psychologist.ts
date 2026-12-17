@@ -30,6 +30,7 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     userId: signedIn.body.user.id as string,
     accountId,
     patientId,
+    as,
     addPatient,
     addChild: async () => {
       const birthDate = `${Number(todayInSaoPaulo().slice(0, 4)) - 9}-05-20`
