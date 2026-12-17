@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-17
 - **Date:** 2026-12-17
 - **User story:** US-008 (#18)
-- **Issue:** —
+- **Issue:** #79
 - **Type:** feat
 - **Area:** `apps/api` (`platform-admin`), `packages/shared`, `apps/web` (pages under `/admin/tickets`)
 - **Source:** US-008 (#18); code of `apps/api` and `apps/web` (checked on 2026-12-17)
