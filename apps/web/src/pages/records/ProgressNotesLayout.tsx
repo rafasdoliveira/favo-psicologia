@@ -13,7 +13,7 @@ interface ProgressNotesLayoutProps {
 
 export function ProgressNotesLayout({ patient, title, notes, titleRef, children }: Readonly<ProgressNotesLayoutProps>) {
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="space-y-5">
       <Link to={notes ?? `/patients/${patient.id}`} className="text-sm text-primary hover:underline">
         {notes ? 'Voltar para as evoluções' : 'Voltar para o paciente'}
       </Link>

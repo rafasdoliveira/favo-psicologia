@@ -81,7 +81,7 @@ function DashboardLayout() {
         </header>
 
         {/* ── Content ── */}
-        <div className="mx-auto w-full max-w-[1440px] flex-1 p-4 md:p-6 pb-24 md:pb-6 print:!p-0">
+        <div className="flex-1 p-4 md:p-6 pb-24 md:pb-6 print:!p-0">
           {current.id === 'agenda' && <ScheduleRoutes />}
           {current.id === 'financeiro' && <FinancesPage />}
           {current.id === 'pacientes' && <PatientRoutes />}

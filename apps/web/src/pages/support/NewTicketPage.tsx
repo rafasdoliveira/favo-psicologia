@@ -41,7 +41,7 @@ export function NewTicketPage() {
   }
 
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       {backToTickets}
       <h1 className="text-xl font-semibold text-ink">Abrir chamado</h1>
       <form onSubmit={handleSubmit} noValidate className="space-y-5">

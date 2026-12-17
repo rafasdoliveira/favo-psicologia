@@ -2,8 +2,9 @@ import { useId, useRef } from 'react'
 import { todayInSaoPaulo, YES_NO_LABELS } from '@favo/shared'
 import type { AnamnesisQuestion } from '@favo/shared'
 import { Input, Label, Textarea } from '@/components/ui/index'
+import { MaskedInput } from '@/components/ui/masked-input'
 
-const INPUT_TYPES = { short: 'text', date: 'date', phone: 'tel' } as const
+const INPUT_TYPES = { short: 'text', date: 'date' } as const
 
 interface QuestionFieldProps {
   question: AnamnesisQuestion
@@ -75,9 +76,11 @@ export function QuestionField({ question, value, error, onChange }: Readonly<Que
         {label}
         {mark}
       </Label>
-      {kind === 'long' ? (
-        <Textarea {...props} rows={4} onChange={(event) => onChange(event.target.value)} />
-      ) : (
+      {kind === 'long' && <Textarea {...props} rows={4} onChange={(event) => onChange(event.target.value)} />}
+      {kind === 'phone' && (
+        <MaskedInput {...props} name={question.id} type="tel" mask="phone" autoComplete="off" onChange={(event) => onChange(event.target.value)} />
+      )}
+      {(kind === 'short' || kind === 'date') && (
         <Input
           {...props}
           name={question.id}

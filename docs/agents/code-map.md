@@ -95,6 +95,7 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/web/src/lib/page-param.ts`  | The `?page=` of a list in the address |
 | `apps/web/src/lib/query-client.ts` | The TanStack Query client of the app and of the tests: without a connection a save fails at once and is never sent later by itself |
 | `apps/web/src/lib/safe-next.ts`   | The path to open after the sign-in, only inside the app |
+| `apps/web/src/lib/masks.ts`       | The symbols of a phone or CPF while it is typed, used by `MaskedInput` in `components/ui/` |
 | `apps/web/src/lib/utils.ts`       | `cn`, which joins the Tailwind classes |
 | `apps/web/src/contexts/AuthContext.tsx` | Session: the signed-in user, sign-in, sign-out and the notice for the sign-in screen |
 | `apps/web/vite.config.js`         | Vite: `@` alias, `/api` proxy to the API, Vitest setup                 |

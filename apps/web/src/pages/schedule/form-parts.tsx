@@ -60,9 +60,11 @@ interface SessionFieldsProps {
   onChange: (changes: Partial<SessionForm>) => void
   /** Comes before the other fields, such as the patient of a new appointment. */
   children?: ReactNode
+  /** Comes after them, such as the fee. */
+  last?: ReactNode
 }
 
-export function SessionFields({ form, fields, onChange, children }: Readonly<SessionFieldsProps>) {
+export function SessionFields({ form, fields, onChange, children, last }: Readonly<SessionFieldsProps>) {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -96,6 +98,7 @@ export function SessionFields({ form, fields, onChange, children }: Readonly<Ses
           onChange={(event) => onChange({ duration: event.target.value })}
           error={fields.durationMinutes}
         />
+        {last}
       </div>
 
       <ChoiceField label="Observações" error={fields.notes}>

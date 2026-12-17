@@ -39,15 +39,17 @@ export function AnamnesisCorrection({ patientId, anamnesis, onCorrected }: Reado
           className="space-y-5 rounded-xl border border-line bg-surface p-4"
         >
           <legend className="px-1 text-sm font-semibold text-ink">{section.title}</legend>
-          {section.questions.map((question) => (
-            <QuestionField
-              key={question.id}
-              question={question}
-              value={answers[question.id] ?? ''}
-              error={errors[question.id]}
-              onChange={(value) => change(question.id, value)}
-            />
-          ))}
+          <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-2">
+            {section.questions.map((question) => (
+              <QuestionField
+                key={question.id}
+                question={question}
+                value={answers[question.id] ?? ''}
+                error={errors[question.id]}
+                onChange={(value) => change(question.id, value)}
+              />
+            ))}
+          </div>
         </fieldset>
       ))}
       {alert && <FormAlert>{alert}</FormAlert>}

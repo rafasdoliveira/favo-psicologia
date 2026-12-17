@@ -115,15 +115,17 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
 
       <fieldset disabled={save.isPending} className="space-y-5">
         <legend className="sr-only">{section.title}</legend>
-        {section.questions.map((question) => (
-          <QuestionField
-            key={question.id}
-            question={question}
-            value={answers[question.id] ?? ''}
-            error={errors[question.id]}
-            onChange={(value) => change(question.id, value)}
-          />
-        ))}
+        <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-2">
+          {section.questions.map((question) => (
+            <QuestionField
+              key={question.id}
+              question={question}
+              value={answers[question.id] ?? ''}
+              error={errors[question.id]}
+              onChange={(value) => change(question.id, value)}
+            />
+          ))}
+        </div>
 
         <div className="flex flex-wrap gap-3 border-t border-line pt-4">
           {number > 1 && (

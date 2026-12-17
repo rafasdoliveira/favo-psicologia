@@ -32,7 +32,7 @@ export function AnamnesisRecord({ patient, content, status }: Readonly<Anamnesis
       {ANAMNESIS_SECTIONS.map((section) => (
         <section key={section.title} aria-label={section.title} className="space-y-3 rounded-xl border border-line bg-surface p-4 print:border-0 print:p-0">
           <h2 className="text-base font-semibold text-ink print:break-after-avoid">{section.title}</h2>
-          <dl className="space-y-3 text-sm">
+          <dl className="grid gap-x-8 gap-y-3 text-sm lg:grid-cols-2 print:block print:space-y-3">
             {section.questions.map((question) => {
               const answer = answers[question.id]
               return (

@@ -18,8 +18,8 @@ The screens under `/admin` are for the platform admin, on a computer and now and
 
 ## Layout
 
-- The frame (sidebar, header, mobile menu, padding, limit of 1440 px) belongs to `Dashboard.tsx`. The content starts at the left and uses the width available, never a narrow column in the middle
-- Lists, the schedule and the finances take the whole width. A form goes up to `max-w-5xl`, in columns; a page to read or write long texts, up to `max-w-4xl`, with lines of at most `max-w-[75ch]`, beyond which reading tires
+- The frame (sidebar, header, mobile menu, padding) belongs to `Dashboard.tsx`. Every screen uses all the width available: no `max-w-*` on a page or a form
+- The width is filled with columns: fields in up to three (`sm:grid-cols-2 lg:grid-cols-3`), questions and answers in two, texts in cards side by side (`NOTE_GRID`). A text to read keeps lines of at most `max-w-[75ch]` inside its card, beyond which reading tires
 - Before signing in, every page uses `AuthLayout`
 - Order of a page: the link back ("Voltar para a agenda"), the `h1` with the actions beside it, the notice, the filters, the content
 - One `h1` per page (`text-xl font-semibold text-ink`); sections with `h2` (`text-sm font-semibold text-ink`)
@@ -60,6 +60,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | The look of a button in a link or a part of a dialog | `buttonStyles({ variant })`, in the same file |
 | Native select | `selectStyles`, in the same file |
 | Surface | `Card`, in the same file |
+| Phone or CPF field | `TextField` with `mask`, or `MaskedInput` in `apps/web/src/components/ui/masked-input.tsx` |
 | List and its rows | `listStyles` and `rowLinkStyles`, in the same file |
 | Link that looks like the main button | `buttonLink`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Text field with label, hint and error | `TextField`, in `apps/web/src/components/auth/TextField.tsx` |
