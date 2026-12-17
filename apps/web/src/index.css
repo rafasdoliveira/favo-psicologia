@@ -3,8 +3,32 @@
 @tailwind utilities;
 
 @layer base {
+  /* Colors as RGB channels, so Tailwind can apply opacity; what each one is for is in docs/agents/design.md */
+  :root {
+    --primary: 31 95 102; /* #1F5F66 */
+    --primary-strong: 23 74 80; /* #174A50 */
+    --primary-soft: 227 240 240; /* #E3F0F0 */
+    --accent: 224 163 58; /* #E0A33A */
+    --canvas: 250 248 245; /* #FAF8F5 */
+    --surface: 255 255 255; /* #FFFFFF */
+    --subtle: 243 239 233; /* #F3EFE9 */
+    --ink: 41 37 36; /* #292524 */
+    --body: 68 64 60; /* #44403C */
+    --muted: 107 100 94; /* #6B645E */
+    --line: 231 226 219; /* #E7E2DB */
+    --field: 140 133 125; /* #8C857D */
+    --danger: 180 35 24; /* #B42318 */
+    --danger-strong: 143 27 18; /* #8F1B12 */
+    --danger-soft: 254 243 242; /* #FEF3F2 */
+    --warning: 122 75 10; /* #7A4B0A */
+    --warning-soft: 252 243 224; /* #FCF3E0 */
+  }
   * { box-sizing: border-box; }
   body {
-    @apply bg-slate-50 text-slate-900 font-sans antialiased;
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply h-4 w-4 accent-primary;
   }
 }

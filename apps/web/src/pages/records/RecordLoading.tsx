@@ -20,18 +20,18 @@ function wayBack(refusal: string | undefined, patientPath: string) {
 /** While what a page needs is not read, or why it could not be. */
 export function RecordLoading({ patientId, queries }: Readonly<RecordLoadingProps>) {
   const failed = queries.filter((query) => query.isError)
-  if (failed.length === 0) return <p className="text-sm text-slate-500">Carregando...</p>
+  if (failed.length === 0) return <p className="text-sm text-muted">Carregando...</p>
   const refusal = failed.map((query) => query.error).find((error) => error instanceof ApiRequestError && [403, 404].includes(error.status))
   const [back, label] = wayBack(refusal?.message, `/patients/${patientId}`)
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
+    <div className="max-w-4xl space-y-3">
       <FormAlert>{refusal?.message ?? AUTH_MESSAGES.unexpected}</FormAlert>
       {!refusal && (
         <Button variant="outline" onClick={() => failed.forEach((query) => void query.refetch())}>
           Tentar novamente
         </Button>
       )}
-      <Link to={back} className="block text-sm text-verde hover:underline">
+      <Link to={back} className="block text-sm text-primary hover:underline">
         {label}
       </Link>
     </div>

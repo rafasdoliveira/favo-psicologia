@@ -9,6 +9,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  buttonStyles,
 } from '@/components/ui/index'
 import { UnsavedChangesContext, type LeaveTexts } from '@/hooks/useUnsavedChanges'
 
@@ -60,11 +61,11 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
             <AlertDialogDescription>{leaving?.texts.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <AlertDialogCancel className={buttonStyles({ variant: 'outline' })}>
               {leaving?.texts.stay}
             </AlertDialogCancel>
             <AlertDialogAction
-              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+              className={buttonStyles({ variant: 'destructive' })}
               onClick={() => leaving?.go()}
             >
               {action}

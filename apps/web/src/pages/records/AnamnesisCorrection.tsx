@@ -36,9 +36,9 @@ export function AnamnesisCorrection({ patientId, anamnesis, onCorrected }: Reado
         <fieldset
           key={section.title}
           disabled={correct.isPending}
-          className="space-y-5 rounded-lg border border-slate-200 bg-white p-4"
+          className="space-y-5 rounded-xl border border-line bg-surface p-4"
         >
-          <legend className="px-1 text-sm font-semibold text-slate-900">{section.title}</legend>
+          <legend className="px-1 text-sm font-semibold text-ink">{section.title}</legend>
           {section.questions.map((question) => (
             <QuestionField
               key={question.id}
@@ -61,7 +61,7 @@ export function AnamnesisCorrection({ patientId, anamnesis, onCorrected }: Reado
             Cancelar
           </Button>
         ) : (
-          <Link to={`/patients/${patientId}/anamnesis`} className="text-sm text-slate-600 hover:underline">
+          <Link to={`/patients/${patientId}/anamnesis`} className="text-sm text-muted hover:underline">
             Cancelar
           </Link>
         )}

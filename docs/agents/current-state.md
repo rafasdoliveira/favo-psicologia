@@ -18,7 +18,6 @@ Rules for this file:
 - The support tickets are opened, followed and replied to in `/support` (SPEC-013), but nobody can answer or close one from the system until SPEC-015, which has to reach production together. What is done with a ticket that carries patient data goes with the retention policy (SPEC-013, risks).
 - Little of the code is still in Portuguese (the ids of the menu in `AppSidebar` and `Dashboard`); it is renamed as it is touched.
 - Lint: 2 oxlint warnings came with the code (an accessibility one in `components/ui`, a constant expression in a test); tracked in #4. The build warns that the bundle is over 500 kB (no code splitting yet).
-- The Inter font is no longer loaded (Google Fonts left `index.html` for SPEC-003, AC-10): the screens use the system font unless Inter is installed. Serving it from the app itself is pending.
 
 ## API and database
 

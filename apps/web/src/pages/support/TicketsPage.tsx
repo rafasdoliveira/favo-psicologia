@@ -18,17 +18,17 @@ export function TicketsPage() {
   const openPage = useCallback((next: number, replace = false) => setParams(pageQuery(next), { replace }), [setParams])
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-slate-900">Suporte</h1>
+        <h1 className="text-xl font-semibold text-ink">Suporte</h1>
         {openTicketLink}
       </div>
-      {tickets.isPending && <p className="text-sm text-slate-500">Carregando...</p>}
+      {tickets.isPending && <p className="text-sm text-muted">Carregando...</p>}
       {tickets.isError && <LoadFailure onRetry={() => void tickets.refetch()} />}
-      {tickets.data?.total === 0 && <p className="text-sm text-slate-500">{SUPPORT_MESSAGES.none}</p>}
+      {tickets.data?.total === 0 && <p className="text-sm text-muted">{SUPPORT_MESSAGES.none}</p>}
       {tickets.data && tickets.data.total > 0 && (
         <Paged list={tickets.data} onPage={openPage}>
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
             {tickets.data.tickets.map((ticket) => (
               <li key={ticket.id}>
                 <TicketItem ticket={ticket} />
@@ -43,12 +43,12 @@ export function TicketsPage() {
 
 function TicketItem({ ticket }: Readonly<{ ticket: SupportTicketSummary }>) {
   return (
-    <Link to={`/support/${ticket.id}`} className="block space-y-1 px-4 py-3 text-sm hover:bg-slate-50">
+    <Link to={`/support/${ticket.id}`} className="block space-y-1 px-4 py-3 text-sm hover:bg-canvas">
       <span className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 break-words font-medium text-slate-900">{ticket.subject}</span>
+        <span className="min-w-0 break-words font-medium text-ink">{ticket.subject}</span>
         <TicketStatusLabel status={ticket.status} />
       </span>
-      <span className="block text-xs text-slate-500">Última mensagem em {dateAtTime(ticket.lastMessageAt)}</span>
+      <span className="block text-xs text-muted">Última mensagem em {dateAtTime(ticket.lastMessageAt)}</span>
     </Link>
   )
 }

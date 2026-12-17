@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@favo/shared": "workspace:*",
+    "@fontsource-variable/figtree": "^5.3.1",
     "@radix-ui/react-alert-dialog": "^1.1.17",
     "@radix-ui/react-checkbox": "^1.1.1",
     "@radix-ui/react-collapsible": "^1.1.14",

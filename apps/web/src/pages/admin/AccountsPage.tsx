@@ -57,18 +57,18 @@ export function AccountsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <h1 ref={title} tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
+    <div className="space-y-4">
+      <h1 ref={title} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
         Contas
       </h1>
       {notice && <Notice>{notice}</Notice>}
       {error && <FormAlert>{error}</FormAlert>}
-      {accounts.isPending && <p className="text-sm text-slate-500">Carregando...</p>}
+      {accounts.isPending && <p className="text-sm text-muted">Carregando...</p>}
       {accounts.isError && <LoadFailure onRetry={() => void accounts.refetch()} />}
-      {accounts.data?.total === 0 && <p className="text-sm text-slate-500">{PLATFORM_ADMIN_MESSAGES.noAccounts}</p>}
+      {accounts.data?.total === 0 && <p className="text-sm text-muted">{PLATFORM_ADMIN_MESSAGES.noAccounts}</p>}
       {accounts.data && accounts.data.total > 0 && (
         <Paged list={accounts.data} onPage={openPage}>
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
             {accounts.data.accounts.map((account) => (
               <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                 <AccountItem account={account} />
@@ -97,18 +97,18 @@ function AccountItem({ account }: Readonly<{ account: AccountSummary }>) {
   return (
     <div className="min-w-0 space-y-1">
       <p className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 break-words font-medium text-slate-900">{account.name}</span>
+        <span className="min-w-0 break-words font-medium text-ink">{account.name}</span>
         <span
           className={cn(
             'rounded px-1.5 py-0.5 text-xs font-medium',
-            account.active ? 'bg-verde-claro text-verde-texto' : 'bg-slate-100 text-slate-600',
+            account.active ? 'bg-primary-soft text-primary-strong' : 'bg-subtle text-muted',
           )}
         >
           {account.active ? 'Ativa' : 'Desativada'}
         </span>
       </p>
-      <p className="break-all text-slate-600">{account.email}</p>
-      <p className="text-xs text-slate-500">Criada em {formatDateBr(saoPauloParts(account.createdAt).date)}</p>
+      <p className="break-all text-muted">{account.email}</p>
+      <p className="text-xs text-muted">Criada em {formatDateBr(saoPauloParts(account.createdAt).date)}</p>
     </div>
   )
 }

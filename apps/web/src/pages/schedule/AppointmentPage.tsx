@@ -22,6 +22,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  buttonStyles,
 } from '@/components/ui/index'
 import { useCancelAppointment, useUndoPayment } from '@/hooks/mutations/useAppointmentMutations'
 import { useAppointmentQuery } from '@/hooks/queries/useAppointments'
@@ -31,12 +32,11 @@ import { feeText, hasStarted, timeRange, typeLabel } from './format'
 import { FeeForm, PaymentForm } from './PaymentForms'
 import { RescheduleForm } from './RescheduleForm'
 
-const OUTLINE =
-  'rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50'
-const DANGER = 'rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700'
+const OUTLINE = buttonStyles({ variant: 'outline' })
+const DANGER = buttonStyles({ variant: 'destructive' })
 
 const backLink = (
-  <Link to="/schedule" className="text-sm text-verde hover:underline">
+  <Link to="/schedule" className="text-sm text-primary hover:underline">
     Voltar para a agenda
   </Link>
 )
@@ -46,12 +46,12 @@ export function AppointmentPage() {
   const { id = '' } = useParams()
   const query = useAppointmentQuery(id)
 
-  if (query.isPending) return <p className="text-sm text-slate-500">Carregando...</p>
+  if (query.isPending) return <p className="text-sm text-muted">Carregando...</p>
   // A failure to load it again keeps the appointment on the screen, and what is being typed in its form
   if (!query.data) {
     const notFound = query.error instanceof ApiRequestError && query.error.status === 404
     return (
-      <div className="mx-auto max-w-2xl space-y-3">
+      <div className="max-w-5xl space-y-3">
         {notFound ? <FormAlert>{APPOINTMENT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void query.refetch()} />}
         {backLink}
       </div>
@@ -105,9 +105,9 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="max-w-5xl space-y-4">
       {backLink}
-      <h1 className="text-lg font-semibold text-slate-900">{appointment.patientName}</h1>
+      <h1 className="break-words text-xl font-semibold text-ink">{appointment.patientName}</h1>
       {notice && <Notice>{notice}</Notice>}
       {error && <FormAlert>{error}</FormAlert>}
       {open === 'reschedule' ? (
@@ -119,7 +119,7 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
         />
       ) : (
         <>
-          <dl className="grid gap-x-6 gap-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
+          <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-line bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <Item label="Data e horário" value={`${formatDateBr(saoPauloParts(appointment.start).date)}, ${timeRange(appointment)}`} />
             <Item label="Tipo" value={typeLabel(appointment)} />
             <Item label="Duração" value={`${appointment.durationMinutes} minutos`} />
@@ -175,7 +175,7 @@ function ProgressNoteLink({ appointment }: Readonly<{ appointment: Appointment }
   const notes = `/patients/${appointment.patientId}/notes`
   const [to, label] = appointment.progressNoteId ? [notes, 'Ver evoluções'] : [`${notes}/new?appointmentId=${appointment.id}`, 'Escrever evolução']
   return (
-    <Link to={to} className="inline-block text-sm font-medium text-verde hover:underline">
+    <Link to={to} className="inline-block text-sm font-medium text-primary hover:underline">
       {label}
     </Link>
   )
@@ -252,8 +252,8 @@ function ConfirmDialog({ title, description, pending, actions }: Readonly<Confir
 function Item({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <div>
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="whitespace-pre-line text-slate-900">{value}</dd>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="whitespace-pre-line text-ink">{value}</dd>
     </div>
   )
 }

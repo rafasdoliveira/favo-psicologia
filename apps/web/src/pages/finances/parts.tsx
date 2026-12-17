@@ -16,9 +16,9 @@ export function Totals({ summary }: Readonly<{ summary: BillingSummary }>) {
 
 function Total({ label, amount }: Readonly<{ label: string; amount: string }>) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="text-lg font-semibold text-slate-900">{formatAmount(amount)}</dd>
+    <div className="rounded-xl border border-line bg-surface p-4">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="text-lg font-semibold text-ink">{formatAmount(amount)}</dd>
     </div>
   )
 }
@@ -35,7 +35,7 @@ export function BilledAppointments({ list, showPatient = false, onPage }: Readon
   // A payment may leave the list shorter than the page being read
   return (
     <Paged list={list} onPage={onPage}>
-      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
         {list.appointments.map((appointment) => (
           <li key={appointment.id}>
             <BilledAppointment appointment={appointment} showPatient={showPatient} />
@@ -48,12 +48,12 @@ export function BilledAppointments({ list, showPatient = false, onPage }: Readon
 
 function BilledAppointment({ appointment, showPatient }: Readonly<{ appointment: BillingAppointment; showPatient: boolean }>) {
   return (
-    <Link to={`/schedule/${appointment.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-slate-50">
-      <span className="text-slate-500">{dateAndTimeRange(appointment)}</span>
-      {showPatient && <span className="min-w-0 flex-1 truncate font-medium text-slate-900">{appointment.patientName}</span>}
-      <span className="ml-auto text-slate-900">{feeText(appointment.fee)}</span>
+    <Link to={`/schedule/${appointment.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-canvas">
+      <span className="text-muted">{dateAndTimeRange(appointment)}</span>
+      {showPatient && <span className="min-w-0 flex-1 truncate font-medium text-ink">{appointment.patientName}</span>}
+      <span className="ml-auto text-ink">{feeText(appointment.fee)}</span>
       {appointment.situation && (
-        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">{SITUATION_LABELS[appointment.situation]}</span>
+        <span className="rounded bg-subtle px-1.5 py-0.5 text-xs font-medium text-muted">{SITUATION_LABELS[appointment.situation]}</span>
       )}
     </Link>
   )

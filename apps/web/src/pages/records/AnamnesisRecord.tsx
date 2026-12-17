@@ -20,7 +20,7 @@ export function AnamnesisRecord({ patient, content, status }: Readonly<Anamnesis
   const { answers, psychologist } = content
   return (
     <div className="space-y-5">
-      <div className="text-sm text-slate-600">
+      <div className="text-sm text-muted">
         <p>{status}</p>
         {psychologist && (
           <p>
@@ -30,15 +30,15 @@ export function AnamnesisRecord({ patient, content, status }: Readonly<Anamnesis
       </div>
       <PatientIdentification patient={patient} />
       {ANAMNESIS_SECTIONS.map((section) => (
-        <section key={section.title} aria-label={section.title} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 print:border-0 print:p-0">
-          <h2 className="text-sm font-semibold text-slate-900 print:break-after-avoid">{section.title}</h2>
+        <section key={section.title} aria-label={section.title} className="space-y-3 rounded-xl border border-line bg-surface p-4 print:border-0 print:p-0">
+          <h2 className="text-base font-semibold text-ink print:break-after-avoid">{section.title}</h2>
           <dl className="space-y-3 text-sm">
             {section.questions.map((question) => {
               const answer = answers[question.id]
               return (
                 <div key={question.id}>
-                  <dt className="text-xs text-slate-500 print:break-after-avoid">{question.label}</dt>
-                  <dd className={cn('whitespace-pre-wrap break-words', answer ? 'text-slate-900' : 'text-slate-500')}>
+                  <dt className="text-sm text-muted print:break-after-avoid">{question.label}</dt>
+                  <dd className={cn('max-w-[75ch] whitespace-pre-wrap break-words text-base print:max-w-none print:text-sm', answer ? 'text-ink' : 'text-muted')}>
                     {answer ? answerText(question, answer) : ANAMNESIS_MESSAGES.noAnswer}
                   </dd>
                 </div>

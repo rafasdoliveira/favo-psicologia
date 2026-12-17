@@ -41,7 +41,7 @@ export function ProgressNotesPage() {
   return (
     <ProgressNotesLayout patient={patient.data} title="Evoluções" titleRef={title}>
       {notice && <Notice>{notice}</Notice>}
-      {notes.isPending && <p className="text-sm text-slate-500">Carregando...</p>}
+      {notes.isPending && <p className="text-sm text-muted">Carregando...</p>}
       <SectionFailure query={notes} />
       {notes.data && (
         <>
@@ -49,7 +49,7 @@ export function ProgressNotesPage() {
             Escrever evolução
           </Link>
           {notes.data.total === 0 ? (
-            <p className="text-sm text-slate-500">{PROGRESS_NOTE_MESSAGES.none}</p>
+            <p className="text-sm text-muted">{PROGRESS_NOTE_MESSAGES.none}</p>
           ) : (
             <Paged list={notes.data} onPage={openPage}>
               {notes.data.notes.map((note) => (
@@ -83,7 +83,7 @@ function NoteItem({ patientId, page, note }: Readonly<{ patientId: string; page:
         </>
       }
     >
-      {note.correctedAt && <p className="text-xs text-slate-500">Corrigida em {dateAtTime(note.correctedAt)}</p>}
+      {note.correctedAt && <p className="text-xs text-muted">Corrigida em {dateAtTime(note.correctedAt)}</p>}
     </NoteCard>
   )
 }

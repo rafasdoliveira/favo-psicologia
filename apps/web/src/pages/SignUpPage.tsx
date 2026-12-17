@@ -52,9 +52,9 @@ export function SignUpPage() {
       <AuthLayout title="Criar conta">
         <div className="space-y-4">
           <Notice>{sent}</Notice>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             Não recebeu?{' '}
-            <Link to="/resend-confirmation" className="text-verde hover:underline">
+            <Link to="/resend-confirmation" className="text-primary hover:underline">
               Enviar novo link
             </Link>
           </p>
@@ -96,19 +96,19 @@ export function SignUpPage() {
               aria-invalid={errors.acceptedTerms ? true : undefined}
               className="mt-0.5"
             />
-            <label htmlFor={termsId} className="text-sm text-slate-700">
+            <label htmlFor={termsId} className="text-sm text-body">
               Li e aceito os{' '}
-              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-verde hover:underline">
+              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline">
                 Termos de Uso
               </Link>{' '}
               e a{' '}
-              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-verde hover:underline">
+              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">
                 Política de Privacidade
               </Link>
             </label>
           </div>
           {errors.acceptedTerms && (
-            <p id={`${termsId}-error`} className="text-xs text-red-600">
+            <p id={`${termsId}-error`} className="text-xs text-danger">
               {errors.acceptedTerms}
             </p>
           )}
@@ -120,9 +120,9 @@ export function SignUpPage() {
           {signUp.isPending ? 'Criando conta...' : 'Criar conta'}
         </Button>
 
-        <p className="text-center text-sm text-slate-500">
+        <p className="text-center text-sm text-muted">
           Já tem conta?{' '}
-          <Link to="/sign-in" className="text-verde hover:underline">
+          <Link to="/sign-in" className="text-primary underline">
             Entrar
           </Link>
         </p>

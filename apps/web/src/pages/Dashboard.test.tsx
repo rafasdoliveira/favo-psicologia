@@ -50,6 +50,16 @@ describe('Dashboard', () => {
     expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument()
   })
 
+  it('shows the name of the product in the sidebar and in the mobile header', async () => {
+    // Act
+    renderDashboard('/schedule')
+
+    // Assert
+    await screen.findByRole('heading', { name: 'Agenda' })
+    expect(screen.getAllByText('Favo')).toHaveLength(2)
+    expect(screen.queryByText('Psycho')).not.toBeInTheDocument()
+  })
+
   it('"Pacientes" in the sidebar leads to the patients, and "Agenda" back to the schedule', async () => {
     // Arrange
     const { user } = renderDashboard('/patients')

@@ -62,26 +62,26 @@ function DashboardLayout() {
 
       <SidebarInset>
         {/* ── Desktop header ── */}
-        <header className="hidden md:flex print:!hidden sticky top-0 z-10 h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4">
+        <header className="hidden md:flex print:!hidden sticky top-0 z-10 h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
           <SidebarTrigger />
-          <div className="h-4 w-px bg-slate-200" />
-          <span className="text-sm font-medium text-slate-700">{current.label}</span>
+          <div className="h-4 w-px bg-line" />
+          <span className="text-sm font-medium text-body">{current.label}</span>
         </header>
 
         {/* ── Mobile header ── */}
-        <header className="flex md:hidden print:!hidden sticky top-0 z-10 h-14 shrink-0 items-center gap-2.5 border-b border-slate-200 bg-white px-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-verde-claro">
-            <Brain className="h-4 w-4 text-verde" />
+        <header className="flex md:hidden print:!hidden sticky top-0 z-10 h-14 shrink-0 items-center gap-2.5 border-b border-line bg-surface px-4">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/25">
+            <Brain className="h-4 w-4 text-primary-strong" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-900 leading-tight">Psycho</p>
-            <p className="text-[10px] text-slate-400 leading-tight">Agenda Psicológica</p>
+            <p className="text-sm font-semibold text-ink leading-tight">Favo</p>
+            <p className="text-xs text-muted leading-tight">Agenda Psicológica</p>
           </div>
-          <span className="ml-auto text-xs text-slate-500 font-medium">{current.label}</span>
+          <span className="ml-auto text-xs text-muted font-medium">{current.label}</span>
         </header>
 
         {/* ── Content ── */}
-        <div className="flex-1 p-4 md:p-6 pb-24 md:pb-6 print:!p-0">
+        <div className="mx-auto w-full max-w-[1440px] flex-1 p-4 md:p-6 pb-24 md:pb-6 print:!p-0">
           {current.id === 'agenda' && <ScheduleRoutes />}
           {current.id === 'financeiro' && <FinancesPage />}
           {current.id === 'pacientes' && <PatientRoutes />}
@@ -90,7 +90,7 @@ function DashboardLayout() {
         </div>
 
         {/* ── Mobile bottom navigation ── */}
-        <nav className="md:hidden print:!hidden fixed bottom-0 inset-x-0 z-20 border-t border-slate-200 bg-white">
+        <nav className="md:hidden print:!hidden fixed bottom-0 inset-x-0 z-20 border-t border-line bg-surface">
           <div className="flex">
             {tabs.map((tab) => (
               <button
@@ -98,7 +98,7 @@ function DashboardLayout() {
                 onClick={() => open(tab.id)}
                 className={cn(
                   'flex flex-1 flex-col items-center gap-1 py-3 text-xs font-medium transition-colors',
-                  current.id === tab.id ? 'text-verde' : 'text-slate-400 hover:text-slate-600'
+                  current.id === tab.id ? 'text-primary' : 'text-muted hover:text-ink'
                 )}
               >
                 <tab.icon className="h-5 w-5" />

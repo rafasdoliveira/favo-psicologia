@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 // ── Button ──────────────────────────────────────────────────────────────────
 
-type ButtonVariant = 'default' | 'destructive' | 'outline' | 'ghost' | 'indigo'
+type ButtonVariant = 'default' | 'destructive' | 'outline' | 'ghost'
 type ButtonSize = 'default' | 'sm' | 'lg' | 'icon'
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -14,30 +14,32 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ButtonSize
 }
 
-export function Button({ className, variant = 'default', size = 'default', ...props }: ButtonProps) {
-  return (
-    <button
-      className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde disabled:opacity-50 disabled:cursor-not-allowed',
-        {
-          'bg-verde text-white hover:bg-verde-escuro': variant === 'default',
-          'bg-red-600 text-white hover:bg-red-700': variant === 'destructive',
-          'border border-slate-200 bg-white hover:bg-slate-50 text-slate-700': variant === 'outline',
-          'hover:bg-slate-100 text-slate-700': variant === 'ghost',
-          'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200': variant === 'indigo',
-        },
-        {
-          'h-9 px-4 text-sm': size === 'default',
-          'h-7 px-2.5 text-xs': size === 'sm',
-          'h-10 px-6 text-sm': size === 'lg',
-          'h-8 w-8 p-0': size === 'icon',
-        },
-        className
-      )}
-      {...props}
-    />
+/** The look of a button, for what is not a `Button`: a link or the parts of a dialog. */
+export function buttonStyles({ variant = 'default', size = 'default' }: Pick<ButtonProps, 'variant' | 'size'> = {}) {
+  return cn(
+    'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed',
+    {
+      'bg-primary text-white hover:bg-primary-strong': variant === 'default',
+      'bg-danger text-white hover:bg-danger-strong': variant === 'destructive',
+      'border border-field bg-surface hover:bg-canvas text-body': variant === 'outline',
+      'hover:bg-subtle text-body': variant === 'ghost',
+    },
+    {
+      'h-10 px-4 text-sm': size === 'default',
+      'h-8 px-3 text-sm': size === 'sm',
+      'h-11 px-6 text-base': size === 'lg',
+      'h-9 w-9 p-0': size === 'icon',
+    },
   )
 }
+
+export function Button({ className, variant, size, ...props }: ButtonProps) {
+  return <button className={cn(buttonStyles({ variant, size }), className)} {...props} />
+}
+
+/** The look of a native select. */
+export const selectStyles =
+  'h-10 max-w-full rounded-lg border border-field bg-surface px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary'
 
 // ── Input ───────────────────────────────────────────────────────────────────
 
@@ -46,7 +48,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        'flex h-9 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-verde focus:border-verde transition-colors',
+        'flex h-10 w-full rounded-lg border border-field bg-surface px-3 py-2 text-base placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors',
         className
       )}
       {...props}
@@ -62,8 +64,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
     <textarea
       ref={ref}
       className={cn(
-        'flex min-h-[96px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm',
-        'placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-verde focus:border-verde',
+        'flex min-h-[96px] w-full rounded-lg border border-field bg-surface px-3 py-2 text-base',
+        'placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary',
         'disabled:cursor-not-allowed disabled:opacity-50 resize-none transition-colors',
         className
       )}
@@ -76,7 +78,7 @@ Textarea.displayName = 'Textarea'
 // ── Label ───────────────────────────────────────────────────────────────────
 
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cn('text-xs font-medium text-slate-500', className)} {...props} />
+  return <label className={cn('block text-sm font-medium text-body', className)} {...props} />
 }
 
 // ── Checkbox ────────────────────────────────────────────────────────────────
@@ -85,7 +87,7 @@ export function Checkbox({ className, ...props }: React.ComponentPropsWithoutRef
   return (
     <CheckboxPrimitive.Root
       className={cn(
-        'h-4 w-4 shrink-0 rounded border border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde data-[state=checked]:bg-verde data-[state=checked]:border-verde',
+        'h-4 w-4 shrink-0 rounded border border-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=checked]:bg-primary data-[state=checked]:border-primary',
         className
       )}
       {...props}
@@ -100,7 +102,7 @@ export function Checkbox({ className, ...props }: React.ComponentPropsWithoutRef
 // ── Card ────────────────────────────────────────────────────────────────────
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-xl border border-slate-200 bg-white shadow-sm', className)} {...props} />
+  return <div className={cn('rounded-xl border border-line bg-surface', className)} {...props} />
 }
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('p-5 pt-0', className)} {...props} />
@@ -117,7 +119,7 @@ export function AlertDialogContent({ className, children, ...props }: Readonly<R
       <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
       <AlertDialogPrimitive.Content
         className={cn(
-          'fixed left-[50%] top-[50%] z-50 w-full max-w-sm translate-x-[-50%] translate-y-[-50%] rounded-xl border border-slate-200 bg-white p-6 shadow-xl duration-200',
+          'fixed left-[50%] top-[50%] z-50 w-full max-w-sm translate-x-[-50%] translate-y-[-50%] rounded-xl border border-line bg-surface p-6 shadow-xl duration-200',
           'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
           className
         )}
@@ -134,11 +136,11 @@ export function AlertDialogHeader({ className, ...props }: Readonly<React.HTMLAt
 }
 
 export function AlertDialogTitle({ className, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Title>>) {
-  return <AlertDialogPrimitive.Title className={cn('text-base font-semibold text-slate-900', className)} {...props} />
+  return <AlertDialogPrimitive.Title className={cn('text-base font-semibold text-ink', className)} {...props} />
 }
 
 export function AlertDialogDescription({ className, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Description>>) {
-  return <AlertDialogPrimitive.Description className={cn('mt-1 text-sm text-slate-500', className)} {...props} />
+  return <AlertDialogPrimitive.Description className={cn('mt-1 text-sm text-muted', className)} {...props} />
 }
 
 export function AlertDialogFooter({ className, ...props }: Readonly<React.HTMLAttributes<HTMLDivElement>>) {

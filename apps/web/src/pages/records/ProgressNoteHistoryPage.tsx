@@ -31,8 +31,8 @@ function VersionItem({ version }: Readonly<{ version: ProgressNoteVersion }>) {
   const { number, savedAt, replacedAt, date, time, text, appointmentId } = version
   return (
     <NoteCard title={replacedAt ? `Versão ${number}` : `Versão ${number} (atual)`} text={text} appointmentId={appointmentId}>
-      <p className="text-xs text-slate-500">Salva em {dateAtTime(savedAt)}</p>
-      <p className="text-slate-600">
+      <p className="text-xs text-muted">Salva em {dateAtTime(savedAt)}</p>
+      <p className="text-muted">
         Sessão de {formatDateBr(date)}, {time}
       </p>
     </NoteCard>

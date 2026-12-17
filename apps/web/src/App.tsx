@@ -14,12 +14,12 @@ import '@/index.css'
 
 function LoadingScreen() {
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+    <div className="min-h-screen bg-canvas flex items-center justify-center">
       <div className="flex flex-col items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-verde-claro">
-          <Loader2 className="h-6 w-6 text-verde" />
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/25">
+          <Loader2 className="h-6 w-6 text-primary-strong" />
         </div>
-        <p className="text-sm text-slate-400">Carregando...</p>
+        <p className="text-sm text-muted">Carregando...</p>
       </div>
     </div>
   )

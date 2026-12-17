@@ -20,19 +20,19 @@ export function QuestionField({ question, value, error, onChange }: Readonly<Que
   const describedBy = [help && `${id}-help`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
   const props = { id, value, 'aria-required': required, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy }
   const mark = required && (
-    <span aria-hidden="true" className="ml-0.5 text-red-600">
+    <span aria-hidden="true" className="ml-0.5 text-danger">
       *
     </span>
   )
   const description = (
     <>
       {help && (
-        <p id={`${id}-help`} className="text-xs text-slate-500">
+        <p id={`${id}-help`} className="text-xs text-muted">
           {help}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-xs text-red-600">
+        <p id={`${id}-error`} className="text-xs text-danger">
           {error}
         </p>
       )}
@@ -42,8 +42,8 @@ export function QuestionField({ question, value, error, onChange }: Readonly<Que
   if (kind === 'yesNo') {
     return (
       <fieldset ref={group} aria-describedby={describedBy} className="space-y-1.5">
-        <legend className="text-sm font-medium text-slate-700">{label}</legend>
-        <div className="flex flex-wrap items-center gap-4 text-sm text-slate-700">
+        <legend className="text-sm font-medium text-body">{label}</legend>
+        <div className="flex flex-wrap items-center gap-4 text-sm text-body">
           {Object.entries(YES_NO_LABELS).map(([option, text]) => (
             <label key={option} className="flex items-center gap-1.5">
               <input type="radio" name={id} checked={value === option} onChange={() => onChange(option)} />
@@ -53,7 +53,7 @@ export function QuestionField({ question, value, error, onChange }: Readonly<Que
           {value && (
             <button
               type="button"
-              className="text-xs text-slate-500 underline"
+              className="text-xs text-muted underline"
               onClick={() => {
                 onChange('')
                 // The button leaves the page with the answer, and would take the focus along

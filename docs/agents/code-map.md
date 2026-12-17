@@ -88,7 +88,7 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/web/src/pages/support/`     | The support tickets (SPEC-013): `TicketsPage`, `NewTicketPage` and `TicketPage` with the reply, routed by `SupportRoutes` under `/support`; `parts.tsx` and the test `fixtures.ts` |
 | `apps/web/src/pages/admin/`       | The screens of the platform admin: `AccountsPage` (SPEC-014), routed by `AdminRoutes` under `/admin`; the test `fixtures.ts` |
 | `apps/web/src/components/`        | `AppSidebar.tsx` is the menu of each role; `UnsavedChanges.tsx` asks before leaving a page with something not saved (`useUnsavedChanges`, with the words of each page); `Paged.tsx` goes through the pages of a list; `LoadFailure.tsx` says that something did not load, with "Tentar novamente" |
-| `apps/web/src/components/ui/`     | Base components (shadcn/ui style), and the sidebar              |
+| `apps/web/src/components/ui/`     | Base components (shadcn/ui style), with `buttonStyles` and `selectStyles` for what is not a `Button` or a native select, and the sidebar |
 | `apps/web/src/components/auth/`   | Frame of the screens before signing in, alerts, `buttonLink`, the text field with its error and `RequireAuth` |
 | `apps/web/src/hooks/`             | TanStack Query hooks: `queries/`, `mutations/` and `queryKeys.ts` (`usePatients`, `usePatientOptions` and `usePatientMutations` for SPEC-004; `useAppointments` and `useAppointmentMutations` for SPEC-005 to SPEC-007; `useBilling` for SPEC-008, its keys under the appointments' so a change of one loads the totals again; `useAnamnesis` and `useProgressNotes` for the record, with the `CLINICAL_CONTENT` options that forget it when the screen closes, also used by `useSupportTickets`); `useNotice`, the message left by the page before |
 | `apps/web/src/lib/api.ts`         | HTTP client: `authApi`, `ApiRequestError`, the in-memory access token, `refreshSession` (one tab at a time) and `authorizedFetch` (refresh once on 401), `patientsApi`, `appointmentsApi`, `billingApi`, `anamnesesApi`, `progressNotesApi`, `supportTicketsApi`, `platformAccountsApi` |
@@ -98,8 +98,8 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/web/src/lib/utils.ts`       | `cn`, which joins the Tailwind classes |
 | `apps/web/src/contexts/AuthContext.tsx` | Session: the signed-in user, sign-in, sign-out and the notice for the sign-in screen |
 | `apps/web/vite.config.js`         | Vite: `@` alias, `/api` proxy to the API, Vitest setup                 |
-| `apps/web/src/test/`              | Vitest setup (`findBy` waits up to 3 s; a test up to 15 s, in `vite.config.js`), `renderAt` (a page with the app's providers; `path` shows the path and the search), `renderApp` (the whole app) and the checks of `index.html` |
-| `apps/web/tsconfig.json`, `tailwind.config.js`, `.oxlintrc.json` | TypeScript, Tailwind theme and oxlint rules of the web app |
+| `apps/web/src/test/`              | Vitest setup (`findBy` waits up to 3 s; a test up to 15 s, in `vite.config.js`), `renderAt` (a page with the app's providers; `path` shows the path and the search), `renderApp` (the whole app) and the checks of `index.html` and of the contrast of the design tokens |
+| `apps/web/tsconfig.json`, `tailwind.config.js`, `.oxlintrc.json` | TypeScript, Tailwind theme (the colors are the variables of `apps/web/src/index.css`) and oxlint rules of the web app |
 
 ### Shared (`packages/shared`)
 

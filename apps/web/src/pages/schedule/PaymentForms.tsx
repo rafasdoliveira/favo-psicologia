@@ -120,7 +120,7 @@ interface InlineFormProps {
 
 function InlineForm({ label, submit, pending, error, onSubmit, onClose, children }: Readonly<InlineFormProps>) {
   return (
-    <form onSubmit={onSubmit} noValidate aria-label={label} className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
+    <form onSubmit={onSubmit} noValidate aria-label={label} className="space-y-4 rounded-xl border border-line bg-surface p-4">
       {children}
       {error && <FormAlert>{error}</FormAlert>}
       <div className="flex flex-wrap gap-3">
