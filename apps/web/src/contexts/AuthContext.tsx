@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { SESSION_MESSAGES } from '@favo/shared'
 import type { SessionUser, SignInInput } from '@favo/shared'
 import { ApiRequestError, authApi, refreshSession, session, SESSION_EXPIRED_EVENT } from '@/lib/api'
+import { dismissNotices } from '@/components/ui/sonner'
 
 interface AuthContextValue {
   user: SessionUser | null
@@ -37,6 +38,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
   const forget = useCallback(
     (message: string | null) => {
       session.clear()
+      dismissNotices()
       setUser(null)
       setNotice(message)
       queryClient.clear()

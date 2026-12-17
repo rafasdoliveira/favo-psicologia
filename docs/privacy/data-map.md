@@ -1,0 +1,75 @@
+# Map of the personal data
+
+- **Updated on:** 2026-12-17
+- **Source:** `apps/api/prisma/schema.prisma`; access rules from ADR-022 and ADR-023
+- **Legal bases:** proposal, not yet confirmed by a legal review
+
+## Roles under the LGPD
+
+favo-psicologia plays two roles, and the difference decides who answers to whom:
+
+- **Controller** of the data of its users (psychologists and the platform admin): it decides why and how the account, the sign-in and the support work (LGPD, art. 5, VI)
+- **Operator** of the data of the patients and their guardians: the psychologist (or the clinic of the account) is the controller, decides what is recorded and is the one bound by professional secrecy and by the record retention of the CFP; favo processes on their behalf (LGPD, art. 5, VII, and art. 39)
+
+The contract with the psychologist (terms of use) has to say this split before production (#100).
+
+## Data groups
+
+### 1. Users and accounts (favo is the controller)
+
+| Table | Personal fields | Purpose | Legal basis (proposal) |
+| ----- | --------------- | ------- | ---------------------- |
+| `users` | `name`, `email`, `crp` (and `crp_key`), `password_hash`, `email_confirmed_at`, `terms_accepted_at`, `terms_version` | Create and keep the account, check that the person is a registered psychologist, sign in | Contract (art. 7, V); the terms accepted, as proof of consent to the terms |
+| `accounts`, `memberships` | `name` of the account (may be the psychologist's name), role in the account | Isolate the data of each account (ADR-022) | Contract (art. 7, V) |
+| `sessions`, `refresh_tokens` | Who signed in, when, last use, end | Keep the session and detect a reused refresh token (SPEC-002, ADR-024) | Contract (art. 7, V); security (art. 6, VII). No IP or browser is kept today |
+| `email_confirmation_tokens`, `password_reset_tokens` | Only the hash of the token, linked to the user | Confirm the e-mail, reset the password | Contract (art. 7, V) |
+
+### 2. Patients and guardians (favo is the operator)
+
+| Table | Personal fields | Sensitive? | Purpose | Legal basis of the controller (proposal) |
+| ----- | --------------- | ---------- | ------- | ---------------------------------------- |
+| `patients` | `name`, `social_name`, `sort_key`, `search_key` (both derived from the names), `birth_date`, `phone`, `email`, `cpf` | Data of minors when under 18 (art. 14) | Identify the patient and contact them | Health protection by a health professional (art. 11, II, f); best interest of the child or adolescent (art. 14) |
+| `guardians` | `name`, `relationship`, `phone`, `email` | No | Contact the adult responsible for a minor | Same as the patient |
+| `appointments` | Patient, date and time, type, `notes`, `fee`, `paid_on` | The session itself reveals health care; `notes` may carry clinical content | Schedule and finances of the care | Health protection (art. 11, II, f); contract between psychologist and patient (art. 7, V) |
+
+### 3. Clinical record (favo is the operator)
+
+| Table | Personal fields | Sensitive? | Purpose | Legal basis of the controller (proposal) |
+| ----- | --------------- | ---------- | ------- | ---------------------------------------- |
+| `anamneses`, `anamnesis_versions` | `answers` (the whole intake form) | Yes, health data (art. 11) | The psychologist's record (Resolution CFP 001/2009) | Regulatory obligation (art. 11, II, a) and health protection (art. 11, II, f) |
+| `progress_notes`, `progress_note_versions` | `text` of each session | Yes, health data (art. 11) | Same | Same |
+
+Corrections keep every version: the record is not deleted (CFP retention); the periods and what happens when an account closes come with the retention policy (#98).
+
+### 4. Support (favo is the controller)
+
+| Table | Personal fields | Purpose | Legal basis (proposal) |
+| ----- | --------------- | ------- | ---------------------- |
+| `support_tickets`, `support_messages` | Who opened, `subject`, `text` of each message | Answer the user | Contract (art. 7, V) |
+
+The text is free: a user may write patient data in it, against the guidance of the screen (SPEC-013, risks). What is done with it goes with the retention policy (#98).
+
+## Who reads each group
+
+| Group | Psychologist of the account | Platform admin | Operators |
+| ----- | --------------------------- | -------------- | --------- |
+| 1. Users and accounts | Their own | Account name, owner's e-mail, status, dates (SPEC-014) | Resend: name and e-mail in the sign-up and password e-mails |
+| 2. Patients and guardians | Those of the account | Never; only platform-wide totals of appointments, without any account or patient (SPEC-016) | None |
+| 3. Clinical record | Only who wrote it (SPEC-009, SPEC-011) | Never (ADR-023) | None |
+| 4. Support | Their own tickets | Every ticket (SPEC-015) | None |
+
+Every access rule above is checked in the API, never only in the screen, and proven by an e2e test that tries the forbidden access (`AGENTS.md`, "Tests").
+
+## Operators (sub-processors)
+
+| Operator | Data it receives | Where | Decision |
+| -------- | ---------------- | ----- | -------- |
+| Resend | Name and e-mail of the user, link of confirmation or reset | Outside Brazil (international transfer, art. 33) | ADR-025 |
+| Hosting (to be decided) | Everything, encrypted at rest | To be decided | Deploy ADR (#96) |
+| Google Calendar (planned) | Date and time of the appointments, without clinical data or patient names | Outside Brazil | After the MVP |
+
+## Not kept on purpose
+
+- Patient names and clinical content in logs, error messages, analytics or e-mails (`AGENTS.md`, "Sensitive data and security"); the API logs only ids and error names
+- IP address and browser of the sessions
+- Fonts and scripts from third parties: the web app serves its own font (`@fontsource-variable/figtree`), so the browser calls no external host

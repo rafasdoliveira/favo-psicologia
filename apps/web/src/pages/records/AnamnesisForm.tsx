@@ -10,6 +10,7 @@ import {
 import type { Anamnesis, AnamnesisQuestion, Patient } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/index'
+import { notifySuccess } from '@/components/ui/sonner'
 import { useSaveAnamnesis } from '@/hooks/mutations/useSaveAnamnesis'
 import { PatientIdentification } from './PatientIdentification'
 import { PrintButton } from './PrintButton'
@@ -63,7 +64,9 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
     if ((!unsaved && !hasBrokenDate()) || (await submitSection())) open(target)
   }
   const saveAndLeave = async () => {
-    if (await submitSection()) navigate(`/patients/${patient.id}`, { state: { notice: ANAMNESIS_MESSAGES.saved } })
+    if (!(await submitSection())) return
+    notifySuccess(ANAMNESIS_MESSAGES.saved)
+    navigate(`/patients/${patient.id}`)
   }
   const finish = async () => {
     if (await submitSection(true)) onFinished()

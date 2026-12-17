@@ -22,6 +22,11 @@
     --danger-soft: 254 243 242; /* #FEF3F2 */
     --warning: 122 75 10; /* #7A4B0A */
     --warning-soft: 252 243 224; /* #FCF3E0 */
+    /* The toasts sit above the menu at the bottom of the phone, which is shown below md */
+    --toast-bottom: 1.5rem;
+  }
+  @media (max-width: 767px) {
+    :root { --toast-bottom: 5rem; }
   }
   * { box-sizing: border-box; }
   body {

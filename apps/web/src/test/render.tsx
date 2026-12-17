@@ -3,6 +3,7 @@ import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode, type ReactElement } from 'react'
 import { MemoryRouter, Route, Routes, useLocation, type InitialEntry } from 'react-router-dom'
+import { Toaster } from '@/components/ui/sonner'
 import { createQueryClient } from '@/lib/query-client'
 
 function CurrentPath() {
@@ -24,6 +25,7 @@ export function renderAt(path: InitialEntry, routePath: string, page: ReactEleme
           </Routes>
           <CurrentPath />
         </MemoryRouter>
+        <Toaster />
       </QueryClientProvider>
     </StrictMode>,
   )

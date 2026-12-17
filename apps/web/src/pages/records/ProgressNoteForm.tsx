@@ -6,6 +6,7 @@ import type { UseMutationResult } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { Button, Textarea } from '@/components/ui/index'
+import { notifySuccess } from '@/components/ui/sonner'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { ChoiceField, type Fields, readFailure, SELECT } from '@/pages/schedule/form-parts'
 import { dateAndTime, typeLabel } from '@/pages/schedule/format'
@@ -66,7 +67,10 @@ export function ProgressNoteForm<Data>(props: Readonly<ProgressNoteFormProps<Dat
     refuse({}, '')
     // These callbacks do not run once the page is closed: a late answer does not pull her back
     mutation.mutate(result.data, {
-      onSuccess: () => navigate(notes, { replace: true, state: { notice: savedMessage } }),
+      onSuccess: () => {
+        notifySuccess(savedMessage)
+        navigate(notes, { replace: true })
+      },
       onError: (error) => {
         const failure = readFailure(error)
         if ('message' in failure) refuse(failure.fields, failure.message)

@@ -10,8 +10,9 @@ import {
   saoPauloParts,
 } from '@favo/shared'
 import type { Appointment, ChangeScope } from '@favo/shared'
-import { FormAlert, Notice } from '@/components/auth/AuthLayout'
+import { FormAlert } from '@/components/auth/AuthLayout'
 import { LoadFailure } from '@/components/LoadFailure'
+import { dismissNotices, notifySuccess } from '@/components/ui/sonner'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -66,11 +67,11 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
   const undo = useUndoPayment(appointment.id)
   const busy = cancel.isPending || undo.isPending
   const [open, setOpen] = useState<'reschedule' | 'fee' | 'payment' | null>(null)
-  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
+  // A confirmation left on the screen would read as the result of the new action
   const clearMessages = () => {
-    setNotice('')
+    dismissNotices()
     setError('')
   }
 
@@ -79,7 +80,7 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
     setOpen(form)
   }
   const saved = (message: string) => {
-    setNotice(message)
+    notifySuccess(message)
     setOpen(null)
   }
   const refused = (message: string) => {
@@ -93,13 +94,13 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
 
   const undoPayment = () => {
     clearMessages()
-    undo.mutate(undefined, { onSuccess: () => setNotice(PAYMENT_MESSAGES.undone), onError: showFailure })
+    undo.mutate(undefined, { onSuccess: () => notifySuccess(PAYMENT_MESSAGES.undone), onError: showFailure })
   }
 
   const cancelWith = (scope: ChangeScope) => {
     clearMessages()
     cancel.mutate(scope, {
-      onSuccess: ({ changed }) => setNotice(APPOINTMENT_MESSAGES.cancelled(changed)),
+      onSuccess: ({ changed }) => notifySuccess(APPOINTMENT_MESSAGES.cancelled(changed)),
       onError: showFailure,
     })
   }
@@ -108,7 +109,6 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
     <div className="space-y-4">
       {backLink}
       <h1 className="break-words text-xl font-semibold text-ink">{appointment.patientName}</h1>
-      {notice && <Notice>{notice}</Notice>}
       {error && <FormAlert>{error}</FormAlert>}
       {open === 'reschedule' ? (
         <RescheduleForm

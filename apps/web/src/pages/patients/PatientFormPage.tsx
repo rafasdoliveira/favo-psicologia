@@ -14,6 +14,7 @@ import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { LoadFailure } from '@/components/LoadFailure'
 import { Button } from '@/components/ui/index'
+import { notifySuccess } from '@/components/ui/sonner'
 import { useCreatePatient, useUpdatePatient } from '@/hooks/mutations/usePatientMutations'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { ApiRequestError } from '@/lib/api'
@@ -110,8 +111,8 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
     refuse({}, '')
     try {
       const saved = id ? await update.mutateAsync(result.data) : await create.mutateAsync(result.data)
-      const notice = id ? PATIENT_MESSAGES.updated : PATIENT_MESSAGES.created
-      navigate(`/patients/${saved.id}`, { state: { notice } })
+      notifySuccess(id ? PATIENT_MESSAGES.updated : PATIENT_MESSAGES.created)
+      navigate(`/patients/${saved.id}`)
     } catch (error) {
       if (!(error instanceof ApiRequestError) || error.status === 0 || error.status >= 500) {
         return refuse({}, AUTH_MESSAGES.unexpected)

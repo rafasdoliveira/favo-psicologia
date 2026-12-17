@@ -7,6 +7,7 @@ import { anamnesesApi, ApiRequestError, patientsApi } from '@/lib/api'
 import { child } from '@/pages/patients/fixtures'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { renderAt } from '@/test/render'
+import { findToast } from '@/test/toast'
 import { corrected, finished, incomplete, NOT_STARTED, REQUIRED_ANSWERS, version } from './fixtures'
 
 const COMPLAINT = /Qual é a queixa/
@@ -80,9 +81,9 @@ describe('anamnesis versions', () => {
       await user.click(button('Salvar correção'))
 
       // Assert
-      expect(await screen.findByText('Correção salva. A versão anterior continua no histórico.')).toBeInTheDocument()
+      expect(await findToast('Correção salva. A versão anterior continua no histórico.')).toBeInTheDocument()
+      await waitFor(() => expect(path()).toBe('/patients/p2/anamnesis'))
       expect(answerTo(SCHOOL)).toHaveTextContent('Escola Azul')
-      expect(path()).toBe('/patients/p2/anamnesis')
       expect(anamnesesApi.correct).toHaveBeenCalledWith('p2', { revision: 2, answers: { ...REQUIRED_ANSWERS, school: 'Escola Azul' } })
     })
 

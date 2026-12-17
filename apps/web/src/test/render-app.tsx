@@ -5,6 +5,7 @@ import { StrictMode } from 'react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import App from '@/App'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { Toaster } from '@/components/ui/sonner'
 import { createQueryClient } from '@/lib/query-client'
 
 function CurrentLocation() {
@@ -25,6 +26,7 @@ export function renderApp(path = '/') {
           </AuthProvider>
           <CurrentLocation />
         </MemoryRouter>
+        <Toaster />
       </QueryClientProvider>
     </StrictMode>,
   )

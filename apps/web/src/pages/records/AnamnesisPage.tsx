@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ANAMNESIS_MESSAGES, ANAMNESIS_STATUS_LABELS, formatDateBr, saoPauloParts } from '@favo/shared'
 import type { Anamnesis } from '@favo/shared'
-import { Notice } from '@/components/auth/AuthLayout'
+import { notifySuccess } from '@/components/ui/sonner'
 import { useAnamnesisQuery } from '@/hooks/queries/useAnamnesis'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { AnamnesisCorrection } from './AnamnesisCorrection'
@@ -25,7 +25,6 @@ export function AnamnesisPage() {
   const [params, setParams] = useSearchParams()
   const patient = usePatientQuery(id)
   const anamnesis = useAnamnesisQuery(id)
-  const [notice, setNotice] = useState('')
   const isFinished = anamnesis.data?.status === 'finished'
   const correcting = isFinished && params.get('edit') === '1'
 
@@ -54,15 +53,10 @@ export function AnamnesisPage() {
   if (isFinished && !correcting) {
     return (
       <AnamnesisLayout patient={patient.data} titleRef={title}>
-        {notice && (
-          <div className="print:hidden">
-            <Notice>{notice}</Notice>
-          </div>
-        )}
         <div className="flex flex-wrap items-center gap-4 print:hidden">
           <PrintButton disabled={anamnesis.isFetching} />
           {!anamnesis.isFetching && (
-            <Link to="?edit=1" onClick={() => setNotice('')} className="text-sm font-medium text-primary hover:underline">
+            <Link to="?edit=1" className="text-sm font-medium text-primary hover:underline">
               Corrigir respostas
             </Link>
           )}
@@ -81,12 +75,12 @@ export function AnamnesisPage() {
           anamnesis={data}
           onCorrected={() => {
             corrected.current = true
-            setNotice(ANAMNESIS_MESSAGES.corrected)
+            notifySuccess(ANAMNESIS_MESSAGES.corrected)
             setParams({}, { replace: true })
           }}
         />
       ) : (
-        <AnamnesisForm key={id} patient={patient.data} anamnesis={data} onFinished={() => setNotice(ANAMNESIS_MESSAGES.finished)} />
+        <AnamnesisForm key={id} patient={patient.data} anamnesis={data} onFinished={() => notifySuccess(ANAMNESIS_MESSAGES.finished)} />
       )}
       {/* The paper has every section as it is stored, not the fields on the screen */}
       {data.status !== 'not_started' && (

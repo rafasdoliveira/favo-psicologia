@@ -4,6 +4,7 @@ import { AUTH_MESSAGES, SUPPORT_MESSAGES, supportTicketSchema, validate } from '
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { Button } from '@/components/ui/index'
+import { notifySuccess } from '@/components/ui/sonner'
 import { useOpenTicket } from '@/hooks/mutations/useSupportTicketMutations'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { type Fields, readFailure } from '@/pages/schedule/form-parts'
@@ -32,7 +33,10 @@ export function NewTicketPage() {
     refuse({}, '')
     // These callbacks do not run once the page is closed: a late answer does not pull her back
     open.mutate(result.data, {
-      onSuccess: (ticket) => navigate(`/support/${ticket.id}`, { replace: true, state: { notice: SUPPORT_MESSAGES.sent } }),
+      onSuccess: (ticket) => {
+        notifySuccess(SUPPORT_MESSAGES.sent)
+        navigate(`/support/${ticket.id}`, { replace: true })
+      },
       onError: (error) => {
         const failure = readFailure(error)
         if ('message' in failure) refuse(failure.fields, failure.message)
