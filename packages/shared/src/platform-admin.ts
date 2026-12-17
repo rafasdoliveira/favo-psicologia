@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { pageFields } from './patients.js'
+import { SUPPORT_MESSAGES } from './support.js'
+import type { SupportMessage, SupportTicketSummary, TicketStatus } from './support.js'
 
 /** Texts of SPEC-014 (sign in as the platform admin and manage the accounts), as the admin reads them. */
 export const PLATFORM_ADMIN_MESSAGES = {
@@ -34,4 +36,54 @@ export interface AccountList {
   total: number
   page: number
   size: number
+}
+
+// ── Support tickets, as the platform admin answers them (SPEC-015) ─────────
+
+export const PLATFORM_TICKET_MESSAGES = {
+  none: { open: 'Nenhum chamado aberto.', answered: 'Nenhum chamado respondido.', closed: 'Nenhum chamado fechado.' },
+  status: 'Escolha entre abertos, respondidos e fechados.',
+  team: 'Equipe da plataforma',
+  confirmClose: 'Fechar este chamado?',
+  closeEffect: 'Quem abriu não poderá mais responder nele.',
+  closed: 'Chamado fechado.',
+  newMessage: 'Chegou uma mensagem nova neste chamado. Recarregue a página antes de fechar.',
+} as const
+
+export const TICKET_STATUSES = ['open', 'answered', 'closed'] as const satisfies readonly TicketStatus[]
+
+export const platformTicketListQuerySchema = z.object({
+  status: z.enum(TICKET_STATUSES, { error: PLATFORM_TICKET_MESSAGES.status }).default('open'),
+  ...pageFields,
+})
+
+export const ticketCloseSchema = z.object({
+  /** The last message the admin saw: one that arrived after it keeps the ticket open (AC-10). */
+  lastMessageId: z.guid({ error: SUPPORT_MESSAGES.id }).toLowerCase(),
+})
+
+export type PlatformTicketListQuery = z.output<typeof platformTicketListQuerySchema>
+export type TicketCloseInput = z.output<typeof ticketCloseSchema>
+
+/** Of who opened the ticket, only this (AC-15). */
+export interface TicketOpener {
+  name: string
+  email: string
+}
+
+export interface PlatformTicketSummary extends SupportTicketSummary {
+  openedBy: TicketOpener
+}
+
+/** Open ones: who has waited longest first; the others: the most recent last message first. */
+export interface PlatformTicketList {
+  tickets: PlatformTicketSummary[]
+  total: number
+  page: number
+  size: number
+}
+
+/** With every message, the oldest first. */
+export interface PlatformTicket extends PlatformTicketSummary {
+  messages: SupportMessage[]
 }

@@ -4,7 +4,7 @@ import { FinancesPage } from '@/pages/finances/FinancesPage'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { ScheduleRoutes } from '@/pages/schedule/ScheduleRoutes'
 import { SupportRoutes } from '@/pages/support/SupportRoutes'
-import { Brain, CalendarDays, Users, MessageCircle, Wallet } from 'lucide-react'
+import { Brain, CalendarDays, Inbox, Users, MessageCircle, Wallet } from 'lucide-react'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/AppSidebar'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
@@ -27,7 +27,10 @@ const PSYCHOLOGIST_TABS: Tab[] = [
   { id: 'pacientes', path: '/patients', label: 'Pacientes', icon: Users },
   { id: 'suporte', path: '/support', label: 'Suporte', icon: MessageCircle },
 ]
-const ADMIN_TABS: Tab[] = [{ id: 'contas', path: '/admin/accounts', label: 'Contas', icon: Users }]
+const ADMIN_TABS: Tab[] = [
+  { id: 'contas', path: '/admin/accounts', label: 'Contas', icon: Users },
+  { id: 'chamados', path: '/admin/tickets', label: 'Chamados', icon: Inbox },
+]
 
 function isUnder(pathname: string, path: string) {
   return pathname === path || pathname.startsWith(`${path}/`)
@@ -86,7 +89,7 @@ function DashboardLayout() {
           {current.id === 'financeiro' && <FinancesPage />}
           {current.id === 'pacientes' && <PatientRoutes />}
           {current.id === 'suporte' && <SupportRoutes />}
-          {current.id === 'contas' && <AdminRoutes />}
+          {isAdmin && <AdminRoutes />}
         </div>
 
         {/* ── Mobile bottom navigation ── */}

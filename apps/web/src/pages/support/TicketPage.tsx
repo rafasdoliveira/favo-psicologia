@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { AUTH_MESSAGES, SUPPORT_MESSAGES, supportReplySchema, validate } from '@favo/shared'
-import type { SupportMessage, SupportTicket } from '@favo/shared'
+import type { SupportTicket } from '@favo/shared'
 import { FormAlert, Notice } from '@/components/auth/AuthLayout'
 import { LoadFailure } from '@/components/LoadFailure'
 import { Button } from '@/components/ui/index'
@@ -14,8 +14,7 @@ import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { ApiRequestError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { readFailure } from '@/pages/schedule/form-parts'
-import { dateAtTime } from '@/pages/schedule/format'
-import { backToTickets, LEAVE, MessageField, openTicketLink, TicketStatusLabel } from './parts'
+import { backToTickets, LEAVE, MessageField, MessageItem, openTicketLink, TicketStatusLabel } from './parts'
 
 /** `/support/:id`: the messages of a ticket, and the reply to an answered one (SPEC-013). */
 export function TicketPage() {
@@ -57,26 +56,13 @@ export function TicketPage() {
         <ol className="space-y-3">
           {messages.map((message) => (
             <li key={message.id}>
-              <MessageItem message={message} />
+              <MessageItem message={message} userName="Você" />
             </li>
           ))}
         </ol>
         <NextStep key={id} ticket={ticket.data} onReplied={showReplied} />
       </div>
     </div>
-  )
-}
-
-function MessageItem({ message }: Readonly<{ message: SupportMessage }>) {
-  const fromPlatform = message.author === 'platform'
-  return (
-    <article className={cn('space-y-1 rounded-lg border p-4 text-sm', fromPlatform ? 'border-primary/30 bg-primary-soft/60' : 'border-line bg-surface')}>
-      <p className="flex flex-wrap gap-x-2 text-xs text-muted">
-        <span className="font-medium text-body">{fromPlatform ? 'Equipe da plataforma' : 'Você'}</span>
-        <span>{dateAtTime(message.sentAt)}</span>
-      </p>
-      <p className="max-w-[75ch] whitespace-pre-wrap break-words text-base text-body">{message.text}</p>
-    </article>
   )
 }
 

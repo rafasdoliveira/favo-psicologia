@@ -1,11 +1,12 @@
 import { useId } from 'react'
 import { Link } from 'react-router-dom'
-import { SUPPORT_MESSAGES, TICKET_STATUS_LABELS } from '@favo/shared'
-import type { TicketStatus } from '@favo/shared'
+import { PLATFORM_TICKET_MESSAGES, SUPPORT_MESSAGES, TICKET_STATUS_LABELS } from '@favo/shared'
+import type { SupportMessage, TicketStatus } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
 import { Textarea } from '@/components/ui/index'
 import { cn } from '@/lib/utils'
 import { ChoiceField } from '@/pages/schedule/form-parts'
+import { dateAtTime } from '@/pages/schedule/format'
 
 export const LEAVE = { action: 'Sair sem enviar', description: SUPPORT_MESSAGES.leave, stay: 'Continuar escrevendo' }
 
@@ -29,6 +30,26 @@ const STATUS_STYLES: Record<TicketStatus, string> = {
 
 export function TicketStatusLabel({ status }: Readonly<{ status: TicketStatus }>) {
   return <span className={cn('rounded px-1.5 py-0.5 text-xs font-medium', STATUS_STYLES[status])}>{TICKET_STATUS_LABELS[status]}</span>
+}
+
+interface MessageItemProps {
+  message: SupportMessage
+  /** Who opened the ticket, as the one reading calls them. */
+  userName: string
+}
+
+/** A message of a ticket, the same for who opened it and for the platform admin. */
+export function MessageItem({ message, userName }: Readonly<MessageItemProps>) {
+  const fromPlatform = message.author === 'platform'
+  return (
+    <article className={cn('space-y-1 rounded-lg border p-4 text-sm', fromPlatform ? 'border-primary/30 bg-primary-soft/60' : 'border-line bg-surface')}>
+      <p className="flex flex-wrap gap-x-2 text-xs text-muted">
+        <span className="font-medium text-body">{fromPlatform ? PLATFORM_TICKET_MESSAGES.team : userName}</span>
+        <span>{dateAtTime(message.sentAt)}</span>
+      </p>
+      <p className="max-w-[75ch] whitespace-pre-wrap break-words text-base text-body">{message.text}</p>
+    </article>
+  )
 }
 
 interface MessageFieldProps {

@@ -47,6 +47,10 @@ export async function signIn(t: TestApp, email: string, password: string) {
     as,
     accounts: (query: Record<string, string> = {}) => as('get', '/api/platform-admin/accounts').query(query),
     setActive: (id: string, active: unknown) => as('put', `/api/platform-admin/accounts/${id}/active`).send({ active }),
+    tickets: (query: Record<string, string> = {}) => as('get', '/api/platform-admin/tickets').query(query),
+    ticket: (id: string) => as('get', `/api/platform-admin/tickets/${id}`),
+    answer: (id: string, body: object) => as('post', `/api/platform-admin/tickets/${id}/answers`).send(body),
+    close: (id: string, body: object) => as('post', `/api/platform-admin/tickets/${id}/close`).send(body),
   }
 }
 
