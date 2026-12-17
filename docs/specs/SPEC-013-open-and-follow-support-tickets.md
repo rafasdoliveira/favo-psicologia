@@ -1,9 +1,9 @@
 # SPEC-013 · Open and follow support tickets
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-17
 - **Date:** 2026-12-16
 - **User story:** US-007 (#17)
 - **Issue:** —
@@ -89,7 +89,7 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
-Proposals of the agent, to be confirmed by the owner at the approval; none blocks AC-1:
+Proposed by the agent and confirmed by the owner at the approval (2026-12-17); none blocks AC-1:
 
 - **A ticket belongs to the person, not to the account (AC-14, AC-15):** the story says "my own tickets". Today each account has one person, so nothing changes until clinics have several.
 - **A reply is only accepted after an answer (AC-9 to AC-11):** it is what the story asks. The alternative is to accept messages while the ticket is open, for who forgot something.
