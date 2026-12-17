@@ -1,10 +1,10 @@
 # ADR-020 · Keep the web app, the API and the shared contract in one pnpm monorepo
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-14
 - **Deciders:** project owner
 - **Proposed by:** @rafasdoliveira
-- **Accepted by:** —
+- **Accepted by:** @rafasdoliveira, 2026-12-17
 - **Related:** #3, ADR-021, [C2 · Containers](../architecture/c2-containers.md)
 
 ## Context

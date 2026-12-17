@@ -21,9 +21,9 @@ ADRs 001 to 019 are reserved for the template and apply to every project created
 | [011](ADR-011-choose-supervised-or-autonomous-agents-at-setup.md)          | Choose at setup whether the agents work supervised or autonomously                  | accepted |
 | [012](ADR-012-any-team-member-accepts-adrs-and-approves-specs.md)          | Let any team member accept ADRs and approve specs, the author included              | accepted |
 | [013](ADR-013-describe-the-architecture-with-c4-diagrams-in-mermaid.md)    | Describe the architecture with C4 diagrams in Mermaid, updated in the same PR       | accepted |
-| [020](ADR-020-pnpm-monorepo-with-web-api-and-shared-packages.md) | Keep the web app, the API and the shared contract in one pnpm monorepo | proposed |
-| [021](ADR-021-nestjs-prisma-and-postgresql-for-the-api.md) | Rewrite the API in NestJS with Prisma on PostgreSQL | proposed |
-| [022](ADR-022-multi-tenant-accounts-and-roles.md) | Isolate data by account and give users roles in each account | proposed |
-| [023](ADR-023-platform-admin-without-access-to-clinical-data.md) | Keep the platform admin away from patient and clinical data | proposed |
-| [024](ADR-024-short-access-token-and-refresh-cookie.md) | Authenticate with a short access token and a refresh token in an httpOnly cookie | proposed |
-| [025](ADR-025-send-e-mails-through-resend.md) | Send the system's e-mails through Resend, with Mailpit locally | proposed |
+| [020](ADR-020-pnpm-monorepo-with-web-api-and-shared-packages.md) | Keep the web app, the API and the shared contract in one pnpm monorepo | accepted |
+| [021](ADR-021-nestjs-prisma-and-postgresql-for-the-api.md) | Rewrite the API in NestJS with Prisma on PostgreSQL | accepted |
+| [022](ADR-022-multi-tenant-accounts-and-roles.md) | Isolate data by account and give users roles in each account | accepted |
+| [023](ADR-023-platform-admin-without-access-to-clinical-data.md) | Keep the platform admin away from patient and clinical data | accepted |
+| [024](ADR-024-short-access-token-and-refresh-cookie.md) | Authenticate with a short access token and a refresh token in an httpOnly cookie | accepted |
+| [025](ADR-025-send-e-mails-through-resend.md) | Send the system's e-mails through Resend, with Mailpit locally | accepted |

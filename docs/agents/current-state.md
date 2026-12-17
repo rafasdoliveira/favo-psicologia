@@ -35,6 +35,4 @@ Rules for this file:
 
 ## Pending decisions
 
-- ADRs 020-025 are proposed and await a team member's acceptance (ADR-012); `AGENTS.md` already follows them.
-- The board (project 3) only has the Status field: Priority, Size, Estimate, Iteration, Start date and Target date still need to be created on it, so `board.mjs` only moves the columns for now.
 - Deploy (AWS, probably) and the record retention policy (LGPD, CFP) still need an ADR.
