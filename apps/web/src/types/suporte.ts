@@ -11,8 +11,3 @@ export interface Suporte {
   createdAt: string
   updatedAt: string
 }
-
-export interface CriarSuporteInput {
-  assunto: string
-  mensagem: string
-}

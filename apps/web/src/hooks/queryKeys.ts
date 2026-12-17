@@ -10,7 +10,6 @@ export const atendimentoKeys = {
 
 export const suporteKeys = {
   all:   ['suporte'] as const,
-  meus:  () => [...suporteKeys.all, 'meus']  as const,
   todos: () => [...suporteKeys.all, 'todos'] as const,
 }
 
@@ -68,4 +67,11 @@ export const progressNoteKeys = {
   // Not under the patient: a save there would load them again, and change the form that is open over them
   note: (patientId: string, noteId: string) => [...progressNoteKeys.all, 'note', patientId, noteId] as const,
   appointment: (id: string) => [...progressNoteKeys.all, 'appointment', id] as const,
+}
+
+export const supportKeys = {
+  all: ['support-tickets'] as const,
+  lists: () => [...supportKeys.all, 'list'] as const,
+  list: (query: { page: number; size: number }) => [...supportKeys.lists(), query] as const,
+  detail: (id: string) => [...supportKeys.all, 'detail', id] as const,
 }

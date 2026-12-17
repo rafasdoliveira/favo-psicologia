@@ -12,7 +12,7 @@ describe('requests of the prototype', () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
 
     // Act
-    const sending = suporteApi.enviar({ assunto: 'Dúvida', mensagem: 'Texto' })
+    const sending = suporteApi.responder({ id: 's1', resposta: 'Texto' })
 
     // Assert
     await expect(sending).rejects.toThrow(AUTH_MESSAGES.unexpected)

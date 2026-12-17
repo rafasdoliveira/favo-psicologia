@@ -31,6 +31,7 @@ model User {
   sessions           Session[]
   anamneses          Anamnesis[]
   progressNotes      ProgressNote[]
+  supportTickets     SupportTicket[]
 
   @@map("users")
 }
@@ -43,12 +44,13 @@ model Account {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  memberships   Membership[]
-  sessions      Session[]
-  patients      Patient[]
-  appointments  Appointment[]
-  anamneses     Anamnesis[]
-  progressNotes ProgressNote[]
+  memberships    Membership[]
+  sessions       Session[]
+  patients       Patient[]
+  appointments   Appointment[]
+  anamneses      Anamnesis[]
+  progressNotes  ProgressNote[]
+  supportTickets SupportTicket[]
 
   @@map("accounts")
 }
@@ -312,4 +314,52 @@ model ProgressNoteVersion {
   @@unique([progressNoteId, number])
   @@index([appointmentId])
   @@map("progress_note_versions")
+}
+
+enum TicketStatus {
+  open
+  answered
+  closed
+
+  @@map("ticket_status")
+}
+
+enum MessageAuthor {
+  user
+  platform
+
+  @@map("message_author")
+}
+
+/// A question or problem sent to the platform (SPEC-013). Belongs to the person, not to the whole account.
+model SupportTicket {
+  /// Made by the screen: the same ticket sent twice is stored once
+  id            String       @id @db.Uuid
+  accountId     String       @map("account_id") @db.Uuid
+  userId        String       @map("user_id") @db.Uuid
+  subject       String
+  status        TicketStatus @default(open)
+  createdAt     DateTime     @map("created_at") @db.Timestamptz
+  lastMessageAt DateTime     @map("last_message_at") @db.Timestamptz
+
+  account  Account          @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  messages SupportMessage[]
+
+  @@index([accountId, userId, lastMessageAt])
+  @@index([userId])
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id        String        @id @default(uuid()) @db.Uuid
+  ticketId  String        @map("ticket_id") @db.Uuid
+  author    MessageAuthor
+  text      String
+  createdAt DateTime      @map("created_at") @db.Timestamptz
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@map("support_messages")
 }

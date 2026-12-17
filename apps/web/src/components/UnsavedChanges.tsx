@@ -26,6 +26,8 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
   const [unsaved, setUnsaved] = useState<LeaveTexts | null>(null)
   const [leaving, setLeaving] = useState<{ go: () => void; texts: LeaveTexts } | null>(null)
 
+  const action = leaving?.texts.action ?? 'Sair sem salvar'
+
   const leave = useCallback((go: () => void) => (unsaved ? setLeaving({ go, texts: unsaved }) : go()), [unsaved])
   const value = useMemo(() => ({ setUnsaved, leave }), [leave])
 
@@ -54,7 +56,7 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
       <AlertDialog open={leaving !== null} onOpenChange={(open) => !open && setLeaving(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Sair sem salvar?</AlertDialogTitle>
+            <AlertDialogTitle>{action}?</AlertDialogTitle>
             <AlertDialogDescription>{leaving?.texts.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -65,7 +67,7 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
               className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
               onClick={() => leaving?.go()}
             >
-              Sair sem salvar
+              {action}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

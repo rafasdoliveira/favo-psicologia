@@ -1,9 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { anamnesesApi, appointmentsApi, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
+import { anamnesesApi, appointmentsApi, billingApi, patientsApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { incomplete, NOT_STARTED } from '@/pages/records/fixtures'
+import { ticketList } from '@/pages/support/fixtures'
 import { renderAt } from '@/test/render'
 import { Dashboard } from './Dashboard'
 
@@ -117,6 +118,32 @@ describe('Dashboard', () => {
     // Assert
     expect(screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })).toHaveAccessibleDescription('O texto digitado será perdido.')
     expect(screen.getByTestId('path')).toHaveTextContent(/^\/patients\/p2\/notes\/new$/)
+  })
+
+  it('SPEC-013 · "Suporte" in the sidebar leads to the tickets', async () => {
+    // Arrange
+    vi.spyOn(supportTicketsApi, 'list').mockResolvedValue(ticketList())
+    const { user } = renderDashboard('/schedule')
+
+    // Act
+    await user.click(screen.getAllByRole('button', { name: 'Suporte' })[0])
+
+    // Assert
+    expect(await screen.findByRole('heading', { name: 'Suporte' })).toBeInTheDocument()
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/support$/)
+  })
+
+  it('SPEC-013 AC-12 · the menu asks before losing the text of a ticket', async () => {
+    // Arrange
+    const { user } = renderDashboard('/support/new')
+    fireEvent.change(await screen.findByLabelText('Mensagem'), { target: { value: 'Texto' } })
+
+    // Act
+    await user.click(screen.getAllByRole('button', { name: 'Financeiro' })[0])
+
+    // Assert
+    expect(await screen.findByRole('alertdialog', { name: 'Sair sem enviar?' })).toBeInTheDocument()
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/support\/new$/)
   })
 
   it('SPEC-010 AC-14 · the menus and the headers stay out of the paper', () => {
