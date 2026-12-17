@@ -8,6 +8,7 @@ import { MailModule } from './mail/mail.module'
 import { AppointmentsModule } from './appointments/appointments.module'
 import { PatientsModule } from './patients/patients.module'
 import { RecordsModule } from './records/records.module'
+import { PlatformAdminModule } from './platform-admin/platform-admin.module'
 import { PrismaModule } from './prisma/prisma.module'
 import { SupportModule } from './support/support.module'
 
@@ -24,6 +25,7 @@ import { SupportModule } from './support/support.module'
     BillingModule,
     RecordsModule,
     SupportModule,
+    PlatformAdminModule,
   ],
 })
 export class AppModule {}

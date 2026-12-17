@@ -112,12 +112,14 @@ export class PasswordResetService implements OnModuleDestroy {
 const ACTIVITY = {
   email: true,
   active: true,
+  platformAdmin: true,
   emailConfirmedAt: true,
   memberships: { select: { account: { select: { active: true } } } },
 } as const
 
-function isActive(user: { active: boolean; memberships: { account: { active: boolean } }[] }) {
-  return user.active && user.memberships.every((membership) => membership.account.active)
+/** The accounts of a platform admin do not count, as in the sign-in (SPEC-014, AC-12). */
+function isActive(user: { active: boolean; platformAdmin: boolean; memberships: { account: { active: boolean } }[] }) {
+  return user.active && (user.platformAdmin || user.memberships.every((membership) => membership.account.active))
 }
 
 function lockUser(tx: Prisma.TransactionClient, userId: string) {

@@ -165,7 +165,7 @@ function toAnamnesis(stored: StoredAnamnesis): Anamnesis {
     finishedAt: stored.finishedAt?.toISOString() ?? null,
     version: stored.finishedAt ? stored.version : null,
     correctedAt: stored.correctedAt?.toISOString() ?? null,
-    psychologist: stored.psychologist,
+    psychologist: withCrp(stored.psychologist),
   }
 }
 
@@ -182,6 +182,11 @@ function toVersion({ number, answers, savedAt: saved, replacedAt }: VersionRow, 
     savedAt: saved.toISOString(),
     replacedAt: replacedAt?.toISOString() ?? null,
     answers: answers as AnamnesisAnswers,
-    psychologist,
+    psychologist: withCrp(psychologist),
   }
+}
+
+/** Who fills in an anamnesis always has a CRP: only a platform admin may lack one, and has no patients (SPEC-014). */
+function withCrp({ name, crp }: StoredAnamnesis['psychologist']) {
+  return { name, crp: crp ?? '' }
 }

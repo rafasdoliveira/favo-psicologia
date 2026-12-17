@@ -1,5 +1,8 @@
 import { AUTH_MESSAGES } from '@favo/shared'
 import type {
+  AccountList,
+  AccountListQuery,
+  AccountSummary,
   Anamnesis,
   AnamnesisCorrectionInput,
   AnamnesisSaveInput,
@@ -42,167 +45,9 @@ import type {
   Situation,
   SignUpInput,
 } from '@favo/shared'
-import type {
-  Atendimento,
-  ResumoMes,
-} from '@/types/atendimento'
-import type { Usuario, CriarUsuarioInput } from '@/types/usuario'
-import type { Suporte } from '@/types/suporte'
-import type { Anamnese } from '@/types/anamnese'
-
 // Empty in development, where the Vite proxy serves /api. In production the API must be on the same site as the
 // web app (e.g. app.<domain> and api.<domain>): the refresh cookie is SameSite=Strict (SPEC-002)
 export const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
-
-async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
-  let res: Response
-  try {
-    res = await authorizedFetch(url, { ...options, headers: { 'Content-Type': 'application/json' } })
-  } catch {
-    // These screens show the message of the error as it comes
-    throw new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })
-  }
-
-  const text = await res.text()
-  let json: { sucesso: boolean; erro?: string } & T
-  try {
-    json = text ? (JSON.parse(text) as { sucesso: boolean; erro?: string } & T) : ({ sucesso: false } as { sucesso: boolean; erro?: string } & T)
-  } catch {
-    throw new Error(`Resposta inválida do servidor (${res.status})`)
-  }
-
-  if (!res.ok) throw new Error(json.erro ?? `Erro ${res.status}`)
-  return json
-}
-
-
-export interface ListaResponse   { sucesso: boolean; dados: Atendimento[]; total: number }
-export interface ResumoResponse  { sucesso: boolean; dados: ResumoMes }
-export interface AtendimentoResponse { sucesso: boolean; dados: Atendimento }
-export interface CriarResponse   { sucesso: boolean; totalCriados: number; dados: Atendimento[] }
-export interface UsuariosResponse { sucesso: boolean; dados: Usuario[] }
-export interface UsuarioResponse  { sucesso: boolean; dados: Usuario }
-
-
-export interface FiltrosAdmin {
-  paciente?: string
-  status?: string
-  tipo?: string
-  psicologoId?: string
-  dataInicio?: string
-  dataFim?: string
-}
-
-export interface ResumoPorPsicologo {
-  psicologoId: string
-  psicologoNome: string
-  total: number
-  recebido: number
-  pendente: number
-}
-
-export interface ResumoAdminResponse {
-  sucesso: boolean
-  dados: {
-    global: ResumoMes
-    porPsicologo: ResumoPorPsicologo[]
-  }
-}
-
-export const adminApi = {
-  listar: (filtros: FiltrosAdmin = {}) => {
-    const params = new URLSearchParams()
-    if (filtros.paciente)    params.set('paciente',    filtros.paciente)
-    if (filtros.status && filtros.status !== 'Todos')  params.set('status', filtros.status)
-    if (filtros.tipo && filtros.tipo !== 'Todos')      params.set('tipo',   filtros.tipo)
-    if (filtros.psicologoId) params.set('psicologoId', filtros.psicologoId)
-    if (filtros.dataInicio)  params.set('dataInicio',  filtros.dataInicio)
-    if (filtros.dataFim)     params.set('dataFim',     filtros.dataFim)
-    return apiFetch<ListaResponse>(`/api/admin/atendimentos?${params}`)
-  },
-
-  resumo: (filtros: Pick<FiltrosAdmin, 'psicologoId' | 'dataInicio' | 'dataFim'> = {}) => {
-    const params = new URLSearchParams()
-    if (filtros.psicologoId) params.set('psicologoId', filtros.psicologoId)
-    if (filtros.dataInicio)  params.set('dataInicio',  filtros.dataInicio)
-    if (filtros.dataFim)     params.set('dataFim',     filtros.dataFim)
-    return apiFetch<ResumoAdminResponse>(`/api/admin/atendimentos/resumo?${params}`)
-  },
-}
-
-export const usuariosApi = {
-  listar: () => apiFetch<UsuariosResponse>('/api/usuarios'),
-
-  criar: (dados: CriarUsuarioInput) =>
-    apiFetch<UsuarioResponse>('/api/usuarios', { method: 'POST', body: JSON.stringify(dados) }),
-
-  editar: (id: string, dados: Partial<Omit<CriarUsuarioInput, 'senha'>>) =>
-    apiFetch<UsuarioResponse>(`/api/usuarios/${id}`, { method: 'PUT', body: JSON.stringify(dados) }),
-
-  toggleAtivo: (id: string, ativo: boolean) =>
-    apiFetch<UsuarioResponse>(`/api/usuarios/${id}/ativo`, {
-      method: 'PATCH', body: JSON.stringify({ ativo }),
-    }),
-
-  alterarSenha: (id: string, senha: string) =>
-    apiFetch<{ sucesso: boolean; mensagem: string }>(`/api/usuarios/${id}/senha`, {
-      method: 'PATCH', body: JSON.stringify({ senha }),
-    }),
-}
-
-export interface SuporteResponse      { sucesso: boolean; dados: Suporte }
-export interface SuporteListaResponse { sucesso: boolean; dados: Suporte[]; total: number }
-
-export const suporteApi = {
-  listarTodos: () =>
-    apiFetch<SuporteListaResponse>('/api/suporte/todos'),
-
-  responder: ({ id, resposta }: { id: string; resposta: string }) =>
-    apiFetch<SuporteResponse>(`/api/suporte/${id}/resposta`, {
-      method: 'PATCH', body: JSON.stringify({ resposta }),
-    }),
-
-  fechar: (id: string) =>
-    apiFetch<SuporteResponse>(`/api/suporte/${id}/fechar`, { method: 'PATCH' }),
-}
-
-export interface AnamneseListaResponse { sucesso: boolean; dados: Anamnese[]; total: number }
-
-import type { Paciente, PacienteDetalhe } from '@/types/paciente'
-
-export interface PacienteListaResponse  { sucesso: boolean; dados: Paciente[];       total: number }
-export interface PacienteDetalheResponse { sucesso: boolean; dados: PacienteDetalhe }
-
-export const pacienteApi = {
-  listar: () =>
-    apiFetch<PacienteListaResponse>('/api/pacientes'),
-
-  detalhe: (nome: string) =>
-    apiFetch<PacienteDetalheResponse>(`/api/pacientes/detalhe?nome=${encodeURIComponent(nome)}`),
-}
-
-export const adminPacienteApi = {
-  listar: (filtros: { psicologoId?: string; paciente?: string } = {}) => {
-    const params = new URLSearchParams()
-    if (filtros.psicologoId) params.set('psicologoId', filtros.psicologoId)
-    if (filtros.paciente)    params.set('paciente',    filtros.paciente)
-    return apiFetch<PacienteListaResponse>(`/api/admin/pacientes?${params}`)
-  },
-
-  detalhe: (nome: string, psicologoId: string) =>
-    apiFetch<PacienteDetalheResponse>(
-      `/api/admin/pacientes/detalhe?nome=${encodeURIComponent(nome)}&psicologoId=${psicologoId}`
-    ),
-}
-
-export const adminAnamneseApi = {
-  listar: (filtros: { psicologoId?: string; paciente?: string } = {}) => {
-    const params = new URLSearchParams()
-    if (filtros.psicologoId) params.set('psicologoId', filtros.psicologoId)
-    if (filtros.paciente)    params.set('paciente',    filtros.paciente)
-    return apiFetch<AnamneseListaResponse>(`/api/admin/anamneses?${params}`)
-  },
-}
 
 // ── Auth (API of favo-psicologia, SPEC-001) ──────────────────────────────────
 
@@ -446,4 +291,13 @@ export const supportTicketsApi = {
   open: (input: SupportTicketInput) => authorizedJson<SupportTicket>(supportUrl, 'POST', input),
   reply: (id: string, input: SupportReplyInput) =>
     authorizedJson<SupportTicket>(`${supportUrl}/${encodeURIComponent(id)}/replies`, 'POST', input),
+}
+
+// ── Platform admin (SPEC-014) ──────────────────────────────────────────────
+
+export const platformAccountsApi = {
+  list: ({ page, size }: AccountListQuery) =>
+    authorizedJson<AccountList>(`/api/platform-admin/accounts?page=${page}&size=${size}`, 'GET'),
+  setActive: (id: string, active: boolean) =>
+    authorizedJson<AccountSummary>(`/api/platform-admin/accounts/${encodeURIComponent(id)}/active`, 'PUT', { active }),
 }

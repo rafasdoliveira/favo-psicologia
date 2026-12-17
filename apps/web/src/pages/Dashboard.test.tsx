@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { anamnesesApi, appointmentsApi, billingApi, patientsApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
+import { anamnesesApi, appointmentsApi, billingApi, patientsApi, platformAccountsApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
+import { account, accountList } from '@/pages/admin/fixtures'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { incomplete, NOT_STARTED } from '@/pages/records/fixtures'
@@ -9,11 +10,12 @@ import { renderAt } from '@/test/render'
 import { Dashboard } from './Dashboard'
 
 const signOut = vi.hoisted(() => vi.fn<() => Promise<void>>())
+const role = vi.hoisted(() => ({ isAdmin: false }))
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    user: { id: 'u1', name: 'Ana Souza', email: 'ana.souza@exemplo.com', account: { id: 'c1', name: 'Ana Souza' } },
-    isAdmin: false,
+    user: { id: 'u1', name: 'Ana Souza' },
+    isAdmin: role.isAdmin,
     isLoading: false,
     notice: null,
     signIn: vi.fn<() => Promise<void>>(),
@@ -35,6 +37,7 @@ describe('Dashboard', () => {
   })
 
   afterEach(() => {
+    role.isAdmin = false
     vi.restoreAllMocks()
   })
 
@@ -154,6 +157,45 @@ describe('Dashboard', () => {
     // Assert
     expect(await screen.findByRole('alertdialog', { name: 'Sair sem enviar?' })).toBeInTheDocument()
     expect(screen.getByTestId('path')).toHaveTextContent(/^\/support\/new$/)
+  })
+
+  describe('as the platform admin', () => {
+    beforeEach(() => {
+      role.isAdmin = true
+      vi.spyOn(platformAccountsApi, 'list').mockResolvedValue(accountList([account('c1', { name: 'Bia Lima' })]))
+    })
+
+    it('SPEC-014 AC-1 · opens the accounts, with only the menu of the admin', async () => {
+      // Act
+      renderDashboard('/')
+
+      // Assert
+      expect(await screen.findByText('Bia Lima')).toBeInTheDocument()
+      expect(screen.getByTestId('path')).toHaveTextContent(/^\/admin\/accounts$/)
+      expect(screen.getAllByRole('button', { name: 'Contas' })).toHaveLength(2)
+      for (const name of ['Agenda', 'Financeiro', 'Pacientes', 'Suporte']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+      expect(screen.getByTitle('Sair')).toBeInTheDocument()
+    })
+
+    it.each(['/admin', '/schedule', '/patients', '/patients/p2/anamnesis', '/finances', '/support'])('SPEC-014 AC-12 · takes %s to the accounts', async (path) => {
+      // Act
+      renderDashboard(path)
+
+      // Assert
+      await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/admin\/accounts$/))
+    })
+  })
+
+  it.each(['/admin', '/admin/accounts'])('SPEC-014 AC-11 · takes a psychologist from %s to the schedule', async (path) => {
+    // Arrange
+    const list = vi.spyOn(platformAccountsApi, 'list')
+
+    // Act
+    renderDashboard(path)
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/schedule$/))
+    expect(list).not.toHaveBeenCalled()
   })
 
   it('SPEC-010 AC-14 · the menus and the headers stay out of the paper', () => {

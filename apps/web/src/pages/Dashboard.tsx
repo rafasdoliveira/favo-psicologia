@@ -1,15 +1,10 @@
-import { useState, useEffect, useMemo } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { AdminRoutes } from '@/pages/admin/AdminRoutes'
 import { FinancesPage } from '@/pages/finances/FinancesPage'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { ScheduleRoutes } from '@/pages/schedule/ScheduleRoutes'
 import { SupportRoutes } from '@/pages/support/SupportRoutes'
-import { Brain, CalendarDays, Users, LayoutList, MessageCircle, Headphones, FileText, Wallet } from 'lucide-react'
-import { AdminAtendimentos } from '@/components/AdminAtendimentos'
-import { AdminUsuarios } from '@/components/AdminUsuarios'
-import { AdminSuporte } from '@/components/AdminSuporte'
-import { AdminAnamneses } from '@/components/AdminAnamneses'
-import { AdminPacientes } from '@/components/AdminPacientes'
+import { Brain, CalendarDays, Users, MessageCircle, Wallet } from 'lucide-react'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/AppSidebar'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
@@ -18,35 +13,21 @@ import { useLeave } from '@/hooks/useUnsavedChanges'
 import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 
-type AbaId = 'agenda' | 'financeiro' | 'pacientes' | 'todos-atendimentos' | 'admin-pacientes' | 'admin-anamneses' | 'usuarios' | 'suporte' | 'admin-suporte'
-
 interface Tab {
-  id: AbaId
+  id: string
+  path: string
   label: string
-  labelMobile: string
   icon: LucideIcon
-  adminOnly?: boolean
-  psicologoOnly?: boolean
 }
 
-const ALL_TABS: Tab[] = [
-  { id: 'agenda',             label: 'Agenda',                labelMobile: 'Agenda',    icon: CalendarDays,  psicologoOnly: true },
-  { id: 'financeiro',         label: 'Financeiro',            labelMobile: 'Financeiro', icon: Wallet,       psicologoOnly: true },
-  { id: 'pacientes',          label: 'Pacientes',             labelMobile: 'Pacientes', icon: Users,         psicologoOnly: true },
-  { id: 'suporte',            label: 'Suporte',               labelMobile: 'Suporte',   icon: MessageCircle, psicologoOnly: true },
-  { id: 'todos-atendimentos', label: 'Todos os atendimentos', labelMobile: 'Todos',     icon: LayoutList,    adminOnly: true },
-  { id: 'admin-pacientes',    label: 'Pacientes',             labelMobile: 'Pacientes', icon: Users,         adminOnly: true },
-  { id: 'admin-anamneses',    label: 'Anamneses',             labelMobile: 'Anamneses', icon: FileText,      adminOnly: true },
-  { id: 'usuarios',           label: 'Usuários',              labelMobile: 'Users',     icon: Users,         adminOnly: true },
-  { id: 'admin-suporte',      label: 'Suporte',               labelMobile: 'Suporte',   icon: Headphones,    adminOnly: true },
+// Who signs in starts at the first one
+const PSYCHOLOGIST_TABS: Tab[] = [
+  { id: 'agenda', path: '/schedule', label: 'Agenda', icon: CalendarDays },
+  { id: 'financeiro', path: '/finances', label: 'Financeiro', icon: Wallet },
+  { id: 'pacientes', path: '/patients', label: 'Pacientes', icon: Users },
+  { id: 'suporte', path: '/support', label: 'Suporte', icon: MessageCircle },
 ]
-
-const ROUTED_TABS: { id: AbaId; path: string }[] = [
-  { id: 'agenda', path: '/schedule' },
-  { id: 'pacientes', path: '/patients' },
-  { id: 'financeiro', path: '/finances' },
-  { id: 'suporte', path: '/support' },
-]
+const ADMIN_TABS: Tab[] = [{ id: 'contas', path: '/admin/accounts', label: 'Contas', icon: Users }]
 
 function isUnder(pathname: string, path: string) {
   return pathname === path || pathname.startsWith(`${path}/`)
@@ -62,45 +43,29 @@ export function Dashboard() {
 
 function DashboardLayout() {
   const { isAdmin } = useAuth()
-  const [tab, setTab] = useState<AbaId>(isAdmin ? 'todos-atendimentos' : 'agenda')
   const location = useLocation()
   const navigate = useNavigate()
   const leave = useLeave()
-  // Every screen of a psychologist has its own route; the tabs of the admin are still the prototype's
-  const routed = isAdmin ? undefined : ROUTED_TABS.find((route) => isUnder(location.pathname, route.path))
-  const aba: AbaId = routed?.id ?? tab
-  const setAba = (id: AbaId) => {
-    const target = isAdmin ? undefined : ROUTED_TABS.find((route) => route.id === id)
-    if (target) return navigate(target.path)
-    setTab(id)
-    if (routed) navigate('/')
+  const tabs = isAdmin ? ADMIN_TABS : PSYCHOLOGIST_TABS
+  const current = tabs.find((tab) => isUnder(location.pathname, tab.path))
+  // Also the screens of the other role: an admin never stays at a patient's address (SPEC-014, AC-11 and AC-12)
+  if (!current) return <Navigate to={tabs[0].path} replace />
+
+  const open = (id: string) => {
+    const target = tabs.find((tab) => tab.id === id)
+    if (target) leave(() => navigate(target.path))
   }
-  useEffect(() => {
-    if (!isAdmin && tab === 'agenda' && location.pathname === '/') navigate('/schedule', { replace: true })
-  }, [isAdmin, tab, location.pathname, navigate])
-
-  const tabs = useMemo(
-    () => ALL_TABS.filter(t =>
-      (!t.adminOnly     || isAdmin) &&
-      (!t.psicologoOnly || !isAdmin)
-    ),
-    [isAdmin]
-  )
-
-  const mobileTabs = tabs.filter(t => t.id !== 'usuarios')
-
-  const pageLabel = tabs.find(t => t.id === aba)?.label ?? ''
 
   return (
     <SidebarProvider>
-      <AppSidebar aba={aba} onChangeAba={(id) => leave(() => setAba(id as AbaId))} />
+      <AppSidebar aba={current.id} onChangeAba={open} />
 
       <SidebarInset>
         {/* ── Desktop header ── */}
         <header className="hidden md:flex print:!hidden sticky top-0 z-10 h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
           <SidebarTrigger />
           <div className="h-4 w-px bg-line" />
-          <span className="text-sm font-medium text-body">{pageLabel}</span>
+          <span className="text-sm font-medium text-body">{current.label}</span>
         </header>
 
         {/* ── Mobile header ── */}
@@ -112,36 +77,32 @@ function DashboardLayout() {
             <p className="text-sm font-semibold text-ink leading-tight">Favo</p>
             <p className="text-xs text-muted leading-tight">Agenda Psicológica</p>
           </div>
-          <span className="ml-auto text-xs text-muted font-medium">{pageLabel}</span>
+          <span className="ml-auto text-xs text-muted font-medium">{current.label}</span>
         </header>
 
         {/* ── Content ── */}
         <div className="mx-auto w-full max-w-[1440px] flex-1 p-4 md:p-6 pb-24 md:pb-6 print:!p-0">
-          {aba === 'agenda' && !isAdmin && <ScheduleRoutes />}
-          {aba === 'financeiro' && !isAdmin && <FinancesPage />}
-          {aba === 'pacientes' && !isAdmin && <PatientRoutes />}
-          {aba === 'suporte'   && !isAdmin && <SupportRoutes />}
-          {aba === 'todos-atendimentos' && isAdmin && <AdminAtendimentos />}
-          {aba === 'admin-pacientes' && isAdmin && <AdminPacientes />}
-          {aba === 'admin-anamneses' && isAdmin && <AdminAnamneses />}
-          {aba === 'usuarios' && isAdmin && <AdminUsuarios />}
-          {aba === 'admin-suporte' && isAdmin && <AdminSuporte />}
+          {current.id === 'agenda' && <ScheduleRoutes />}
+          {current.id === 'financeiro' && <FinancesPage />}
+          {current.id === 'pacientes' && <PatientRoutes />}
+          {current.id === 'suporte' && <SupportRoutes />}
+          {current.id === 'contas' && <AdminRoutes />}
         </div>
 
         {/* ── Mobile bottom navigation ── */}
         <nav className="md:hidden print:!hidden fixed bottom-0 inset-x-0 z-20 border-t border-line bg-surface">
           <div className="flex">
-            {mobileTabs.map(tab => (
+            {tabs.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => leave(() => setAba(tab.id))}
+                onClick={() => open(tab.id)}
                 className={cn(
                   'flex flex-1 flex-col items-center gap-1 py-3 text-xs font-medium transition-colors',
-                  aba === tab.id ? 'text-primary' : 'text-muted hover:text-ink'
+                  current.id === tab.id ? 'text-primary' : 'text-muted hover:text-ink'
                 )}
               >
                 <tab.icon className="h-5 w-5" />
-                {tab.labelMobile}
+                {tab.label}
               </button>
             ))}
           </div>

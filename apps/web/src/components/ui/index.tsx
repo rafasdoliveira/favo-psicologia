@@ -1,10 +1,7 @@
 import * as React from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
-import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
-import * as SelectPrimitive from '@radix-ui/react-select'
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox'
-import { Check, ChevronDown, X } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 // ── Button ──────────────────────────────────────────────────────────────────
@@ -84,72 +81,6 @@ export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLab
   return <label className={cn('block text-sm font-medium text-body', className)} {...props} />
 }
 
-// ── Select ──────────────────────────────────────────────────────────────────
-
-interface SelectProps {
-  value?: string
-  onValueChange?: (value: string) => void
-  children: React.ReactNode
-}
-
-export function Select({ value, onValueChange, children }: SelectProps) {
-  return (
-    <SelectPrimitive.Root value={value} onValueChange={onValueChange}>
-      {children}
-    </SelectPrimitive.Root>
-  )
-}
-
-export function SelectTrigger({ className, children, ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>) {
-  return (
-    <SelectPrimitive.Trigger
-      className={cn(
-        'flex h-10 w-full items-center justify-between rounded-lg border border-field bg-surface px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-primary data-[placeholder]:text-muted',
-        className
-      )}
-      {...props}
-    >
-      {children}
-      <SelectPrimitive.Icon>
-        <ChevronDown className="h-4 w-4 text-muted" />
-      </SelectPrimitive.Icon>
-    </SelectPrimitive.Trigger>
-  )
-}
-
-export function SelectContent({ className, children, ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>) {
-  return (
-    <SelectPrimitive.Portal>
-      <SelectPrimitive.Content
-        className={cn(
-          'z-50 min-w-[8rem] overflow-hidden rounded-xl border border-line bg-surface shadow-lg',
-          className
-        )}
-        position="popper"
-        {...props}
-      >
-        <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
-      </SelectPrimitive.Content>
-    </SelectPrimitive.Portal>
-  )
-}
-
-export function SelectItem({ className, children, ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>) {
-  return (
-    <SelectPrimitive.Item
-      className={cn(
-        'relative flex cursor-pointer select-none items-center rounded-md px-3 py-1.5 text-sm outline-none focus:bg-subtle data-[state=checked]:font-medium data-[state=checked]:text-primary',
-        className
-      )}
-      {...props}
-    >
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-    </SelectPrimitive.Item>
-  )
-}
-
-export const SelectValue = SelectPrimitive.Value
-
 // ── Checkbox ────────────────────────────────────────────────────────────────
 
 export function Checkbox({ className, ...props }: React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>) {
@@ -173,57 +104,9 @@ export function Checkbox({ className, ...props }: React.ComponentPropsWithoutRef
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('rounded-xl border border-line bg-surface', className)} {...props} />
 }
-export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('p-5 pb-3', className)} {...props} />
-}
-export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn('text-sm font-semibold text-body', className)} {...props} />
-}
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('p-5 pt-0', className)} {...props} />
 }
-
-// ── Dialog ──────────────────────────────────────────────────────────────────
-
-export function Dialog({ children, ...props }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root {...props}>{children}</DialogPrimitive.Root>
-}
-export const DialogTrigger = DialogPrimitive.Trigger
-
-export function DialogContent({ className, children, ...props }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>) {
-  return (
-    <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-      <DialogPrimitive.Content
-        className={cn(
-          'fixed left-[50%] top-[50%] z-50 w-full max-w-lg translate-x-[-50%] translate-y-[-50%] rounded-xl border border-line bg-surface shadow-xl duration-200',
-          'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
-          className
-        )}
-        {...props}
-      >
-        {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-muted hover:bg-subtle hover:text-ink transition-colors">
-          <X className="h-4 w-4" />
-        </DialogPrimitive.Close>
-      </DialogPrimitive.Content>
-    </DialogPrimitive.Portal>
-  )
-}
-
-export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('px-6 py-4 border-b border-line', className)} {...props} />
-}
-export function DialogTitle({ className, ...props }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn('text-base font-semibold text-ink', className)} {...props} />
-}
-export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex justify-end gap-2 px-6 py-4 border-t border-line', className)} {...props} />
-}
-export function DialogBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('px-6 py-4', className)} {...props} />
-}
-export const DialogClose = DialogPrimitive.Close
 
 // ── AlertDialog ──────────────────────────────────────────────────────────────
 
@@ -266,46 +149,3 @@ export function AlertDialogFooter({ className, ...props }: Readonly<React.HTMLAt
 
 export const AlertDialogAction = AlertDialogPrimitive.Action
 export const AlertDialogCancel = AlertDialogPrimitive.Cancel
-
-// ── DropdownMenu ─────────────────────────────────────────────────────────────
-
-export const DropdownMenu        = DropdownMenuPrimitive.Root
-export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
-
-export function DropdownMenuContent({ className, sideOffset = 4, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>>) {
-  return (
-    <DropdownMenuPrimitive.Portal>
-      <DropdownMenuPrimitive.Content
-        sideOffset={sideOffset}
-        className={cn(
-          'z-50 min-w-[8rem] overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-md',
-          'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
-          className
-        )}
-        {...props}
-      />
-    </DropdownMenuPrimitive.Portal>
-  )
-}
-
-export function DropdownMenuItem({ className, destructive, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & { destructive?: boolean }>) {
-  return (
-    <DropdownMenuPrimitive.Item
-      className={cn(
-        'relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none transition-colors',
-        'focus:bg-subtle data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-        destructive ? 'text-danger focus:bg-danger-soft focus:text-danger' : 'text-body',
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-export function DropdownMenuLabel({ className, ...props }: Readonly<React.HTMLAttributes<HTMLDivElement>>) {
-  return <div className={cn('px-2 py-1.5 text-xs font-semibold text-muted', className)} {...props} />
-}
-
-export function DropdownMenuSeparator({ className, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Separator>>) {
-  return <DropdownMenuPrimitive.Separator className={cn('-mx-1 my-1 h-px bg-subtle', className)} {...props} />
-}

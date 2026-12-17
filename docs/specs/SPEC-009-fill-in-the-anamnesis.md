@@ -9,7 +9,7 @@
 - **Issue:** #54
 - **Type:** feat
 - **Area:** `apps/api` (new `records` module), `packages/shared` (the questions, schemas and messages), `apps/web` (new `/patients/:id/anamnesis` page and the patient page)
-- **Source:** US-005 (#15); child and adolescent model of the prototype `psycho` (`apps/web/src/types/anamnese.ts`)
+- **Source:** US-005 (#15); child and adolescent model of the prototype `psycho` (its file in `apps/web` was removed by SPEC-014)
 - **Related ADRs:** ADR-022, ADR-023
 
 ## Problem

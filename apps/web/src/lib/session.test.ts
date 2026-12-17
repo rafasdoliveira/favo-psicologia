@@ -5,7 +5,7 @@ import { ApiRequestError, authApi, authorizedFetch, refreshSession, SESSION_EXPI
 const sessionResponse = (accessToken: string): SessionResponse => ({
   accessToken,
   expiresIn: 900,
-  user: { id: 'u1', name: 'Ana Souza', email: 'ana.souza@exemplo.com', account: { id: 'a1', name: 'Ana Souza' } },
+  user: { id: 'u1', name: 'Ana Souza', email: 'ana.souza@exemplo.com', platformAdmin: false, account: { id: 'a1', name: 'Ana Souza' } },
 })
 
 function respond(status: number, body: unknown = {}) {

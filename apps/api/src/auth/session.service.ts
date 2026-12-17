@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt'
 import { SESSION_MESSAGES } from '@favo/shared'
 import type { RefreshRefusal, SessionResponse, SessionUser, SignInRefusal } from '@favo/shared'
 import { hash, verify } from '@node-rs/argon2'
+import type { Account } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { SignInAttempts } from './sign-in-attempts'
 import { hashToken, newToken } from './tokens'
@@ -27,7 +28,7 @@ const USER_WITH_ACCOUNT = {
 /** SPEC-002: sign-in, refresh with rotation and sign-out (ADR-024). */
 @Injectable()
 export class SessionService {
-  // Verified when the e-mail has no account, so that answer takes as long as a wrong password (AC-10)
+  // Verified when the e-mail has no user, or an admin without a password yet, so that answer takes as long as a wrong password (AC-10)
   private readonly dummyHash = hash('senha-de-referencia-que-nunca-confere')
 
   constructor(
@@ -41,19 +42,20 @@ export class SessionService {
     if (!ticket) throw new HttpException({ message: SESSION_MESSAGES.tooManySignIns }, HttpStatus.TOO_MANY_REQUESTS)
     const user = await this.prisma.user.findUnique({ where: { email }, include: USER_WITH_ACCOUNT })
     const matches = await verify(user?.passwordHash ?? (await this.dummyHash), password)
-    if (!user || !matches) {
+    // Without a password of their own nothing matches, not even the reference one, which is in the code
+    if (!user?.passwordHash || !matches) {
       this.attempts.fail(ticket)
       throw new UnauthorizedException({ message: SESSION_MESSAGES.wrongCredentials })
     }
     this.attempts.succeed(ticket)
 
     if (!user.emailConfirmedAt) throw refused(SESSION_MESSAGES.emailNotConfirmed, 'email-not-confirmed')
-    const account = user.memberships[0]?.account
-    if (!user.active || !account?.active) throw refused(SESSION_MESSAGES.accountDeactivated, 'account-deactivated')
+    const account = accountOf(user)
+    if (!isActive(user, account)) throw refused(SESSION_MESSAGES.accountDeactivated, 'account-deactivated')
 
     const { token, tokenHash } = newToken()
     const session = await this.prisma.session.create({
-      data: { userId: user.id, accountId: account.id, refreshTokens: { create: { tokenHash } } },
+      data: { userId: user.id, accountId: account?.id, refreshTokens: { create: { tokenHash } } },
     })
     return this.issue(session, toSessionUser(user, account), token)
   }
@@ -74,7 +76,7 @@ export class SessionService {
       throw expired('session-expired')
     }
     const { user, account } = session
-    if (!user.active || !account.active) {
+    if (!isActive(user, account)) {
       await this.prisma.session.updateMany({ where: { userId: user.id, endedAt: null }, data: { endedAt: now } })
       throw expired('session-expired')
     }
@@ -103,20 +105,26 @@ export class SessionService {
     if (stored) await this.end(stored.sessionId, new Date())
   }
 
-  async me(userId: string, accountId: string): Promise<SessionUser> {
+  async me(userId: string, accountId: string | null): Promise<SessionUser> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } })
-    const account = await this.prisma.account.findUnique({ where: { id: accountId } })
-    if (!user || !account) throw new UnauthorizedException({ message: SESSION_MESSAGES.signInRequired })
+    const account = accountId ? await this.prisma.account.findUnique({ where: { id: accountId } }) : null
+    if (!user || user.platformAdmin !== (account === null)) throw new UnauthorizedException({ message: SESSION_MESSAGES.signInRequired })
     return toSessionUser(user, account)
   }
 
+  /** Read each time, so an access taken away in the database ends at once (SPEC-014, AC-4). */
+  async isPlatformAdmin(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { active: true, platformAdmin: true } })
+    return Boolean(user?.active && user.platformAdmin)
+  }
+
   private async issue(
-    session: { id: string; userId: string; accountId: string; createdAt: Date },
+    session: { id: string; userId: string; accountId: string | null; createdAt: Date },
     user: SessionUser,
     refreshToken: string,
   ): Promise<IssuedSession> {
     const accessToken = await this.jwt.signAsync(
-      { sub: session.userId, acc: session.accountId, sid: session.id, typ: ACCESS_TOKEN_TYPE },
+      { sub: session.userId, ...(session.accountId ? { acc: session.accountId } : {}), sid: session.id, typ: ACCESS_TOKEN_TYPE },
       { expiresIn: ACCESS_TOKEN_SECONDS },
     )
     return {
@@ -138,11 +146,22 @@ function isOver(session: { createdAt: Date; lastUsedAt: Date }, now: Date) {
   )
 }
 
+/** A platform admin has none, even if the database gives one by mistake (SPEC-014, AC-12). */
+function accountOf(user: { platformAdmin: boolean; memberships: { account: Account }[] }) {
+  return user.platformAdmin ? null : (user.memberships[0]?.account ?? null)
+}
+
+/** A session without an account is only of a platform admin, and one with an account never is. */
+function isActive(user: { active: boolean; platformAdmin: boolean }, account: { active: boolean } | null) {
+  return user.active && (user.platformAdmin ? account === null : Boolean(account?.active))
+}
+
 function toSessionUser(
-  user: { id: string; name: string; email: string },
-  account: { id: string; name: string },
+  user: { id: string; name: string; email: string; platformAdmin: boolean },
+  account: { id: string; name: string } | null,
 ): SessionUser {
-  return { id: user.id, name: user.name, email: user.email, account: { id: account.id, name: account.name } }
+  const { id, name, email, platformAdmin } = user
+  return { id, name, email, platformAdmin, account: account && { id: account.id, name: account.name } }
 }
 
 function refused(message: string, reason: SignInRefusal) {

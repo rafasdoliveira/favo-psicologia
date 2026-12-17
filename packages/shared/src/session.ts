@@ -11,6 +11,7 @@ export const SESSION_MESSAGES = {
   sessionExpired: 'Sua sessão expirou. Entre novamente.',
   signedOut: 'Você saiu da sua conta.',
   signInRequired: 'Entre para continuar.',
+  noAccess: 'Você não tem acesso a esta área.',
 } as const
 
 export const signInSchema = z.object({
@@ -37,7 +38,9 @@ export interface SessionUser {
   id: string
   name: string
   email: string
-  account: { id: string; name: string }
+  platformAdmin: boolean
+  /** Null for a platform admin, who has none (SPEC-014). */
+  account: { id: string; name: string } | null
 }
 
 /** Answer of the sign-in and of the refresh; the refresh token goes only in the HttpOnly cookie. */

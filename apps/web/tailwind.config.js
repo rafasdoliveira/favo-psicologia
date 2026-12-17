@@ -21,8 +21,6 @@ export default {
         field: token('field'),
         danger: { DEFAULT: token('danger'), strong: token('danger-strong'), soft: token('danger-soft') },
         warning: { DEFAULT: token('warning'), soft: token('warning-soft') },
-        // Old names, used only by the prototype's admin screens; they leave with them (#78)
-        verde: { DEFAULT: primary.DEFAULT, escuro: primary.strong, claro: primary.soft, texto: primary.strong },
       },
       fontFamily: {
         sans: ['"Figtree Variable"', 'system-ui', 'sans-serif'],

@@ -317,10 +317,10 @@ describe('sign-up and e-mail confirmation', () => {
       // Assert
       const user = await findUser(data.email)
       const [stored] = user!.confirmationTokens
-      expectNoSecrets(JSON.stringify(response.body), [data.password, user!.passwordHash, stored.tokenHash])
+      expectNoSecrets(JSON.stringify(response.body), [data.password, user!.passwordHash!, stored.tokenHash])
       const logs = t.logger.lines.join('\n')
       expect(logs).not.toBe('')
-      expectNoSecrets(logs, [data.password, user!.passwordHash, stored.tokenHash, data.crp, data.email])
+      expectNoSecrets(logs, [data.password, user!.passwordHash!, stored.tokenHash, data.crp, data.email])
     })
   })
 

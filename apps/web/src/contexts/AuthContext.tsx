@@ -7,7 +7,7 @@ import { ApiRequestError, authApi, refreshSession, session, SESSION_EXPIRED_EVEN
 
 interface AuthContextValue {
   user: SessionUser | null
-  /** Platform admin screens come with US-008; until then every signed-in person is a psychologist. */
+  /** Chooses the screens only: who may do what is decided by the API (SPEC-014). */
   isAdmin: boolean
   isLoading: boolean
   /** A message for the sign-in screen: the session expired or the person signed out. */
@@ -80,7 +80,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
   }, [forget])
 
   const value = useMemo(
-    () => ({ user, isAdmin: false, isLoading, notice, signIn, signOut }),
+    () => ({ user, isAdmin: user?.platformAdmin ?? false, isLoading, notice, signIn, signOut }),
     [user, isLoading, notice, signIn, signOut],
   )
 
