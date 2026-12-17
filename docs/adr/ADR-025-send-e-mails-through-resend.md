@@ -1,10 +1,10 @@
 # ADR-025 · Send the system's e-mails through Resend, with Mailpit locally
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-14
 - **Deciders:** project owner
 - **Proposed by:** @rafasdoliveira
-- **Accepted by:** —
+- **Accepted by:** @rafasdoliveira, 2026-12-17
 - **Related:** SPEC-001, US-001 (#11), ADR-021, [C2 · Containers](../architecture/c2-containers.md)
 
 ## Context
