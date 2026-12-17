@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AUTH_MESSAGES, formatDateBr, PLATFORM_ADMIN_MESSAGES, saoPauloParts } from '@favo/shared'
 import type { AccountSummary } from '@favo/shared'
@@ -29,9 +29,18 @@ export function AccountsPage() {
   const [params, setParams] = useSearchParams()
   const accounts = usePlatformAccountsQuery({ page: readPage(params), size: PAGE_SIZE })
   const setActive = useSetAccountActive()
+  const title = useRef<HTMLHeadingElement>(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
-  const openPage = useCallback((next: number, replace = false) => setParams(pageQuery(next), { replace }), [setParams])
+  const openPage = useCallback(
+    (next: number, replace = false) => {
+      // About an account that may not be on the next page
+      setNotice('')
+      setError('')
+      setParams(pageQuery(next), { replace })
+    },
+    [setParams],
+  )
 
   const change = (id: string, active: boolean) => {
     setNotice('')
@@ -41,13 +50,17 @@ export function AccountsPage() {
       {
         onSuccess: () => setNotice(active ? PLATFORM_ADMIN_MESSAGES.reactivated : PLATFORM_ADMIN_MESSAGES.deactivated),
         onError: () => setError(AUTH_MESSAGES.unexpected),
+        // The button that had the focus was disabled, and may have given place to the other one
+        onSettled: () => title.current?.focus(),
       },
     )
   }
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-lg font-semibold text-slate-900">Contas</h1>
+      <h1 ref={title} tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
+        Contas
+      </h1>
       {notice && <Notice>{notice}</Notice>}
       {error && <FormAlert>{error}</FormAlert>}
       {accounts.isPending && <p className="text-sm text-slate-500">Carregando...</p>}

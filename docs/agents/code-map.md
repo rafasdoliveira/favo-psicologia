@@ -10,7 +10,7 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | --------------------------- | -------------------------------------------------------------------------------- |
 | `AGENTS.md`                 | Rules for every AI agent; `CLAUDE.md` and `GEMINI.md` only import it             |
 | `.agents/skills/`           | Skills (task scripts); `.claude/skills` is a link to this folder                 |
-| `.claude/agents/`           | Subagents: `code-reviewer` and `test-writer`                                     |
+| `.claude/agents/`           | Subagents: `code-reviewer`, `test-writer` and `ux-reviewer`                      |
 | `.claude/`, `.codex/`, `.gemini/`, `.geminiignore` | Permissions of each AI tool, equivalent to each other     |
 | `.githooks/`                | Git hooks (`commit-msg`, `pre-commit`, `pre-push`), enabled by `setup`           |
 | `.github/workflows/`        | CI, PR conventions, PR labels, label sync, spec issues, user story numbers and release |

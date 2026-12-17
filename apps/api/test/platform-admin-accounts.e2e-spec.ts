@@ -516,7 +516,7 @@ describe('platform admin and accounts', () => {
       const response = await admin.setActive(owner.accountId, false)
 
       // Assert
-      expect(Object.keys(response.body as object).sort()).toEqual(['active', 'createdAt', 'email', 'id', 'name'])
+      expect(response.body).toEqual({ id: owner.accountId, name: 'Ana Souza', email: owner.email, createdAt: expect.any(String), active: false })
       expect(response.headers['cache-control']).toBe('no-store')
     })
   })

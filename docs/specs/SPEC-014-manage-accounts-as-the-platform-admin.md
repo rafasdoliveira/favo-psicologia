@@ -109,8 +109,8 @@ Tests: `apps/api/test/platform-admin-accounts.e2e-spec.ts` (e2e) and `apps/web/s
 | AC-3 | e2e · AC-3 (6) |
 | AC-4 | e2e · AC-4 (4) |
 | AC-5 | e2e · AC-5; web · AC-5 |
-| AC-6 | e2e · AC-6 (2); web · AC-6 (3) |
-| AC-7 | web · AC-7 (3) |
+| AC-6 | e2e · AC-6 (2); web · AC-6 (4) |
+| AC-7 | web · AC-7 (4) |
 | AC-8 | e2e · AC-8 (6) |
 | AC-9 | e2e · AC-9 (2); web · AC-9 (2) |
 | AC-10 | e2e · AC-10 (8) |

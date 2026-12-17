@@ -63,6 +63,21 @@ describe('AccountsPage', () => {
     expect(platformAccountsApi.list).toHaveBeenLastCalledWith({ page: 2, size: 20 })
   })
 
+  it('AC-6 · another page does not keep the message about an account of this one', async () => {
+    // Arrange
+    vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList([BIA], { total: 21, page }))
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: 'Reativar Bia Lima' }))
+    await screen.findByText('Conta reativada.')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Próxima' }))
+
+    // Assert
+    expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+    expect(screen.queryByText('Conta reativada.')).not.toBeInTheDocument()
+  })
+
   it('AC-6 · a page past the end shows the last one', async () => {
     // Arrange
     vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList(page <= 2 ? [ANA] : [], { total: 21, page }))
@@ -117,6 +132,17 @@ describe('AccountsPage', () => {
     expect(await screen.findByText('Conta desativada.')).toBeInTheDocument()
     expect(within(row('Ana Souza')).getByText('Desativada')).toBeInTheDocument()
     expect(platformAccountsApi.setActive).toHaveBeenCalledExactlyOnceWith('c1', false)
+  })
+
+  it('AC-7 · after deactivating, the focus goes to the title instead of being lost with the button', async () => {
+    // Arrange
+    const { user, dialog } = await askToDeactivate()
+
+    // Act
+    await user.click(within(dialog).getByRole('button', { name: 'Desativar' }))
+
+    // Assert
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Contas' })).toHaveFocus())
   })
 
   it('AC-9 · "Reativar" reactivates the account', async () => {
