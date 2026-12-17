@@ -11,6 +11,7 @@ import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { appointment } from '@/pages/schedule/fixtures'
 import { FAILURES, OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
+import { findToast } from '@/test/toast'
 import { progressNote, progressNoteList } from './fixtures'
 
 const APPOINTMENT_ID = '1a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d'
@@ -97,7 +98,7 @@ describe('progress note correction', () => {
       // Not the text first: the form still has it while the list loads
       expect(await screen.findByText('Corrigida em 17/12/2026 às 09:05')).toBeInTheDocument()
       expect(screen.getByText('Brincou com os carrinhos.')).toBeInTheDocument()
-      expect(screen.getByText('Correção salva. O texto anterior continua no histórico.')).toBeInTheDocument()
+      expect(await findToast('Correção salva. O texto anterior continua no histórico.')).toBeInTheDocument()
       expect(path()).toBe('/patients/p2/notes')
       expect(progressNotesApi.correct).toHaveBeenCalledExactlyOnceWith('p2', 'n9', {
         version: 1,

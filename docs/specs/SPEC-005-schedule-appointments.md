@@ -129,7 +129,7 @@ Branch `38-schedule-appointments` (#38). API in `apps/api/test/appointments.e2e-
 | --------- | ---- | ------ |
 | AC-1 | e2e · AC-1; shared · AC-1 (2); `AppointmentFormPage.test.tsx` · AC-1 (2, one opening the schedule with the message and the appointment) | ✅ |
 | AC-2 | shared · AC-2 (2); `AppointmentFormPage.test.tsx` · AC-2 (4: the count and each change of the end, the frequency and the first date) | ✅ |
-| AC-3 | e2e · AC-3; `AppointmentFormPage.test.tsx` · AC-3 (2); `SchedulePage.test.tsx` · AC-3 | ✅ |
+| AC-3 | e2e · AC-3; `AppointmentFormPage.test.tsx` · AC-3 (2, the count as a toast since #89) | ✅ |
 | AC-4 | e2e · AC-4; shared · AC-4 | ✅ |
 | AC-5 | e2e · AC-5; shared · AC-5 | ✅ |
 | AC-6 | e2e · AC-6; shared · AC-6 (5, with the one-year limit also for "Após N sessões" and Portuguese messages for a malformed series); `AppointmentFormPage.test.tsx` · AC-6 | ✅ |

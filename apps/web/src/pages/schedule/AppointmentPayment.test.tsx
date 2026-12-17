@@ -4,6 +4,7 @@ import { onlineManager } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi } from '@/lib/api'
+import { findToast } from '@/test/toast'
 import { appointment } from './fixtures'
 import { click, FAILURES, fill, OFFLINE, openAppointment } from './test-support'
 
@@ -138,7 +139,7 @@ describe('AppointmentPage fee and payment', () => {
     await click(user, 'Confirmar pagamento')
 
     // Assert
-    expect(await screen.findByText('Pagamento registrado.')).toBeInTheDocument()
+    expect(await findToast('Pagamento registrado.')).toBeInTheDocument()
     expect(screen.getByText('Pago em 14/12/2026')).toBeInTheDocument()
     expect(pay).toHaveBeenCalledWith('a1', '2026-12-14')
   })

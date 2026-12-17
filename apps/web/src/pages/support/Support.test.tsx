@@ -7,6 +7,7 @@ import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { ApiRequestError, supportTicketsApi } from '@/lib/api'
 import { FAILURES, OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
+import { findToast } from '@/test/toast'
 import { ANSWER, ANSWERED, CLOSED, OPEN, QUESTION, summary, ticketList } from './fixtures'
 import { SupportRoutes } from './SupportRoutes'
 
@@ -63,8 +64,8 @@ describe('support tickets', () => {
       await user.click(button('Enviar chamado'))
 
       // Assert
-      expect(await screen.findByText('Chamado enviado.')).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: 'Agenda não abre' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'Agenda não abre' })).toBeInTheDocument()
+      expect(await findToast('Chamado enviado.')).toBeInTheDocument()
       expect(screen.getByText('Aberto')).toBeInTheDocument()
       const [input] = vi.mocked(supportTicketsApi.open).mock.calls[0]
       expect(input).toEqual({ id: expect.any(String), subject: 'Agenda não abre', message: QUESTION.text })
@@ -433,7 +434,7 @@ describe('support tickets', () => {
 
       // Assert
       expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
-      expect(screen.getByText('Chamado enviado.')).toBeInTheDocument()
+      expect(await findToast('Chamado enviado.')).toBeInTheDocument()
     })
 
     it('AC-14 · a ticket that is not hers says it was not found, with the way to the tickets', async () => {

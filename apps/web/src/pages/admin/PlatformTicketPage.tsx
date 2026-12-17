@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { AUTH_MESSAGES, PLATFORM_TICKET_MESSAGES, SUPPORT_MESSAGES, supportReplySchema, validate } from '@favo/shared'
 import type { PlatformTicket } from '@favo/shared'
-import { FormAlert, Notice } from '@/components/auth/AuthLayout'
+import { FormAlert } from '@/components/auth/AuthLayout'
 import { LoadFailure } from '@/components/LoadFailure'
 import {
   AlertDialog,
@@ -18,6 +18,7 @@ import {
   Button,
   Textarea,
 } from '@/components/ui/index'
+import { dismissNotices, notifySuccess } from '@/components/ui/sonner'
 import { useAnswerTicket, useCloseTicket } from '@/hooks/mutations/usePlatformTicketMutations'
 import { usePlatformTicketQuery } from '@/hooks/queries/usePlatformTickets'
 import { platformTicketKeys } from '@/hooks/queryKeys'
@@ -59,7 +60,6 @@ function TicketView({ ticket }: Readonly<{ ticket: PlatformTicket }>) {
   const [message, setMessage] = useState('')
   const [fieldError, setFieldError] = useState<string>()
   const [formError, setFormError] = useState('')
-  const [notice, setNotice] = useState('')
   const typed = message.trim() !== ''
   useUnsavedChanges(typed, LEAVE)
 
@@ -72,7 +72,7 @@ function TicketView({ ticket }: Readonly<{ ticket: PlatformTicket }>) {
     queryClient.setQueryData(platformTicketKeys.detail(changed.id), changed)
     setMessage('')
     refuse(undefined, '')
-    setNotice(text)
+    notifySuccess(text)
     // The form, or the button, that had the focus is gone
     title.current?.focus()
   }
@@ -86,7 +86,7 @@ function TicketView({ ticket }: Readonly<{ ticket: PlatformTicket }>) {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    setNotice('')
+    dismissNotices()
     const result = validate(supportReplySchema, { message })
     if (!result.success) return refuse(result.fields.message, AUTH_MESSAGES.invalidData)
     refuse(undefined, '')
@@ -95,7 +95,7 @@ function TicketView({ ticket }: Readonly<{ ticket: PlatformTicket }>) {
   }
 
   const confirmClose = () => {
-    setNotice('')
+    dismissNotices()
     refuse(undefined, '')
     const lastMessageId = ticket.messages[ticket.messages.length - 1]?.id ?? ''
     close.mutate({ lastMessageId }, { onSuccess: (changed) => show(changed, PLATFORM_TICKET_MESSAGES.closed), onError: onFailure })
@@ -119,7 +119,6 @@ function TicketView({ ticket }: Readonly<{ ticket: PlatformTicket }>) {
           Aberto por {openedBy.name} ({openedBy.email})
         </p>
       </div>
-      {notice && <Notice>{notice}</Notice>}
       <div className={cn('grid items-start gap-5', status === 'open' && 'lg:grid-cols-2')}>
         <ol className="space-y-3">
           {messages.map((item) => (
