@@ -1,5 +1,6 @@
 import { ANAMNESIS_MESSAGES, ANAMNESIS_SECTIONS, AUTH_MESSAGES, PATIENT_MESSAGES } from '@favo/shared'
 import type { Anamnesis, AnamnesisSaveInput } from '@favo/shared'
+import { onlineManager } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
@@ -8,6 +9,7 @@ import { anamnesesApi, ApiRequestError, billingApi, patientsApi, progressNotesAp
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
+import { OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
 import { finished, incomplete, NOT_STARTED, progressNoteList, REQUIRED_ANSWERS } from './fixtures'
 
@@ -49,6 +51,7 @@ describe('AnamnesisPage', () => {
   })
 
   afterEach(() => {
+    onlineManager.setOnline(true)
     vi.restoreAllMocks()
   })
 
@@ -149,6 +152,37 @@ describe('AnamnesisPage', () => {
       const section = within(await screen.findByRole('region', { name: 'Anamnese' }))
       expect(await section.findByText(/Incompleta/)).toBeInTheDocument()
       expect(section.getByRole('link', { name: 'Continuar anamnese' })).toBeInTheDocument()
+    })
+
+    it('#64 · without a connection, it says that the anamnesis did not load', async () => {
+      // Arrange
+      const { user } = renderAt('/patients/p2', '*', <PatientRoutes />)
+      const section = within(await screen.findByRole('region', { name: 'Anamnese' }))
+      const link = await section.findByRole('link', { name: 'Preencher anamnese' })
+      vi.mocked(anamnesesApi.get).mockRejectedValue(OFFLINE)
+      onlineManager.setOnline(false)
+
+      // Act
+      await user.click(link)
+
+      // Assert
+      expect(await screen.findByRole('button', { name: 'Tentar novamente' }, { timeout: 4000 })).toBeInTheDocument()
+      expect(path()).toBe('/patients/p2/anamnesis')
+    })
+
+    it('#64 · without a connection, the save fails at once and keeps the answers', async () => {
+      // Arrange
+      vi.spyOn(anamnesesApi, 'save').mockRejectedValue(OFFLINE)
+      const { user } = await openPage()
+      type('Qual o nome da escola que estuda?', 'Escola Azul')
+      onlineManager.setOnline(false)
+
+      // Act
+      await user.click(button('Salvar e continuar depois'))
+
+      // Assert
+      expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
+      expect(screen.getByLabelText('Qual o nome da escola que estuda?')).toHaveValue('Escola Azul')
     })
 
     it('AC-5 · shows the answers saved, and nothing where there is none', async () => {

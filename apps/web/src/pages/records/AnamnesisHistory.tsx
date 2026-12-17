@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAnamnesisVersionsQuery } from '@/hooks/queries/useAnamnesis'
-import { LoadFailure } from '@/pages/finances/parts'
+import { LoadFailure } from '@/components/LoadFailure'
 import { dateAtTime } from '@/pages/schedule/format'
 
 interface AnamnesisHistoryProps {

@@ -11,6 +11,7 @@ import {
 } from '@favo/shared'
 import type { Appointment, ChangeScope } from '@favo/shared'
 import { FormAlert, Notice } from '@/components/auth/AuthLayout'
+import { LoadFailure } from '@/components/LoadFailure'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -51,7 +52,7 @@ export function AppointmentPage() {
     const notFound = query.error instanceof ApiRequestError && query.error.status === 404
     return (
       <div className="mx-auto max-w-2xl space-y-3">
-        <FormAlert>{notFound ? APPOINTMENT_MESSAGES.notFound : AUTH_MESSAGES.unexpected}</FormAlert>
+        {notFound ? <FormAlert>{APPOINTMENT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void query.refetch()} />}
         {backLink}
       </div>
     )

@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom'
-import { AUTH_MESSAGES, formatAmount, SITUATION_LABELS } from '@favo/shared'
+import { formatAmount, SITUATION_LABELS } from '@favo/shared'
 import type { BillingAppointment, BillingList, BillingSummary } from '@favo/shared'
-import { FormAlert } from '@/components/auth/AuthLayout'
 import { Paged } from '@/components/Paged'
-import { Button } from '@/components/ui/index'
 import { dateAndTimeRange, feeText } from '@/pages/schedule/format'
 
 export function Totals({ summary }: Readonly<{ summary: BillingSummary }>) {
@@ -21,18 +19,6 @@ function Total({ label, amount }: Readonly<{ label: string; amount: string }>) {
     <div className="rounded-lg border border-slate-200 bg-white p-4">
       <dt className="text-xs text-slate-500">{label}</dt>
       <dd className="text-lg font-semibold text-slate-900">{formatAmount(amount)}</dd>
-    </div>
-  )
-}
-
-/** In place of what did not load: a total of zero would read as nothing to receive (AC-21). */
-export function LoadFailure({ onRetry }: Readonly<{ onRetry: () => void }>) {
-  return (
-    <div className="space-y-2">
-      <FormAlert>{AUTH_MESSAGES.unexpected}</FormAlert>
-      <Button variant="outline" onClick={onRetry}>
-        Tentar novamente
-      </Button>
     </div>
   )
 }

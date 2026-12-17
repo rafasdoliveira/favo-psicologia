@@ -21,6 +21,10 @@ describe('progress notes', () => {
     t = await createTestApp()
   })
 
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
   afterAll(async () => {
     await deleteUsers(t.prisma, created)
     await t.app.close()
@@ -293,6 +297,22 @@ describe('progress notes', () => {
 
       // Assert
       expect(response.status).toBe(200)
+    })
+
+    it('AC-11 · the same note is recognized when it is stored right after being looked for', async () => {
+      // Arrange
+      const owner = await ready()
+      const sent = note({ appointmentId: await session(owner) })
+      await owner.writeNote(sent).expect(201)
+      const lookup = jest.spyOn(t.prisma.progressNote, 'findFirst').mockResolvedValueOnce(null)
+
+      // Act
+      const response = await owner.writeNote(sent)
+
+      // Assert
+      expect(lookup).toHaveBeenCalledTimes(2)
+      expect(response.status).toBe(200)
+      expect(await stored(owner)).toHaveLength(1)
     })
 
     it('AC-11 · the same note sent at once is stored once', async () => {

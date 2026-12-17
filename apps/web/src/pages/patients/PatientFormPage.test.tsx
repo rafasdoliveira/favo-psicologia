@@ -1,6 +1,8 @@
 import { AUTH_MESSAGES, PATIENT_MESSAGES } from '@favo/shared'
-import { screen, within } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
+import { act, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { patientKeys } from '@/hooks/queryKeys'
 import { ApiRequestError, patientsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
 import { child } from './fixtures'
@@ -37,6 +39,7 @@ describe('PatientFormPage', () => {
   })
 
   afterEach(() => {
+    onlineManager.setOnline(true)
     vi.useRealTimers()
     vi.restoreAllMocks()
   })
@@ -202,6 +205,38 @@ describe('PatientFormPage', () => {
     // Assert
     expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
     expect(screen.getByLabelText('Nome completo')).toHaveValue('Maria Oliveira')
+  })
+
+  it('#64 · without a connection, the save fails at once and keeps what was typed', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'create').mockRejectedValue(new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected }))
+    const { user } = renderNew()
+    await fillAdult(user)
+    onlineManager.setOnline(false)
+
+    // Act
+    await save(user)
+
+    // Assert
+    expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Maria Oliveira')
+  })
+
+  it('#64 · a failure to read the patient again keeps what is being typed', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+    const { user, queryClient } = renderAt('/patients/p2/edit', '/patients/:id/edit', <PatientFormPage />)
+    await user.type(await screen.findByLabelText('Nome completo'), ' Souza')
+    vi.mocked(patientsApi.get).mockRejectedValue(new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected }))
+
+    // Act
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: patientKeys.all })
+      await vi.advanceTimersByTimeAsync(100)
+    })
+
+    // Assert
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Lucas Lima Souza')
   })
 
   it('AC-6 · edits a patient with the data already filled in and opens the record', async () => {
