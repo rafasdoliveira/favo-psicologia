@@ -10,12 +10,12 @@ Rules for this file:
 
 ## Frontend brought from the prototype
 
-- `apps/web` came from the prototype; every screen now uses the new API (SPEC-001 to SPEC-014), inside the dashboard, which sends a psychologist from `/` to `/schedule` and a platform admin to `/admin/accounts`. A path under one of the addresses of the menu (e.g. `/patients`) that matches none of their routes shows an empty panel.
+- `apps/web` came from the prototype; every screen now uses the new API (SPEC-001 to SPEC-015), inside the dashboard, which sends a psychologist from `/` to `/schedule` and a platform admin to `/admin/accounts`. A path under one of the addresses of the menu (e.g. `/patients`) that matches none of their routes shows an empty panel.
 - The prototype's "Novo registro" and "Atendimentos" tabs, which mixed schedule and payment, were replaced by `/schedule` (SPEC-005); each appointment has its fee and payment (SPEC-007), and the totals and the filter by payment are in `/finances` and in the page of the patient (SPEC-008).
 - The patient pickers of the schedule (form and filter) and of the finances (filter) load only the first 100 patients; a search picker is #40.
 - The anamnesis is filled in from the patient's page (SPEC-009) and, once finished, corrected with its versions kept, and printed (SPEC-010). The browser's back button leaves it without asking, losing the section being typed or, in a correction, everything typed (SPEC-009, risks); so does a session ended in another tab (#56).
 - The progress notes are written and read from the patient's page and from a session that started (SPEC-011), and corrected with their versions kept (SPEC-012). One written for the wrong patient cannot be moved or taken out: to be decided with the retention policy, before production (SPEC-012, risks). The back button and a session ended in another tab lose the text being typed, as in the anamnesis.
-- The support tickets are opened, followed and replied to in `/support` (SPEC-013), but nobody can answer or close one from the system until SPEC-015, which has to reach production together. What is done with a ticket that carries patient data goes with the retention policy (SPEC-013, risks).
+- The support tickets are opened, followed and replied to in `/support` (SPEC-013), and answered and closed by the platform admin in `/admin/tickets` (SPEC-015). Nobody is warned by e-mail of a new ticket or of an answer: the admin has to look at the list. What is done with a ticket that carries patient data goes with the retention policy (SPEC-013, risks).
 - Little of the code is still in Portuguese (the ids of the menu in `AppSidebar` and `Dashboard`); it is renamed as it is touched.
 - Lint: 2 oxlint warnings came with the code (an accessibility one in `components/ui`, a constant expression in a test); tracked in #4. The build warns that the bundle is over 500 kB (no code splitting yet).
 
@@ -35,6 +35,4 @@ Rules for this file:
 
 ## Pending decisions
 
-- ADRs 020-025 are proposed and await a team member's acceptance (ADR-012); `AGENTS.md` already follows them.
-- The board (project 3) only has the Status field: Priority, Size, Estimate, Iteration, Start date and Target date still need to be created on it, so `board.mjs` only moves the columns for now.
 - Deploy (AWS, probably) and the record retention policy (LGPD, CFP) still need an ADR.

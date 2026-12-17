@@ -1,10 +1,10 @@
 # ADR-023 · Keep the platform admin away from patient and clinical data
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-14
 - **Deciders:** project owner
 - **Proposed by:** @rafasdoliveira
-- **Accepted by:** —
+- **Accepted by:** @rafasdoliveira, 2026-12-17
 - **Related:** #3, ADR-022, [C1 · Context](../architecture/c1-context.md)
 
 ## Context

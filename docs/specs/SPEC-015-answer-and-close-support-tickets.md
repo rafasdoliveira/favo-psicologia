@@ -1,12 +1,12 @@
 # SPEC-015 · Answer and close support tickets
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-17
 - **Date:** 2026-12-17
 - **User story:** US-008 (#18)
-- **Issue:** —
+- **Issue:** #79
 - **Type:** feat
 - **Area:** `apps/api` (`platform-admin`), `packages/shared`, `apps/web` (pages under `/admin/tickets`)
 - **Source:** US-008 (#18); code of `apps/api` and `apps/web` (checked on 2026-12-17)
@@ -78,6 +78,35 @@ Proposed by the agent and confirmed by the owner at the approval (2026-12-17); n
 - **One answer at a time (AC-8):** the platform answers once and waits for the psychologist, as she does for the platform (SPEC-013). It avoids the same answer stored twice; the cost is not being able to complete an answer already sent.
 - **No e-mail when a ticket is opened:** the admin has to look at the list. If tickets are forgotten, a warning becomes its own story.
 - A psychologist may write patient data in spite of the warning (SPEC-013, AC-2), and the admin would read it. What is done then goes with the retention policy, before production.
+
+## Implementation
+
+Branch `79-answer-and-close-support-tickets`. Tests: `apps/api/test/platform-admin-tickets.e2e-spec.ts` (e2e), `apps/api/src/platform-admin/tickets.service.spec.ts` (unit) and `apps/web/src/pages/admin/PlatformTickets.test.tsx` (web), besides the ones named in the table.
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | e2e · AC-1; web · AC-1 | ✅ |
+| AC-2 | e2e · AC-2 (2); web · AC-2 (5) | ✅ |
+| AC-3 | e2e · AC-3 (2); web · AC-3 (3) | ✅ |
+| AC-4 | web · AC-4 | ✅ |
+| AC-5 | e2e · AC-5; web · AC-5 | ✅ |
+| AC-6 | e2e · AC-6 (2); web · AC-6 (2) | ✅ |
+| AC-7 | e2e · AC-7 (2); web · AC-7 (3) | ✅ |
+| AC-8 | e2e · AC-8 (3); web · AC-8 (3) | ✅ |
+| AC-9 | e2e · AC-9 (3); web · AC-9 (5) | ✅ |
+| AC-10 | e2e · AC-10 (2); unit · AC-10 (2); web · AC-10 | ✅ |
+| AC-11 | web · AC-11 (2); `Dashboard.test.tsx` · SPEC-015 AC-11 | ✅ |
+| AC-12 | web · AC-12 (8) | ✅ |
+| AC-13 | e2e · AC-13 (6); web · AC-13 (2) | ✅ |
+| AC-14 | e2e · AC-14 (8) | ✅ |
+| AC-15 | e2e · AC-15 (6) | ✅ |
+
+Notes:
+
+- The API refuses with 400 a status that is not `open`, `answered` or `closed`; the screen never sends one, since it reads an unknown status in the address as the open ones (AC-2).
+- The close is refused when the last message time changed since the ticket was read, so a message that arrives while it runs keeps the ticket open; the unit tests prove the two outcomes of that race.
+- The admin's ticket shows the messages with `MessageItem`, shared with the psychologist's side (`apps/web/src/pages/support/parts.tsx`).
+- The web client sent the support and platform admin requests to `VITE_API_URL` twice; they now use relative paths, as the other ones do.
 
 ---
 

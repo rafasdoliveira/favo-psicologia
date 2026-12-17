@@ -1,10 +1,10 @@
 # ADR-022 · Isolate data by account and give users roles in each account
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-14
 - **Deciders:** project owner
 - **Proposed by:** @rafasdoliveira
-- **Accepted by:** —
+- **Accepted by:** @rafasdoliveira, 2026-12-17
 - **Related:** #3, ADR-023, [C1 · Context](../architecture/c1-context.md)
 
 ## Context

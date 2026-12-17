@@ -1,10 +1,10 @@
 # ADR-021 · Rewrite the API in NestJS with Prisma on PostgreSQL
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-14
 - **Deciders:** project owner
 - **Proposed by:** @rafasdoliveira
-- **Accepted by:** —
+- **Accepted by:** @rafasdoliveira, 2026-12-17
 - **Related:** #3, ADR-020, [C2 · Containers](../architecture/c2-containers.md)
 
 ## Context

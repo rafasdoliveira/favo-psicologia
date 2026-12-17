@@ -1,10 +1,10 @@
 # ADR-024 · Authenticate with a short access token and a refresh token in an httpOnly cookie
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-14
 - **Deciders:** project owner
 - **Proposed by:** @rafasdoliveira
-- **Accepted by:** —
+- **Accepted by:** @rafasdoliveira, 2026-12-17
 - **Related:** #3, ADR-022
 
 ## Context
