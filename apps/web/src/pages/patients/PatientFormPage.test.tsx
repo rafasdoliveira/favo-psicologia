@@ -1,10 +1,11 @@
 import { AUTH_MESSAGES, PATIENT_MESSAGES } from '@favo/shared'
 import { onlineManager } from '@tanstack/react-query'
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { patientKeys } from '@/hooks/queryKeys'
 import { ApiRequestError, patientsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
+import { findToast } from '@/test/toast'
 import { child } from './fixtures'
 import { PatientFormPage } from './PatientFormPage'
 
@@ -57,7 +58,8 @@ describe('PatientFormPage', () => {
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Maria Oliveira', birthDate: '1991-05-20', phone: '11912345678', guardians: [] }),
     )
-    expect(await screen.findByTestId('path')).toHaveTextContent('/patients/p1')
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/patients/p1'))
+    expect(await findToast(PATIENT_MESSAGES.created)).toBeInTheDocument()
   })
 
   it('AC-2 · sends the guardians in the order typed', async () => {
@@ -268,6 +270,7 @@ describe('PatientFormPage', () => {
     // Assert
     expect(update).toHaveBeenCalledWith('p2', expect.objectContaining({ name: 'Lucas Lima Souza', guardians: expect.any(Array) }))
     expect(update.mock.calls[0][1].guardians).toHaveLength(2)
-    expect(await screen.findByTestId('path')).toHaveTextContent('/patients/p2')
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/patients/p2'))
+    expect(await findToast(PATIENT_MESSAGES.updated)).toBeInTheDocument()
   })
 })

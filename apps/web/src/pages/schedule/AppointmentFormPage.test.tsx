@@ -1,8 +1,9 @@
 import { APPOINTMENT_MESSAGES, AUTH_MESSAGES, PAYMENT_MESSAGES } from '@favo/shared'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi, patientsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
+import { findToast } from '@/test/toast'
 import { appointment, MARIA_ID, PATIENTS } from './fixtures'
 import { AppointmentFormPage } from './AppointmentFormPage'
 import { ScheduleRoutes } from './ScheduleRoutes'
@@ -83,7 +84,7 @@ describe('AppointmentFormPage', () => {
       repeat: null,
       allowOverlap: false,
     })
-    expect(await screen.findByTestId('path')).toHaveTextContent('/schedule?view=day&date=2026-12-16')
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/schedule?view=day&date=2026-12-16'))
   })
 
   it('AC-2 · shows how many appointments the series creates before saving', async () => {
@@ -109,7 +110,7 @@ describe('AppointmentFormPage', () => {
     await save(user)
 
     // Assert
-    expect(await screen.findByText('Atendimento agendado.')).toBeInTheDocument()
+    expect(await findToast('Atendimento agendado.')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: /14:00–14:50 · Maria Oliveira/ })).toBeInTheDocument()
   })
 
@@ -179,7 +180,7 @@ describe('AppointmentFormPage', () => {
     await save(user)
 
     // Assert
-    expect(await screen.findByText('10 atendimentos agendados.')).toBeInTheDocument()
+    expect(await findToast('10 atendimentos agendados.')).toBeInTheDocument()
   })
 
   it('AC-3 · sends the series of 10 weekly sessions', async () => {
@@ -229,7 +230,7 @@ describe('AppointmentFormPage', () => {
 
     // Assert
     expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ allowOverlap: true }))
-    expect(await screen.findByTestId('path')).toHaveTextContent('/schedule?view=day&date=2026-12-16')
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/schedule?view=day&date=2026-12-16'))
   })
 
   it('AC-8 · after "Agendar mesmo assim" the schedule shows both appointments', async () => {

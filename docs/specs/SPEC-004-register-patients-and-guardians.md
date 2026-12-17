@@ -112,12 +112,12 @@ Branch `34-register-patients-and-guardians` (#34).
 
 | Criterion | Test | Status |
 | --------- | ---- | ------ |
-| AC-1 | `apps/api/test/patients.e2e-spec.ts` · AC-1; `packages/shared/src/patients.test.ts` · AC-1; `apps/web/src/pages/patients/PatientFormPage.test.tsx` · AC-1; `apps/web/src/pages/patients/PatientRecordPage.test.tsx` · AC-1 | ✅ |
+| AC-1 | `apps/api/test/patients.e2e-spec.ts` · AC-1; `packages/shared/src/patients.test.ts` · AC-1; `apps/web/src/pages/patients/PatientFormPage.test.tsx` · AC-1 (the message as a toast, #89) | ✅ |
 | AC-2 | `patients.e2e-spec.ts` · AC-2; `patients.test.ts` · AC-2; `PatientFormPage.test.tsx` · AC-2; `PatientRecordPage.test.tsx` · AC-2 | ✅ |
 | AC-3 | `patients.e2e-spec.ts` · AC-3; `PatientRecordPage.test.tsx` · AC-3 | ✅ |
 | AC-4 | `patients.e2e-spec.ts` · AC-4 (2); `patients.test.ts` · AC-4; `apps/web/src/pages/patients/PatientsPage.test.tsx` · AC-4 (2) | ✅ |
 | AC-5 | `patients.e2e-spec.ts` · AC-5 (8 searches, with `%` and `_` and one across the two names); `patients.test.ts` · AC-5 (2); `PatientsPage.test.tsx` · AC-5 (2) | ✅ |
-| AC-6 | `patients.e2e-spec.ts` · AC-6 (2, one with four edits at once); `PatientFormPage.test.tsx` · AC-6; `PatientRecordPage.test.tsx` · AC-6 | ✅ |
+| AC-6 | `patients.e2e-spec.ts` · AC-6 (2, one with four edits at once); `PatientFormPage.test.tsx` · AC-6 (the message as a toast, #89) | ✅ |
 | AC-7 | `patients.e2e-spec.ts` · AC-7 (2); `PatientRecordPage.test.tsx` · AC-7 (2) | ✅ |
 | AC-8 | `patients.e2e-spec.ts` · AC-8; `PatientsPage.test.tsx` · AC-8 | ✅ |
 | AC-9 | `patients.e2e-spec.ts` · AC-9 (2); `PatientRecordPage.test.tsx` · AC-9 | ✅ |

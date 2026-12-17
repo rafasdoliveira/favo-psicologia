@@ -276,6 +276,7 @@ Read the reference before touching its topic. They are part of the project rules
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `docs/agents/current-state.md`                                | Before starting any task: what is in transition, pending or different from what was agreed |
 | `docs/agents/code-map.md`                                     | To find where each thing lives; update it when creating, moving or removing files          |
+| `docs/privacy/data-map.md`                                    | When creating, changing or removing a table or field with personal data: update the map in the same PR (LGPD) |
 | `docs/platform-admin.md`                                     | When giving or taking away the access of a platform admin, which is done in the database    |
 | `docs/agents/design.md`                                       | Before creating or changing a screen: layout, colors, components, states, texts, accessibility |
 | `docs/agents/tools.md`                                        | When configuring an AI tool or changing a permission                                       |
@@ -286,6 +287,7 @@ Read the reference before touching its topic. They are part of the project rules
 | `.agents/skills/write-spec/SKILL.md`                          | Skill: write a spec from a user story and open the spec PR                                 |
 | `.agents/skills/review-spec/SKILL.md`                         | Skill: review a spec before approval                                                       |
 | `.agents/skills/implement-spec/SKILL.md`                      | Skill: implement an approved spec, criterion by criterion                                  |
+| `.agents/skills/manage-backlog/SKILL.md`                      | Skill: triage of the backlog and the board, planning an iteration, preparing a release     |
 | `.agents/skills/record-decision/SKILL.md`                     | Skill: write an ADR or a postmortem                                                        |
 | `.claude/agents/code-reviewer.md`                             | Agent: review the diff before finishing                                                    |
 | `.claude/agents/test-writer.md`                               | Agent: write or complete the tests of the changed files, without touching production code  |

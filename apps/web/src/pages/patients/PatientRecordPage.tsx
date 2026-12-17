@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AUTH_MESSAGES, formatCpf, formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { Patient } from '@favo/shared'
-import { FormAlert, Notice } from '@/components/auth/AuthLayout'
+import { FormAlert } from '@/components/auth/AuthLayout'
 import { LoadFailure } from '@/components/LoadFailure'
+import { notifySuccess } from '@/components/ui/sonner'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +20,6 @@ import {
 } from '@/components/ui/index'
 import { useSetPatientActive } from '@/hooks/mutations/usePatientMutations'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
-import { useNotice } from '@/hooks/useNotice'
 import { ApiRequestError } from '@/lib/api'
 import { PatientFinances } from '@/pages/finances/PatientFinances'
 import { PatientAnamnesis } from '@/pages/records/PatientAnamnesis'
@@ -38,9 +38,6 @@ const backLink = (
 /** `/patients/:id`: the record of one patient (SPEC-004). */
 export function PatientRecordPage() {
   const { id = '' } = useParams()
-  // Left by the registration, the edit or the anamnesis
-  const [notice, setNotice] = useNotice()
-
   const patient = usePatientQuery(id)
   const setActive = useSetPatientActive(id)
   const [actionError, setActionError] = useState('')
@@ -59,23 +56,22 @@ export function PatientRecordPage() {
   const changeStatus = (active: boolean) => {
     setActionError('')
     setActive.mutate(active, {
-      onSuccess: () => setNotice(active ? PATIENT_MESSAGES.reactivated : PATIENT_MESSAGES.deactivated),
+      onSuccess: () => notifySuccess(active ? PATIENT_MESSAGES.reactivated : PATIENT_MESSAGES.deactivated),
       onError: () => setActionError(AUTH_MESSAGES.unexpected),
     })
   }
 
-  return <PatientRecord patient={patient.data} notice={notice} error={actionError} onChangeStatus={changeStatus} pending={setActive.isPending} />
+  return <PatientRecord patient={patient.data} error={actionError} onChangeStatus={changeStatus} pending={setActive.isPending} />
 }
 
 interface RecordProps {
   patient: Patient
-  notice?: string
   error: string
   pending: boolean
   onChangeStatus: (active: boolean) => void
 }
 
-function PatientRecord({ patient, notice, error, pending, onChangeStatus }: Readonly<RecordProps>) {
+function PatientRecord({ patient, error, pending, onChangeStatus }: Readonly<RecordProps>) {
   return (
     <div className="space-y-5">
       {backLink}
@@ -113,7 +109,6 @@ function PatientRecord({ patient, notice, error, pending, onChangeStatus }: Read
           )}
         </div>
       </div>
-      {notice && <Notice>{notice}</Notice>}
       {error && <FormAlert>{error}</FormAlert>}
 
       <div className="grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">

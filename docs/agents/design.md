@@ -21,7 +21,7 @@ The screens under `/admin` are for the platform admin, on a computer and now and
 - The frame (sidebar, header, mobile menu, padding) belongs to `Dashboard.tsx`. Every screen uses all the width available: no `max-w-*` on a page or a form
 - The width is filled with columns: fields in up to three (`sm:grid-cols-2 lg:grid-cols-3`), questions and answers in two, texts in cards side by side (`NOTE_GRID`). A text to read keeps lines of at most `max-w-[75ch]` inside its card, beyond which reading tires
 - Before signing in, every page uses `AuthLayout`
-- Order of a page: the link back ("Voltar para a agenda"), the `h1` with the actions beside it, the notice, the filters, the content
+- Order of a page: the link back ("Voltar para a agenda"), the `h1` with the actions beside it, the error, the filters, the content
 - One `h1` per page (`text-xl font-semibold text-ink`); sections with `h2` (`text-sm font-semibold text-ink`)
 - A surface is the `Card` or its classes, `rounded-xl border border-line bg-surface`, with `p-4` and no shadow; only what floats (dialog, menu) has one. A list is `listStyles`, and the whole row is the link, with `rowLinkStyles`: the hover follows the rounded corners and the focus is drawn inside
 - A list whose rows have several values shows them in aligned columns with titles (`BilledAppointments`), and on the phone in two lines without titles. Search and filters of one list go at its top, and the size of the page and the count at its foot, inside the same surface (`PatientsPage`)
@@ -36,7 +36,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Token | Color | Use |
 | ----- | ----- | --- |
 | `primary`, `primary-strong` | `#1F5F66`, `#174A50` | Main action, link, selected item; hover and text on `primary-soft` |
-| `primary-soft` | `#E3F0F0` | Background of success (`Notice`) and of what is selected |
+| `primary-soft` | `#E3F0F0` | Background of a notice of the screens before signing in (`Notice`) and of what is selected |
 | `accent` | `#E0A33A` | Honey: the brand and details, such as the border of a warning. **Never text, nor the only sign of something**: 2.2:1 on white |
 | `canvas`, `surface`, `subtle` | `#FAF8F5`, `#FFFFFF`, `#F3EFE9` | Page and hover of a row; card; label and hover of a menu |
 | `ink`, `body`, `muted` | `#292524`, `#44403C`, `#6B645E` | Title and value; text; support and placeholder |
@@ -66,12 +66,12 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Link that looks like the main button | `buttonLink`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Text field with label, hint and error | `TextField`, in `apps/web/src/components/auth/TextField.tsx` |
 | Labeled select or textarea with error | `ChoiceField`, in `apps/web/src/pages/schedule/form-parts.tsx` |
-| Success and error messages | `Notice` and `FormAlert`, in `apps/web/src/components/auth/AuthLayout.tsx` |
+| Success after an action | `notifySuccess`, a toast (shadcn/ui Sonner) in `apps/web/src/components/ui/sonner.tsx` |
+| Error, and the notices of the screens before signing in | `FormAlert` and `Notice`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Failure to load | `LoadFailure`, in `apps/web/src/components/LoadFailure.tsx` |
 | Pages of a list | `Paged`, in `apps/web/src/components/Paged.tsx` |
 | Confirmation | `AlertDialog`, in `apps/web/src/components/ui/index.tsx` |
 | Leaving with something not saved | `useUnsavedChanges`, in `apps/web/src/hooks/useUnsavedChanges.ts` |
-| Message left for the next page | `useNotice`, in `apps/web/src/hooks/useNotice.ts` |
 
 - One main button (`default`) per group of actions; the others are `outline`
 - A link goes to another page; a button does something. Never a `div` or a `span` with `onClick`
@@ -84,7 +84,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 - The right `type`, `inputMode` and `autoComplete`, so the phone opens the right keyboard
 - `noValidate`, with the schema of `packages/shared` on submit: each message under its field and a `FormAlert` before the button. What was typed stays after an error, except the password
 - While saving, the button is disabled and says what is happening ("Salvando...", "Enviando...")
-- After saving, she goes to what was saved, with a `Notice`; a long text to write uses `useUnsavedChanges`
+- After saving, she goes to what was saved, and `notifySuccess` confirms it in a toast, called before leaving the page: the toaster belongs to the whole app, so it stays across pages and a reload never shows it again. An error never goes to a toast: it stays next to the form, until she reads it. It stays 5 s, or 8 s for a message over six words. `dismissNotices` takes it away when what it talks about leaves the screen (another page of a list, week or day), when a new action starts (it would read as its result) and when the session ends; a long text to write uses `useUnsavedChanges`
 
 ## States of a screen
 
@@ -116,7 +116,7 @@ Every screen that reads data handles all of them:
 ## Accessibility
 
 - Everything works with the keyboard, in the order of the screen, with the focus visible (`focus-visible:ring-2 ring-primary`)
-- A field error goes in `aria-describedby` with `aria-invalid` (`TextField` and `ChoiceField` do it); `FormAlert` has `role="alert"`, and `Notice` is an `output`, so both are announced
+- A field error goes in `aria-describedby` with `aria-invalid` (`TextField` and `ChoiceField` do it); `FormAlert` has `role="alert"`, `Notice` is an `output` and the toasts are in the region "Avisos", with `aria-live`, so all are announced. The toasts sit above the menu at the bottom of the phone (`--toast-bottom`, in `index.css`) and stay out of the printed page
 - When the part of the screen that had the focus disappears (a step of a form, a removed item), the focus goes to the title or to the closest field
 - Sections have a name (`aria-labelledby`), and a toggle has `aria-pressed` or `aria-expanded`
 - On the phone, what is tapped has at least 24 px of height and width and does not touch another target
@@ -140,6 +140,6 @@ Decided by the owner on 2026-12-17, **not applied yet**: until its issue or spec
 | Page of the patient | A summary always visible beside the tabs Visão geral, Anamnese, Evoluções and Financeiro |
 | Lists | Tables with TanStack Table in patients, support and finances; on the phone each row becomes a card |
 | Schedule | A time grid, with blocks as long as the session; one day at a time on the phone |
-| Forms and notices | Short tasks (schedule, reschedule, payment) in a side panel, long ones in a page; success in a brief notice in the corner, the error next to the form |
+| Forms | Short tasks (schedule, reschedule, payment) in a side panel, long ones in a page (the toasts are done, #89) |
 | Start page and menu | "Hoje": sessions of the day, notes to write and pending payments. Menu without groups: Hoje, Agenda, Pacientes, Financeiro, Suporte |
 | Portal for parents and patients | The same brand, more welcoming: warmer background, larger texts, more space and rounder corners, by redefining the tokens |

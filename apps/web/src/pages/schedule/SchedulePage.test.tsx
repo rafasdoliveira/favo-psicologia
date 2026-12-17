@@ -4,6 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appointmentsApi, patientsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
+import { pageRegions } from '@/test/toast'
 import { appointment, PATIENTS, PEDRO_ID } from './fixtures'
 import { OFFLINE } from './test-support'
 import { SchedulePage } from './SchedulePage'
@@ -42,7 +43,7 @@ describe('SchedulePage', () => {
     expect(within(thursday).getByRole('link')).toHaveTextContent('09:00–09:50 · Pedro Reis · Orientação parental')
     const wednesday = screen.getByRole('region', { name: /quarta-feira, 16\/12/i })
     expect(within(wednesday).getByRole('link')).toHaveTextContent('14:00–14:50 · Maria Oliveira · Atendimento')
-    expect(screen.getAllByRole('region').map((day) => day.getAttribute('aria-label'))).toHaveLength(7)
+    expect(pageRegions().map((day) => day.getAttribute('aria-label'))).toHaveLength(7)
     expect(list).toHaveBeenCalledWith({ from: '2026-12-14', to: '2026-12-20', patientId: null })
   })
 
@@ -203,17 +204,6 @@ describe('SchedulePage', () => {
     // Assert
     const wednesday = await screen.findByRole('region', { name: /quarta-feira, 16\/12/i })
     expect(await within(wednesday).findByRole('link')).toHaveTextContent('20:30–21:20 · Maria Oliveira')
-  })
-
-  it('AC-3 · shows the message left by the scheduling', async () => {
-    // Arrange
-    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
-
-    // Act
-    renderSchedule({ pathname: '/schedule', search: '?view=day&date=2026-12-16', state: { notice: APPOINTMENT_MESSAGES.created(10) } })
-
-    // Assert
-    expect(await screen.findByText('10 atendimentos agendados.')).toBeInTheDocument()
   })
 
   it('SPEC-006 AC-5 · keeps a cancelled appointment in the schedule, struck through and labeled "Cancelado"', async () => {

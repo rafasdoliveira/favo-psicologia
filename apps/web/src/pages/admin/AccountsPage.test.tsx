@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { platformAccountsApi } from '@/lib/api'
 import { FAILURES, OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
+import { findToast } from '@/test/toast'
 import { AdminRoutes } from './AdminRoutes'
 import { account, accountList } from './fixtures'
 
@@ -68,14 +69,14 @@ describe('AccountsPage', () => {
     vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList([BIA], { total: 21, page }))
     const { user } = open()
     await user.click(await screen.findByRole('button', { name: 'Reativar Bia Lima' }))
-    await screen.findByText('Conta reativada.')
+    await findToast('Conta reativada.')
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Próxima' }))
 
     // Assert
     expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
-    expect(screen.queryByText('Conta reativada.')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Conta reativada.')).not.toBeInTheDocument())
   })
 
   it('AC-6 · a page past the end shows the last one', async () => {
@@ -129,7 +130,7 @@ describe('AccountsPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Desativar' }))
 
     // Assert
-    expect(await screen.findByText('Conta desativada.')).toBeInTheDocument()
+    expect(await findToast('Conta desativada.')).toBeInTheDocument()
     expect(within(row('Ana Souza')).getByText('Desativada')).toBeInTheDocument()
     expect(platformAccountsApi.setActive).toHaveBeenCalledExactlyOnceWith('c1', false)
   })
@@ -145,6 +146,22 @@ describe('AccountsPage', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Contas' })).toHaveFocus())
   })
 
+  it('#89 · a new action takes away the toast of the one before, which could be read as its result', async () => {
+    // Arrange
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: 'Reativar Bia Lima' }))
+    await findToast('Conta reativada.')
+    vi.mocked(platformAccountsApi.setActive).mockRejectedValue(new Error('offline'))
+    await user.click(screen.getByRole('button', { name: 'Desativar Ana Souza' }))
+
+    // Act
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Desativar' }))
+
+    // Assert
+    expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
+    await waitFor(() => expect(screen.queryByText('Conta reativada.')).not.toBeInTheDocument())
+  })
+
   it('AC-9 · "Reativar" reactivates the account', async () => {
     // Arrange
     const { user } = open()
@@ -153,7 +170,7 @@ describe('AccountsPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Reativar Bia Lima' }))
 
     // Assert
-    expect(await screen.findByText('Conta reativada.')).toBeInTheDocument()
+    expect(await findToast('Conta reativada.')).toBeInTheDocument()
     expect(within(row('Bia Lima')).getByText('Ativa')).toBeInTheDocument()
     expect(platformAccountsApi.setActive).toHaveBeenCalledExactlyOnceWith('c2', true)
   })

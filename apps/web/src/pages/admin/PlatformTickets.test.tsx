@@ -7,6 +7,7 @@ import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { ApiRequestError, platformTicketsApi } from '@/lib/api'
 import { FAILURES, OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
+import { findToast } from '@/test/toast'
 import { AdminRoutes } from './AdminRoutes'
 import { ANSWERED_TICKET, adminTicket, adminTicketList, CLOSED_TICKET, OPEN_TICKET } from './fixtures'
 
@@ -199,7 +200,7 @@ describe('support tickets of the platform', () => {
       await user.click(button('Enviar resposta'))
 
       // Assert
-      expect(await screen.findByText('Resposta enviada.')).toBeInTheDocument()
+      expect(await findToast('Resposta enviada.')).toBeInTheDocument()
       expect(screen.getAllByRole('article')).toHaveLength(2)
       expect(screen.getByText('Pode tentar de novo.')).toBeInTheDocument()
       expect(screen.getByText('Respondido')).toBeInTheDocument()
@@ -318,7 +319,7 @@ describe('support tickets of the platform', () => {
       await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Fechar chamado' }))
 
       // Assert
-      expect(await screen.findByText('Chamado fechado.')).toBeInTheDocument()
+      expect(await findToast('Chamado fechado.')).toBeInTheDocument()
       expect(screen.getByText('Fechado')).toBeInTheDocument()
       expect(platformTicketsApi.close).toHaveBeenCalledExactlyOnceWith('t1', { lastMessageId: ticket.messages[ticket.messages.length - 1].id })
       expect(screen.queryByRole('button', { name: 'Fechar chamado' })).not.toBeInTheDocument()

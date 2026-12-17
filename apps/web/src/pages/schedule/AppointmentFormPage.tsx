@@ -18,6 +18,7 @@ import type { AppointmentConflict, AppointmentData, AppointmentInput, Frequency 
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { Button } from '@/components/ui/index'
+import { notifySuccess } from '@/components/ui/sonner'
 import { useCreateAppointments } from '@/hooks/mutations/useAppointmentMutations'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
 import { ChoiceField, ClashWarning, type Fields, readFailure, SELECT, SessionFields, sessionInput, type SessionForm } from './form-parts'
@@ -112,7 +113,8 @@ export function AppointmentFormPage() {
   const save = async (payload: AppointmentData) => {
     try {
       const { appointments } = await create.mutateAsync(payload)
-      navigate(`/schedule?view=day&date=${payload.date}`, { state: { notice: APPOINTMENT_MESSAGES.created(appointments.length) } })
+      notifySuccess(APPOINTMENT_MESSAGES.created(appointments.length))
+      navigate(`/schedule?view=day&date=${payload.date}`)
     } catch (error) {
       const failure = readFailure(error)
       if (!('conflicts' in failure)) return refuse(failure.fields, failure.message)
