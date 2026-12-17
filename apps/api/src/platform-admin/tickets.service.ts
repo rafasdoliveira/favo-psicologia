@@ -80,7 +80,8 @@ export class TicketsService {
     if (!seen) throw notFound()
     if (seen.status === 'closed') return toResponse(seen)
     if (seen.messages.at(-1)?.id !== lastMessageId) throw newMessage()
-    // A reply changes the last message time: one that arrives now leaves the ticket as it was
+    // Every new message changes the last message time (answer here, reply in SPEC-013): one that arrives now leaves the
+    // ticket as it was, since the update waits for its lock and then no longer finds the time it read
     const { count } = await this.prisma.supportTicket.updateMany({
       where: { id, status: { not: 'closed' }, lastMessageAt: seen.lastMessageAt },
       data: { status: 'closed' },

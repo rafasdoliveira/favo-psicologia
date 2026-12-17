@@ -3,6 +3,10 @@ import type {
   AccountList,
   AccountListQuery,
   AccountSummary,
+  PlatformTicket,
+  PlatformTicketList,
+  PlatformTicketListQuery,
+  TicketCloseInput,
   Anamnesis,
   AnamnesisCorrectionInput,
   AnamnesisSaveInput,
@@ -282,7 +286,7 @@ export const progressNotesApi = {
 
 // ── Support tickets (SPEC-013) ─────────────────────────────────────────────
 
-const supportUrl = `${API_BASE_URL}/api/support-tickets`
+const supportUrl = '/api/support-tickets'
 
 export const supportTicketsApi = {
   list: (query: SupportTicketListQuery) =>
@@ -295,9 +299,23 @@ export const supportTicketsApi = {
 
 // ── Platform admin (SPEC-014) ──────────────────────────────────────────────
 
+const platformAdminUrl = '/api/platform-admin'
+
 export const platformAccountsApi = {
   list: ({ page, size }: AccountListQuery) =>
-    authorizedJson<AccountList>(`/api/platform-admin/accounts?page=${page}&size=${size}`, 'GET'),
+    authorizedJson<AccountList>(`${platformAdminUrl}/accounts?page=${page}&size=${size}`, 'GET'),
   setActive: (id: string, active: boolean) =>
-    authorizedJson<AccountSummary>(`/api/platform-admin/accounts/${encodeURIComponent(id)}/active`, 'PUT', { active }),
+    authorizedJson<AccountSummary>(`${platformAdminUrl}/accounts/${encodeURIComponent(id)}/active`, 'PUT', { active }),
+}
+
+// ── Support tickets, for the platform admin (SPEC-015) ─────────────────────
+
+const platformTicketsUrl = (id = '') => `${platformAdminUrl}/tickets${id && `/${encodeURIComponent(id)}`}`
+
+export const platformTicketsApi = {
+  list: ({ status, page, size }: PlatformTicketListQuery) =>
+    authorizedJson<PlatformTicketList>(`${platformTicketsUrl()}?status=${status}&page=${page}&size=${size}`, 'GET'),
+  get: (id: string) => authorizedJson<PlatformTicket>(platformTicketsUrl(id), 'GET'),
+  answer: (id: string, input: SupportReplyInput) => authorizedJson<PlatformTicket>(`${platformTicketsUrl(id)}/answers`, 'POST', input),
+  close: (id: string, input: TicketCloseInput) => authorizedJson<PlatformTicket>(`${platformTicketsUrl(id)}/close`, 'POST', input),
 }

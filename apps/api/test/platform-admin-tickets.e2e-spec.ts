@@ -122,7 +122,7 @@ describe('platform admin and support tickets', () => {
       expect(response.body.tickets.every((item: PlatformTicketSummary) => item.status === status)).toBe(true)
     })
 
-    it('AC-2 · refuses a status that does not exist', async () => {
+    it('refuses a status that does not exist (the screen asks for the open ones instead, AC-2)', async () => {
       // Act
       const response = await admin.tickets({ status: 'pending' })
 
@@ -355,15 +355,20 @@ describe('platform admin and support tickets', () => {
       expect(await stored(id)).toMatchObject({ status: 'open', messages: [{ author: 'user' }] })
     })
 
-    it('AC-14 · without a valid token, answers 401', async () => {
+    it.each([
+      ['get', ''],
+      ['get', '/:id'],
+      ['post', '/:id/answers'],
+      ['post', '/:id/close'],
+    ] as const)('AC-14 · %s %s answers 401 without a valid token', async (method, path) => {
       // Arrange
       const { id } = await ticket()
 
       // Act
       const response = await request(t.app.getHttpServer())
-        .post(`/api/platform-admin/tickets/${id}/answers`)
+        [method](`/api/platform-admin/tickets${path.replace(':id', id)}`)
         .set('Authorization', 'Bearer abc')
-        .send({ message: ANSWER })
+        .send({ message: ANSWER, lastMessageId: await lastMessageId(id) })
 
       // Assert
       expect(response.status).toBe(401)

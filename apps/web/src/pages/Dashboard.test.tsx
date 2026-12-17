@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { anamnesesApi, appointmentsApi, billingApi, patientsApi, platformAccountsApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
-import { account, accountList } from '@/pages/admin/fixtures'
+import { anamnesesApi, appointmentsApi, billingApi, patientsApi, platformAccountsApi, platformTicketsApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
+import { account, accountList, adminTicketList, OPEN_TICKET } from '@/pages/admin/fixtures'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { incomplete, NOT_STARTED } from '@/pages/records/fixtures'
@@ -163,6 +163,34 @@ describe('Dashboard', () => {
     beforeEach(() => {
       role.isAdmin = true
       vi.spyOn(platformAccountsApi, 'list').mockResolvedValue(accountList([account('c1', { name: 'Bia Lima' })]))
+      vi.spyOn(platformTicketsApi, 'list').mockResolvedValue(adminTicketList())
+      vi.spyOn(platformTicketsApi, 'get').mockResolvedValue(OPEN_TICKET)
+    })
+
+    it('SPEC-015 · "Chamados" opens the open tickets', async () => {
+      // Arrange
+      const { user } = renderDashboard('/admin/accounts')
+      await screen.findByText('Bia Lima')
+
+      // Act
+      await user.click(screen.getAllByRole('button', { name: 'Chamados' })[0])
+
+      // Assert
+      expect(await screen.findByText('Nenhum chamado aberto.')).toBeInTheDocument()
+      expect(screen.getByTestId('path')).toHaveTextContent(/^\/admin\/tickets$/)
+    })
+
+    it('SPEC-015 AC-11 · the menu asks before losing an answer', async () => {
+      // Arrange
+      const { user } = renderDashboard('/admin/tickets/t1')
+      fireEvent.change(await screen.findByLabelText('Resposta'), { target: { value: 'Texto' } })
+
+      // Act
+      await user.click(screen.getAllByRole('button', { name: 'Contas' })[0])
+
+      // Assert
+      expect(await screen.findByRole('alertdialog', { name: 'Sair sem enviar?' })).toBeInTheDocument()
+      expect(screen.getByTestId('path')).toHaveTextContent(/^\/admin\/tickets\/t1$/)
     })
 
     it('SPEC-014 AC-1 · opens the accounts, with only the menu of the admin', async () => {
