@@ -79,6 +79,20 @@ describe('PatientFormPage', () => {
     ])
   })
 
+  it('#88 · shows the phones and the CPF with their symbols while typing', async () => {
+    // Arrange
+    const { user } = renderNew()
+    await user.type(screen.getByLabelText('Telefone'), '11912345678')
+    await user.type(screen.getByLabelText('CPF'), '52998224725')
+
+    // Act
+    await addGuardian(user, ['Paula Lima', 'Mãe', '1134567890'])
+
+    // Assert
+    expect(screen.getAllByLabelText('Telefone').map((field) => (field as HTMLInputElement).value)).toEqual(['(11) 91234-5678', '(11) 3456-7890'])
+    expect(screen.getByLabelText('CPF')).toHaveValue('529.982.247-25')
+  })
+
   it('AC-10 · shows the message under each invalid field, keeps what was typed and sends nothing', async () => {
     // Arrange
     const create = vi.spyOn(patientsApi, 'create')

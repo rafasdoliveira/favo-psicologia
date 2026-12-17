@@ -10,7 +10,7 @@ import { useNotice } from '@/hooks/useNotice'
 import { pageQuery, readPage } from '@/lib/page-param'
 import { cn } from '@/lib/utils'
 import { dateAndTime, dateAtTime } from '@/pages/schedule/format'
-import { NOTE_LINK, NoteCard } from './NoteCard'
+import { NOTE_GRID, NOTE_LINK, NoteCard } from './NoteCard'
 import { ProgressNotesLayout } from './ProgressNotesLayout'
 import { RecordLoading } from './RecordLoading'
 import { SectionFailure } from './SectionFailure'
@@ -52,9 +52,11 @@ export function ProgressNotesPage() {
             <p className="text-sm text-muted">{PROGRESS_NOTE_MESSAGES.none}</p>
           ) : (
             <Paged list={notes.data} onPage={openPage}>
-              {notes.data.notes.map((note) => (
-                <NoteItem key={note.id} patientId={id} page={page} note={note} />
-              ))}
+              <div className={NOTE_GRID}>
+                {notes.data.notes.map((note) => (
+                  <NoteItem key={note.id} patientId={id} page={page} note={note} />
+                ))}
+              </div>
             </Paged>
           )}
         </>

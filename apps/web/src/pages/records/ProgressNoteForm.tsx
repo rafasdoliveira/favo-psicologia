@@ -77,19 +77,19 @@ export function ProgressNoteForm<Data>(props: Readonly<ProgressNoteFormProps<Dat
   return (
     <form onSubmit={handleSubmit} noValidate aria-label={submitLabel} className="space-y-5">
       <fieldset disabled={mutation.isPending} className="min-w-0 space-y-4">
-        <ChoiceField label="Atendimento" error={fields.appointmentId}>
-          {(choice) => (
-            <select {...choice} value={form.appointmentId} onChange={(event) => chooseAppointment(event.target.value)} className={SELECT}>
-              <option value="">Sem atendimento</option>
-              {options.map((appointment) => (
-                <option key={appointment.id} value={appointment.id}>
-                  {dateAndTime(appointment.start)} · {typeLabel(appointment)}
-                </option>
-              ))}
-            </select>
-          )}
-        </ChoiceField>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ChoiceField label="Atendimento" error={fields.appointmentId}>
+            {(choice) => (
+              <select {...choice} value={form.appointmentId} onChange={(event) => chooseAppointment(event.target.value)} className={SELECT}>
+                <option value="">Sem atendimento</option>
+                {options.map((appointment) => (
+                  <option key={appointment.id} value={appointment.id}>
+                    {dateAndTime(appointment.start)} · {typeLabel(appointment)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </ChoiceField>
           <TextField label="Data" type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} error={fields.date} />
           <TextField
             label="Horário"

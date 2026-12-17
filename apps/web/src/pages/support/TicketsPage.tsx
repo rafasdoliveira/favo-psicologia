@@ -4,8 +4,10 @@ import { SUPPORT_MESSAGES } from '@favo/shared'
 import type { SupportTicketSummary } from '@favo/shared'
 import { LoadFailure } from '@/components/LoadFailure'
 import { Paged } from '@/components/Paged'
+import { listStyles, rowLinkStyles } from '@/components/ui/index'
 import { useSupportTicketsQuery } from '@/hooks/queries/useSupportTickets'
 import { pageQuery, readPage } from '@/lib/page-param'
+import { cn } from '@/lib/utils'
 import { dateAtTime } from '@/pages/schedule/format'
 import { openTicketLink, TicketStatusLabel } from './parts'
 
@@ -28,7 +30,7 @@ export function TicketsPage() {
       {tickets.data?.total === 0 && <p className="text-sm text-muted">{SUPPORT_MESSAGES.none}</p>}
       {tickets.data && tickets.data.total > 0 && (
         <Paged list={tickets.data} onPage={openPage}>
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+          <ul className={listStyles}>
             {tickets.data.tickets.map((ticket) => (
               <li key={ticket.id}>
                 <TicketItem ticket={ticket} />
@@ -43,7 +45,7 @@ export function TicketsPage() {
 
 function TicketItem({ ticket }: Readonly<{ ticket: SupportTicketSummary }>) {
   return (
-    <Link to={`/support/${ticket.id}`} className="block space-y-1 px-4 py-3 text-sm hover:bg-canvas">
+    <Link to={`/support/${ticket.id}`} className={cn(rowLinkStyles, 'block space-y-1 text-sm')}>
       <span className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 break-words font-medium text-ink">{ticket.subject}</span>
         <TicketStatusLabel status={ticket.status} />

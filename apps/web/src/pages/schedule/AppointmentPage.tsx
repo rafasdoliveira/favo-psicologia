@@ -51,7 +51,7 @@ export function AppointmentPage() {
   if (!query.data) {
     const notFound = query.error instanceof ApiRequestError && query.error.status === 404
     return (
-      <div className="max-w-5xl space-y-3">
+      <div className="space-y-3">
         {notFound ? <FormAlert>{APPOINTMENT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void query.refetch()} />}
         {backLink}
       </div>
@@ -105,7 +105,7 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
   }
 
   return (
-    <div className="max-w-5xl space-y-4">
+    <div className="space-y-4">
       {backLink}
       <h1 className="break-words text-xl font-semibold text-ink">{appointment.patientName}</h1>
       {notice && <Notice>{notice}</Notice>}

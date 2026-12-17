@@ -363,7 +363,7 @@ describe('AnamnesisPage', () => {
       // Assert
       const field = screen.getByLabelText('Em caso de emergência, qual número ligar?')
       expect(field).toHaveAccessibleDescription(ANAMNESIS_MESSAGES.phone)
-      expect(field).toHaveValue('1234')
+      expect(field).toHaveValue('(12) 34')
       expect(anamnesesApi.save).not.toHaveBeenCalled()
     })
 

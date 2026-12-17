@@ -140,10 +140,24 @@ export function AppointmentFormPage() {
   const preview = seriesPreview(form)
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="max-w-5xl space-y-6">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <h1 className="text-xl font-semibold text-ink">Agendar atendimento</h1>
 
-      <SessionFields form={form} fields={fields} onChange={(changes) => update({ ...form, ...changes })}>
+      <SessionFields
+        form={form}
+        fields={fields}
+        onChange={(changes) => update({ ...form, ...changes })}
+        last={
+          <TextField
+            label="Valor (R$)"
+            inputMode="decimal"
+            value={form.fee}
+            onChange={set('fee')}
+            error={fields.fee}
+            hint="Opcional. Em uma série, vale para todas as sessões."
+          />
+        }
+      >
         <div className="space-y-2">
           <ChoiceField label="Paciente" error={fields.patientId ?? (patients.isError ? AUTH_MESSAGES.unexpected : undefined)}>
             {(props) => (
@@ -164,16 +178,6 @@ export function AppointmentFormPage() {
           )}
         </div>
       </SessionFields>
-      <div className="sm:max-w-xs">
-        <TextField
-          label="Valor (R$)"
-          inputMode="decimal"
-          value={form.fee}
-          onChange={set('fee')}
-          error={fields.fee}
-          hint="Opcional. Em uma série, vale para todas as sessões."
-        />
-      </div>
 
       <fieldset className="space-y-3 rounded-xl border border-line bg-surface p-4">
         <label className="flex items-center gap-2 text-sm font-medium text-body">
@@ -181,7 +185,7 @@ export function AppointmentFormPage() {
           Repetir
         </label>
         {form.repeat && (
-          <div className="space-y-3">
+          <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <ChoiceField label="Repetir a cada" error={fields['repeat.frequency']}>
               {(props) => (
                 <select {...props} value={form.frequency} onChange={set('frequency')} className={SELECT}>
@@ -220,7 +224,7 @@ export function AppointmentFormPage() {
                 <TextField key="until" label="Data final" type="date" value={form.until} onChange={set('until')} error={fields['repeat.until']} />
               )}
             </fieldset>
-            {preview && <p className="text-sm text-body">{preview}</p>}
+            {preview && <p className="text-sm text-body sm:col-span-full">{preview}</p>}
           </div>
         )}
       </fieldset>

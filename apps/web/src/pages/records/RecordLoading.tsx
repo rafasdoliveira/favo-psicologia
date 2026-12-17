@@ -24,7 +24,7 @@ export function RecordLoading({ patientId, queries }: Readonly<RecordLoadingProp
   const refusal = failed.map((query) => query.error).find((error) => error instanceof ApiRequestError && [403, 404].includes(error.status))
   const [back, label] = wayBack(refusal?.message, `/patients/${patientId}`)
   return (
-    <div className="max-w-4xl space-y-3">
+    <div className="space-y-3">
       <FormAlert>{refusal?.message ?? AUTH_MESSAGES.unexpected}</FormAlert>
       {!refusal && (
         <Button variant="outline" onClick={() => failed.forEach((query) => void query.refetch())}>

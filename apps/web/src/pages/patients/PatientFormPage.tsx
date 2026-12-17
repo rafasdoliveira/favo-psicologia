@@ -122,7 +122,7 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
   }
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event)} noValidate className="max-w-5xl space-y-6">
+    <form onSubmit={(event) => void handleSubmit(event)} noValidate className="space-y-6">
       <h1 className="text-xl font-semibold text-ink">{id ? 'Editar paciente' : 'Novo paciente'}</h1>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -139,13 +139,14 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
         <TextField
           label="Telefone"
           type="tel"
+          mask="phone"
           value={form.phone}
           onChange={set('phone')}
           error={fields.phone}
           hint="Com DDD. Opcional para menores de 18 anos."
         />
         <TextField label="E-mail" type="email" value={form.email} onChange={set('email')} error={fields.email} hint="Opcional." />
-        <TextField label="CPF" value={form.cpf} onChange={set('cpf')} error={fields.cpf} hint="Opcional." inputMode="numeric" />
+        <TextField label="CPF" mask="cpf" value={form.cpf} onChange={set('cpf')} error={fields.cpf} hint="Opcional." inputMode="numeric" />
       </div>
 
       <section aria-labelledby="guardians-title" className="space-y-3">
@@ -167,6 +168,7 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
               <TextField
                 label="Telefone"
                 type="tel"
+                mask="phone"
                 value={guardian.phone}
                 onChange={setGuardian(index, 'phone')}
                 error={fields[`guardians.${index}.phone`]}

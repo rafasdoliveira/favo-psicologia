@@ -14,7 +14,7 @@ export function PatientIdentification({ patient, editable = false }: Readonly<{ 
   ]
   return (
     <div className="space-y-3 rounded-xl border border-line bg-canvas p-4 text-sm">
-      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-2">
         {items.map(([label, value]) => (
           // The paper, which leaves the system, goes without the CPF (SPEC-010, AC-14)
           <div key={label} className={label === 'CPF' ? 'print:hidden' : undefined}>

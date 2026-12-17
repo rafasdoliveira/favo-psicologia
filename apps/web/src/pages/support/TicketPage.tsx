@@ -33,7 +33,7 @@ export function TicketPage() {
   if (!ticket.data) {
     const notFound = ticket.error instanceof ApiRequestError && ticket.error.status === 404
     return (
-      <div className="max-w-4xl space-y-3">
+      <div className="space-y-3">
         {/* "Chamado enviado.": it was, even if it could not be read again */}
         {notice && <Notice>{notice}</Notice>}
         {notFound ? <FormAlert>{SUPPORT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void ticket.refetch()} />}
@@ -46,21 +46,23 @@ export function TicketPage() {
 
   const { subject, status, messages } = ticket.data
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       {backToTickets}
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="min-w-0 break-words text-xl font-semibold text-ink">{subject}</h1>
         <TicketStatusLabel status={status} />
       </div>
       {notice && <Notice>{notice}</Notice>}
-      <ol className="space-y-3">
-        {messages.map((message) => (
-          <li key={message.id}>
-            <MessageItem message={message} />
-          </li>
-        ))}
-      </ol>
-      <NextStep key={id} ticket={ticket.data} onReplied={showReplied} />
+      <div className={cn('grid items-start gap-5', status === 'answered' && 'lg:grid-cols-2')}>
+        <ol className="space-y-3">
+          {messages.map((message) => (
+            <li key={message.id}>
+              <MessageItem message={message} />
+            </li>
+          ))}
+        </ol>
+        <NextStep key={id} ticket={ticket.data} onReplied={showReplied} />
+      </div>
     </div>
   )
 }
