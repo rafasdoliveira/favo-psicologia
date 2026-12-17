@@ -51,6 +51,10 @@ export const platformTicketKeys = {
   detail: (id: string) => [...platformTicketKeys.all, 'detail', id] as const,
 }
 
+export const platformUsageKeys = {
+  all: ['platform-usage'] as const,
+}
+
 export const platformAccountKeys = {
   all: ['platform-accounts'] as const,
   lists: () => [...platformAccountKeys.all, 'list'] as const,

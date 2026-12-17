@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Brain, CalendarDays, Inbox, Users, LogOut, MessageCircle, Wallet } from 'lucide-react'
+import { BarChart3, Brain, CalendarDays, Inbox, Users, LogOut, MessageCircle, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Sidebar, SidebarHeader, SidebarContent, SidebarFooter,
@@ -60,6 +60,7 @@ const NAV_ADMIN: NavGroup[] = [
     items: [
       { id: 'contas', label: 'Contas', icon: Users },
       { id: 'chamados', label: 'Chamados', icon: Inbox },
+      { id: 'uso', label: 'Uso', icon: BarChart3 },
     ],
   },
 ]

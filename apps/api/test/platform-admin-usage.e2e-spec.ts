@@ -1,4 +1,4 @@
-import { addDays, saoPauloInstant, SESSION_MESSAGES, todayInSaoPaulo } from '@favo/shared'
+import { addDays, addMonths, saoPauloInstant, SESSION_MESSAGES, todayInSaoPaulo } from '@favo/shared'
 import type { PlatformUsage } from '@favo/shared'
 import request from 'supertest'
 import { Prisma } from '../src/generated/prisma/client'
@@ -7,6 +7,9 @@ import { type PlatformAdmin, platformAdmin } from './support/platform-admin'
 import { signedInPsychologist } from './support/psychologist'
 import { createTestApp, deleteUsers, TestApp } from './support/test-app'
 
+// The two readings and the data of a test, while the other files load the database too
+const TRANSACTION = { timeout: 20_000, maxWait: 10_000 }
+
 // Besides starting the API, the setup creates an admin, with two slow password hashes; the other files run at the same time
 const SETUP_TIMEOUT = 30_000
 
@@ -14,9 +17,7 @@ class Rollback extends Error {}
 
 /** `YYYY-MM` of `months` before the current one, in Brasília. */
 function monthBefore(months: number) {
-  const [year, month] = todayInSaoPaulo().split('-').map(Number)
-  const index = year * 12 + (month - 1) - months
-  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`
+  return addMonths(`${todayInSaoPaulo().slice(0, 7)}-01`, -months).slice(0, 7)
 }
 
 const count = (usage: PlatformUsage, month: string) => usage.appointments.find((item) => item.month === month)?.count
@@ -52,7 +53,7 @@ describe('platform admin and usage numbers', () => {
           result = { before, after: await usage.numbers(now, tx) }
           throw new Rollback()
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+        { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, ...TRANSACTION },
       )
       .catch((error: unknown) => {
         if (!(error instanceof Rollback)) throw error
@@ -135,12 +136,13 @@ describe('platform admin and usage numbers', () => {
     const month = monthBefore(1)
     const lastDay = addDays(`${monthBefore(0)}-01`, -1)
     const startsAt = saoPauloInstant(lastDay, '22:30')
+    // Already the current month in UTC, so a count in UTC would put it there
+    if (startsAt.toISOString().slice(0, 7) !== monthBefore(0)) throw new Error('22:30 of the last day is not the next month in UTC')
 
     // Act
     const { before, after } = await difference(async (tx) => appointment(tx, await account(tx), startsAt).then(() => undefined))
 
     // Assert
-    expect(startsAt.toISOString().slice(0, 7)).toBe(monthBefore(0))
     expect(count(after, month)! - count(before, month)!).toBe(1)
     expect(count(after, monthBefore(0))).toBe(count(before, monthBefore(0)))
   })

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { anamnesesApi, appointmentsApi, billingApi, patientsApi, platformAccountsApi, platformTicketsApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
-import { account, accountList, adminTicketList, OPEN_TICKET } from '@/pages/admin/fixtures'
+import { anamnesesApi, appointmentsApi, billingApi, patientsApi, platformAccountsApi, platformTicketsApi, platformUsageApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
+import { account, accountList, adminTicketList, OPEN_TICKET, USAGE } from '@/pages/admin/fixtures'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { incomplete, NOT_STARTED } from '@/pages/records/fixtures'
@@ -178,6 +178,20 @@ describe('Dashboard', () => {
       // Assert
       expect(await screen.findByText('Nenhum chamado aberto.')).toBeInTheDocument()
       expect(screen.getByTestId('path')).toHaveTextContent(/^\/admin\/tickets$/)
+    })
+
+    it('SPEC-016 · "Uso" opens the usage numbers', async () => {
+      // Arrange
+      vi.spyOn(platformUsageApi, 'get').mockResolvedValue(USAGE)
+      const { user } = renderDashboard('/admin/accounts')
+      await screen.findByText('Bia Lima')
+
+      // Act
+      await user.click(screen.getAllByRole('button', { name: 'Uso' })[0])
+
+      // Assert
+      expect(await screen.findByText('Contas ativas')).toBeInTheDocument()
+      expect(screen.getByTestId('path')).toHaveTextContent(/^\/admin\/usage$/)
     })
 
     it('SPEC-015 AC-11 · the menu asks before losing an answer', async () => {

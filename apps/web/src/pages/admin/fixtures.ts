@@ -1,4 +1,4 @@
-import type { AccountList, AccountSummary, PlatformTicket, PlatformTicketList, PlatformTicketSummary } from '@favo/shared'
+import type { AccountList, AccountSummary, PlatformTicket, PlatformTicketList, PlatformTicketSummary, PlatformUsage } from '@favo/shared'
 import { ANSWER, QUESTION, summary } from '@/pages/support/fixtures'
 
 /** Created at 22:30 of 16/12/2026 in Brasília, already the 17th in UTC. */
@@ -21,3 +21,10 @@ export function adminTicketList(tickets: PlatformTicketSummary[] = [], overrides
 export const OPEN_TICKET: PlatformTicket = { ...adminTicket('t1'), messages: [QUESTION] }
 export const ANSWERED_TICKET: PlatformTicket = { ...OPEN_TICKET, status: 'answered', lastMessageAt: ANSWER.sentAt, messages: [QUESTION, ANSWER] }
 export const CLOSED_TICKET: PlatformTicket = { ...ANSWERED_TICKET, status: 'closed' }
+
+/** December of 2026 back to January, with a month without appointments. */
+export const USAGE: PlatformUsage = {
+  accounts: 12,
+  activeAccounts: 9,
+  appointments: Array.from({ length: 12 }, (_, back) => ({ month: `2026-${String(12 - back).padStart(2, '0')}`, count: back === 3 ? 0 : 1200 + back })),
+}

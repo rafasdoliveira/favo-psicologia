@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { saoPauloInstant, saoPauloParts, USAGE_MONTHS } from '@favo/shared'
+import { addMonths, saoPauloInstant, saoPauloParts, USAGE_MONTHS } from '@favo/shared'
 import type { PlatformUsage } from '@favo/shared'
 import type { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
@@ -33,10 +33,5 @@ export class UsageService {
 
 /** `current` and the months before it, `YYYY-MM`, the current one first. */
 function lastMonths(current: string) {
-  const [year, month] = current.split('-').map(Number)
-  const index = year * 12 + (month - 1)
-  return Array.from({ length: USAGE_MONTHS }, (_, back) => {
-    const value = index - back
-    return `${Math.floor(value / 12)}-${String((value % 12) + 1).padStart(2, '0')}`
-  })
+  return Array.from({ length: USAGE_MONTHS }, (_, back) => addMonths(`${current}-01`, -back).slice(0, 7))
 }

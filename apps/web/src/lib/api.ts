@@ -4,6 +4,7 @@ import type {
   AccountListQuery,
   AccountSummary,
   PlatformTicket,
+  PlatformUsage,
   PlatformTicketList,
   PlatformTicketListQuery,
   TicketCloseInput,
@@ -306,6 +307,10 @@ export const platformAccountsApi = {
     authorizedJson<AccountList>(`${platformAdminUrl}/accounts?page=${page}&size=${size}`, 'GET'),
   setActive: (id: string, active: boolean) =>
     authorizedJson<AccountSummary>(`${platformAdminUrl}/accounts/${encodeURIComponent(id)}/active`, 'PUT', { active }),
+}
+
+export const platformUsageApi = {
+  get: () => authorizedJson<PlatformUsage>(`${platformAdminUrl}/usage`, 'GET'),
 }
 
 // ── Support tickets, for the platform admin (SPEC-015) ─────────────────────
