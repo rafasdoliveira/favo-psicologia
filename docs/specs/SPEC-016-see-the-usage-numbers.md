@@ -1,9 +1,9 @@
 # SPEC-016 · See the usage numbers of the platform
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-17
 - **Date:** 2026-12-17
 - **User story:** US-008 (#18)
 - **Issue:** —
@@ -54,7 +54,7 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
-Proposed by the agent, to be confirmed at the approval; none blocks AC-1:
+Proposed by the agent and confirmed by the owner at the approval (2026-12-17); none blocks AC-1:
 
 - **Only appointments that already started count (AC-3):** a series scheduled for the whole year would otherwise look like use. The number of a past month can still change, when an appointment is cancelled or recorded later.
 - With very few accounts, the total comes close to the number of one psychologist. It tells how much she works, never about whom, so it stays within ADR-023.

@@ -1,14 +1,14 @@
 # SPEC-014 · Sign in as the platform admin and manage the accounts
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-17
 - **Date:** 2026-12-17
 - **User story:** US-008 (#18)
 - **Issue:** —
 - **Type:** feat
-- **Area:** `apps/api` (`auth`, new `platform-admin` module, a command), `packages/shared`, `apps/web` (pages under `/admin`, menu; removal of the prototype's admin screens)
+- **Area:** `apps/api` (`auth`, new `platform-admin` module), `packages/shared`, `apps/web` (pages under `/admin`, menu; removal of the prototype's admin screens)
 - **Source:** US-008 (#18); code of `apps/api` and `apps/web` (checked on 2026-12-17)
 - **Related ADRs:** ADR-022, ADR-023, ADR-024
 
@@ -32,12 +32,7 @@ The routes below are created by this spec. They require the access token of a pl
 | GET | `/api/platform-admin/accounts?page=<n>&size=<n>` | Every account: `id`, name, e-mail of its owner, creation date and whether it is active; `page` and `size` as in SPEC-004; the answer carries the total number |
 | PUT | `/api/platform-admin/accounts/:id/active` | `{ active }`: deactivates or reactivates the account and answers it as it is now |
 
-**Command**, run by who has access to the server and its database; no screen or route creates an admin:
-
-| Command | Use |
-| ------- | --- |
-| `pnpm --filter @favo/api platform-admin add <e-mail> <name>` | Creates a platform admin without a password, who creates it through "Esqueci minha senha" |
-| `pnpm --filter @favo/api platform-admin remove <e-mail>` | Deactivates the admin's sign-in and ends their sessions |
+**Creating an admin:** directly in the database, by who has access to it; no screen, route or command does it. The statements to create an admin and to take the access away are documented in `docs/`. The admin is created without a password, and creates it through "Esqueci minha senha".
 
 Web routes: `/admin/accounts`, and `/admin`, which leads to it.
 
@@ -48,9 +43,9 @@ Interface texts in pt-BR, as they must appear.
 **Getting in**
 
 - **AC-1** · Given a platform admin with a password, when they sign in, then `/admin/accounts` opens, and the menu has "Contas", the way to sign out and none of the items of a psychologist.
-- **AC-2** · Given an e-mail without a user, when the command `add` runs, then a platform admin is created with no account, no CRP and no password, and the command says to open "Esqueci minha senha"; the link of SPEC-003 (AC-2, AC-3) creates the password and confirms the e-mail, and the sign-in works.
-- **AC-3** · Given an e-mail that already has a user, unless it is of an admin removed by AC-4, when `add` runs, then nothing is created or changed and the command ends with an error saying that the e-mail is already in use.
-- **AC-4** · Given a platform admin, when `remove` runs, then their sessions end, the sign-in answers as for a deactivated user (SPEC-002, AC-13), and the routes of `/api/platform-admin` answer at once 401 "Entre para continuar." to the access token they already had; given an e-mail that is not of a platform admin, nothing changes and the command ends with an error. Given a removed admin, when `add` runs with that e-mail, then they sign in again with the password they had.
+- **AC-2** · Given a platform admin inserted in the database with name and e-mail, without account, CRP or password, when they ask for a link in "Esqueci minha senha", then the link of SPEC-003 (AC-2, AC-3) creates the password and confirms the e-mail, and the sign-in works; before that, no password signs them in (SPEC-002, AC-10).
+- **AC-3** · Given the database, when a user is inserted with an e-mail that is already in use, or one who is not a platform admin is inserted without CRP, password or acceptance of the terms, then the database refuses it.
+- **AC-4** · Given a platform admin, when they are deactivated in the database, then the sign-in answers as for a deactivated user (SPEC-002, AC-13), the refresh ends their sessions (SPEC-002, AC-14), and the routes of `/api/platform-admin` answer at once 401 "Entre para continuar." to the access token they already had.
 
 **Accounts**
 
@@ -64,7 +59,7 @@ Interface texts in pt-BR, as they must appear.
 **Access**
 
 - **AC-11** · Given a psychologist, when any route of `/api/platform-admin` is called with her token, then the API answers 403 "Você não tem acesso a esta área." and does nothing; when she opens `/admin` or a path under it, the web app takes her to `/schedule`.
-- **AC-12** · Given a platform admin, when any route of patients, appointments, billing, anamnesis, progress notes or `/api/support-tickets` is called with their token, then the API answers 403 "Você não tem acesso a esta área."; when they open one of those pages, or sign in with a `next` that leads to one, the web app takes them to `/admin/accounts`.
+- **AC-12** · Given a platform admin, even one who was given an account by mistake in the database, when any route of patients, appointments, billing, anamnesis, progress notes or `/api/support-tickets` is called with their token, then the API answers 403 "Você não tem acesso a esta área."; when they open one of those pages, or sign in with a `next` that leads to one, the web app takes them to `/admin/accounts`.
 - **AC-13** · Given no valid access token, when any route of `/api/platform-admin` is called, then the API answers 401 "Entre para continuar.".
 - **AC-14** · Given the answers of `/api/platform-admin/accounts`, then each account has only the fields of the contract above: no CRP, patient, appointment or amount, nor a number of them; and the answers have `Cache-Control: no-store`.
 - **AC-15** · Given the web app after this spec, then the prototype's screens "Todos os atendimentos", "Pacientes", "Anamneses", "Usuários" and "Suporte" of the admin, and the code that only they used, no longer exist.
@@ -72,7 +67,7 @@ Interface texts in pt-BR, as they must appear.
 **Errors**
 
 - **AC-16** · Given no connection, a network failure or a 5xx answer, when the accounts do not load, then "Algo deu errado. Tente novamente em instantes." is shown with "Tentar novamente"; when a deactivation or reactivation fails, that message is shown and the account keeps the state it had.
-- **AC-17** · Given a deactivation, a reactivation or a run of the command, then the log says what was done, with the ids of the account or user and of the admin, when there is one, and no name or e-mail.
+- **AC-17** · Given a deactivation or a reactivation, then the log says what was done, with the ids of the account and of the admin, and no name or e-mail.
 
 ## Out of scope
 
@@ -81,16 +76,16 @@ Interface texts in pt-BR, as they must appear.
 - Creating an account for someone, editing its data or deleting it: accounts are self-created (US-001).
 - Warning the psychologist by e-mail that her account was deactivated, and the reason for it.
 - Deactivating a single user of an account: each account has one person until clinics exist (Phase 2).
-- Entering an account as its user (ADR-023), and two-factor authentication for the admin.
+- Entering an account as its user (ADR-023), and two-factor authentication for the admin, which the owner decided not to have (2026-12-17).
 
 ## Risks and questions
 
-Proposed by the agent, to be confirmed at the approval; none blocks AC-1:
+Confirmed by the owner at the approval (2026-12-17); none blocks AC-1:
 
 - **The admin has no account (AC-1, AC-12):** it follows ADR-022 ("outside any account") and makes the access to patients impossible by construction. Its cost: an owner who also sees patients needs a second e-mail.
-- **The first admin comes from a command on the server (AC-2 to AC-4):** a screen for it would be one more way to become an admin. Where the command runs in production goes with the deploy.
+- **The admin is created in the database (AC-2 to AC-4):** decided by the owner, in place of the command the agent had proposed. A screen for it would be one more way to become an admin.
 - A deactivated person has no channel to ask why (SPEC-002, risks), and keeps no access to the records, which CFP rules say must be kept. How she gets them goes with the retention policy, before production.
-- The admin's sign-in reaches every account. Two-factor authentication is worth a decision before production.
+- The admin's sign-in reaches every account and is protected by the password only, by the owner's decision: whoever gets the password can deactivate accounts and read the tickets, though never patient data.
 
 ---
 
