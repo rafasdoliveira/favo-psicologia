@@ -23,7 +23,7 @@ export function AnamnesisVersionPage() {
   const { data } = version
   return (
     <AnamnesisLayout patient={patient.data}>
-      <div className="space-y-3 text-sm text-slate-700 print:hidden">
+      <div className="space-y-3 text-sm text-body print:hidden">
         {data.replacedAt && (
           <p>
             Você está vendo a versão {data.number}, substituída em {formatDateBr(saoPauloParts(data.replacedAt).date)}.
@@ -31,7 +31,7 @@ export function AnamnesisVersionPage() {
         )}
         <div className="flex flex-wrap items-center gap-4">
           <PrintButton />
-          <Link to={`/patients/${id}/anamnesis`} className="font-medium text-verde hover:underline">
+          <Link to={`/patients/${id}/anamnesis`} className="font-medium text-primary hover:underline">
             Ver versão atual
           </Link>
         </div>

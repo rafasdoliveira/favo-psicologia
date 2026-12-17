@@ -140,8 +140,8 @@ export function AppointmentFormPage() {
   const preview = seriesPreview(form)
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-lg font-semibold text-slate-900">Agendar atendimento</h1>
+    <form onSubmit={handleSubmit} noValidate className="max-w-5xl space-y-6">
+      <h1 className="text-xl font-semibold text-ink">Agendar atendimento</h1>
 
       <SessionFields form={form} fields={fields} onChange={(changes) => update({ ...form, ...changes })}>
         <div className="space-y-2">
@@ -164,17 +164,19 @@ export function AppointmentFormPage() {
           )}
         </div>
       </SessionFields>
-      <TextField
-        label="Valor (R$)"
-        inputMode="decimal"
-        value={form.fee}
-        onChange={set('fee')}
-        error={fields.fee}
-        hint="Opcional. Em uma série, vale para todas as sessões."
-      />
+      <div className="sm:max-w-xs">
+        <TextField
+          label="Valor (R$)"
+          inputMode="decimal"
+          value={form.fee}
+          onChange={set('fee')}
+          error={fields.fee}
+          hint="Opcional. Em uma série, vale para todas as sessões."
+        />
+      </div>
 
-      <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4">
-        <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
+      <fieldset className="space-y-3 rounded-xl border border-line bg-surface p-4">
+        <label className="flex items-center gap-2 text-sm font-medium text-body">
           <input type="checkbox" checked={form.repeat} onChange={(event) => update({ ...form, repeat: event.target.checked })} />
           Repetir
         </label>
@@ -192,7 +194,7 @@ export function AppointmentFormPage() {
               )}
             </ChoiceField>
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium text-slate-800">Termina</legend>
+              <legend className="text-sm font-medium text-body">Termina</legend>
               <div className="flex flex-wrap items-start gap-4">
                 <label className="flex items-center gap-2 text-sm">
                   <input type="radio" name="ends" checked={form.ends === 'count'} onChange={() => update({ ...form, ends: 'count' })} />
@@ -218,7 +220,7 @@ export function AppointmentFormPage() {
                 <TextField key="until" label="Data final" type="date" value={form.until} onChange={set('until')} error={fields['repeat.until']} />
               )}
             </fieldset>
-            {preview && <p className="text-sm text-slate-700">{preview}</p>}
+            {preview && <p className="text-sm text-body">{preview}</p>}
           </div>
         )}
       </fieldset>
@@ -239,7 +241,7 @@ export function AppointmentFormPage() {
         <Button type="submit" disabled={create.isPending}>
           {create.isPending ? 'Agendando...' : 'Agendar'}
         </Button>
-        <Link to="/schedule" className="self-center text-sm text-slate-600 hover:underline">
+        <Link to="/schedule" className="self-center text-sm text-muted hover:underline">
           Cancelar
         </Link>
       </div>

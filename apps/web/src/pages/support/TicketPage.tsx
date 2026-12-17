@@ -29,15 +29,15 @@ export function TicketPage() {
     setNotice(SUPPORT_MESSAGES.replied)
   }
 
-  if (ticket.isPending) return <p className="text-sm text-slate-500">Carregando...</p>
+  if (ticket.isPending) return <p className="text-sm text-muted">Carregando...</p>
   if (!ticket.data) {
     const notFound = ticket.error instanceof ApiRequestError && ticket.error.status === 404
     return (
-      <div className="mx-auto max-w-2xl space-y-3">
+      <div className="max-w-4xl space-y-3">
         {/* "Chamado enviado.": it was, even if it could not be read again */}
         {notice && <Notice>{notice}</Notice>}
         {notFound ? <FormAlert>{SUPPORT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void ticket.refetch()} />}
-        <Link to="/support" className="text-sm text-verde hover:underline">
+        <Link to="/support" className="text-sm text-primary hover:underline">
           Ver chamados
         </Link>
       </div>
@@ -46,10 +46,10 @@ export function TicketPage() {
 
   const { subject, status, messages } = ticket.data
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="max-w-4xl space-y-4">
       {backToTickets}
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="min-w-0 break-words text-lg font-semibold text-slate-900">{subject}</h1>
+        <h1 className="min-w-0 break-words text-xl font-semibold text-ink">{subject}</h1>
         <TicketStatusLabel status={status} />
       </div>
       {notice && <Notice>{notice}</Notice>}
@@ -68,12 +68,12 @@ export function TicketPage() {
 function MessageItem({ message }: Readonly<{ message: SupportMessage }>) {
   const fromPlatform = message.author === 'platform'
   return (
-    <article className={cn('space-y-1 rounded-lg border p-4 text-sm', fromPlatform ? 'border-verde-claro bg-verde-claro/40' : 'border-slate-200 bg-white')}>
-      <p className="flex flex-wrap gap-x-2 text-xs text-slate-500">
-        <span className="font-medium text-slate-700">{fromPlatform ? 'Equipe da plataforma' : 'Você'}</span>
+    <article className={cn('space-y-1 rounded-lg border p-4 text-sm', fromPlatform ? 'border-primary/30 bg-primary-soft/60' : 'border-line bg-surface')}>
+      <p className="flex flex-wrap gap-x-2 text-xs text-muted">
+        <span className="font-medium text-body">{fromPlatform ? 'Equipe da plataforma' : 'Você'}</span>
         <span>{dateAtTime(message.sentAt)}</span>
       </p>
-      <p className="whitespace-pre-wrap break-words text-slate-700">{message.text}</p>
+      <p className="max-w-[75ch] whitespace-pre-wrap break-words text-base text-body">{message.text}</p>
     </article>
   )
 }
@@ -84,11 +84,11 @@ interface NextStepProps {
 }
 
 function NextStep({ ticket, onReplied }: Readonly<NextStepProps>) {
-  if (ticket.status === 'open') return <p className="text-sm text-slate-600">{SUPPORT_MESSAGES.waiting}</p>
+  if (ticket.status === 'open') return <p className="text-sm text-muted">{SUPPORT_MESSAGES.waiting}</p>
   if (ticket.status === 'closed') {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-slate-600">{SUPPORT_MESSAGES.closed}</p>
+        <p className="text-sm text-muted">{SUPPORT_MESSAGES.closed}</p>
         {openTicketLink}
       </div>
     )

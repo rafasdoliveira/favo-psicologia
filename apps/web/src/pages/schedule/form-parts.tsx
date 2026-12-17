@@ -2,14 +2,15 @@ import { useId, type ReactNode } from 'react'
 import { APPOINTMENT_MESSAGES, APPOINTMENT_TYPE_LABELS, APPOINTMENT_TYPES, AUTH_MESSAGES, formatDateBr, saoPauloParts } from '@favo/shared'
 import type { AppointmentConflict, AppointmentType, ChangeScope } from '@favo/shared'
 import { TextField } from '@/components/auth/TextField'
-import { Button, Label } from '@/components/ui/index'
+import { Button, Label, selectStyles, Textarea } from '@/components/ui/index'
 import { ApiRequestError } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import { dateAndTimeRange } from './format'
 
 /** Message of each field, by its name in the API. */
 export type Fields = Record<string, string>
 
-export const SELECT = 'h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm'
+export const SELECT = cn(selectStyles, 'w-full')
 
 interface ChoiceProps {
   id: string
@@ -26,7 +27,7 @@ export function ChoiceField({ label, error, children }: Readonly<{ label: string
       <Label htmlFor={id}>{label}</Label>
       {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? descriptionId : undefined })}
       {error && (
-        <p id={descriptionId} className="text-xs text-red-600">
+        <p id={descriptionId} className="text-xs text-danger">
           {error}
         </p>
       )}
@@ -64,7 +65,7 @@ interface SessionFieldsProps {
 export function SessionFields({ form, fields, onChange, children }: Readonly<SessionFieldsProps>) {
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {children}
         <ChoiceField label="Tipo" error={fields.type}>
           {(props) => (
@@ -99,7 +100,7 @@ export function SessionFields({ form, fields, onChange, children }: Readonly<Ses
 
       <ChoiceField label="Observações" error={fields.notes}>
         {(props) => (
-          <textarea {...props} value={form.notes} onChange={(event) => onChange({ notes: event.target.value })} rows={3} className={`${SELECT} h-auto py-2`} />
+          <Textarea {...props} value={form.notes} onChange={(event) => onChange({ notes: event.target.value })} rows={3} />
         )}
       </ChoiceField>
     </>
@@ -126,11 +127,11 @@ interface ClashWarningProps {
 /** The clash warning of SPEC-005 (AC-7 to AC-10), also of a change (SPEC-006, AC-4). */
 export function ClashWarning({ conflicts, series, confirmLabel, pending, onConfirm, onClose }: Readonly<ClashWarningProps>) {
   return (
-    <div role="alertdialog" aria-labelledby="clash-title" className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
-      <p id="clash-title" className="text-sm font-medium text-amber-900">
+    <div role="alertdialog" aria-labelledby="clash-title" className="space-y-3 rounded-lg border border-accent bg-warning-soft p-4">
+      <p id="clash-title" className="text-sm font-medium text-warning">
         {APPOINTMENT_MESSAGES.overlap}
       </p>
-      <ul className="space-y-1 text-sm text-amber-900">
+      <ul className="space-y-1 text-sm text-warning">
         {conflicts.map((conflict) => (
           <li key={`${conflict.start}-${conflict.appointment.id}`}>{conflictText(conflict, series)}</li>
         ))}
@@ -150,8 +151,8 @@ export function ClashWarning({ conflicts, series, confirmLabel, pending, onConfi
 /** Asks whether a change of one of a series is also for the following ones (SPEC-006, SPEC-007). */
 export function ScopeQuestion({ onChoose }: Readonly<{ onChoose: (scope: ChangeScope) => void }>) {
   return (
-    <div role="alertdialog" aria-labelledby="scope-title" className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-      <p id="scope-title" className="text-sm font-medium text-slate-900">
+    <div role="alertdialog" aria-labelledby="scope-title" className="space-y-3 rounded-xl border border-line bg-canvas p-4">
+      <p id="scope-title" className="text-sm font-medium text-ink">
         Este atendimento faz parte de uma série. O que você quer alterar?
       </p>
       <div className="flex flex-wrap gap-2">

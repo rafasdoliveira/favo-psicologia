@@ -37,7 +37,7 @@ export function ResendConfirmationPage() {
         <Notice>{resend.data.message}</Notice>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <p className="text-sm text-slate-600">Informe o e-mail da sua conta para receber um novo link de confirmação.</p>
+          <p className="text-sm text-muted">Informe o e-mail da sua conta para receber um novo link de confirmação.</p>
           <TextField
             label="E-mail"
             type="email"
@@ -52,8 +52,8 @@ export function ResendConfirmationPage() {
           </Button>
         </form>
       )}
-      <p className="mt-4 text-center text-sm text-slate-500">
-        <Link to="/sign-in" className="text-verde hover:underline">
+      <p className="mt-4 text-center text-sm text-muted">
+        <Link to="/sign-in" className="text-primary hover:underline">
           Voltar para entrar
         </Link>
       </p>

@@ -1,14 +1,31 @@
+/** A color of index.css, where the portal for parents and patients will be able to change it. */
+const token = (name) => `rgb(var(--${name}) / <alpha-value>)`
+
+const primary = { DEFAULT: token('primary'), strong: token('primary-strong'), soft: token('primary-soft') }
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        verde: { DEFAULT: '#1D9E75', escuro: '#0F6E56', claro: '#E1F5EE', texto: '#085041' },
-        psycho: { 50: '#f0fdf8', 100: '#ccfbec', 500: '#1D9E75', 900: '#064E3B' },
+        primary,
+        accent: token('accent'),
+        canvas: token('canvas'),
+        surface: token('surface'),
+        subtle: token('subtle'),
+        ink: token('ink'),
+        body: token('body'),
+        muted: token('muted'),
+        line: token('line'),
+        field: token('field'),
+        danger: { DEFAULT: token('danger'), strong: token('danger-strong'), soft: token('danger-soft') },
+        warning: { DEFAULT: token('warning'), soft: token('warning-soft') },
+        // Old names, used only by the prototype's admin screens; they leave with them (#78)
+        verde: { DEFAULT: primary.DEFAULT, escuro: primary.strong, claro: primary.soft, texto: primary.strong },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Figtree Variable"', 'system-ui', 'sans-serif'],
       },
       keyframes: {
         'collapsible-down': {

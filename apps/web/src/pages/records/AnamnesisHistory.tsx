@@ -21,19 +21,19 @@ export function AnamnesisHistory({ patientId, current, onOutdated }: Readonly<An
 
   return (
     <section aria-labelledby="anamnesis-history" className="space-y-2 print:hidden">
-      <h2 id="anamnesis-history" className="text-sm font-semibold text-slate-900">
+      <h2 id="anamnesis-history" className="text-sm font-semibold text-ink">
         Histórico
       </h2>
-      {isPending && <p className="text-sm text-slate-500">Carregando...</p>}
+      {isPending && <p className="text-sm text-muted">Carregando...</p>}
       {isError && <LoadFailure onRetry={() => void refetch()} />}
       {data && (
-        <ul className="space-y-1 text-sm text-slate-700">
+        <ul className="space-y-1 text-sm text-body">
           {data.versions.map(({ number, savedAt }) => (
             <li key={number}>
               {number === current ? (
                 `Versão ${number} (atual)`
               ) : (
-                <Link to={`/patients/${patientId}/anamnesis/versions/${number}`} className="text-verde hover:underline">
+                <Link to={`/patients/${patientId}/anamnesis/versions/${number}`} className="text-primary hover:underline">
                   Versão {number}
                 </Link>
               )}

@@ -19,7 +19,7 @@ Rules for this file:
 - The support tickets are opened, followed and replied to in `/support` (SPEC-013), but nobody can answer or close one from the system until US-008, which has to reach production together. What is done with a ticket that carries patient data goes with the retention policy (SPEC-013, risks).
 - The code is in Portuguese (components, types, hooks) and is renamed to the glossary as each feature is rewritten.
 - Lint: 8 oxlint warnings came with the code (accessibility labels, an incompatible library, a constant expression in a test); tracked in #4. The build warns that the bundle is over 500 kB (no code splitting yet).
-- The Inter font is no longer loaded (Google Fonts left `index.html` for SPEC-003, AC-10): the screens use the system font unless Inter is installed. Serving it from the app itself is pending.
+- The colors `verde*` of `apps/web/tailwind.config.js` and the `badge-*` classes of `index.css` remain only for the admin screens of the prototype, and leave with them (US-008).
 
 ## API and database
 

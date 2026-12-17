@@ -29,20 +29,20 @@ interface SidebarProviderProps {
 
 export function SidebarProvider({ defaultOpen = true, children }: SidebarProviderProps) {
   const [open, setOpen] = React.useState<boolean>(() => {
-    try { return localStorage.getItem('psycho:sidebar') !== 'false' } catch { return defaultOpen }
+    try { return localStorage.getItem('favo:sidebar') !== 'false' } catch { return defaultOpen }
   })
 
   const toggleSidebar = React.useCallback(() => {
     setOpen(prev => {
       const next = !prev
-      try { localStorage.setItem('psycho:sidebar', String(next)) } catch {}
+      try { localStorage.setItem('favo:sidebar', String(next)) } catch {}
       return next
     })
   }, [])
 
   return (
     <SidebarContext.Provider value={{ open, setOpen, toggleSidebar }}>
-      <div className="flex h-screen overflow-hidden bg-slate-50 print:block print:h-auto print:overflow-visible print:bg-white">
+      <div className="flex h-screen overflow-hidden bg-canvas print:block print:h-auto print:overflow-visible print:bg-white">
         {children}
       </div>
     </SidebarContext.Provider>
@@ -62,7 +62,7 @@ export function Sidebar({ className, children }: SidebarProps) {
     <aside
       data-state={open ? 'expanded' : 'collapsed'}
       className={cn(
-        'group/sidebar relative hidden md:flex h-full flex-col border-r border-slate-200 bg-white',
+        'group/sidebar relative hidden md:flex h-full flex-col border-r border-line bg-surface',
         'transition-[width] duration-300 ease-in-out will-change-[width]',
         open ? 'w-[240px]' : 'w-[52px]',
         className
@@ -77,7 +77,7 @@ export function Sidebar({ className, children }: SidebarProps) {
 
 export function SidebarHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('flex h-14 shrink-0 items-center border-b border-slate-100 px-3', className)} {...props} />
+    <div className={cn('flex h-14 shrink-0 items-center border-b border-line px-3', className)} {...props} />
   )
 }
 
@@ -89,12 +89,12 @@ export function SidebarContent({ className, ...props }: React.HTMLAttributes<HTM
 
 export function SidebarFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('shrink-0 border-t border-slate-100 px-2 py-2', className)} {...props} />
+    <div className={cn('shrink-0 border-t border-line px-2 py-2', className)} {...props} />
   )
 }
 
 export function SidebarSeparator({ className }: { className?: string }) {
-  return <div className={cn('my-1 h-px bg-slate-100 mx-1', className)} />
+  return <div className={cn('my-1 h-px bg-subtle mx-1', className)} />
 }
 
 // ─── Group (collapsible section) ──────────────────────────────────────────────
@@ -129,8 +129,8 @@ export function SidebarGroupLabel({ className, children }: React.HTMLAttributes<
     <CollapsiblePrimitive.Trigger
       className={cn(
         'flex w-full items-center gap-1.5 rounded-md px-2 py-1.5',
-        'text-xs font-medium text-slate-400 uppercase tracking-wider',
-        'hover:bg-slate-50 hover:text-slate-600 transition-colors',
+        'text-xs font-medium text-muted uppercase tracking-wider',
+        'hover:bg-canvas hover:text-ink transition-colors',
         '[&[data-state=open]>svg]:rotate-90',
         className
       )}
@@ -179,8 +179,8 @@ export function SidebarMenuButton({ className, isActive, icon: Icon, children, .
         'flex w-full items-center rounded-lg py-2 text-sm transition-colors',
         sidebarOpen ? 'gap-3 px-2' : 'justify-center px-0',
         isActive
-          ? 'bg-verde-claro text-verde font-medium'
-          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+          ? 'bg-primary-soft text-primary-strong font-medium'
+          : 'text-muted hover:bg-subtle hover:text-ink',
         className
       )}
       {...props}
@@ -200,12 +200,12 @@ export function SidebarTrigger({ className }: { className?: string }) {
       onClick={toggleSidebar}
       className={cn(
         'inline-flex h-8 w-8 items-center justify-center rounded-md',
-        'text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors',
+        'text-muted hover:bg-subtle hover:text-ink transition-colors',
         className
       )}
     >
       <PanelLeft className="h-4 w-4" />
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only">Abrir ou fechar o menu</span>
     </button>
   )
 }

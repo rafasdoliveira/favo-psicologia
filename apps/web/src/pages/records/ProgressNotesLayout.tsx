@@ -13,15 +13,15 @@ interface ProgressNotesLayoutProps {
 
 export function ProgressNotesLayout({ patient, title, notes, titleRef, children }: Readonly<ProgressNotesLayoutProps>) {
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <Link to={notes ?? `/patients/${patient.id}`} className="text-sm text-verde hover:underline">
+    <div className="max-w-4xl space-y-5">
+      <Link to={notes ?? `/patients/${patient.id}`} className="text-sm text-primary hover:underline">
         {notes ? 'Voltar para as evoluções' : 'Voltar para o paciente'}
       </Link>
       <div>
-        <h1 ref={titleRef} tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
+        <h1 ref={titleRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
           {title}
         </h1>
-        <p className="text-sm text-slate-600">{patient.displayName}</p>
+        <p className="text-sm text-muted">{patient.displayName}</p>
       </div>
       {children}
     </div>

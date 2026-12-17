@@ -16,15 +16,15 @@ export const openTicketLink = (
 )
 
 export const backToTickets = (
-  <Link to="/support" className="text-sm text-verde hover:underline">
+  <Link to="/support" className="text-sm text-primary hover:underline">
     Voltar para os chamados
   </Link>
 )
 
 const STATUS_STYLES: Record<TicketStatus, string> = {
-  open: 'bg-amber-50 text-amber-800',
-  answered: 'bg-verde-claro text-verde-texto',
-  closed: 'bg-slate-100 text-slate-600',
+  open: 'bg-warning-soft text-warning',
+  answered: 'bg-primary-soft text-primary-strong',
+  closed: 'bg-subtle text-muted',
 }
 
 export function TicketStatusLabel({ status }: Readonly<{ status: TicketStatus }>) {
@@ -43,7 +43,7 @@ export function MessageField({ label, value, error, onChange }: Readonly<Message
   const warningId = useId()
   return (
     <div className="space-y-3">
-      <p id={warningId} className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{SUPPORT_MESSAGES.noPatientData}</p>
+      <p id={warningId} className="rounded-lg border border-accent bg-warning-soft px-3 py-2 text-sm text-warning">{SUPPORT_MESSAGES.noPatientData}</p>
       <ChoiceField label={label} error={error}>
         {(props) => (
           <Textarea

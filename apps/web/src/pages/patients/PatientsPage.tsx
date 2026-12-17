@@ -4,7 +4,7 @@ import { formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { PatientSummary } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
 import { LoadFailure } from '@/components/LoadFailure'
-import { Button, Input, Label } from '@/components/ui/index'
+import { Button, Input, Label, selectStyles } from '@/components/ui/index'
 import { usePatientsQuery } from '@/hooks/queries/usePatients'
 import { cn } from '@/lib/utils'
 import { years } from './format'
@@ -27,9 +27,9 @@ export function PatientsPage() {
   const patients = query.data?.pages.flatMap((page) => page.patients) ?? []
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-slate-900">Pacientes</h1>
+        <h1 className="text-xl font-semibold text-ink">Pacientes</h1>
         <Link to="/patients/new" className={cn(buttonLink, 'w-auto')}>
           Novo paciente
         </Link>
@@ -40,7 +40,7 @@ export function PatientsPage() {
           <Label htmlFor="patient-search">Buscar paciente</Label>
           <Input id="patient-search" type="search" value={typed} onChange={(event) => setTyped(event.target.value)} />
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+        <label className="flex items-center gap-2 text-sm text-body">
           <input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} />
           Mostrar inativos
         </label>
@@ -50,7 +50,7 @@ export function PatientsPage() {
             id="patient-page-size"
             value={size}
             onChange={(event) => setSize(Number(event.target.value))}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm"
+            className={selectStyles}
           >
             {PAGE_SIZES.map((option) => (
               <option key={option} value={option}>
@@ -61,12 +61,12 @@ export function PatientsPage() {
         </div>
       </div>
 
-      {query.isPending && <p className="text-sm text-slate-500">Carregando...</p>}
+      {query.isPending && <p className="text-sm text-muted">Carregando...</p>}
       {query.isError && <LoadFailure onRetry={() => void query.refetch()} />}
       {query.isSuccess && patients.length === 0 && <EmptyList search={search} />}
 
       {patients.length > 0 && (
-        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+        <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
           {patients.map((patient) => (
             <li key={patient.id}>
               <PatientItem patient={patient} />
@@ -89,15 +89,15 @@ function PatientItem({ patient }: Readonly<{ patient: PatientSummary }>) {
     ? formatPhone(patient.phone)
     : patient.firstGuardian && `Responsável: ${patient.firstGuardian.name} · ${formatPhone(patient.firstGuardian.phone)}`
   return (
-    <Link to={`/patients/${patient.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+    <Link to={`/patients/${patient.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-slate-900">
+        <p className="truncate text-sm font-medium text-ink">
           {patient.displayName}
           {!patient.active && (
-            <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Inativo</span>
+            <span className="ml-2 rounded bg-subtle px-1.5 py-0.5 text-xs font-medium text-muted">Inativo</span>
           )}
         </p>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           {years(patient.age)}
           {contact && ` · ${contact}`}
         </p>
@@ -107,10 +107,10 @@ function PatientItem({ patient }: Readonly<{ patient: PatientSummary }>) {
 }
 
 function EmptyList({ search }: Readonly<{ search: string }>) {
-  if (search) return <p className="text-sm text-slate-500">{PATIENT_MESSAGES.noMatch(search)}</p>
+  if (search) return <p className="text-sm text-muted">{PATIENT_MESSAGES.noMatch(search)}</p>
   return (
-    <div className="space-y-3 rounded-lg border border-dashed border-slate-200 p-6 text-center">
-      <p className="text-sm text-slate-600">{PATIENT_MESSAGES.noPatients}</p>
+    <div className="space-y-3 rounded-lg border border-dashed border-line p-6 text-center">
+      <p className="text-sm text-muted">{PATIENT_MESSAGES.noPatients}</p>
       <Link to="/patients/new" className={cn(buttonLink, 'w-auto px-6')}>
         Cadastrar paciente
       </Link>

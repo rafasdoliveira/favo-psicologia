@@ -45,6 +45,6 @@ export function ConfirmEmailPage() {
         </div>
       )
     }
-    return <p className="text-sm text-slate-500">Confirmando seu e-mail...</p>
+    return <p className="text-sm text-muted">Confirmando seu e-mail...</p>
   }
 }

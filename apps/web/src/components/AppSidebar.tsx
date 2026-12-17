@@ -10,7 +10,7 @@ import {
 import {
   AlertDialog, AlertDialogTrigger, AlertDialogContent,
   AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogAction, AlertDialogCancel,
+  AlertDialogFooter, AlertDialogAction, AlertDialogCancel, buttonStyles,
 } from '@/components/ui/index'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLeave } from '@/hooks/useUnsavedChanges'
@@ -91,8 +91,8 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
     <Sidebar className="print:!hidden">
       <SidebarHeader>
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-verde-claro">
-            <Brain className="h-4 w-4 text-verde" />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/25">
+            <Brain className="h-4 w-4 text-primary-strong" />
           </div>
           <div
             className={cn(
@@ -100,8 +100,8 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
               open ? 'w-auto opacity-100' : 'w-0 opacity-0'
             )}
           >
-            <p className="text-sm font-semibold text-slate-900 leading-tight whitespace-nowrap">Psycho</p>
-            <p className="text-[10px] text-slate-400 leading-tight whitespace-nowrap">Agenda Psicológica</p>
+            <p className="text-sm font-semibold text-ink leading-tight whitespace-nowrap">Favo</p>
+            <p className="text-xs text-muted leading-tight whitespace-nowrap">Agenda Psicológica</p>
           </div>
         </div>
       </SidebarHeader>
@@ -131,8 +131,8 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
 
       <SidebarFooter>
         <div className={cn('flex items-center gap-2 px-1', !open && 'justify-center')}>
-          <div className="h-7 w-7 shrink-0 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center">
-            <span className="text-xs font-semibold text-slate-500">{inicialNome}</span>
+          <div className="h-7 w-7 shrink-0 rounded-full bg-subtle border border-line flex items-center justify-center">
+            <span className="text-xs font-semibold text-muted">{inicialNome}</span>
           </div>
           <div
             className={cn(
@@ -140,15 +140,16 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
               open ? 'w-auto opacity-100' : 'w-0 opacity-0'
             )}
           >
-            <p className="text-xs font-medium text-slate-700 whitespace-nowrap truncate">{user?.name}</p>
-            <p className="text-[10px] text-slate-400 whitespace-nowrap truncate">{perfilLabel}</p>
+            <p className="text-xs font-medium text-body whitespace-nowrap truncate">{user?.name}</p>
+            <p className="text-xs text-muted whitespace-nowrap truncate">{perfilLabel}</p>
           </div>
           {open && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <button
                   title="Sair"
-                  className="ml-auto shrink-0 text-slate-400 hover:text-slate-600 transition-colors"
+                  aria-label="Sair"
+                  className="ml-auto shrink-0 text-muted hover:text-ink transition-colors"
                 >
                   <LogOut className="h-4 w-4" />
                 </button>
@@ -162,14 +163,14 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel asChild>
-                    <button className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                    <button className={buttonStyles({ variant: 'outline' })}>
                       Cancelar
                     </button>
                   </AlertDialogCancel>
                   <AlertDialogAction asChild>
                     <button
                       onClick={() => leave(handleSignOut)}
-                      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 transition-colors"
+                      className={buttonStyles({ variant: 'destructive' })}
                     >
                       Sair
                     </button>
@@ -180,7 +181,7 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
           )}
         </div>
         {signOutFailed && (
-          <p role="alert" className="px-3 pb-2 text-xs text-red-600">
+          <p role="alert" className="px-3 pb-2 text-xs text-danger">
             Não foi possível sair. Verifique sua conexão e tente de novo.
           </p>
         )}

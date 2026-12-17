@@ -70,7 +70,7 @@ export function SignInPage() {
           autoComplete="current-password"
         />
         <p className="text-right text-sm">
-          <Link to="/forgot-password" className="text-verde hover:underline">
+          <Link to="/forgot-password" className="text-primary hover:underline">
             Esqueci minha senha
           </Link>
         </p>
@@ -90,9 +90,9 @@ export function SignInPage() {
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? 'Entrando...' : 'Entrar'}
         </Button>
-        <p className="text-center text-sm text-slate-500">
+        <p className="text-center text-sm text-muted">
           Ainda não tem conta?{' '}
-          <Link to="/sign-up" className="text-verde hover:underline">
+          <Link to="/sign-up" className="text-primary underline">
             Criar conta
           </Link>
         </p>

@@ -2,45 +2,61 @@
 
 How the screens of `apps/web` look, behave and talk to the person. Read it before creating or changing a screen; the `ux-reviewer` agent (`.claude/agents/ux-reviewer.md`) reviews against it.
 
-It describes the screens already rewritten (sign-in, patients, schedule, finances, records, support). The tabs of the platform admin in `apps/web/src/components/` (`Admin*.tsx`, `data-table.tsx`, the `badge-*` classes of `index.css`) come from the prototype and are not a model. A new pattern enters this file in the same PR that creates it.
+It describes the screens already rewritten (sign-in, patients, schedule, finances, records, support). The tabs of the platform admin in `apps/web/src/components/` (`Admin*.tsx`, `data-table.tsx`, the `badge-*` classes of `index.css`, the `verde` colors) come from the prototype and are not a model. A new pattern enters this file in the same PR that creates it.
 
 ## Who uses it
 
-A psychologist, often between two sessions, sometimes on the phone and sometimes with the patient in the room. So:
+Psychologists and clinic managers; later, in a portal of their own, parents and patients. A psychologist is often between two sessions, sometimes on the phone and sometimes with the patient in the room. So:
 
 - The main action of the screen is visible without searching, and the next step is always clear
 - Nothing typed is lost without asking
 - Clinical content appears only where she went to see it, never in a list, a notice or a page title
 
+The identity says **trust, security and clarity, with welcome**: petrol for what is serious, warm neutrals and a touch of honey (from "favo", honeycomb) for what receives the person. Calm screens, without decoration that competes with the content.
+
 ## Layout
 
-- The frame (sidebar, header, mobile menu, padding) belongs to `Dashboard.tsx`. A page starts with `mx-auto max-w-… space-y-4`: `max-w-2xl` for a form or one item, `max-w-3xl` for a list or a record, `max-w-4xl` for the schedule and the finances
+- The frame (sidebar, header, mobile menu, padding, limit of 1440 px) belongs to `Dashboard.tsx`. The content starts at the left and uses the width available, never a narrow column in the middle
+- Lists, the schedule and the finances take the whole width. A form goes up to `max-w-5xl`, in columns; a page to read or write long texts, up to `max-w-4xl`, with lines of at most `max-w-[75ch]`, beyond which reading tires
 - Before signing in, every page uses `AuthLayout`
-- Order of a page: the link back ("Voltar para a agenda"), the `h1` with the main action beside it, the notice, the filters, the content
-- One `h1` per page (`text-lg font-semibold text-slate-900`); sections with `h2` (`text-sm font-semibold text-slate-900`)
-- A surface is `rounded-lg border border-slate-200 bg-white`, with `p-4`; a list is that surface with `divide-y divide-slate-100`, and the whole row is the link
-- Written for the phone first: one column, opening with `sm:grid-cols-2` or `md:`; groups of buttons and filters have `flex-wrap`. Nothing scrolls sideways at 360 px
+- Order of a page: the link back ("Voltar para a agenda"), the `h1` with the actions beside it, the notice, the filters, the content
+- One `h1` per page (`text-xl font-semibold text-ink`); sections with `h2` (`text-sm font-semibold text-ink`)
+- A surface is the `Card` or its classes, `rounded-xl border border-line bg-surface`, with `p-4` and no shadow; only what floats (dialog, menu) has one. A list is that surface with `divide-y divide-line`, and the whole row is the link
+- Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a select with names of patients has `max-w-full`. Nothing scrolls sideways at 360 px
 - What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it
 
 ## Colors
 
-| Meaning | Classes |
-| ------- | ------- |
-| Main action, link, selected item | `bg-verde` with `hover:bg-verde-escuro`, `text-verde` |
-| Success or information | `Notice` (`bg-verde-claro/40`, `border-verde-claro`) |
-| Error, destructive action | `FormAlert` (`text-red-600`, `bg-red-50`, `border-red-200`), `bg-red-600` |
-| Warning: she can go on, but should know | `bg-amber-50`, `border-amber-200`, `text-amber-900` |
-| Text: title, body, support | `text-slate-900`, `text-slate-700`, `text-slate-500` |
+The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tailwind.config.js`. Use them by their meaning; never a hexadecimal or a palette color of Tailwind (`slate-500`, `red-600`) in a component.
 
-- Only the colors of `tailwind.config.js` and the Tailwind palette: no hexadecimal in a component
-- Color never says something alone: a status always has its text
-- Normal text needs a contrast of 4.5:1 (WCAG AA). On white, `text-slate-500` is the lightest that passes; `text-slate-400` is only for a placeholder or a decorative icon
+| Token | Color | Use |
+| ----- | ----- | --- |
+| `primary`, `primary-strong` | `#1F5F66`, `#174A50` | Main action, link, selected item; hover and text on `primary-soft` |
+| `primary-soft` | `#E3F0F0` | Background of success (`Notice`) and of what is selected |
+| `accent` | `#E0A33A` | Honey: the brand and details, such as the border of a warning. **Never text, nor the only sign of something**: 2.2:1 on white |
+| `canvas`, `surface`, `subtle` | `#FAF8F5`, `#FFFFFF`, `#F3EFE9` | Page and hover of a row; card; label and hover of a menu |
+| `ink`, `body`, `muted` | `#292524`, `#44403C`, `#6B645E` | Title and value; text; support and placeholder |
+| `line`, `field` | `#E7E2DB`, `#8C857D` | Division and border of a card; border of a field or of an outline button |
+| `danger`, `danger-strong`, `danger-soft` | `#B42318`, `#8F1B12`, `#FEF3F2` | Error (`FormAlert`) and destructive action |
+| `warning`, `warning-soft` | `#7A4B0A`, `#FCF3E0` | Warning: she can go on, but should know |
+
+- Color never says something alone: a status always has its text, and a link in the middle of a sentence is underlined
+- Text needs a contrast of 4.5:1 and the border of a field 3:1 (WCAG AA). `apps/web/src/test/design-tokens.test.ts` proves it for the pairs in use: a new pair enters it
+
+## Typography
+
+- Figtree in everything, served by the app itself (`@fontsource-variable/figtree`): no font or other resource comes from another site (SPEC-003, AC-10)
+- `text-base` (16 px) in fields and in texts to read (notes, answers, messages); on the iPhone a smaller field makes the page zoom. `text-sm` (14 px) in lists, labels and buttons. `text-xs` (12 px) only for hints, dates and statuses; nothing below it
+- Weights: 400 in the text, 500 in labels and buttons, 600 in titles
 
 ## Components to reuse
 
 | Need | Use |
 | ---- | --- |
-| Button | `Button` (`default`, `outline`, `destructive`, `ghost`), in `apps/web/src/components/ui/index.tsx` |
+| Button | `Button` (`default`, `outline`, `destructive`, `ghost`), 40 px high, in `apps/web/src/components/ui/index.tsx` |
+| The look of a button in a link or a part of a dialog | `buttonStyles({ variant })`, in the same file |
+| Native select | `selectStyles`, in the same file |
+| Surface | `Card`, in the same file |
 | Link that looks like the main button | `buttonLink`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Text field with label, hint and error | `TextField`, in `apps/web/src/components/auth/TextField.tsx` |
 | Labeled select or textarea with error | `ChoiceField`, in `apps/web/src/pages/schedule/form-parts.tsx` |
@@ -70,7 +86,7 @@ Every screen that reads data handles all of them:
 
 | State | What it shows |
 | ----- | ------------- |
-| Loading | "Carregando..." (`text-sm text-slate-500`) |
+| Loading | "Carregando..." (`text-sm text-muted`) |
 | Failure | `LoadFailure`, with "Tentar novamente". Never an empty list or a zero in its place: it would read as nothing to see |
 | Failure to reload | What was already on the screen stays |
 | Empty | A sentence saying that there is nothing and, when she can create the first item, the button to do it, in a dashed border |
@@ -93,7 +109,7 @@ Every screen that reads data handles all of them:
 
 ## Accessibility
 
-- Everything works with the keyboard, in the order of the screen, with the focus visible (`focus-visible:ring-2 ring-verde`)
+- Everything works with the keyboard, in the order of the screen, with the focus visible (`focus-visible:ring-2 ring-primary`)
 - A field error goes in `aria-describedby` with `aria-invalid` (`TextField` and `ChoiceField` do it); `FormAlert` has `role="alert"`, and `Notice` is an `output`, so both are announced
 - When the part of the screen that had the focus disappears (a step of a form, a removed item), the focus goes to the title or to the closest field
 - Sections have a name (`aria-labelledby`), and a toggle has `aria-pressed` or `aria-expanded`
@@ -104,7 +120,20 @@ Every screen that reads data handles all of them:
 
 What the screens do today against this guide. Do not copy it, and do not report it again:
 
-- The white text on `verde`, the `text-verde` links and `text-slate-400` text are below 4.5:1 (#75)
-- The sidebar and the mobile header say "Psycho" instead of "Favo" (#76)
 - The patient pickers load only the first 100 patients (#40)
-- There is no dark theme, and the Inter font is not loaded (`docs/agents/current-state.md`)
+- The symbol of the brand is a generic icon, until there is a logo
+- There is no dark theme
+
+## Planned
+
+Decided by the owner on 2026-12-17, **not applied yet**: until its issue or spec is implemented, the screens follow the sections above. Each item leaves this section in the PR that delivers it.
+
+| Delivery | What was decided |
+| -------- | ---------------- |
+| Anamnesis | A vertical stepper with the state of each section; on the phone, "Seção 3 de 10" with a progress bar and the list to jump |
+| Page of the patient | A summary always visible beside the tabs Visão geral, Anamnese, Evoluções and Financeiro |
+| Lists | Tables with TanStack Table in patients, support and finances; on the phone each row becomes a card |
+| Schedule | A time grid, with blocks as long as the session; one day at a time on the phone |
+| Forms and notices | Short tasks (schedule, reschedule, payment) in a side panel, long ones in a page; success in a brief notice in the corner, the error next to the form |
+| Start page and menu | "Hoje": sessions of the day, notes to write and pending payments. Menu without groups: Hoje, Agenda, Pacientes, Financeiro, Suporte |
+| Portal for parents and patients | The same brand, more welcoming: warmer background, larger texts, more space and rounder corners, by redefining the tokens |

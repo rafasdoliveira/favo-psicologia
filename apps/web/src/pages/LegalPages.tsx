@@ -4,7 +4,7 @@ import { AuthLayout } from '@/components/auth/AuthLayout'
 // Provisional texts: the owner provides the final ones before production (SPEC-001, out of scope)
 function ProvisionalText({ document }: Readonly<{ document: string }>) {
   return (
-    <div className="space-y-3 text-sm text-slate-700">
+    <div className="space-y-3 text-sm text-body">
       <p>
         Versão {TERMS_VERSION.split('-').reverse().join('/')}. Este é um texto provisório: a versão final {document} será
         publicada antes do lançamento do Favo.

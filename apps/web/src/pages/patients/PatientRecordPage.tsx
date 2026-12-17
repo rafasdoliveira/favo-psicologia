@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  buttonStyles,
 } from '@/components/ui/index'
 import { useSetPatientActive } from '@/hooks/mutations/usePatientMutations'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
@@ -25,12 +26,11 @@ import { PatientAnamnesis } from '@/pages/records/PatientAnamnesis'
 import { PatientProgressNotes } from '@/pages/records/PatientProgressNotes'
 import { formatDate, phoneOrDash, years } from './format'
 
-const OUTLINE =
-  'rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50'
-const PRIMARY = 'rounded-lg bg-verde px-4 py-2 text-sm font-medium text-white hover:bg-verde-escuro'
+const OUTLINE = buttonStyles({ variant: 'outline' })
+const PRIMARY = buttonStyles()
 
 const backLink = (
-  <Link to="/patients" className="text-sm text-verde hover:underline">
+  <Link to="/patients" className="text-sm text-primary hover:underline">
     Voltar para pacientes
   </Link>
 )
@@ -45,11 +45,11 @@ export function PatientRecordPage() {
   const setActive = useSetPatientActive(id)
   const [actionError, setActionError] = useState('')
 
-  if (patient.isPending) return <p className="text-sm text-slate-500">Carregando...</p>
+  if (patient.isPending) return <p className="text-sm text-muted">Carregando...</p>
   if (!patient.data) {
     const notFound = patient.error instanceof ApiRequestError && patient.error.status === 404
     return (
-      <div className="mx-auto max-w-2xl space-y-3">
+      <div className="space-y-3">
         {notFound ? <FormAlert>{PATIENT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void patient.refetch()} />}
         {backLink}
       </div>
@@ -77,76 +77,78 @@ interface RecordProps {
 
 function PatientRecord({ patient, notice, error, pending, onChangeStatus }: Readonly<RecordProps>) {
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="space-y-5">
       {backLink}
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-lg font-semibold text-slate-900">{patient.displayName}</h1>
+        <h1 className="min-w-0 break-words text-xl font-semibold text-ink">{patient.displayName}</h1>
         {!patient.active && (
-          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">Inativo</span>
+          <span className="rounded bg-subtle px-2 py-0.5 text-xs font-medium text-muted">Inativo</span>
         )}
+        <div className="flex flex-wrap gap-3 sm:ml-auto">
+          <Link to={`/patients/${patient.id}/edit`} className={OUTLINE}>
+            Editar
+          </Link>
+          {patient.active ? (
+            <AlertDialog>
+              <AlertDialogTrigger className={OUTLINE} disabled={pending}>
+                Marcar como inativo
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Marcar como inativo</AlertDialogTitle>
+                  <AlertDialogDescription>{PATIENT_MESSAGES.confirmDeactivate(patient.displayName)}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className={OUTLINE}>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction className={PRIMARY} onClick={() => onChangeStatus(false)}>
+                    Marcar como inativo
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          ) : (
+            <Button variant="outline" onClick={() => onChangeStatus(true)} disabled={pending}>
+              Reativar
+            </Button>
+          )}
+        </div>
       </div>
       {notice && <Notice>{notice}</Notice>}
       {error && <FormAlert>{error}</FormAlert>}
 
-      <dl className="grid gap-x-6 gap-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
-        {patient.socialName && <Item label="Nome civil" value={patient.name} />}
-        <Item label="Data de nascimento" value={`${formatDate(patient.birthDate)} (${years(patient.age)})`} />
-        <Item label="Telefone" value={phoneOrDash(patient.phone)} />
-        <Item label="E-mail" value={patient.email ?? '—'} />
-        <Item label="CPF" value={patient.cpf ? formatCpf(patient.cpf) : '—'} />
-      </dl>
+      <div className="grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="space-y-5 rounded-xl border border-line bg-surface p-4">
+          <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
+            {patient.socialName && <Item label="Nome civil" value={patient.name} />}
+            <Item label="Data de nascimento" value={`${formatDate(patient.birthDate)} (${years(patient.age)})`} />
+            <Item label="Telefone" value={phoneOrDash(patient.phone)} />
+            <Item label="E-mail" value={patient.email ?? '—'} />
+            <Item label="CPF" value={patient.cpf ? formatCpf(patient.cpf) : '—'} />
+          </dl>
 
-      <section aria-labelledby="record-guardians" className="space-y-2">
-        <h2 id="record-guardians" className="text-sm font-semibold text-slate-900">
-          Responsáveis
-        </h2>
-        {patient.guardians.length === 0 ? (
-          <p className="text-sm text-slate-500">Nenhum responsável cadastrado.</p>
-        ) : (
-          <ul className="space-y-1 text-sm text-slate-700">
-            {patient.guardians.map((guardian, index) => (
-              <li key={index}>
-                {guardian.name} · {guardian.relationship} · {formatPhone(guardian.phone)}
-                {guardian.email && ` · ${guardian.email}`}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <PatientAnamnesis patientId={patient.id} />
-
-      <PatientProgressNotes patientId={patient.id} />
-
-      <PatientFinances patientId={patient.id} />
-
-      <div className="flex flex-wrap gap-3">
-        <Link to={`/patients/${patient.id}/edit`} className="self-center text-sm font-medium text-verde hover:underline">
-          Editar
-        </Link>
-        {patient.active ? (
-          <AlertDialog>
-            <AlertDialogTrigger className={OUTLINE} disabled={pending}>
-              Marcar como inativo
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Marcar como inativo</AlertDialogTitle>
-                <AlertDialogDescription>{PATIENT_MESSAGES.confirmDeactivate(patient.displayName)}</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel className={OUTLINE}>Cancelar</AlertDialogCancel>
-                <AlertDialogAction className={PRIMARY} onClick={() => onChangeStatus(false)}>
-                  Marcar como inativo
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        ) : (
-          <Button variant="outline" onClick={() => onChangeStatus(true)} disabled={pending}>
-            Reativar
-          </Button>
-        )}
+          <section aria-labelledby="record-guardians" className="space-y-2">
+            <h2 id="record-guardians" className="text-sm font-semibold text-ink">
+              Responsáveis
+            </h2>
+            {patient.guardians.length === 0 ? (
+              <p className="text-sm text-muted">Nenhum responsável cadastrado.</p>
+            ) : (
+              <ul className="space-y-1 text-sm text-body">
+                {patient.guardians.map((guardian, index) => (
+                  <li key={index} className="break-words">
+                    {guardian.name} · {guardian.relationship} · {formatPhone(guardian.phone)}
+                    {guardian.email && ` · ${guardian.email}`}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+        <div className="min-w-0 space-y-6">
+          <PatientAnamnesis patientId={patient.id} />
+          <PatientProgressNotes patientId={patient.id} />
+          <PatientFinances patientId={patient.id} />
+        </div>
       </div>
     </div>
   )
@@ -155,8 +157,8 @@ function PatientRecord({ patient, notice, error, pending, onChangeStatus }: Read
 function Item({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <div>
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="text-slate-900">{value}</dd>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="break-words text-ink">{value}</dd>
     </div>
   )
 }

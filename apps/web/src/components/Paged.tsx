@@ -25,7 +25,7 @@ export function Paged({ list, onPage, children }: Readonly<PagedProps>) {
           <Button variant="outline" disabled={list.page <= 1} onClick={() => onPage(list.page - 1)}>
             Anterior
           </Button>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-muted">
             Página {list.page} de {lastPage}
           </span>
           <Button variant="outline" disabled={list.page >= lastPage} onClick={() => onPage(list.page + 1)}>

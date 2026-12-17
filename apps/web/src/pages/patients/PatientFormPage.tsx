@@ -65,7 +65,7 @@ export function PatientFormPage() {
 
 function EditPatient({ id }: Readonly<{ id: string }>) {
   const patient = usePatientQuery(id)
-  if (patient.isPending) return <p className="text-sm text-slate-500">Carregando...</p>
+  if (patient.isPending) return <p className="text-sm text-muted">Carregando...</p>
   // A failure to read it again keeps the form, with what is being typed
   if (!patient.data) {
     const notFound = patient.error instanceof ApiRequestError && patient.error.status === 404
@@ -122,10 +122,10 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
   }
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event)} noValidate className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-lg font-semibold text-slate-900">{id ? 'Editar paciente' : 'Novo paciente'}</h1>
+    <form onSubmit={(event) => void handleSubmit(event)} noValidate className="max-w-5xl space-y-6">
+      <h1 className="text-xl font-semibold text-ink">{id ? 'Editar paciente' : 'Novo paciente'}</h1>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <TextField label="Nome completo" value={form.name} onChange={set('name')} error={fields.name} autoComplete="off" />
         <TextField
           label="Nome social"
@@ -149,14 +149,14 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
       </div>
 
       <section aria-labelledby="guardians-title" className="space-y-3">
-        <h2 id="guardians-title" className="text-sm font-semibold text-slate-900">
+        <h2 id="guardians-title" className="text-sm font-semibold text-ink">
           Responsáveis
         </h2>
-        {fields.guardians && <p className="text-sm text-red-600">{fields.guardians}</p>}
+        {fields.guardians && <p className="text-sm text-danger">{fields.guardians}</p>}
         {form.guardians.map((guardian, index) => (
-          <fieldset key={index} className="space-y-3 rounded-lg border border-slate-200 p-4">
-            <legend className="px-1 text-xs font-medium text-slate-600">Responsável {index + 1}</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
+          <fieldset key={index} className="space-y-3 rounded-xl border border-line bg-surface p-4">
+            <legend className="px-1 text-xs font-medium text-muted">Responsável {index + 1}</legend>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <TextField label="Nome" value={guardian.name} onChange={setGuardian(index, 'name')} error={fields[`guardians.${index}.name`]} />
               <TextField
                 label="Parentesco"
@@ -205,7 +205,7 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
         <Button type="submit" disabled={pending}>
           {pending ? 'Salvando...' : 'Salvar'}
         </Button>
-        <Link to={id ? `/patients/${id}` : '/patients'} className="self-center text-sm text-slate-600 hover:underline">
+        <Link to={id ? `/patients/${id}` : '/patients'} className="self-center text-sm text-muted hover:underline">
           Cancelar
         </Link>
       </div>

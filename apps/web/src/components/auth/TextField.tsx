@@ -19,11 +19,11 @@ export function TextField({ label, error, hint, ...props }: Readonly<TextFieldPr
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={description ? descriptionId : undefined}
-        className={error ? 'border-red-400 focus:ring-red-400' : undefined}
+        className={error ? 'border-danger focus:ring-danger' : undefined}
         {...props}
       />
       {description && (
-        <p id={descriptionId} className={error ? 'text-xs text-red-600' : 'text-xs text-slate-500'}>
+        <p id={descriptionId} className={error ? 'text-xs text-danger' : 'text-xs text-muted'}>
           {description}
         </p>
       )}

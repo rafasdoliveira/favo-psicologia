@@ -13,13 +13,12 @@ import {
 } from '@favo/shared'
 import type { Situation } from '@favo/shared'
 import { LoadFailure } from '@/components/LoadFailure'
-import { Button, Input, Label } from '@/components/ui/index'
+import { Button, Input, Label, selectStyles } from '@/components/ui/index'
 import { useBilledAppointmentsQuery, useBillingSummaryQuery } from '@/hooks/queries/useBilling'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
 import { BilledAppointments, Totals } from './parts'
 
 const PAGE_SIZE = 50
-const SELECT = 'h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm'
 
 const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
@@ -70,14 +69,14 @@ export function FinancesPage() {
   const goToMonth = (step: number) => go({ month: addMonths(`${month}-01`, step).slice(0, 7), from: null, to: null })
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      <h1 className="text-lg font-semibold text-slate-900">Financeiro</h1>
+    <div className="space-y-4">
+      <h1 className="text-xl font-semibold text-ink">Financeiro</h1>
 
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={() => goToMonth(-1)}>
           Mês anterior
         </Button>
-        <h2 aria-live="polite" className="min-w-[10rem] text-center text-sm font-medium text-slate-700">
+        <h2 aria-live="polite" className="min-w-[10rem] text-center text-sm font-medium text-body">
           {custom ? formatPeriod({ from, to }) : monthName.format(new Date(`${from}T00:00:00Z`))}
         </h2>
         <Button variant="outline" onClick={() => goToMonth(1)}>
@@ -94,7 +93,7 @@ export function FinancesPage() {
             id="finances-situation"
             value={situation ?? ''}
             onChange={(event) => go({ situation: event.target.value || null })}
-            className={SELECT}
+            className={selectStyles}
           >
             <option value="">Todas</option>
             {SITUATIONS.map((option: Situation) => (
@@ -104,13 +103,13 @@ export function FinancesPage() {
             ))}
           </select>
         </div>
-        <div className="space-y-1.5">
+        <div className="max-w-full space-y-1.5 sm:max-w-xs">
           <Label htmlFor="finances-patient">Filtrar por paciente</Label>
           <select
             id="finances-patient"
             value={patientId ?? ''}
             onChange={(event) => go({ patientId: event.target.value || null })}
-            className={SELECT}
+            className={selectStyles}
           >
             <option value="">Todos os pacientes</option>
             {/* Without its option, the select would read "Todos os pacientes" over the totals of one */}
@@ -127,18 +126,18 @@ export function FinancesPage() {
       </div>
 
       {failed.length > 0 && <LoadFailure onRetry={() => failed.forEach((query) => void query.refetch())} />}
-      {(summary.isPending || list.isPending) && <p className="text-sm text-slate-500">Carregando...</p>}
+      {(summary.isPending || list.isPending) && <p className="text-sm text-muted">Carregando...</p>}
       {summary.data && (
         <div className="space-y-2">
           <Totals summary={summary.data} />
-          <p className="text-sm text-slate-600">{BILLING_MESSAGES.appointments(summary.data.appointments)}</p>
+          <p className="text-sm text-muted">{BILLING_MESSAGES.appointments(summary.data.appointments)}</p>
           {summary.data.withoutFee > 0 && (
-            <p className="text-sm text-slate-600">{BILLING_MESSAGES.withoutFee(summary.data.withoutFee)}</p>
+            <p className="text-sm text-muted">{BILLING_MESSAGES.withoutFee(summary.data.withoutFee)}</p>
           )}
         </div>
       )}
       {list.isSuccess && list.data.total === 0 && (
-        <p className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-600">
+        <p className="rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted">
           {situation ? BILLING_MESSAGES.emptySituation : BILLING_MESSAGES.empty}
         </p>
       )}
@@ -202,7 +201,7 @@ function CustomPeriod({ current, startOpen, onApply }: Readonly<CustomPeriodProp
           ))}
           <Button type="submit">Aplicar</Button>
           {error && (
-            <p id="finances-period-error" role="alert" className="w-full text-xs text-red-600">
+            <p id="finances-period-error" role="alert" className="w-full text-xs text-danger">
               {error}
             </p>
           )}

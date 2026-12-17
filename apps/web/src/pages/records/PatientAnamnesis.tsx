@@ -15,16 +15,16 @@ export function PatientAnamnesis({ patientId }: Readonly<{ patientId: string }>)
   const query = useAnamnesisQuery(patientId)
   const { data, isPending } = query
   return (
-    <section aria-labelledby="record-anamnesis" className="space-y-2">
-      <h2 id="record-anamnesis" className="text-sm font-semibold text-slate-900">
+    <section aria-labelledby="record-anamnesis" className="space-y-2 rounded-xl border border-line bg-surface p-4">
+      <h2 id="record-anamnesis" className="text-sm font-semibold text-ink">
         Anamnese
       </h2>
-      {isPending && <p className="text-sm text-slate-500">Carregando...</p>}
+      {isPending && <p className="text-sm text-muted">Carregando...</p>}
       <SectionFailure query={query} />
       {data && (
-        <p className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
+        <p className="flex flex-wrap items-center gap-3 text-sm text-body">
           {ANAMNESIS_STATUS_LABELS[data.status]}
-          <Link to={`/patients/${patientId}/anamnesis`} className="font-medium text-verde hover:underline">
+          <Link to={`/patients/${patientId}/anamnesis`} className="font-medium text-primary hover:underline">
             {ACTIONS[data.status]}
           </Link>
         </p>

@@ -4,7 +4,7 @@ import { addDays, APPOINTMENT_MESSAGES, isRealDate, saoPauloParts, todayInSaoPau
 import type { AppointmentSummary } from '@favo/shared'
 import { buttonLink, Notice } from '@/components/auth/AuthLayout'
 import { LoadFailure } from '@/components/LoadFailure'
-import { Button, Label } from '@/components/ui/index'
+import { Button, Label, selectStyles } from '@/components/ui/index'
 import { useAppointmentsQuery } from '@/hooks/queries/useAppointments'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
 import { cn } from '@/lib/utils'
@@ -46,9 +46,9 @@ export function SchedulePage() {
   const byDay = (day: string) => appointments.filter((a) => saoPauloParts(a.start).date === day)
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-slate-900">Agenda</h1>
+        <h1 className="text-xl font-semibold text-ink">Agenda</h1>
         <Link to={`/schedule/new?date=${date}`} className={cn(buttonLink, 'w-auto')}>
           Novo atendimento
         </Link>
@@ -77,13 +77,13 @@ export function SchedulePage() {
         <Button variant="outline" onClick={() => go({ date: addDays(date, step) })}>
           Próxima
         </Button>
-        <div className="ml-auto space-y-1.5">
+        <div className="max-w-full space-y-1.5 sm:ml-auto sm:max-w-xs">
           <Label htmlFor="schedule-patient">Filtrar por paciente</Label>
           <select
             id="schedule-patient"
             value={patientId ?? ''}
             onChange={(event) => go({ patientId: event.target.value || null })}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm"
+            className={selectStyles}
           >
             <option value="">Todos os pacientes</option>
             {/* Without its option, the select would read "Todos os pacientes" over the schedule of one */}
@@ -99,11 +99,11 @@ export function SchedulePage() {
         </div>
       </div>
 
-      {query.isPending && <p className="text-sm text-slate-500">Carregando...</p>}
+      {query.isPending && <p className="text-sm text-muted">Carregando...</p>}
       {failed.length > 0 && <LoadFailure onRetry={() => failed.forEach((read) => void read.refetch())} />}
       {query.isSuccess && appointments.length === 0 && (
-        <div className="space-y-3 rounded-lg border border-dashed border-slate-200 p-6 text-center">
-          <p className="text-sm text-slate-600">{view === 'week' ? APPOINTMENT_MESSAGES.emptyWeek : APPOINTMENT_MESSAGES.emptyDay}</p>
+        <div className="space-y-3 rounded-lg border border-dashed border-line p-6 text-center">
+          <p className="text-sm text-muted">{view === 'week' ? APPOINTMENT_MESSAGES.emptyWeek : APPOINTMENT_MESSAGES.emptyDay}</p>
           <Link to={`/schedule/new?date=${date}`} className={cn(buttonLink, 'w-auto px-6')}>
             Agendar atendimento
           </Link>
@@ -124,21 +124,21 @@ export function SchedulePage() {
 function Day({ day, appointments }: Readonly<{ day: string; appointments: AppointmentSummary[] }>) {
   const label = dayLabel(day)
   return (
-    <section aria-label={label} className="min-h-[4rem] rounded-lg border border-slate-200 bg-white p-2">
-      <h2 className="mb-2 text-xs font-semibold capitalize text-slate-600">{label}</h2>
+    <section aria-label={label} className="min-h-[4rem] rounded-xl border border-line bg-surface p-2">
+      <h2 className="mb-2 text-xs font-semibold capitalize text-muted">{label}</h2>
       <ul className="space-y-1">
         {appointments.map((appointment) => (
           <li key={appointment.id}>
             <Link
               to={`/schedule/${appointment.id}`}
               className={cn(
-                'block rounded px-2 py-1 text-xs hover:bg-slate-50',
-                appointment.status === 'cancelled' ? 'text-slate-400 line-through' : 'bg-verde-claro/30 text-slate-800',
+                'block rounded px-2 py-1 text-xs hover:bg-canvas',
+                appointment.status === 'cancelled' ? 'text-muted line-through' : 'bg-primary-soft/60 text-body',
               )}
             >
               {timeRange(appointment)} · {appointment.patientName} · {typeLabel(appointment)}
               {/* inline-block keeps the line of the cancelled text out of the label */}
-              {scheduleLabel(appointment) && <span className="ml-1 inline-block font-medium text-slate-600">{scheduleLabel(appointment)}</span>}
+              {scheduleLabel(appointment) && <span className="ml-1 inline-block font-medium text-muted">{scheduleLabel(appointment)}</span>}
             </Link>
           </li>
         ))}

@@ -117,7 +117,7 @@ export function ProgressNoteForm<Data>(props: Readonly<ProgressNoteFormProps<Dat
               Cancelar
             </Button>
           ) : (
-            <Link to={notes} className="text-sm text-slate-600 hover:underline">
+            <Link to={notes} className="text-sm text-muted hover:underline">
               Cancelar
             </Link>
           ))}
