@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { type Ref, useRef, useState } from 'react'
+import { CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import {
   addMonths,
@@ -16,6 +17,7 @@ import { LoadFailure } from '@/components/LoadFailure'
 import { Button, Input, Label, selectStyles } from '@/components/ui/index'
 import { useBilledAppointmentsQuery, useBillingSummaryQuery } from '@/hooks/queries/useBilling'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
+import { cn } from '@/lib/utils'
 import { BilledAppointments, Totals } from './parts'
 
 const PAGE_SIZE = 50
@@ -68,48 +70,63 @@ export function FinancesPage() {
   }
   const goToMonth = (step: number) => go({ month: addMonths(`${month}-01`, step).slice(0, 7), from: null, to: null })
 
+  const periodName = custom ? formatPeriod({ from, to }) : monthName.format(new Date(`${from}T00:00:00Z`))
+
+  // Choosing a custom period, still to be applied. Once it is in the URL, the URL says which one is on the screen
+  const [choosing, setChoosing] = useState(false)
+  if (custom && choosing) setChoosing(false)
+  const byDates = custom || choosing
+  // Each way of choosing the period takes the button just used away with it, and the focus goes to the other one
+  const focusNext = useRef<'dates' | 'month' | null>(null)
+  const focusIfNext = (target: 'dates' | 'month') => (element: HTMLElement | null) => {
+    if (!element || focusNext.current !== target) return
+    focusNext.current = null
+    element.focus()
+  }
+  const chooseDates = () => {
+    focusNext.current = 'dates'
+    setChoosing(true)
+  }
+  const chooseMonth = () => {
+    focusNext.current = 'month'
+    setChoosing(false)
+    if (custom) go({ month, from: null, to: null })
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <h1 className="text-xl font-semibold text-ink">Financeiro</h1>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" onClick={() => goToMonth(-1)}>
-          Mês anterior
-        </Button>
-        <h2 aria-live="polite" className="min-w-[10rem] text-center text-sm font-medium text-body">
-          {custom ? formatPeriod({ from, to }) : monthName.format(new Date(`${from}T00:00:00Z`))}
-        </h2>
-        <Button variant="outline" onClick={() => goToMonth(1)}>
-          Próximo mês
-        </Button>
-      </div>
-
-      <CustomPeriod current={{ from, to }} startOpen={custom} onApply={(period) => go({ month: null, ...period })} />
-
-      <div className="flex flex-wrap gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="finances-situation">Situação</Label>
-          <select
-            id="finances-situation"
-            value={situation ?? ''}
-            onChange={(event) => go({ situation: event.target.value || null })}
-            className={selectStyles}
-          >
-            <option value="">Todas</option>
-            {SITUATIONS.map((option: Situation) => (
-              <option key={option} value={option}>
-                {SITUATION_LABELS[option]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="max-w-full space-y-1.5 sm:max-w-xs">
+      {/* What changes the whole page; "Situação" changes only the list, and stays with it */}
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 rounded-xl border border-line bg-surface p-4">
+        {byDates ? (
+          <CustomPeriod current={{ from, to }} firstField={focusIfNext('dates')} onApply={(period) => go({ month: null, ...period })} onClose={chooseMonth} />
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="flex items-center gap-1">
+              <Button variant="outline" size="icon" className="h-10 w-10" aria-label="Mês anterior" title="Mês anterior" onClick={() => goToMonth(-1)}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <h2 aria-live="polite" className="min-w-[10.5rem] text-center text-base font-semibold text-ink">
+                {periodName}
+              </h2>
+              <Button variant="outline" size="icon" className="h-10 w-10" aria-label="Próximo mês" title="Próximo mês" onClick={() => goToMonth(1)}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+            <Button ref={focusIfNext('month')} variant="ghost" onClick={chooseDates}>
+              <CalendarRange className="h-4 w-4" />
+              Período personalizado
+            </Button>
+          </div>
+        )}
+        <div className="w-full space-y-1.5 sm:w-72">
           <Label htmlFor="finances-patient">Filtrar por paciente</Label>
           <select
             id="finances-patient"
             value={patientId ?? ''}
             onChange={(event) => go({ patientId: event.target.value || null })}
-            className={selectStyles}
+            className={cn(selectStyles, 'w-full')}
           >
             <option value="">Todos os pacientes</option>
             {/* Without its option, the select would read "Todos os pacientes" over the totals of one */}
@@ -127,35 +144,64 @@ export function FinancesPage() {
 
       {failed.length > 0 && <LoadFailure onRetry={() => failed.forEach((query) => void query.refetch())} />}
       {(summary.isPending || list.isPending) && <p className="text-sm text-muted">Carregando...</p>}
+      {byDates && (
+        <h2 aria-live="polite" className="text-base font-semibold text-ink">
+          {periodName}
+        </h2>
+      )}
       {summary.data && (
         <div className="space-y-2">
           <Totals summary={summary.data} />
-          <p className="text-sm text-muted">{BILLING_MESSAGES.appointments(summary.data.appointments)}</p>
-          {summary.data.withoutFee > 0 && (
-            <p className="text-sm text-muted">{BILLING_MESSAGES.withoutFee(summary.data.withoutFee)}</p>
-          )}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+            <p>{BILLING_MESSAGES.appointments(summary.data.appointments)}</p>
+            {summary.data.withoutFee > 0 && <p>{BILLING_MESSAGES.withoutFee(summary.data.withoutFee)}</p>}
+          </div>
         </div>
       )}
-      {list.isSuccess && list.data.total === 0 && (
-        <p className="rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted">
-          {situation ? BILLING_MESSAGES.emptySituation : BILLING_MESSAGES.empty}
-        </p>
-      )}
-      {list.data && list.data.total > 0 && (
-        <BilledAppointments list={list.data} showPatient onPage={(next, replace) => go({ page: next > 1 ? String(next) : null }, replace)} />
-      )}
+
+      <section aria-labelledby="finances-list" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <h2 id="finances-list" className="text-sm font-semibold text-ink">
+            Atendimentos
+          </h2>
+          <div className="flex items-center gap-2">
+            <Label htmlFor="finances-situation">Situação</Label>
+            <select
+              id="finances-situation"
+              value={situation ?? ''}
+              onChange={(event) => go({ situation: event.target.value || null })}
+              className={selectStyles}
+            >
+              <option value="">Todas</option>
+              {SITUATIONS.map((option: Situation) => (
+                <option key={option} value={option}>
+                  {SITUATION_LABELS[option]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {list.isSuccess && list.data.total === 0 && (
+          <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+            {situation ? BILLING_MESSAGES.emptySituation : BILLING_MESSAGES.empty}
+          </p>
+        )}
+        {list.data && list.data.total > 0 && (
+          <BilledAppointments list={list.data} showPatient onPage={(next, replace) => go({ page: next > 1 ? String(next) : null }, replace)} />
+        )}
+      </section>
     </div>
   )
 }
 
 interface CustomPeriodProps {
   current: Period
-  startOpen: boolean
+  firstField: Ref<HTMLInputElement>
   onApply: (period: Period) => void
+  onClose: () => void
 }
 
-function CustomPeriod({ current, startOpen, onApply }: Readonly<CustomPeriodProps>) {
-  const [open, setOpen] = useState(startOpen)
+function CustomPeriod({ current, firstField, onApply, onClose }: Readonly<CustomPeriodProps>) {
   const [period, setPeriod] = useState(current)
   const [error, setError] = useState('')
   // The period changed by another way: the fields follow it. A key would do, but takes the focus away from "Aplicar"
@@ -173,40 +219,37 @@ function CustomPeriod({ current, startOpen, onApply }: Readonly<CustomPeriodProp
   }
 
   return (
-    <div className="space-y-2">
-      <Button variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Período personalizado
+    <form
+      noValidate
+      className="flex flex-wrap items-end gap-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        apply()
+      }}
+    >
+      {(['from', 'to'] as const).map((field) => (
+        <div key={field} className="space-y-1.5">
+          <Label htmlFor={`finances-${field}`}>{field === 'from' ? 'De' : 'Até'}</Label>
+          <Input
+            ref={field === 'from' ? firstField : undefined}
+            id={`finances-${field}`}
+            type="date"
+            value={period[field]}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'finances-period-error' : undefined}
+            onChange={(event) => setPeriod({ ...period, [field]: event.target.value })}
+          />
+        </div>
+      ))}
+      <Button type="submit">Aplicar</Button>
+      <Button type="button" variant="ghost" onClick={onClose}>
+        Ver por mês
       </Button>
-      {open && (
-        <form
-          noValidate
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            apply()
-          }}
-        >
-          {(['from', 'to'] as const).map((field) => (
-            <div key={field} className="space-y-1.5">
-              <Label htmlFor={`finances-${field}`}>{field === 'from' ? 'De' : 'Até'}</Label>
-              <Input
-                id={`finances-${field}`}
-                type="date"
-                value={period[field]}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? 'finances-period-error' : undefined}
-                onChange={(event) => setPeriod({ ...period, [field]: event.target.value })}
-              />
-            </div>
-          ))}
-          <Button type="submit">Aplicar</Button>
-          {error && (
-            <p id="finances-period-error" role="alert" className="w-full text-xs text-danger">
-              {error}
-            </p>
-          )}
-        </form>
+      {error && (
+        <p id="finances-period-error" role="alert" className="w-full text-xs text-danger">
+          {error}
+        </p>
       )}
-    </div>
+    </form>
   )
 }

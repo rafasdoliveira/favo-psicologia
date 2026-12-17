@@ -33,9 +33,10 @@ export function buttonStyles({ variant = 'default', size = 'default' }: Pick<But
   )
 }
 
-export function Button({ className, variant, size, ...props }: ButtonProps) {
-  return <button className={cn(buttonStyles({ variant, size }), className)} {...props} />
-}
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, ...props }, ref) => (
+  <button ref={ref} className={cn(buttonStyles({ variant, size }), className)} {...props} />
+))
+Button.displayName = 'Button'
 
 /** The surface of a list; the rows are cut by its rounded corners. */
 export const listStyles = 'divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface'

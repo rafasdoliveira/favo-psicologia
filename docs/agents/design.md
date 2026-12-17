@@ -25,6 +25,7 @@ The screens under `/admin` are for the platform admin, on a computer and now and
 - One `h1` per page (`text-xl font-semibold text-ink`); sections with `h2` (`text-sm font-semibold text-ink`)
 - A surface is the `Card` or its classes, `rounded-xl border border-line bg-surface`, with `p-4` and no shadow; only what floats (dialog, menu) has one. A list is `listStyles`, and the whole row is the link, with `rowLinkStyles`: the hover follows the rounded corners and the focus is drawn inside
 - A list whose rows have several values shows them in aligned columns with titles (`BilledAppointments`), and on the phone in two lines without titles. Search and filters of one list go at its top, and the size of the page and the count at its foot, inside the same surface (`PatientsPage`)
+- A filter stays with what it changes: the ones of the whole page in a surface at its top, the ones of a list at the top of the list. Two ways of choosing the same thing never show at once: one takes the place of the other (the period of `FinancesPage`)
 - Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a select with names of patients has `max-w-full`. Nothing scrolls sideways at 360 px
 - What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it
 

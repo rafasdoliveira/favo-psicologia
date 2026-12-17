@@ -232,6 +232,41 @@ describe('FinancesPage', () => {
     expect(billingApi.list).toHaveBeenLastCalledWith(period)
   })
 
+  it('#85 · "Ver por mês" leaves the custom period for the month it starts in', async () => {
+    // Arrange
+    const { user } = renderFinances('/finances?from=2026-11-10&to=2026-12-15')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Ver por mês' }))
+
+    // Assert
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances\?month=2026-11$/)
+    expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('De')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Período personalizado' })).toHaveFocus()
+  })
+
+  it('#85 · "Período personalizado" takes the place of the months, with the focus on the first date', async () => {
+    // Arrange
+    const { user } = renderFinances()
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Período personalizado' }))
+
+    // Assert
+    expect(screen.getByLabelText('De')).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Próximo mês' })).not.toBeInTheDocument()
+  })
+
+  it('#85 · "Situação", which changes only the list, comes after the totals', async () => {
+    // Act
+    renderFinances()
+
+    // Assert
+    const totals = await screen.findByText('Recebido', { selector: 'dt' })
+    expect(totals.compareDocumentPosition(screen.getByLabelText('Situação'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
   it('AC-18 · a period that ends before it starts is refused and not applied', async () => {
     // Arrange
     const { user } = renderFinances()
