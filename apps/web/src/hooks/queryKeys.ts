@@ -1,35 +1,3 @@
-import type { FiltrosAtendimento } from '@/types/atendimento'
-
-export const atendimentoKeys = {
-  all: ['atendimentos'] as const,
-  lists: () => [...atendimentoKeys.all, 'list'] as const,
-  list: (filtros: FiltrosAtendimento) => [...atendimentoKeys.lists(), filtros] as const,
-  resumo: () => [...atendimentoKeys.all, 'resumo'] as const,
-  detail: (id: string) => [...atendimentoKeys.all, id] as const,
-}
-
-export const suporteKeys = {
-  all:   ['suporte'] as const,
-  todos: () => [...suporteKeys.all, 'todos'] as const,
-}
-
-export const pacienteKeys = {
-  all:    ['pacientes'] as const,
-  lists:  () => [...pacienteKeys.all, 'list'] as const,
-  detail: (nome: string) => [...pacienteKeys.all, 'detalhe', nome] as const,
-}
-
-export const adminPacienteKeys = {
-  all:    ['admin-pacientes'] as const,
-  lists:  (filtros?: object) => [...adminPacienteKeys.all, 'list', filtros ?? {}] as const,
-  detail: (nome: string, psicologoId: string) => [...adminPacienteKeys.all, 'detalhe', nome, psicologoId] as const,
-}
-
-export const adminAnamneseKeys = {
-  all:   ['admin-anamneses'] as const,
-  lists: (filtros?: object) => [...adminAnamneseKeys.all, 'list', filtros ?? {}] as const,
-}
-
 export const patientKeys = {
   all: ['patients'] as const,
   lists: () => [...patientKeys.all, 'list'] as const,
@@ -74,4 +42,10 @@ export const supportKeys = {
   lists: () => [...supportKeys.all, 'list'] as const,
   list: (query: { page: number; size: number }) => [...supportKeys.lists(), query] as const,
   detail: (id: string) => [...supportKeys.all, 'detail', id] as const,
+}
+
+export const platformAccountKeys = {
+  all: ['platform-accounts'] as const,
+  lists: () => [...platformAccountKeys.all, 'list'] as const,
+  list: (query: { page: number; size: number }) => [...platformAccountKeys.lists(), query] as const,
 }

@@ -1,12 +1,12 @@
 # SPEC-014 · Sign in as the platform admin and manage the accounts
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-17
 - **Date:** 2026-12-17
 - **User story:** US-008 (#18)
-- **Issue:** —
+- **Issue:** #78
 - **Type:** feat
 - **Area:** `apps/api` (`auth`, new `platform-admin` module), `packages/shared`, `apps/web` (pages under `/admin`, menu; removal of the prototype's admin screens)
 - **Source:** US-008 (#18); code of `apps/api` and `apps/web` (checked on 2026-12-17)
@@ -97,3 +97,33 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Tests: `apps/api/test/platform-admin-accounts.e2e-spec.ts` (e2e) and `apps/web/src/pages/admin/AccountsPage.test.tsx` (web), besides the ones named in the table.
+
+| Criterion | Tests |
+| --------- | ----- |
+| AC-1 | e2e · AC-1 (3); `App.test.tsx`, `Dashboard.test.tsx` · SPEC-014 AC-1 |
+| AC-2 | e2e · AC-2 (4) |
+| AC-3 | e2e · AC-3 (6) |
+| AC-4 | e2e · AC-4 (4) |
+| AC-5 | e2e · AC-5; web · AC-5 |
+| AC-6 | e2e · AC-6 (2); web · AC-6 (3) |
+| AC-7 | web · AC-7 (3) |
+| AC-8 | e2e · AC-8 (6) |
+| AC-9 | e2e · AC-9 (2); web · AC-9 (2) |
+| AC-10 | e2e · AC-10 (8) |
+| AC-11 | e2e · AC-11 (2); `Dashboard.test.tsx` · SPEC-014 AC-11 (2) |
+| AC-12 | e2e · AC-12 (3, one of them on every route of the app); `Dashboard.test.tsx` · SPEC-014 AC-12 (6); `AdminSignIn.test.tsx` · SPEC-014 AC-12 (3) |
+| AC-13 | e2e · AC-13 (4) |
+| AC-14 | e2e · AC-14 (2) |
+| AC-15 | No test: checked in the code, with the type check |
+| AC-16 | web · AC-16 (5) |
+| AC-17 | e2e · AC-17 (2) |
+
+Notes:
+
+- The statements to create an admin and take the access away are in `docs/platform-admin.md`; the e2e tests run them as they are written there.
+- A route without `@For()` is only for who has an account, so a new one never opens to the platform admin by omission.
+- The data table, the dialogs, the select and the dropdown menu of the prototype, with their four dependencies, were used only by the removed screens and left with them.

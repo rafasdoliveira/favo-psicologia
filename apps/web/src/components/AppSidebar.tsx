@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Brain, CalendarDays, Users, LogOut, LayoutList, MessageCircle, Headphones, FileText, Wallet } from 'lucide-react'
+import { Brain, CalendarDays, Users, LogOut, MessageCircle, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Sidebar, SidebarHeader, SidebarContent, SidebarFooter,
@@ -58,11 +58,7 @@ const NAV_ADMIN: NavGroup[] = [
     group: 'Gestão',
     defaultOpen: true,
     items: [
-      { id: 'todos-atendimentos', label: 'Todos os atendimentos', icon: LayoutList },
-      { id: 'admin-pacientes',    label: 'Pacientes',             icon: Users     },
-      { id: 'admin-anamneses',    label: 'Anamneses',             icon: FileText  },
-      { id: 'usuarios',           label: 'Usuários',              icon: Users },
-      { id: 'admin-suporte',      label: 'Suporte',               icon: Headphones },
+      { id: 'contas', label: 'Contas', icon: Users },
     ],
   },
 ]
