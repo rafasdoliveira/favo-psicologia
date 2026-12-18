@@ -1,10 +1,10 @@
 # ADR-027 · Let the platform admin see, by account, how many patients and appointments of the month it has
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-18
 - **Deciders:** project owner
 - **Proposed by:** @rafasdoliveira (written by the agent while writing SPEC-017)
-- **Accepted by:** —
+- **Accepted by:** @rafasdoliveira, 2026-12-18
 - **Related:** SPEC-017, US-009 (#117), ADR-023, ADR-026, SPEC-014
 
 ## Context
@@ -17,7 +17,7 @@ The owner asked to follow the use of each account in `/admin/accounts` (US-009, 
 - Those queries read only the account, the start and the status of an appointment and the account of a patient, and return only the two numbers. No patient's name, birth date, contact, type, fee, note or any other attribute leaves the database to the admin.
 - Everything else of ADR-023 stands: no route returns patient data or clinical content to the admin.
 
-This ADR replaces, when accepted, the sentence of ADR-026 that the usage returns "no number by account", and the comment of `AccountSummary` that the admin sees "not even a number" of the patients.
+This ADR replaces the sentence of ADR-026 that the usage returns "no number by account", and the comment of `AccountSummary` that the admin sees "not even a number" of the patients.
 
 ## Alternatives considered
 

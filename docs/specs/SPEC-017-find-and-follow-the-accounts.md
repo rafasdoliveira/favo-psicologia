@@ -1,16 +1,16 @@
 # SPEC-017 · Find the accounts and follow their use as the platform admin
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-18
 - **Date:** 2026-12-18
 - **User story:** US-009 (#117)
 - **Issue:** —
 - **Type:** feat
 - **Area:** `apps/api` (`platform-admin`), `packages/shared` (`platform-admin`), `apps/web` (`/admin/accounts`)
 - **Source:** US-009 (#117), asked by the owner on 2026-12-18; code of `apps/api` and `apps/web` (checked on 2026-12-18)
-- **Related ADRs:** ADR-023, ADR-026 (proposed), ADR-027 (proposed, written with this spec)
+- **Related ADRs:** ADR-023, ADR-026 (proposed), ADR-027
 
 ## Problem
 
@@ -32,7 +32,7 @@ Changes the route of SPEC-014; the deactivation and the reactivation (`PUT /api/
 - `lastAccessAt`: the last time a session of the account was used (sign-in or refresh), or `null` when it was never used.
 - `appointmentsThisMonth`: the appointments of the account in the current month in Brasília that already started and are not cancelled (the rule of SPEC-016, AC-3).
 
-Counting by account needs ADR-027, which only a person accepts (ADR-012). Web route: `/admin/accounts`, with the filters and the page in its query (`?search=&status=&from=&to=&page=`).
+Counting by account is allowed by ADR-027. Web route: `/admin/accounts`, with the filters and the page in its query (`?search=&status=&from=&to=&page=`).
 
 ## Acceptance criteria
 
@@ -71,7 +71,7 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
-- **The counts by account (AC-2, and the fields `patients` and `appointmentsThisMonth` of AC-4):** depend on ADR-027 being accepted by the owner. Without it, AC-2 leaves the spec and the answer goes without those two fields.
+- **The counts by account (AC-2, AC-4):** decided on 2026-12-18: the owner accepted ADR-027.
 - **The terms of use and the privacy policy:** must say that the operator sees these counts (ADR-027, consequences), with the policy that comes before production.
 - **Accents in the search (AC-5):** accounts have no search key as patients do (SPEC-004, AC-5); the implementation chooses how to store or compute it, without changing the criterion.
 
