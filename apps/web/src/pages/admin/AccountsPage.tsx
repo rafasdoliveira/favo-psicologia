@@ -196,7 +196,10 @@ function AccountFilters({ current, invalid, onChange, searchField }: Readonly<Ac
     const timer = setTimeout(() => {
       // The accounts stay as they were until the period makes sense (AC-11): a year still being typed waits
       if (!isWhole(period.from) || !isWhole(period.to)) return
-      if (period.from && period.to && period.from > period.to) return setPeriodError(PLATFORM_ADMIN_MESSAGES.period)
+      if (period.from && period.to && period.from > period.to) {
+        setPeriodError(PLATFORM_ADMIN_MESSAGES.period)
+        return
+      }
       setPeriodError('')
       onChange(period, true)
     }, SEARCH_DELAY_MS)

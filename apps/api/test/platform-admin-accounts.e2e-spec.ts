@@ -643,7 +643,7 @@ describe('platform admin and accounts', () => {
 
       // Assert
       const listed = (response.body.accounts as AccountSummary[]).find(({ id }) => id === owner.accountId)
-      expect(Object.keys(listed ?? {}).sort()).toEqual(['active', 'appointmentsThisMonth', 'createdAt', 'email', 'id', 'lastAccessAt', 'name', 'patients'])
+      expect(Object.keys(listed ?? {}).sort((a, b) => a.localeCompare(b))).toEqual(['active', 'appointmentsThisMonth', 'createdAt', 'email', 'id', 'lastAccessAt', 'name', 'patients'])
       expect(listed).toMatchObject({ patients: 1, appointmentsThisMonth: 0 })
       expect(response.headers['cache-control']).toBe('no-store')
     })
