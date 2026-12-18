@@ -1,7 +1,7 @@
 import { AUTH_MESSAGES } from '@favo/shared'
 import type { AccountSummary } from '@favo/shared'
 import { onlineManager } from '@tanstack/react-query'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { platformAccountsApi } from '@/lib/api'
 import { FAILURES, OFFLINE } from '@/pages/schedule/test-support'
@@ -44,9 +44,10 @@ describe('AccountsPage', () => {
 
     // Assert
     await screen.findByText('Ana Souza')
+    // SPEC-017 (AC-12) added the counts and the last access to each account
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Bia LimaDesativadabia.lima@exemplo.comCriada em 16/12/2026Reativar',
-      'Ana SouzaAtivaana.souza@exemplo.comCriada em 16/12/2026Desativar',
+      'Bia Limabia.lima@exemplo.comCriada em16/12/2026SituaçãoDesativadaPacientes12Atendimentos no mês30Último acesso31/12/2026Reativar',
+      'Ana Souzaana.souza@exemplo.comCriada em16/12/2026SituaçãoAtivaPacientes12Atendimentos no mês30Último acesso31/12/2026Desativar',
     ])
   })
 
@@ -61,7 +62,8 @@ describe('AccountsPage', () => {
     // Assert
     expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
     expect(screen.getByTestId('path')).toHaveTextContent('/admin/accounts?page=2')
-    expect(platformAccountsApi.list).toHaveBeenLastCalledWith({ page: 2, size: 20 })
+    // SPEC-017 (AC-8): the filters go with the page
+    expect(platformAccountsApi.list).toHaveBeenLastCalledWith({ search: '', page: 2, size: 20 })
   })
 
   it('AC-6 · another page does not keep the message about an account of this one', async () => {
@@ -235,5 +237,314 @@ describe('AccountsPage', () => {
     // Assert
     expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Reativar Bia Lima' })).toBeEnabled())
+  })
+
+  // SPEC-017 · Find the accounts and follow their use as the platform admin
+  describe('finding and following the accounts', () => {
+    const called = () => vi.mocked(platformAccountsApi.list).mock.lastCall?.[0]
+    /** The name, which heads the row, and then the other cells. */
+    const cellsOf = (line: HTMLElement) =>
+      [...within(line).getAllByRole('rowheader'), ...within(line).getAllByRole('cell')].map((cell) => cell.textContent)
+
+    /** A screen from 1024 px: jsdom has no media queries, and the page then lays the accounts out as on a phone. */
+    function wide() {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === '(min-width: 1024px)',
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }))
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    /** The values of the first account under each column whose title is given. */
+    async function firstRow(...titles: string[]) {
+      const table = await screen.findByRole('table', { name: 'Contas' })
+      const columns = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
+      const cells = cellsOf(within(table).getAllByRole('row')[1])
+      return titles.map((title) => cells[columns.indexOf(title)])
+    }
+
+    it('AC-1 · from 1024 px, the accounts are in a table with the columns of the spec', async () => {
+      // Arrange
+      wide()
+
+      // Act
+      open()
+
+      // Assert
+      const table = await screen.findByRole('table', { name: 'Contas' })
+      const columns = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
+      expect(columns.filter((title) => ['Conta', 'E-mail', 'Criada em', 'Situação', 'Último acesso', 'Ação'].includes(title!))).toEqual([
+        'Conta',
+        'E-mail',
+        'Criada em',
+        'Situação',
+        'Último acesso',
+        'Ação',
+      ])
+      expect(await firstRow('Conta', 'E-mail', 'Criada em', 'Situação', 'Ação')).toEqual([
+        'Bia Lima',
+        'bia.lima@exemplo.com',
+        '16/12/2026',
+        'Desativada',
+        'Reativar',
+      ])
+    })
+
+    it('AC-2 · the counts come right after "Situação"', async () => {
+      // Arrange
+      wide()
+
+      // Act
+      open()
+
+      // Assert
+      const table = await screen.findByRole('table', { name: 'Contas' })
+      const columns = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
+      expect(columns.slice(columns.indexOf('Situação') + 1, columns.indexOf('Situação') + 3)).toEqual(['Pacientes', 'Atendimentos no mês'])
+      expect(await firstRow('Pacientes', 'Atendimentos no mês')).toEqual(['12', '30'])
+    })
+
+    it('AC-3 · a last access at 23:30 of 31/12 in Brasília shows 31/12, though already 2027 in UTC', async () => {
+      // Arrange
+      wide()
+
+      // Act
+      open()
+
+      // Assert
+      expect(await firstRow('Último acesso')).toEqual(['31/12/2026'])
+    })
+
+    it('AC-3 · an account never used says "Nunca" in the last access', async () => {
+      // Arrange
+      wide()
+      vi.mocked(platformAccountsApi.list).mockResolvedValue(accountList([account('c3', { lastAccessAt: null })]))
+
+      // Act
+      open()
+
+      // Assert
+      expect(await firstRow('Último acesso')).toEqual(['Nunca'])
+    })
+
+    it('AC-5 · what is typed in the search goes to the API and to the address', async () => {
+      // Arrange
+      const { user } = open()
+      await screen.findByText('Ana Souza')
+
+      // Act
+      await user.type(screen.getByLabelText('Buscar por nome ou e-mail'), 'lima')
+
+      // Assert
+      await waitFor(() => expect(called()).toEqual({ search: 'lima', page: 1, size: 20 }))
+      expect(screen.getByTestId('path')).toHaveTextContent('/admin/accounts?search=lima')
+    })
+
+    it('AC-6 · "Desativadas" asks only for the deactivated accounts', async () => {
+      // Arrange
+      const { user } = open()
+      await screen.findByText('Ana Souza')
+
+      // Act
+      await user.selectOptions(screen.getByLabelText('Situação'), 'Desativadas')
+
+      // Assert
+      await waitFor(() => expect(called()).toEqual({ search: '', status: 'deactivated', page: 1, size: 20 }))
+      expect(screen.getByTestId('path')).toHaveTextContent('/admin/accounts?status=deactivated')
+    })
+
+    it('AC-7 · the creation period goes to the API, either side of it alone', async () => {
+      // Arrange
+      open()
+      await screen.findByText('Ana Souza')
+
+      // Act
+      fireEvent.change(screen.getByLabelText('Criada de'), { target: { value: '2026-03-01' } })
+
+      // Assert
+      await waitFor(() => expect(called()).toEqual({ search: '', from: '2026-03-01', page: 1, size: 20 }))
+      expect(screen.getByTestId('path')).toHaveTextContent('/admin/accounts?from=2026-03-01')
+    })
+
+    it('AC-8 · an address with filters shows them chosen and asks with all of them', async () => {
+      // Act
+      open('/admin/accounts?search=lima&status=active&from=2026-03-01&to=2026-03-31&page=2')
+
+      // Assert
+      await waitFor(() => expect(called()).toEqual({ search: 'lima', status: 'active', from: '2026-03-01', to: '2026-03-31', page: 2, size: 20 }))
+      expect(screen.getByLabelText('Buscar por nome ou e-mail')).toHaveValue('lima')
+      expect(screen.getByLabelText('Situação')).toHaveDisplayValue('Ativas')
+      expect(screen.getByLabelText('Criada de')).toHaveValue('2026-03-01')
+      expect(screen.getByLabelText('até')).toHaveValue('2026-03-31')
+    })
+
+    it('AC-9 · filters that match no account say so, and "Limpar filtros" shows every account again', async () => {
+      // Arrange
+      vi.mocked(platformAccountsApi.list).mockImplementation(async (query) => accountList(query.status ? [] : [ANA]))
+      const { user } = open('/admin/accounts?status=deactivated&from=2026-03-01')
+      expect(await screen.findByText('Nenhuma conta encontrada com esses filtros.')).toBeInTheDocument()
+
+      // Act
+      await user.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+
+      // Assert
+      expect(await screen.findByText('Ana Souza')).toBeInTheDocument()
+      expect(screen.getByTestId('path')).toHaveTextContent(/^\/admin\/accounts$/)
+      expect(screen.getByLabelText('Situação')).toHaveDisplayValue('Todas')
+      expect(screen.getByLabelText('Criada de')).toHaveValue('')
+    })
+
+    it('AC-9 · after "Limpar filtros", the focus is in the search', async () => {
+      // Arrange
+      vi.mocked(platformAccountsApi.list).mockImplementation(async (query) => accountList(query.status ? [] : [ANA]))
+      const { user } = open('/admin/accounts?status=deactivated')
+
+      // Act
+      await user.click(await screen.findByRole('button', { name: 'Limpar filtros' }))
+
+      // Assert
+      await screen.findByText('Ana Souza')
+      expect(screen.getByLabelText('Buscar por nome ou e-mail')).toHaveFocus()
+    })
+
+    it('AC-8 · the foot of the list says how many accounts match the filters', async () => {
+      // Arrange
+      vi.mocked(platformAccountsApi.list).mockResolvedValue(accountList([ANA], { total: 21 }))
+
+      // Act
+      open('/admin/accounts?search=souza')
+
+      // Assert
+      expect(await screen.findByText('21 contas')).toBeInTheDocument()
+    })
+
+    it('AC-1 · an account without an owner says so in place of the e-mail', async () => {
+      // Arrange
+      wide()
+      vi.mocked(platformAccountsApi.list).mockResolvedValue(accountList([account('c4', { email: null })]))
+
+      // Act
+      open()
+
+      // Assert
+      const table = await screen.findByRole('table', { name: 'Contas' })
+      expect(table).toBeInTheDocument()
+      expect(await firstRow('E-mail')).toEqual(['Sem e-mail'])
+    })
+
+    it('AC-10 · a change of filter goes back to the first page', async () => {
+      // Arrange
+      vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList([ANA], { total: 41, page }))
+      const { user } = open('/admin/accounts?page=2')
+      await screen.findByText('Página 2 de 3')
+
+      // Act
+      await user.selectOptions(screen.getByLabelText('Situação'), 'Ativas')
+
+      // Assert
+      expect(await screen.findByText('Página 1 de 3')).toBeInTheDocument()
+      expect(screen.getByTestId('path')).toHaveTextContent('/admin/accounts?status=active')
+    })
+
+    it('AC-11 · a start after the end is refused next to the dates, keeping the accounts', async () => {
+      // Arrange
+      open('/admin/accounts?to=2026-03-31')
+      await screen.findByText('Ana Souza')
+
+      // Act
+      fireEvent.change(screen.getByLabelText('Criada de'), { target: { value: '2026-04-01' } })
+
+      // Assert
+      expect(await screen.findByText('A data inicial deve ser antes da final.')).toBeInTheDocument()
+      expect(screen.getByLabelText('até')).toHaveAccessibleDescription('A data inicial deve ser antes da final.')
+      expect(screen.getByText('Ana Souza')).toBeInTheDocument()
+      expect(called()).toEqual({ search: '', to: '2026-03-31', page: 1, size: 20 })
+    })
+
+    it('AC-11 · a year still being typed keeps the accounts, without asking with it', async () => {
+      // Arrange
+      open()
+      await screen.findByText('Ana Souza')
+
+      // Act
+      fireEvent.change(screen.getByLabelText('Criada de'), { target: { value: '0202-03-01' } })
+
+      // Assert
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      expect(screen.getByText('Ana Souza')).toBeInTheDocument()
+      expect(called()).toEqual({ search: '', page: 1, size: 20 })
+    })
+
+    it('AC-11 · an address with a filter that is not valid shows its message, without asking the API', async () => {
+      // Act
+      open('/admin/accounts?status=all')
+
+      // Assert
+      expect(await screen.findByText('Escolha uma situação válida.')).toBeInTheDocument()
+      expect(platformAccountsApi.list).not.toHaveBeenCalled()
+    })
+
+    it('AC-12 · below 1024 px, each account is a card with the data in the order of the columns', async () => {
+      // Act
+      open()
+
+      // Assert
+      await screen.findByText('Ana Souza')
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      expect(within(row('Ana Souza')).getAllByRole('term').map((term) => term.textContent)).toEqual([
+        'Criada em',
+        'Situação',
+        'Pacientes',
+        'Atendimentos no mês',
+        'Último acesso',
+      ])
+    })
+
+    it('AC-13 · a deactivated account stays in place under "Ativas", with its counts', async () => {
+      // Arrange
+      wide()
+      vi.mocked(platformAccountsApi.list).mockImplementation(async (query) =>
+        accountList([ANA, BIA].filter((item) => !query.status || item.active === (query.status === 'active'))),
+      )
+      vi.mocked(platformAccountsApi.setActive).mockImplementation(async (id, active) => ({ ...ANA, id, active }))
+      const { user } = open('/admin/accounts?status=active')
+      await user.click(await screen.findByRole('button', { name: 'Desativar Ana Souza' }))
+
+      // Act
+      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Desativar' }))
+
+      // Assert
+      await findToast('Conta desativada.')
+      const line = screen.getByRole('row', { name: /Ana Souza/ })
+      expect(cellsOf(line)).toEqual([
+        'Ana Souza',
+        'ana.souza@exemplo.com',
+        '16/12/2026',
+        'Desativada',
+        '12',
+        '30',
+        '31/12/2026',
+        'Reativar',
+      ])
+    })
+
+    it.each(FAILURES)('AC-15 · after %s with filters, they stay chosen and can be tried again', async (_, failure) => {
+      // Arrange
+      vi.mocked(platformAccountsApi.list).mockRejectedValueOnce(failure)
+      const { user } = open('/admin/accounts?status=deactivated')
+      await screen.findByText('Algo deu errado. Tente novamente em instantes.')
+
+      // Act
+      await user.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+
+      // Assert
+      expect(await screen.findByText('Ana Souza')).toBeInTheDocument()
+      expect(screen.getByLabelText('Situação')).toHaveDisplayValue('Desativadas')
+      expect(called()).toEqual({ search: '', status: 'deactivated', page: 1, size: 20 })
+    })
   })
 })

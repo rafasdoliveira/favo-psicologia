@@ -26,6 +26,7 @@ The screens under `/admin` are for the platform admin, on a computer and now and
 - A surface is the `Card` or its classes, `rounded-xl border border-line bg-surface`, with `p-4` and no shadow; only what floats (dialog, menu) has one. A list is `listStyles`, and the whole row is the link, with `rowLinkStyles`: the hover follows the rounded corners and the focus is drawn inside
 - A list whose rows have several values shows them in aligned columns with titles (`BilledAppointments`), and on the phone in two lines without titles. Search and filters of one list go at its top, and the size of the page and the count at its foot, inside the same surface (`PatientsPage`)
 - Numbers that are read side by side, without a link per row, go in a `<table>` inside the surface (`UsagePage`): the header in `bg-canvas text-xs text-muted`, the first cell of each row as `th scope="row"`, and the numbers aligned right with `tabular-nums` and the thousands of `pt-BR`
+- A table with many columns is a table only from 1024 px; below, each row is a card with the same data, in the order of the columns, as a `dl` of label and value in two columns, three from `sm:` (`AccountsPage`, with `useMediaQuery`, so only one of them is on the page and the buttons are not doubled)
 - Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a select with names of patients has `max-w-full`. Nothing scrolls sideways at 360 px
 - A history in time (the progress notes) is a timeline (`NoteTimeline`): a summary on top with counts and dates, never clinical text, and the items on a vertical line grouped by month in Brasília time, the most recent first, with the date beside the text on the computer and above it on the phone
 - What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it
@@ -140,7 +141,7 @@ Decided by the owner on 2026-12-17, **not applied yet**: until its issue or spec
 | -------- | ---------------- |
 | Anamnesis | A vertical stepper with the state of each section; on the phone, "Seção 3 de 10" with a progress bar and the list to jump |
 | Page of the patient | A summary always visible beside the tabs Visão geral, Anamnese, Evoluções and Financeiro |
-| Lists | Tables with TanStack Table in patients, support and finances; on the phone each row becomes a card |
+| Lists | Tables with TanStack Table in patients, support and finances; on the phone each row becomes a card (done in the accounts of the admin, without TanStack Table, SPEC-017) |
 | Schedule | A time grid, with blocks as long as the session; one day at a time on the phone |
 | Forms | Short tasks (schedule, reschedule, payment) in a side panel, long ones in a page (the toasts are done, #89) |
 | Start page and menu | "Hoje": sessions of the day, notes to write and pending payments. Menu without groups: Hoje, Agenda, Pacientes, Financeiro, Suporte |

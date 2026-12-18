@@ -1,9 +1,19 @@
 import type { AccountList, AccountSummary, PlatformTicket, PlatformTicketList, PlatformTicketSummary, PlatformUsage } from '@favo/shared'
 import { ANSWER, QUESTION, summary } from '@/pages/support/fixtures'
 
-/** Created at 22:30 of 16/12/2026 in Brasília, already the 17th in UTC. */
+/** Created at 22:30 of 16/12/2026 in Brasília, already the 17th in UTC; last used at 23:30 of 31/12/2026, already 2027 in UTC. */
 export function account(id: string, overrides: Partial<AccountSummary> = {}): AccountSummary {
-  return { id, name: 'Ana Souza', email: 'ana.souza@exemplo.com', createdAt: '2026-12-17T01:30:00.000Z', active: true, ...overrides }
+  return {
+    id,
+    name: 'Ana Souza',
+    email: 'ana.souza@exemplo.com',
+    createdAt: '2026-12-17T01:30:00.000Z',
+    active: true,
+    patients: 12,
+    lastAccessAt: '2027-01-01T02:30:00.000Z',
+    appointmentsThisMonth: 30,
+    ...overrides,
+  }
 }
 
 export function accountList(accounts: AccountSummary[] = [], overrides: Partial<AccountList> = {}): AccountList {

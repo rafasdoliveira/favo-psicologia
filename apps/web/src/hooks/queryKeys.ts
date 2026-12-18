@@ -1,3 +1,5 @@
+import type { AccountListQuery } from '@favo/shared'
+
 export const patientKeys = {
   all: ['patients'] as const,
   lists: () => [...patientKeys.all, 'list'] as const,
@@ -58,5 +60,5 @@ export const platformUsageKeys = {
 export const platformAccountKeys = {
   all: ['platform-accounts'] as const,
   lists: () => [...platformAccountKeys.all, 'list'] as const,
-  list: (query: { page: number; size: number }) => [...platformAccountKeys.lists(), query] as const,
+  list: (query: AccountListQuery) => [...platformAccountKeys.lists(), query] as const,
 }

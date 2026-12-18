@@ -303,8 +303,11 @@ export const supportTicketsApi = {
 const platformAdminUrl = '/api/platform-admin'
 
 export const platformAccountsApi = {
-  list: ({ page, size }: AccountListQuery) =>
-    authorizedJson<AccountList>(`${platformAdminUrl}/accounts?page=${page}&size=${size}`, 'GET'),
+  list: ({ page, size, ...filters }: AccountListQuery) => {
+    const query = new URLSearchParams({ page: String(page), size: String(size) })
+    for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
+    return authorizedJson<AccountList>(`${platformAdminUrl}/accounts?${query}`, 'GET')
+  },
   setActive: (id: string, active: boolean) =>
     authorizedJson<AccountSummary>(`${platformAdminUrl}/accounts/${encodeURIComponent(id)}/active`, 'PUT', { active }),
 }

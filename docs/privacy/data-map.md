@@ -20,7 +20,7 @@ The contract with the psychologist (terms of use) has to say this split before p
 | Table | Personal fields | Purpose | Legal basis (proposal) |
 | ----- | --------------- | ------- | ---------------------- |
 | `users` | `name`, `email`, `crp` (and `crp_key`), `password_hash`, `email_confirmed_at`, `terms_accepted_at`, `terms_version` | Create and keep the account, check that the person is a registered psychologist, sign in | Contract (art. 7, V); the terms accepted, as proof of consent to the terms |
-| `accounts`, `memberships` | `name` of the account (may be the psychologist's name), role in the account | Isolate the data of each account (ADR-022) | Contract (art. 7, V) |
+| `accounts`, `memberships` | `name` of the account (may be the psychologist's name) and its `search_key` (the same name lowercase and without accents, SPEC-017), role in the account | Isolate the data of each account (ADR-022) | Contract (art. 7, V) |
 | `sessions`, `refresh_tokens` | Who signed in, when, last use, end | Keep the session and detect a reused refresh token (SPEC-002, ADR-024) | Contract (art. 7, V); security (art. 6, VII). No IP or browser is kept today |
 | `email_confirmation_tokens`, `password_reset_tokens` | Only the hash of the token, linked to the user | Confirm the e-mail, reset the password | Contract (art. 7, V) |
 
@@ -53,8 +53,8 @@ The text is free: a user may write patient data in it, against the guidance of t
 
 | Group | Psychologist of the account | Platform admin | Operators |
 | ----- | --------------------------- | -------------- | --------- |
-| 1. Users and accounts | Their own | Account name, owner's e-mail, status, dates (SPEC-014) | Resend: name and e-mail in the sign-up and password e-mails |
-| 2. Patients and guardians | Those of the account | Never; only platform-wide totals of appointments, without any account or patient (SPEC-016) | None |
+| 1. Users and accounts | Their own | Account name, owner's e-mail, status, dates (SPEC-014), last access (SPEC-017) | Resend: name and e-mail in the sign-up and password e-mails |
+| 2. Patients and guardians | Those of the account | Never; only platform-wide totals of appointments (SPEC-016) and, by account, how many patients and appointments of the month it has, without any attribute of them (SPEC-017, ADR-027) | None |
 | 3. Clinical record | Only who wrote it (SPEC-009, SPEC-011) | Never (ADR-023) | None |
 | 4. Support | Their own tickets | Every ticket (SPEC-015) | None |
 

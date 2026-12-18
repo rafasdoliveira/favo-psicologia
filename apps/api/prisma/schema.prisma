@@ -43,6 +43,8 @@ model User {
 model Account {
   id        String   @id @default(uuid()) @db.Uuid
   name      String
+  /** The name lowercase and without accents, to search it (SPEC-017, AC-5). */
+  searchKey String   @map("search_key")
   active    Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz

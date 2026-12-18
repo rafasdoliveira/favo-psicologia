@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isRealDate, scheduleDate } from './appointments.js'
 import { pageFields } from './patients.js'
 import { SUPPORT_MESSAGES } from './support.js'
 import type { SupportMessage, SupportTicketSummary, TicketStatus } from './support.js'
@@ -12,15 +13,44 @@ export const PLATFORM_ADMIN_MESSAGES = {
   reactivated: 'Conta reativada.',
   accountNotFound: 'Conta não encontrada.',
   active: 'Informe se a conta fica ativa.',
+  // SPEC-017
+  noMatch: 'Nenhuma conta encontrada com esses filtros.',
+  search: 'Informe uma busca de até 200 caracteres.',
+  status: 'Escolha uma situação válida.',
+  date: 'Informe uma data válida.',
+  period: 'A data inicial deve ser antes da final.',
 } as const
 
-export const accountListQuerySchema = z.object(pageFields)
+export const ACCOUNT_STATUSES = ['active', 'deactivated'] as const
+export type AccountStatus = (typeof ACCOUNT_STATUSES)[number]
+
+/** A blank date in the address leaves that side of the period open (SPEC-017, AC-7). */
+const periodSide = z.preprocess((value) => (value === '' ? undefined : value), scheduleDate(PLATFORM_ADMIN_MESSAGES.date).optional())
+
+export const accountListQuerySchema = z
+  .object({
+    search: z
+      .string({ error: PLATFORM_ADMIN_MESSAGES.search })
+      .optional()
+      .transform((value) => value?.trim() ?? '')
+      .refine((value) => value.length <= 200, { error: PLATFORM_ADMIN_MESSAGES.search }),
+    status: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.enum(ACCOUNT_STATUSES, { error: PLATFORM_ADMIN_MESSAGES.status }).optional(),
+    ),
+    from: periodSide,
+    to: periodSide,
+    ...pageFields,
+  })
+  // Without two real dates the order is not checked: their own messages already answer
+  .refine(({ from, to }) => !isRealDate(from) || !isRealDate(to) || from <= to, { path: ['to'], error: PLATFORM_ADMIN_MESSAGES.period })
 export const accountActiveSchema = z.object({ active: z.boolean({ error: PLATFORM_ADMIN_MESSAGES.active }) })
 
 export type AccountListQuery = z.output<typeof accountListQuerySchema>
+export type AccountListFilters = Omit<AccountListQuery, 'page' | 'size'>
 export type AccountActiveInput = z.output<typeof accountActiveSchema>
 
-/** All the platform admin sees of an account: nothing of its patients, not even a number (ADR-023). */
+/** All the platform admin sees of an account: of its patients and appointments, only how many (ADR-023, ADR-027). */
 export interface AccountSummary {
   id: string
   name: string
@@ -28,6 +58,12 @@ export interface AccountSummary {
   email: string | null
   createdAt: string
   active: boolean
+  /** Active or not. */
+  patients: number
+  /** The last use of a session of the account; `null` when none was ever used. */
+  lastAccessAt: string | null
+  /** In the current month in Brasília: the ones that already started and are not cancelled (SPEC-016, AC-3). */
+  appointmentsThisMonth: number
 }
 
 /** The newest first. */
