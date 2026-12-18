@@ -12,6 +12,7 @@ import {
   searchKey,
   todayInSaoPaulo,
 } from '@favo/shared'
+import { literal } from '../common/like'
 import { isUuid } from '../common/uuid'
 import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
@@ -116,11 +117,6 @@ function columns(data: PatientData) {
 
 function guardianRows(data: PatientData) {
   return data.guardians.map((guardian, position) => ({ position, ...guardian }))
-}
-
-/** `contains` sends a LIKE pattern: its wildcards in the search are taken as plain text. */
-function literal(text: string) {
-  return text.replace(/[\\%_]/g, '\\$&')
 }
 
 function toSummary(patient: StoredPatient, today: string): PatientSummary {

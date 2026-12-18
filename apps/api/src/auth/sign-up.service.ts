@@ -5,6 +5,7 @@ import {
   ConfirmEmailResponse,
   crpKey,
   MessageResponse,
+  searchKey,
   SIGN_UP_MESSAGES,
   SignUpData,
   TERMS_VERSION,
@@ -54,7 +55,7 @@ export class SignUpService implements OnModuleDestroy {
           passwordHash,
           termsAcceptedAt: new Date(),
           termsVersion: TERMS_VERSION,
-          memberships: { create: { role: 'owner', account: { create: { name: data.name } } } },
+          memberships: { create: { role: 'owner', account: { create: { name: data.name, searchKey: searchKey(data.name) } } } },
           confirmationTokens: { create: { tokenHash, expiresAt: this.linkExpiry() } },
         },
       })

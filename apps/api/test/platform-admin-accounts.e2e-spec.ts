@@ -1,4 +1,5 @@
-import { SESSION_MESSAGES } from '@favo/shared'
+import { PLATFORM_ADMIN_MESSAGES, saoPauloInstant, saoPauloParts, searchKey, SESSION_MESSAGES } from '@favo/shared'
+import type { AccountSummary } from '@favo/shared'
 import { JwtService } from '@nestjs/jwt'
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
@@ -9,6 +10,8 @@ import { createTestApp, deleteUsers, fakeCrp, fakeEmail, TestApp } from './suppo
 
 const NO_ACCESS = { message: 'Você não tem acesso a esta área.' }
 const SIGN_IN_REQUIRED = { message: 'Entre para continuar.' }
+/** What SPEC-017 (AC-4) added to the contract of an account: only the counts and the last access. */
+const USE_FIELDS = { patients: expect.any(Number), lastAccessAt: expect.any(String), appointmentsThisMonth: expect.any(Number) }
 
 // Besides starting the API, the setup creates an admin, with two slow password hashes; the other files run at the same time
 const SETUP_TIMEOUT = 30_000
@@ -504,7 +507,14 @@ describe('platform admin and accounts', () => {
       // Assert
       const { createdAt } = await account(owner.accountId)
       const listed = (response.body.accounts as { id: string }[]).find(({ id }) => id === owner.accountId)
-      expect(listed).toEqual({ id: owner.accountId, name: 'Ana Souza', email: owner.email, createdAt: createdAt.toISOString(), active: true })
+      expect(listed).toEqual({
+        id: owner.accountId,
+        name: 'Ana Souza',
+        email: owner.email,
+        createdAt: createdAt.toISOString(),
+        active: true,
+        ...USE_FIELDS,
+      })
       expect(response.headers['cache-control']).toBe('no-store')
     })
 
@@ -516,8 +526,277 @@ describe('platform admin and accounts', () => {
       const response = await admin.setActive(owner.accountId, false)
 
       // Assert
-      expect(response.body).toEqual({ id: owner.accountId, name: 'Ana Souza', email: owner.email, createdAt: expect.any(String), active: false })
+      expect(response.body).toEqual({
+        id: owner.accountId,
+        name: 'Ana Souza',
+        email: owner.email,
+        createdAt: expect.any(String),
+        active: false,
+        ...USE_FIELDS,
+      })
       expect(response.headers['cache-control']).toBe('no-store')
+    })
+  })
+
+  // SPEC-017 · Find the accounts and follow their use as the platform admin
+  describe('finding and following the accounts', () => {
+    /** A word in the names of one test only, so the accounts of the other tests running at the same time do not get in. */
+    const tag = () => randomUUID().slice(0, 8)
+
+    async function named(name: string, data: { active?: boolean; createdAt?: Date } = {}) {
+      const owner = await psychologist()
+      await t.prisma.account.update({ where: { id: owner.accountId }, data: { name, searchKey: searchKey(name), ...data } })
+      return owner
+    }
+
+    async function found(query: Record<string, string>) {
+      const response = await admin.accounts({ size: '100', ...query })
+      return (response.body.accounts as AccountSummary[]).map(({ id }) => id)
+    }
+
+    function monthStart() {
+      return saoPauloInstant(`${saoPauloParts(new Date()).date.slice(0, 7)}-01`, '00:00')
+    }
+
+    function appointment(owner: Psychologist, startsAt: Date, status = 'scheduled') {
+      return t.prisma.appointment.create({
+        data: {
+          accountId: owner.accountId,
+          patientId: owner.patientId,
+          startsAt,
+          endsAt: new Date(startsAt.getTime() + 50 * 60_000),
+          durationMinutes: 50,
+          type: 'session',
+          status,
+        },
+      })
+    }
+
+    async function summaryOf(accountId: string) {
+      const response = await admin.accounts({ size: '100' })
+      return (response.body.accounts as AccountSummary[]).find(({ id }) => id === accountId)
+    }
+
+    it('AC-2 · counts every patient of the account, active or not', async () => {
+      // Arrange
+      const owner = await psychologist()
+      await owner.addPatient('João Lima')
+      await owner.addPatient('Pedro Lima')
+      await owner.deactivate(await owner.addPatient('Rosa Lima')).expect(200)
+
+      // Act
+      const summary = await summaryOf(owner.accountId)
+
+      // Assert
+      expect(summary?.patients).toBe(4)
+    })
+
+    it('AC-2 · counts the appointments of the month that started and are not cancelled', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const start = monthStart()
+      for (let i = 0; i < 3; i++) await appointment(owner, start)
+      await appointment(owner, start, 'cancelled')
+      await appointment(owner, new Date(Date.now() + 60 * 60_000))
+      await appointment(owner, new Date(Date.now() + 2 * 60 * 60_000))
+      await appointment(owner, new Date(start.getTime() - 60_000))
+
+      // Act
+      const summary = await summaryOf(owner.accountId)
+
+      // Assert
+      expect(summary?.appointmentsThisMonth).toBe(3)
+    })
+
+    it('AC-3 · gives the last use of a session of the account', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const last = saoPauloInstant('2026-12-31', '23:30')
+      await t.prisma.session.updateMany({ where: { accountId: owner.accountId }, data: { lastUsedAt: new Date('2026-06-01T12:00:00Z') } })
+      await t.prisma.session.create({ data: { userId: owner.userId, accountId: owner.accountId, lastUsedAt: last } })
+
+      // Act
+      const summary = await summaryOf(owner.accountId)
+
+      // Assert
+      expect(summary?.lastAccessAt).toBe(last.toISOString())
+    })
+
+    it('AC-3 · gives no last access to an account none of whose users ever signed in', async () => {
+      // Arrange
+      const owner = await psychologist()
+      await t.prisma.session.deleteMany({ where: { accountId: owner.accountId } })
+
+      // Act
+      const summary = await summaryOf(owner.accountId)
+
+      // Assert
+      expect(summary?.lastAccessAt).toBeNull()
+    })
+
+    it('AC-4 · each account has only the fields of the contract, and is not cached', async () => {
+      // Arrange
+      const owner = await psychologist()
+
+      // Act
+      const response = await admin.accounts({ size: '100' })
+
+      // Assert
+      const listed = (response.body.accounts as AccountSummary[]).find(({ id }) => id === owner.accountId)
+      expect(Object.keys(listed ?? {}).sort()).toEqual(['active', 'appointmentsThisMonth', 'createdAt', 'email', 'id', 'lastAccessAt', 'name', 'patients'])
+      expect(listed).toMatchObject({ patients: 1, appointmentsThisMonth: 0 })
+      expect(response.headers['cache-control']).toBe('no-store')
+    })
+
+    it('AC-5 · the sign-up keeps the name of the account ready to be searched', async () => {
+      // Act
+      const owner = await psychologist()
+
+      // Assert
+      expect((await account(owner.accountId)).searchKey).toBe('ana souza')
+    })
+
+    it('AC-5 · finds the accounts by the name, ignoring case and accents', async () => {
+      // Arrange
+      const word = tag()
+      const luiza = await named(`Clínica Luíza ${word}`)
+      await named(`Clínica Marta ${word}`)
+
+      // Act
+      const ids = await found({ search: `LUIZA ${word}` })
+
+      // Assert
+      expect(ids).toEqual([luiza.accountId])
+    })
+
+    it('AC-5 · finds the accounts by the e-mail of the owner, ignoring case', async () => {
+      // Arrange
+      const owner = await psychologist()
+
+      // Act
+      const ids = await found({ search: owner.email.toUpperCase() })
+
+      // Assert
+      expect(ids).toEqual([owner.accountId])
+    })
+
+    it.each([
+      ['100%', '1000'],
+      ['a_b', 'axb'],
+    ])('AC-5 · searches %s as text, not finding %s', async (literally, wildcard) => {
+      // Arrange
+      const word = tag()
+      const match = await named(`Sala ${literally} ${word}`)
+      await named(`Sala ${wildcard} ${word}`)
+
+      // Act
+      const ids = await found({ search: `${literally} ${word}` })
+
+      // Assert
+      expect(ids).toEqual([match.accountId])
+    })
+
+    it('AC-6 · shows only the deactivated accounts', async () => {
+      // Arrange
+      const word = tag()
+      await named(`Clínica Ativa ${word}`)
+      const deactivated = await named(`Clínica Parada ${word}`, { active: false })
+
+      // Act
+      const ids = await found({ search: word, status: 'deactivated' })
+
+      // Assert
+      expect(ids).toEqual([deactivated.accountId])
+    })
+
+    it('AC-7 · shows the accounts created in the period, in Brasília', async () => {
+      // Arrange
+      const word = tag()
+      await named(`Antes ${word}`, { createdAt: new Date('2026-03-01T02:59:00Z') })
+      const first = await named(`Primeira ${word}`, { createdAt: new Date('2026-03-01T03:00:00Z') })
+      const last = await named(`Última ${word}`, { createdAt: new Date('2026-04-01T02:59:00Z') })
+      await named(`Depois ${word}`, { createdAt: new Date('2026-04-01T03:00:00Z') })
+
+      // Act
+      const ids = await found({ search: word, from: '2026-03-01', to: '2026-03-31' })
+
+      // Assert
+      expect(ids).toEqual([last.accountId, first.accountId])
+    })
+
+    it('AC-7 · a blank side of the period stays open', async () => {
+      // Arrange
+      const word = tag()
+      await named(`Antes ${word}`, { createdAt: new Date('2026-03-01T02:59:00Z') })
+      const after = await named(`Depois ${word}`, { createdAt: new Date('2026-04-01T03:00:00Z') })
+
+      // Act
+      const ids = await found({ search: word, from: '2026-03-01', to: '' })
+
+      // Assert
+      expect(ids).toEqual([after.accountId])
+    })
+
+    it('AC-8 · combines the filters, and the total counts only the accounts that match all of them', async () => {
+      // Arrange
+      const word = tag()
+      await named(`Clínica ${word}`, { createdAt: new Date('2026-03-10T12:00:00Z') })
+      await named(`Clínica ${word}`, { active: false, createdAt: new Date('2026-03-10T12:00:00Z') })
+      const match = await named(`Clínica ${word}`, { active: false, createdAt: new Date('2026-05-10T12:00:00Z') })
+
+      // Act
+      const response = await admin.accounts({ search: word, status: 'deactivated', from: '2026-05-01', size: '100' })
+
+      // Assert
+      expect(response.body).toMatchObject({ total: 1, accounts: [{ id: match.accountId }] })
+    })
+
+    it.each([
+      [{ from: '2026-04-01', to: '2026-03-31' }, { to: PLATFORM_ADMIN_MESSAGES.period }],
+      [{ from: '2026-02-30' }, { from: 'Informe uma data válida.' }],
+      [{ status: 'all' }, { status: 'Escolha uma situação válida.' }],
+      [{ search: 'a'.repeat(201) }, { search: 'Informe uma busca de até 200 caracteres.' }],
+    ])('AC-11 · answers 400 to %o, with the message of the field', async (query, fields) => {
+      // Act
+      const response = await admin.accounts(query)
+
+      // Assert
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({ message: 'Confira os campos destacados.', fields })
+    })
+
+    it('AC-13 · the answer of a change keeps the counts', async () => {
+      // Arrange
+      const owner = await psychologist()
+      await owner.addPatient('João Lima')
+
+      // Act
+      const response = await admin.setActive(owner.accountId, false)
+
+      // Assert
+      expect(response.body).toMatchObject({ active: false, patients: 2, appointmentsThisMonth: 0, lastAccessAt: expect.any(String) })
+    })
+
+    it('AC-14 · refuses the filtered list to a psychologist', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const { session } = await withPassword(owner)
+
+      // Act
+      const response = await session.accounts({ search: 'ana', status: 'active', from: '2026-01-01' })
+
+      // Assert
+      expect(response.status).toBe(403)
+      expect(response.body).toEqual(NO_ACCESS)
+    })
+
+    it('AC-14 · answers 401 to the filtered list without a token', async () => {
+      // Act
+      const response = await request(t.app.getHttpServer()).get('/api/platform-admin/accounts').query({ status: 'deactivated' })
+
+      // Assert
+      expect(response.status).toBe(401)
+      expect(response.body).toEqual(SIGN_IN_REQUIRED)
     })
   })
 
