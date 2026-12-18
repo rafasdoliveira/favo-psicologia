@@ -105,7 +105,7 @@ export function AccountsPage() {
       <h1 ref={title} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
         Contas
       </h1>
-      {error && <FormAlert>{error}</FormAlert>}
+      {error ? <FormAlert>{error}</FormAlert> : null}
       {/* Always the same tree: the filters keep what is being typed while the list under them changes */}
       <Paged list={list ?? { total: 0, page: 1, size: PAGE_SIZE }} onPage={openPage}>
         <div className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -208,11 +208,11 @@ function AccountFilters({ current, invalid, onChange, searchField }: Readonly<Ac
 
   const dateError = periodError || invalid.from || invalid.to
   const message = (id: string, text: string | undefined) =>
-    text && (
+    text ? (
       <p id={id} role="alert" className="text-xs text-danger">
         {text}
       </p>
-    )
+    ) : null
 
   return (
     <div className="flex flex-wrap items-start gap-3 border-b border-line p-4">
@@ -241,11 +241,11 @@ function AccountFilters({ current, invalid, onChange, searchField }: Readonly<Ac
           className={selectStyles}
         >
           {/* Without it, a status of the address that is not valid would look like "Todas", which then could not be chosen */}
-          {invalid.status && (
+          {invalid.status ? (
             <option value={current.status} disabled hidden>
               Escolha
             </option>
-          )}
+          ) : null}
           {STATUS_OPTIONS.map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -271,7 +271,7 @@ function AccountFilters({ current, invalid, onChange, searchField }: Readonly<Ac
             </div>
           ))}
         </div>
-        {dateError && <div className="mt-1.5">{message('accounts-period-error', dateError)}</div>}
+        {dateError ? <div className="mt-1.5">{message('accounts-period-error', dateError)}</div> : null}
       </fieldset>
     </div>
   )
