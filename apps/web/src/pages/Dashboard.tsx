@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { AdminRoutes } from '@/pages/admin/AdminRoutes'
 import { FinancesPage } from '@/pages/finances/FinancesPage'
@@ -7,6 +8,7 @@ import { SupportRoutes } from '@/pages/support/SupportRoutes'
 import { BarChart3, Brain, CalendarDays, Inbox, Users, MessageCircle, Wallet } from 'lucide-react'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/AppSidebar'
+import { SignOutButton, SignOutFailure, useSignOut } from '@/components/SignOut'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLeave } from '@/hooks/useUnsavedChanges'
@@ -50,6 +52,10 @@ function DashboardLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const leave = useLeave()
+  const signOut = useSignOut()
+  const { clear } = signOut
+  // The failure talks about the page where she tried: another page does not keep it
+  useEffect(() => clear(), [location.pathname, clear])
   const tabs = isAdmin ? ADMIN_TABS : PSYCHOLOGIST_TABS
   const current = tabs.find((tab) => isUnder(location.pathname, tab.path))
   // Also the screens of the other role: an admin never stays at a patient's address (SPEC-014, AC-11 and AC-12)
@@ -73,16 +79,26 @@ function DashboardLayout() {
         </header>
 
         {/* ── Mobile header ── */}
-        <header className="flex md:hidden print:!hidden sticky top-0 z-10 h-14 shrink-0 items-center gap-2.5 border-b border-line bg-surface px-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/25">
-            <Brain className="h-4 w-4 text-primary-strong" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-ink leading-tight">Favo</p>
-            <p className="text-xs text-muted leading-tight">Agenda Psicológica</p>
-          </div>
-          <span className="ml-auto text-xs text-muted font-medium">{current.label}</span>
-        </header>
+        {/* Sticky with the failure of a sign-out, which is seen wherever the page was scrolled to */}
+        <div className="md:hidden print:!hidden sticky top-0 z-10">
+          <header className="flex print:!hidden h-14 shrink-0 items-center gap-2.5 border-b border-line bg-surface px-4">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/25">
+              <Brain className="h-4 w-4 text-primary-strong" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-ink leading-tight">Favo</p>
+              <p className="text-xs text-muted leading-tight">Agenda Psicológica</p>
+            </div>
+            <span className="ml-auto text-xs text-muted font-medium">{current.label}</span>
+            {/* The sidebar, with its "Sair", is hidden on a phone (#83); the padding makes a target of 32 px */}
+            <SignOutButton onConfirm={signOut.confirm} className="-mr-2 p-2" />
+          </header>
+          {signOut.failed && (
+            <div className="border-b border-line bg-surface px-4 py-2">
+              <SignOutFailure />
+            </div>
+          )}
+        </div>
 
         {/* ── Content ── */}
         <div className="flex-1 p-4 md:p-6 pb-24 md:pb-6 print:!p-0">
