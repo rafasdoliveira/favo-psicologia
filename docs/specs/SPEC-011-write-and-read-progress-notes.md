@@ -130,7 +130,7 @@ Tests: `packages/shared/src/progress-notes.test.ts` (shared), `apps/api/test/pro
 | AC-10 | e2e · AC-10 (2); web · AC-10 |
 | AC-11 | e2e · AC-11 (9); web · AC-11 (2) |
 | AC-12 | web · AC-12 (5), and SPEC-011 AC-12 of `Dashboard.test.tsx` (menu) |
-| AC-13 | e2e · AC-13; web · AC-13 |
+| AC-13 | e2e · AC-13; web · AC-13, and the timeline by month of #94 (3) |
 | AC-14 | e2e · AC-14; web · AC-14 (2) |
 | AC-15 | e2e · AC-15; web · AC-15 |
 | AC-16 | shared · AC-16 (2); web · AC-16 (2) |

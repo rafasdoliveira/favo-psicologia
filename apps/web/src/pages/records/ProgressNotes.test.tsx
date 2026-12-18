@@ -421,6 +421,58 @@ describe('progress notes', () => {
       expect(within(second).queryByRole('link', { name: 'Ver atendimento' })).not.toBeInTheDocument()
     })
 
+    it('#94 · groups the notes of the page by the month of the session, the most recent first', async () => {
+      // Arrange
+      vi.spyOn(progressNotesApi, 'list').mockResolvedValue(
+        progressNoteList([progressNote(9), progressNote(2), progressNote(25, { id: 'n-nov', sessionAt: '2026-11-25T17:00:00.000Z' })]),
+      )
+
+      // Act
+      open('/patients/p2/notes')
+
+      // Assert
+      const [december, november] = await screen.findAllByRole('region', { name: /de 2026$/ })
+      expect(december).toHaveAccessibleName('dezembro de 2026')
+      expect(within(december).getAllByRole('heading', { level: 3 }).map((item) => item.textContent)).toEqual(['09/12/2026, 14:00', '02/12/2026, 14:00'])
+      expect(november).toHaveAccessibleName('novembro de 2026')
+      expect(within(november).getByRole('heading', { level: 3 })).toHaveTextContent('25/11/2026, 14:00')
+      expect(within(within(december).getAllByRole('article')[0]).getByText('quarta-feira')).toBeInTheDocument()
+    })
+
+    it('#94 · a session late on the last night of a month belongs to that month in Brasília', async () => {
+      // Arrange
+      vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList([progressNote(1, { sessionAt: '2026-12-01T01:30:00.000Z' })]))
+
+      // Act
+      open('/patients/p2/notes')
+
+      // Assert
+      const [month] = await screen.findAllByRole('region', { name: /de 2026$/ })
+      expect(month).toHaveAccessibleName('novembro de 2026')
+      expect(within(month).getByRole('heading', { level: 3 })).toHaveTextContent('30/11/2026, 22:30')
+    })
+
+    it('#94 · the summary shows how many notes there are and the first and last sessions, without any text', async () => {
+      // Arrange
+      vi.spyOn(progressNotesApi, 'list').mockImplementation(async (_, { page, size }) => {
+        if (size === 1) return progressNoteList([page === 1 ? progressNote(16) : progressNote(3, { sessionAt: '2026-03-03T17:00:00.000Z' })], { total: 23, page, size })
+        return progressNoteList([progressNote(16), progressNote(9)], { total: 23, page, size })
+      })
+
+      // Act
+      open('/patients/p2/notes')
+
+      // Assert
+      const summary = await screen.findByRole('list', { name: 'Resumo das evoluções' })
+      await waitFor(() => expect(within(summary).getByText('03/03/2026')).toBeInTheDocument())
+      expect(within(summary).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'Evoluções23',
+        'Primeira sessão03/03/2026',
+        'Última sessão16/12/2026',
+      ])
+      expect(progressNotesApi.list).toHaveBeenCalledWith('p2', { page: 23, size: 1 })
+    })
+
     it('AC-14 · shows 20 and goes to the next ones', async () => {
       // Arrange
       vi.spyOn(progressNotesApi, 'list').mockImplementation(async (_, { page }) =>
@@ -436,7 +488,8 @@ describe('progress notes', () => {
       expect(await screen.findByText('Sessão do dia 2.')).toBeInTheDocument()
       expect(path()).toBe('/patients/p2/notes?page=2')
       expect(screen.getByRole('button', { name: 'Anterior' })).toBeEnabled()
-      expect(progressNotesApi.list).toHaveBeenLastCalledWith('p2', { page: 2, size: 20 })
+      // The summary asks for its own pages, of one note each
+      expect(progressNotesApi.list).toHaveBeenCalledWith('p2', { page: 2, size: 20 })
     })
 
     it('AC-14 · a page past the end shows the last one', async () => {
