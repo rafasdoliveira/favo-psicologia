@@ -5,6 +5,7 @@ ALTER TABLE "accounts" ADD COLUMN     "search_key" TEXT;
 -- a name with another accent (Å, ÿ) keeps it, and is found only with it
 UPDATE "accounts" SET "search_key" = btrim(regexp_replace(lower(translate("name",
   'ÁÀÂÃÄáàâãäÉÈÊËéèêëÍÌÎÏíìîïÓÒÔÕÖóòôõöÚÙÛÜúùûüÇçÑñ',
-  'AAAAAaaaaaEEEEeeeeIIIIiiiiOOOOOoooooUUUUuuuuCcNn')), '\s+', ' ', 'g'));
+  'AAAAAaaaaaEEEEeeeeIIIIiiiiOOOOOoooooUUUUuuuuCcNn')), '\s+', ' ', 'g'))
+WHERE "search_key" IS NULL;
 
 ALTER TABLE "accounts" ALTER COLUMN "search_key" SET NOT NULL;
