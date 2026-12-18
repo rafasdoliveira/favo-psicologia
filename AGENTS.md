@@ -60,7 +60,7 @@ Run from the repository root; `pnpm --filter @favo/api <script>` (or `@favo/web`
 | Install dependencies      | `pnpm install` (also generates the Prisma client) |
 | Local database            | `docker compose up -d` (PostgreSQL on port 5432) |
 | Apply the migrations      | `pnpm --filter @favo/api prisma:migrate` (creates one when the schema changed) |
-| Run locally               | `pnpm dev` (API on 3001, web on 5173 with `/api` proxied to the API) |
+| Run locally               | `pnpm dev` (builds `packages/shared` and the Prisma client first, then watches the shared package; API on 3001, web on 5173 with `/api` proxied to the API) |
 | Tests (single run)        | `pnpm test` (Jest and `vitest run`; never the watch mode) |
 | API e2e tests             | `pnpm test:e2e` (needs the database and `DATABASE_URL`) |
 | One test file             | `pnpm --filter @favo/api test -- <file>` or `pnpm --filter @favo/web test -- <file>` |
@@ -84,7 +84,7 @@ Run from the repository root; `pnpm --filter @favo/api <script>` (or `@favo/web`
 - Files in kebab-case with the Nest suffix (`patients.service.ts`, `patients.controller.ts`); classes in PascalCase; Prisma models in PascalCase mapped to snake_case tables (`@@map`)
 - Every query is filtered by the account of the authenticated user in the service; a route never trusts an account or user id sent by the client
 - Every API route requires the access token (global `AccessTokenGuard`); only `@Public()` routes answer without it. A route is for who has an account; the ones of the platform admin say so with `@For('platform-admin')`, and the user and account come from `@Auth()`, never from the request body
-- Input is validated in the API with the schema of `packages/shared` (`SchemaValidationPipe`), which answers `400` with `{ message, fields }`; the web validates with the same schema, only for the user's convenience. After changing `packages/shared`, run `pnpm --filter @favo/shared build` so the API and the web see it
+- Input is validated in the API with the schema of `packages/shared` (`SchemaValidationPipe`), which answers `400` with `{ message, fields }`; the web validates with the same schema, only for the user's convenience. After changing `packages/shared`, run `pnpm --filter @favo/shared build` so the API and the web see it (`pnpm dev` does it by itself while it runs)
 - Errors: services throw Nest HTTP exceptions with a message for the user; an unexpected error reaches the client as a generic 500, with the detail only in the server log (without personal data)
 - Dates are stored in UTC (`timestamptz`) and shown in `America/Sao_Paulo`; money is `Decimal` in the database and is never a float in calculations
 
