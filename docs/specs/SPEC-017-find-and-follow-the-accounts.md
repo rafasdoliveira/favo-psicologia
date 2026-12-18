@@ -1,6 +1,6 @@
 # SPEC-017 · Find the accounts and follow their use as the platform admin
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-18
@@ -85,3 +85,29 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `119-find-and-follow-the-accounts`. Tests: `apps/api/test/platform-admin-accounts.e2e-spec.ts` (e2e, "finding and following the accounts"), `packages/shared/src/platform-admin.test.ts` (schema) and `apps/web/src/pages/admin/AccountsPage.test.tsx` (web, "finding and following the accounts"), besides the ones named in the table.
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | web · AC-1 (2) | ✅ |
+| AC-2 | e2e · AC-2 (2); web · AC-2 | ✅ |
+| AC-3 | e2e · AC-3 (2); web · AC-3 (2) | ✅ |
+| AC-4 | e2e · AC-4; SPEC-014 e2e · AC-14 (2), with the new fields | ✅ |
+| AC-5 | e2e · AC-5 (5); schema · AC-5; web · AC-5 | ✅ |
+| AC-6 | e2e · AC-6; schema · AC-6 (3); web · AC-6 | ✅ |
+| AC-7 | e2e · AC-7 (2); schema · AC-7 (3); web · AC-7 | ✅ |
+| AC-8 | e2e · AC-8; web · AC-8 (2) | ✅ |
+| AC-9 | web · AC-9 (2); SPEC-014 web · AC-6 "without accounts" | ✅ |
+| AC-10 | web · AC-10; the page past the end of SPEC-014 (web · AC-6) | ✅ |
+| AC-11 | e2e · AC-11 (4); schema · AC-11 (4); web · AC-11 (3) | ✅ |
+| AC-12 | web · AC-12; SPEC-014 web · AC-5 | ✅ 👁 |
+| AC-13 | e2e · AC-13; web · AC-13 | ✅ |
+| AC-14 | e2e · AC-14 (2) | ✅ |
+| AC-15 | web · AC-15 (2) | ✅ |
+
+- **AC-12, checked by eye:** at 360 px the cards do not scroll sideways (screenshots of 360, 768, 1024 and 1440 px). At 1024 px, beside the open menu, the 8 columns do not all fit: the table scrolls inside its surface, never the page.
+- The search by name uses `accounts.search_key`, written by the sign-up; the migration fills it for the accounts that already existed, with the accented letters of Portuguese. The e-mail of the owner is searched as it is, ignoring case.
+- After a deactivation or a reactivation, the lists are marked stale and read again only when opened again or when the window gets the focus back (AC-13); a list already on its way is asked for again, as before.
