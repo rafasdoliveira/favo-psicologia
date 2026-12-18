@@ -10,7 +10,7 @@ Rules for this file:
 
 ## Frontend brought from the prototype
 
-- `apps/web` came from the prototype; every screen now uses the new API (SPEC-001 to SPEC-015), inside the dashboard, which sends a psychologist from `/` to `/schedule` and a platform admin to `/admin/accounts`. A path under one of the addresses of the menu (e.g. `/patients`) that matches none of their routes shows an empty panel.
+- `apps/web` came from the prototype; every screen now uses the new API (SPEC-001 to SPEC-016), inside the dashboard, which sends a psychologist from `/` to `/schedule` and a platform admin to `/admin/accounts`. A path under one of the addresses of the menu (e.g. `/patients`) that matches none of their routes shows an empty panel.
 - The prototype's "Novo registro" and "Atendimentos" tabs, which mixed schedule and payment, were replaced by `/schedule` (SPEC-005); each appointment has its fee and payment (SPEC-007), and the totals and the filter by payment are in `/finances` and in the page of the patient (SPEC-008).
 - The patient pickers of the schedule (form and filter) and of the finances (filter) load only the first 100 patients; a search picker is #40.
 - The anamnesis is filled in from the patient's page (SPEC-009) and, once finished, corrected with its versions kept, and printed (SPEC-010). The browser's back button leaves it without asking, losing the section being typed or, in a correction, everything typed (SPEC-009, risks); so does a session ended in another tab (#56).

@@ -4,7 +4,7 @@ import { FinancesPage } from '@/pages/finances/FinancesPage'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { ScheduleRoutes } from '@/pages/schedule/ScheduleRoutes'
 import { SupportRoutes } from '@/pages/support/SupportRoutes'
-import { Brain, CalendarDays, Inbox, Users, MessageCircle, Wallet } from 'lucide-react'
+import { BarChart3, Brain, CalendarDays, Inbox, Users, MessageCircle, Wallet } from 'lucide-react'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/AppSidebar'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
@@ -30,6 +30,7 @@ const PSYCHOLOGIST_TABS: Tab[] = [
 const ADMIN_TABS: Tab[] = [
   { id: 'contas', path: '/admin/accounts', label: 'Contas', icon: Users },
   { id: 'chamados', path: '/admin/tickets', label: 'Chamados', icon: Inbox },
+  { id: 'uso', path: '/admin/usage', label: 'Uso', icon: BarChart3 },
 ]
 
 function isUnder(pathname: string, path: string) {

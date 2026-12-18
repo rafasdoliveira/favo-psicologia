@@ -1,16 +1,16 @@
 # SPEC-016 · See the usage numbers of the platform
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-17
 - **Date:** 2026-12-17
 - **User story:** US-008 (#18)
-- **Issue:** —
+- **Issue:** #80
 - **Type:** feat
 - **Area:** `apps/api` (`platform-admin`), `packages/shared`, `apps/web` (page `/admin/usage`)
 - **Source:** US-008 (#18); code of `apps/api` and `apps/web` (checked on 2026-12-17)
-- **Related ADRs:** ADR-023
+- **Related ADRs:** ADR-023, ADR-026 (proposed)
 
 ## Problem
 
@@ -59,6 +59,30 @@ Proposed by the agent and confirmed by the owner at the approval (2026-12-17); n
 - **Only appointments that already started count (AC-3):** a series scheduled for the whole year would otherwise look like use. The number of a past month can still change, when an appointment is cancelled or recorded later.
 - With very few accounts, the total comes close to the number of one psychologist. It tells how much she works, never about whom, so it stays within ADR-023.
 - ADR-023 says that the admin routes query only account, user and ticket data, and also that the admin sees aggregate usage numbers. This route is the one exception: it counts appointments and reads no other attribute of them.
+
+## Implementation
+
+Branch `80-see-the-usage-numbers`. Tests: `apps/api/test/platform-admin-usage.e2e-spec.ts` (e2e) and `apps/web/src/pages/admin/UsagePage.test.tsx` (web), besides the ones named in the table.
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | e2e · AC-1; web · AC-1 | ✅ |
+| AC-2 | e2e · AC-2 (2); web · AC-2 | ✅ |
+| AC-3 | e2e · AC-3; web · AC-3 | ✅ |
+| AC-4 | e2e · AC-4 | ✅ |
+| AC-5 | e2e · AC-5; unit · AC-5; web · AC-5 | ✅ |
+| AC-6 | e2e · AC-6 | ✅ |
+| AC-7 | e2e · AC-7 (2) | ✅ |
+| AC-8 | web · AC-8 (3) | ✅ |
+
+The "Uso" item of the menu is tested in `Dashboard.test.tsx` · SPEC-016.
+
+Notes:
+
+- The numbers are of the whole platform, and the other e2e files store accounts and appointments at the same time. So the tests of AC-1 to AC-5 read them before and after their own data inside one transaction with repeatable read, which is undone at the end: they see only what they stored.
+- Counting the appointments goes beyond the data ADR-023 lets the admin routes query; ADR-026, proposed, records it.
+- The months are counted in the database, by the start of the appointment in `America/Sao_Paulo`, from the first instant of the oldest month up to now.
+- "A platform without any account" (AC-5) is proven by a unit test (`apps/api/src/platform-admin/usage.service.spec.ts`), and a month without appointments by the months of 1990 in the e2e, when there is no data of any test.
 
 ---
 

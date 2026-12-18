@@ -87,3 +87,15 @@ export interface PlatformTicketList {
 export interface PlatformTicket extends PlatformTicketSummary {
   messages: SupportMessage[]
 }
+
+// ── Usage numbers of the platform (SPEC-016) ───────────────────────────────
+
+export const USAGE_MONTHS = 12
+
+/** Totals of the whole platform, never by account, psychologist or patient (AC-6, ADR-023). */
+export interface PlatformUsage {
+  accounts: number
+  activeAccounts: number
+  /** The last 12 months in Brasília, the current one first; `month` is `YYYY-MM`. */
+  appointments: { month: string; count: number }[]
+}
