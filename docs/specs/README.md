@@ -22,3 +22,4 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-014](SPEC-014-manage-accounts-as-the-platform-admin.md) | Sign in as the platform admin and manage the accounts | US-008 (#18) | implemented | #78 |
 | [SPEC-015](SPEC-015-answer-and-close-support-tickets.md) | Answer and close support tickets | US-008 (#18) | implemented | #79 |
 | [SPEC-016](SPEC-016-see-the-usage-numbers.md) | See the usage numbers of the platform | US-008 (#18) | implemented | #80 |
+| [SPEC-017](SPEC-017-find-and-follow-the-accounts.md) | Find the accounts and follow their use as the platform admin | US-009 (#117) | approved | — |
