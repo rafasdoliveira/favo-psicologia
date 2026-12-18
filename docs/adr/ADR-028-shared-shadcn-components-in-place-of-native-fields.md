@@ -1,10 +1,10 @@
 # ADR-028 · Build the lists and fields of the web app from shared shadcn/ui components, in place of native elements
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-18
 - **Deciders:** project owner
 - **Proposed by:** @rafasdoliveira (written by the agent from the owner's review of 2026-12-18)
-- **Accepted by:** —
+- **Accepted by:** @rafasdoliveira, 2026-12-18
 - **Related:** #123, #124, #125, #126, #127, #128, #40, `docs/agents/design.md`
 
 ## Context
