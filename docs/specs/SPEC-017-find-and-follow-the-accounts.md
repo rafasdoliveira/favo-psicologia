@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-18
 - **Date:** 2026-12-18
 - **User story:** US-009 (#117)
-- **Issue:** —
+- **Issue:** #119
 - **Type:** feat
 - **Area:** `apps/api` (`platform-admin`), `packages/shared` (`platform-admin`), `apps/web` (`/admin/accounts`)
 - **Source:** US-009 (#117), asked by the owner on 2026-12-18; code of `apps/api` and `apps/web` (checked on 2026-12-18)
