@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { BarChart3, Brain, CalendarDays, Inbox, Users, LogOut, MessageCircle, Wallet } from 'lucide-react'
+import { BarChart3, Brain, CalendarDays, Inbox, Users, MessageCircle, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Sidebar, SidebarHeader, SidebarContent, SidebarFooter,
@@ -7,13 +6,8 @@ import {
   SidebarMenu, SidebarMenuItem, SidebarMenuButton,
   useSidebar,
 } from '@/components/ui/sidebar'
-import {
-  AlertDialog, AlertDialogTrigger, AlertDialogContent,
-  AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogAction, AlertDialogCancel, buttonStyles,
-} from '@/components/ui/index'
+import { SignOutButton, SignOutFailure, useSignOut } from '@/components/SignOut'
 import { useAuth } from '@/contexts/AuthContext'
-import { useLeave } from '@/hooks/useUnsavedChanges'
 import { cn } from '@/lib/utils'
 
 interface NavItem {
@@ -72,14 +66,8 @@ interface AppSidebarProps {
 
 export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
   const { open } = useSidebar()
-  const { user, isAdmin, signOut } = useAuth()
-  const leave = useLeave()
-  const [signOutFailed, setSignOutFailed] = useState(false)
-
-  const handleSignOut = () => {
-    setSignOutFailed(false)
-    signOut().catch(() => setSignOutFailed(true))
-  }
+  const { user, isAdmin } = useAuth()
+  const signOut = useSignOut()
 
   const nav = isAdmin ? NAV_ADMIN : NAV_BASE
   const inicialNome = user?.name.charAt(0).toUpperCase() ?? 'U'
@@ -141,47 +129,12 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
             <p className="text-xs font-medium text-body whitespace-nowrap truncate">{user?.name}</p>
             <p className="text-xs text-muted whitespace-nowrap truncate">{perfilLabel}</p>
           </div>
-          {open && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <button
-                  title="Sair"
-                  aria-label="Sair"
-                  className="ml-auto shrink-0 text-muted hover:text-ink transition-colors"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Sair da conta</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Tem certeza que deseja sair? Você precisará fazer login novamente para acessar o sistema.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel asChild>
-                    <button className={buttonStyles({ variant: 'outline' })}>
-                      Cancelar
-                    </button>
-                  </AlertDialogCancel>
-                  <AlertDialogAction asChild>
-                    <button
-                      onClick={() => leave(handleSignOut)}
-                      className={buttonStyles({ variant: 'destructive' })}
-                    >
-                      Sair
-                    </button>
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
+          {open && <SignOutButton onConfirm={signOut.confirm} className="ml-auto" />}
         </div>
-        {signOutFailed && (
-          <p role="alert" className="px-3 pb-2 text-xs text-danger">
-            Não foi possível sair. Verifique sua conexão e tente de novo.
-          </p>
+        {signOut.failed && (
+          <div className="px-3 pb-2">
+            <SignOutFailure compact />
+          </div>
         )}
       </SidebarFooter>
     </Sidebar>
