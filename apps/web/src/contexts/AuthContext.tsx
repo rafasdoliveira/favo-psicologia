@@ -4,15 +4,18 @@ import { useNavigate } from 'react-router-dom'
 import { SESSION_MESSAGES } from '@favo/shared'
 import type { SessionUser, SignInInput } from '@favo/shared'
 import { ApiRequestError, authApi, refreshSession, session, SESSION_EXPIRED_EVENT } from '@/lib/api'
-import { dismissNotices } from '@/components/ui/sonner'
+import { dismissNotices, notifyInfo, notifyWarning } from '@/components/ui/sonner'
+
+// Every request that waited on the refresh that failed tells that the session ended: one toast says it for all
+const SESSION_ENDED = 'session-ended'
 
 interface AuthContextValue {
   user: SessionUser | null
   /** Chooses the screens only: who may do what is decided by the API (SPEC-014). */
   isAdmin: boolean
   isLoading: boolean
-  /** A message for the sign-in screen: the session expired or the person signed out. */
-  notice: string | null
+  /** The session expired or the person signed out, which the sign-in announced in a toast. */
+  sessionEnded: boolean
   signIn: (input: SignInInput) => Promise<void>
   /** Rejects, keeping the session, when the API could not end it. */
   signOut: () => Promise<void>
@@ -31,18 +34,19 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
   const navigate = useNavigate()
   const [user, setUser] = useState<SessionUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [sessionEnded, setSessionEnded] = useState(false)
 
   // Straight to /sign-in, without a next: on a shared computer the next person must not land on the
   // previous one's page (AC-8)
   const forget = useCallback(
-    (message: string | null) => {
+    (announce: (message: string, id: string) => void, message: string) => {
       session.clear()
       dismissNotices()
       setUser(null)
-      setNotice(message)
+      setSessionEnded(true)
       queryClient.clear()
       navigate('/sign-in', { replace: true })
+      announce(message, SESSION_ENDED)
     },
     [queryClient, navigate],
   )
@@ -53,13 +57,15 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
       .then((response) => setUser(response.user))
       .catch((error: unknown) => {
         const ended = error instanceof ApiRequestError && error.body.reason === 'session-expired'
-        if (ended) setNotice(SESSION_MESSAGES.sessionExpired)
+        if (!ended) return
+        setSessionEnded(true)
+        notifyWarning(SESSION_MESSAGES.sessionExpired, SESSION_ENDED)
       })
       .finally(() => setIsLoading(false))
   }, [])
 
   useEffect(() => {
-    const handle = () => forget(SESSION_MESSAGES.sessionExpired)
+    const handle = () => forget(notifyWarning, SESSION_MESSAGES.sessionExpired)
     window.addEventListener(SESSION_EXPIRED_EVENT, handle)
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handle)
   }, [forget])
@@ -67,7 +73,8 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
   const signIn = useCallback(async (input: SignInInput) => {
     const response = await authApi.signIn(input)
     session.set(response.accessToken)
-    setNotice(null)
+    dismissNotices()
+    setSessionEnded(false)
     setUser(response.user)
   }, [])
 
@@ -78,12 +85,12 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
       // Signing out only on screen would leave the cookie working for whoever uses the browser next
       if (!(error instanceof ApiRequestError && error.status === 401)) throw error
     }
-    forget(SESSION_MESSAGES.signedOut)
+    forget(notifyInfo, SESSION_MESSAGES.signedOut)
   }, [forget])
 
   const value = useMemo(
-    () => ({ user, isAdmin: user?.platformAdmin ?? false, isLoading, notice, signIn, signOut }),
-    [user, isLoading, notice, signIn, signOut],
+    () => ({ user, isAdmin: user?.platformAdmin ?? false, isLoading, sessionEnded, signIn, signOut }),
+    [user, isLoading, sessionEnded, signIn, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

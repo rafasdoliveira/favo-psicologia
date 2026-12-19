@@ -90,5 +90,5 @@ Notes:
 - An expired link answers `410` and an invalid one `400`, both with `result`, as the confirmation link of SPEC-001. The route validates by hand instead of with `SchemaValidationPipe`, because a body without a token is an invalid link (AC-7) and not a field to fix.
 - AC-3 ends every session at the next refresh; an access token already issued lasts up to 15 minutes (ADR-024).
 - AC-10: `<meta name="referrer" content="no-referrer">` in `index.html` and the header on the Vite dev and preview servers; Google Fonts left `index.html`. The production header comes with the deploy.
-- The "Senha alterada" notice reaches `/sign-in` through the router state, removed after it is read so a reload does not show it again.
+- The "Senha alterada" notice is a toast (`notifySuccess`) shown before opening `/sign-in`, so a reload does not show it again (#129; it was a notice in the card, through the router state, until then).
 - Manual check on 2026-12-14, with the built API, the Vite dev server and Mailpit: forgot, the link e-mail, reset, the notice e-mail with date and time, and sign-in with the new password worked through the `/api` proxy, `/reset-password` answered `Referrer-Policy: no-referrer`, and the API log had neither the e-mail nor the token.

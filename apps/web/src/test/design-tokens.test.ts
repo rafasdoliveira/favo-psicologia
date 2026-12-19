@@ -34,6 +34,8 @@ describe('design tokens', () => {
     ['primary-strong', 'primary-soft'],
     ['danger', 'danger-soft'],
     ['warning', 'warning-soft'],
+    // The icon of a warning toast
+    ['warning', 'surface'],
   ])('%s on %s is readable (4.5:1)', (text, background) => {
     // Act
     const ratio = contrast(text, background)

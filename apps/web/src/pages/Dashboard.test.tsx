@@ -17,7 +17,7 @@ vi.mock('@/contexts/AuthContext', () => ({
     user: { id: 'u1', name: 'Ana Souza' },
     isAdmin: role.isAdmin,
     isLoading: false,
-    notice: null,
+    sessionEnded: false,
     signIn: vi.fn<() => Promise<void>>(),
     signOut,
   }),

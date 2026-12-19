@@ -4,6 +4,7 @@ import { AUTH_MESSAGES, PASSWORD_RESET_MESSAGES, resetPasswordSchema, validate }
 import { AuthLayout, buttonLink, FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { Button } from '@/components/ui/index'
+import { notifySuccess } from '@/components/ui/sonner'
 import { useResetPassword } from '@/hooks/mutations/useResetPassword'
 import { ApiRequestError } from '@/lib/api'
 
@@ -33,7 +34,10 @@ export function ResetPasswordPage() {
     if (!result.success) return refuse(result.fields)
     setFields({})
     reset.mutate(result.data, {
-      onSuccess: (response) => navigate('/sign-in', { replace: true, state: { notice: response.message } }),
+      onSuccess: (response) => {
+        notifySuccess(response.message)
+        navigate('/sign-in', { replace: true })
+      },
       onError: (error) => {
         if (!(error instanceof ApiRequestError)) return setFormError(AUTH_MESSAGES.unexpected)
         if (error.body.result === 'expired' || error.body.result === 'invalid') return setLinkError(error.message)
