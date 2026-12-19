@@ -141,7 +141,9 @@ Decided by the owner on 2026-12-17, **not applied yet**: until its issue or spec
 | -------- | ---------------- |
 | Anamnesis | A vertical stepper with the state of each section; on the phone, "Seção 3 de 10" with a progress bar and the list to jump |
 | Page of the patient | A summary always visible beside the tabs Visão geral, Anamnese, Evoluções and Financeiro |
-| Lists | Tables with TanStack Table in patients, support and finances; on the phone each row becomes a card (done in the accounts of the admin, without TanStack Table, SPEC-017) |
+| Lists | One `DataTable` on TanStack Table in every list, with `Pagination` of 10, 20 or 50 at its foot; on the phone each row becomes a card (done in the accounts of the admin, without TanStack Table, SPEC-017). ADR-028, #124, #125 |
+| Fields | `Select`, `Combobox` with search and `DatePicker` in place of the native `<select>` and `type="date"`; the time stays native. Short forms in `Dialog`, views by a choice in `Tabs`. ADR-028, #126 to #128 |
+| Notices | Warnings and information as toasts; errors stay next to the form (`FormAlert`). Decided on 2026-12-18, #129 |
 | Schedule | A time grid, with blocks as long as the session; one day at a time on the phone |
 | Forms | Short tasks (schedule, reschedule, payment) in a side panel, long ones in a page (the toasts are done, #89) |
 | Start page and menu | "Hoje": sessions of the day, notes to write and pending payments. Menu without groups: Hoje, Agenda, Pacientes, Financeiro, Suporte |
