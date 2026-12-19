@@ -24,6 +24,7 @@ import {
 import { useSetAccountActive } from '@/hooks/mutations/useSetAccountActive'
 import { usePlatformAccountsQuery } from '@/hooks/queries/usePlatformAccounts'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useConfirmFocus } from '@/hooks/useConfirmFocus'
 import { pageQuery, readPage } from '@/lib/page-param'
 import { cn } from '@/lib/utils'
 
@@ -403,14 +404,19 @@ function AccountAction({ account, disabled, onChange }: Readonly<AccountActionPr
       </Button>
     )
   }
+  return <DeactivateAccount account={account} disabled={disabled} onChange={onChange} />
+}
+
+function DeactivateAccount({ account, disabled, onChange }: Readonly<AccountActionProps>) {
+  const focus = useConfirmFocus()
   return (
     <AlertDialog>
-      <AlertDialogTrigger asChild>
+      <AlertDialogTrigger asChild onClick={focus.onOpen}>
         <Button variant="outline" aria-label={`Desativar ${account.name}`} disabled={disabled}>
           Desativar
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={focus.onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{PLATFORM_ADMIN_MESSAGES.confirmDeactivate(account.name)}</AlertDialogTitle>
           <AlertDialogDescription>{PLATFORM_ADMIN_MESSAGES.deactivateEffect}</AlertDialogDescription>
@@ -420,7 +426,10 @@ function AccountAction({ account, disabled, onChange }: Readonly<AccountActionPr
             <Button variant="outline">Cancelar</Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
-            <Button variant="destructive" onClick={() => onChange(account.id, false)}>
+            <Button
+              variant="destructive"
+              onClick={focus.confirm(() => onChange(account.id, false))}
+            >
               Desativar
             </Button>
           </AlertDialogAction>

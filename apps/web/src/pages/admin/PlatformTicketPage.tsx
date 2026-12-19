@@ -23,6 +23,7 @@ import { useAnswerTicket, useCloseTicket } from '@/hooks/mutations/usePlatformTi
 import { usePlatformTicketQuery } from '@/hooks/queries/usePlatformTickets'
 import { platformTicketKeys } from '@/hooks/queryKeys'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
+import { useConfirmFocus } from '@/hooks/useConfirmFocus'
 import { ApiRequestError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { ChoiceField, readFailure } from '@/pages/schedule/form-parts'
@@ -162,14 +163,15 @@ interface CloseTicketProps {
 }
 
 function CloseTicket({ typed, disabled, closing, onConfirm }: Readonly<CloseTicketProps>) {
+  const focus = useConfirmFocus()
   return (
     <AlertDialog>
-      <AlertDialogTrigger asChild>
+      <AlertDialogTrigger asChild onClick={focus.onOpen}>
         <Button variant="outline" disabled={disabled}>
           {closing ? 'Fechando...' : 'Fechar chamado'}
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={focus.onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{PLATFORM_TICKET_MESSAGES.confirmClose}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -181,7 +183,10 @@ function CloseTicket({ typed, disabled, closing, onConfirm }: Readonly<CloseTick
             <Button variant="outline">Cancelar</Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
-            <Button variant="destructive" onClick={onConfirm}>
+            <Button
+              variant="destructive"
+              onClick={focus.confirm(onConfirm)}
+            >
               Fechar chamado
             </Button>
           </AlertDialogAction>

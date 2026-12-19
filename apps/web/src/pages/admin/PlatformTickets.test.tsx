@@ -475,6 +475,18 @@ describe('support tickets of the platform', () => {
       await waitFor(() => expect(screen.getByRole('heading', { name: 'Agenda não abre' })).toHaveFocus())
     })
 
+    it('#128 · giving up closing gives the focus back to the button "Fechar chamado"', async () => {
+      // Arrange
+      const { user } = await openTicket(OPEN_TICKET)
+      await user.click(button('Fechar chamado'))
+
+      // Act
+      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }))
+
+      // Assert
+      await waitFor(() => expect(button('Fechar chamado')).toHaveFocus())
+    })
+
     it('AC-13 · the way to the tickets keeps the list the admin came from', async () => {
       // Arrange
       vi.mocked(platformTicketsApi.get).mockRejectedValue(refused(404, SUPPORT_MESSAGES.notFound))

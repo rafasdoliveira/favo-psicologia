@@ -75,6 +75,8 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Pages of a list | `Paged`, in `apps/web/src/components/Paged.tsx` |
 | History in time, with its summary | `NoteTimeline` and `NotesSummary`, in `apps/web/src/pages/records/NoteTimeline.tsx` |
 | Confirmation | `AlertDialog`, in `apps/web/src/components/ui/index.tsx` |
+| Short form or task over the page (a reply, a payment) | `Dialog`, in `apps/web/src/components/ui/dialog.tsx`: title and description, the button "Fechar janela" (never only "Fechar", which reads as closing a ticket), `DialogClose` for a "Cancelar" of the form, and `unsaved` with the texts of `useUnsavedChanges`, so every way of closing with something typed asks first |
+| Views of one page that change by a choice (statuses of a list) | `Tabs`, in `apps/web/src/components/ui/tabs.tsx`, with `useTabParam` (`apps/web/src/hooks/useTabParam.ts`) keeping the tab in `?tab=`, replacing the entry of the history; the selected tab is told by weight and color, not by the background alone |
 | Leaving with something not saved | `useUnsavedChanges`, in `apps/web/src/hooks/useUnsavedChanges.ts` |
 
 - One main button (`default`) per group of actions; the others are `outline`
@@ -143,7 +145,7 @@ Decided by the owner on 2026-12-17, **not applied yet**: until its issue or spec
 | Anamnesis | A vertical stepper with the state of each section; on the phone, "Seção 3 de 10" with a progress bar and the list to jump |
 | Page of the patient | A summary always visible beside the tabs Visão geral, Anamnese, Evoluções and Financeiro |
 | Lists | One `DataTable` on TanStack Table in every list, with `Pagination` of 10, 20 or 50 at its foot; on the phone each row becomes a card (done in the accounts of the admin, without TanStack Table, SPEC-017). ADR-028, #124, #125 |
-| Fields | `Select`, `Combobox` with search and `DatePicker` in place of the native `<select>` and `type="date"`; the time stays native. Short forms in `Dialog`, views by a choice in `Tabs`. ADR-028, #126 to #128 |
+| Fields | `Select`, `Combobox` with search and `DatePicker` in place of the native `<select>` and `type="date"`; the time stays native. ADR-028, #126 and #127 (`Dialog` and `Tabs` are done, #128) |
 | Schedule | A time grid, with blocks as long as the session; one day at a time on the phone |
 | Forms | Short tasks (schedule, reschedule, payment) in a side panel, long ones in a page (the toasts are done, #89) |
 | Start page and menu | "Hoje": sessions of the day, notes to write and pending payments. Menu without groups: Hoje, Agenda, Pacientes, Financeiro, Suporte |

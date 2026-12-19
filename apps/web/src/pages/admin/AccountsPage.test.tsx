@@ -148,6 +148,30 @@ describe('AccountsPage', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Contas' })).toHaveFocus())
   })
 
+  it('#128 · after a failure to deactivate, the focus goes to the title instead of back to the button', async () => {
+    // Arrange
+    vi.mocked(platformAccountsApi.setActive).mockRejectedValue(new Error('offline'))
+    const { user, dialog } = await askToDeactivate()
+
+    // Act
+    await user.click(within(dialog).getByRole('button', { name: 'Desativar' }))
+
+    // Assert
+    await screen.findByRole('alert')
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Contas' })).toHaveFocus())
+  })
+
+  it('#128 · giving up deactivating gives the focus back to the button "Desativar"', async () => {
+    // Arrange
+    const { user, dialog } = await askToDeactivate()
+
+    // Act
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+
+    // Assert
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Desativar Ana Souza' })).toHaveFocus())
+  })
+
   it('#89 · a new action takes away the toast of the one before, which could be read as its result', async () => {
     // Arrange
     const { user } = open()
