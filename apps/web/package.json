@@ -14,9 +14,10 @@
   "dependencies": {
     "@favo/shared": "workspace:*",
     "@fontsource-variable/figtree": "^5.3.1",
-    "@radix-ui/react-alert-dialog": "^1.1.17",
+    "@radix-ui/react-alert-dialog": "^1.2.6",
     "@radix-ui/react-checkbox": "^1.1.1",
     "@radix-ui/react-collapsible": "^1.1.14",
+    "@radix-ui/react-dialog": "^1.3.6",
     "@radix-ui/react-label": "^2.1.0",
     "@radix-ui/react-separator": "^1.1.0",
     "@radix-ui/react-tabs": "^1.1.0",

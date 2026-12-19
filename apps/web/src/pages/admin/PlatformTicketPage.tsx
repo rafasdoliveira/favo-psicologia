@@ -162,14 +162,16 @@ interface CloseTicketProps {
 }
 
 function CloseTicket({ typed, disabled, closing, onConfirm }: Readonly<CloseTicketProps>) {
+  const confirmed = useRef(false)
   return (
     <AlertDialog>
-      <AlertDialogTrigger asChild>
+      <AlertDialogTrigger asChild onClick={() => (confirmed.current = false)}>
         <Button variant="outline" disabled={disabled}>
           {closing ? 'Fechando...' : 'Fechar chamado'}
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      {/* After confirming, the page puts the focus on the title; the dialog would take it back to the button */}
+      <AlertDialogContent onCloseAutoFocus={(event) => confirmed.current && event.preventDefault()}>
         <AlertDialogHeader>
           <AlertDialogTitle>{PLATFORM_TICKET_MESSAGES.confirmClose}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -181,7 +183,13 @@ function CloseTicket({ typed, disabled, closing, onConfirm }: Readonly<CloseTick
             <Button variant="outline">Cancelar</Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
-            <Button variant="destructive" onClick={onConfirm}>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                confirmed.current = true
+                onConfirm()
+              }}
+            >
               Fechar chamado
             </Button>
           </AlertDialogAction>

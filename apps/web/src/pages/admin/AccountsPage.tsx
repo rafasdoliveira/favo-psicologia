@@ -403,14 +403,20 @@ function AccountAction({ account, disabled, onChange }: Readonly<AccountActionPr
       </Button>
     )
   }
+  return <DeactivateAccount account={account} disabled={disabled} onChange={onChange} />
+}
+
+function DeactivateAccount({ account, disabled, onChange }: Readonly<AccountActionProps>) {
+  const confirmed = useRef(false)
   return (
     <AlertDialog>
-      <AlertDialogTrigger asChild>
+      <AlertDialogTrigger asChild onClick={() => (confirmed.current = false)}>
         <Button variant="outline" aria-label={`Desativar ${account.name}`} disabled={disabled}>
           Desativar
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      {/* After confirming, the page puts the focus on the title; the dialog would take it back to the button */}
+      <AlertDialogContent onCloseAutoFocus={(event) => confirmed.current && event.preventDefault()}>
         <AlertDialogHeader>
           <AlertDialogTitle>{PLATFORM_ADMIN_MESSAGES.confirmDeactivate(account.name)}</AlertDialogTitle>
           <AlertDialogDescription>{PLATFORM_ADMIN_MESSAGES.deactivateEffect}</AlertDialogDescription>
@@ -420,7 +426,13 @@ function AccountAction({ account, disabled, onChange }: Readonly<AccountActionPr
             <Button variant="outline">Cancelar</Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
-            <Button variant="destructive" onClick={() => onChange(account.id, false)}>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                confirmed.current = true
+                onChange(account.id, false)
+              }}
+            >
               Desativar
             </Button>
           </AlertDialogAction>

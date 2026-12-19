@@ -33,9 +33,11 @@ export function buttonStyles({ variant = 'default', size = 'default' }: Pick<But
   )
 }
 
-export function Button({ className, variant, size, ...props }: ButtonProps) {
-  return <button className={cn(buttonStyles({ variant, size }), className)} {...props} />
-}
+// The ref lets a trigger (dialog, menu, tabs) wrap it with `asChild` and give the focus back to it when closing
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, ...props }, ref) => (
+  <button ref={ref} className={cn(buttonStyles({ variant, size }), className)} {...props} />
+))
+Button.displayName = 'Button'
 
 /** The surface of a list; the rows are cut by its rounded corners. */
 export const listStyles = 'divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface'
@@ -151,7 +153,7 @@ export function AlertDialogDescription({ className, ...props }: Readonly<React.C
 }
 
 export function AlertDialogFooter({ className, ...props }: Readonly<React.HTMLAttributes<HTMLDivElement>>) {
-  return <div className={cn('flex justify-end gap-2 mt-6', className)} {...props} />
+  return <div className={cn('mt-6 flex flex-wrap justify-end gap-2', className)} {...props} />
 }
 
 export const AlertDialogAction = AlertDialogPrimitive.Action
