@@ -3,17 +3,8 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import type { LeaveTexts } from '@/hooks/useUnsavedChanges'
 import { cn } from '@/lib/utils'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  buttonStyles,
-} from './index'
+import { buttonStyles, overlayStyles, popupStyles } from './index'
+import { LeaveQuestion } from './leave-question'
 
 // The content asks before closing with something typed, so it needs to close the dialog by itself
 const SetOpen = React.createContext<(open: boolean) => void>(() => {})
@@ -87,15 +78,14 @@ export function DialogContent({ className, children, unsaved, onEscapeKeyDown, o
     event.preventDefault()
     ask()
   }
-  const action = unsaved?.action ?? 'Sair sem salvar'
 
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+      <DialogPrimitive.Overlay className={overlayStyles} />
       <DialogPrimitive.Content
         className={cn(
-          'fixed left-[50%] top-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] flex-col rounded-xl border border-line bg-surface shadow-xl duration-200',
-          'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+          popupStyles,
+          'flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col',
           className,
         )}
         {...props}
@@ -121,26 +111,17 @@ export function DialogContent({ className, children, unsaved, onEscapeKeyDown, o
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
         {/* Inside the content's tree, so Radix counts the question as part of the dialog and not as leaving it */}
-        <AlertDialog open={asking} onOpenChange={setAsking}>
-          <AlertDialogContent
-            // The question has no trigger of its own: staying gives the focus back to where she was typing
-            onCloseAutoFocus={(event) => {
-              event.preventDefault()
-              before.current?.focus()
-            }}
-          >
-            <AlertDialogHeader>
-              <AlertDialogTitle>{action}?</AlertDialogTitle>
-              <AlertDialogDescription>{unsaved?.description}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel className={buttonStyles({ variant: 'outline' })}>{unsaved?.stay}</AlertDialogCancel>
-              <AlertDialogAction className={buttonStyles({ variant: 'destructive' })} onClick={() => setOpen(false)}>
-                {action}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <LeaveQuestion
+          open={asking}
+          onOpenChange={setAsking}
+          texts={unsaved}
+          onLeave={() => setOpen(false)}
+          // The question has no trigger of its own: staying gives the focus back to where she was typing
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            before.current?.focus()
+          }}
+        />
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   )

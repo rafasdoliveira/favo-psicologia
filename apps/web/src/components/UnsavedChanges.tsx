@@ -1,16 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  buttonStyles,
-} from '@/components/ui/index'
+import { LeaveQuestion } from '@/components/ui/leave-question'
 import { UnsavedChangesContext, type LeaveTexts } from '@/hooks/useUnsavedChanges'
 
 /** The link of the app this click would follow in this tab, if it is one. */
@@ -26,8 +16,6 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
   const navigate = useNavigate()
   const [unsaved, setUnsaved] = useState<LeaveTexts | null>(null)
   const [leaving, setLeaving] = useState<{ go: () => void; texts: LeaveTexts } | null>(null)
-
-  const action = leaving?.texts.action ?? 'Sair sem salvar'
 
   const leave = useCallback((go: () => void) => (unsaved ? setLeaving({ go, texts: unsaved }) : go()), [unsaved])
   const value = useMemo(() => ({ setUnsaved, leave }), [leave])
@@ -54,25 +42,12 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
   return (
     <UnsavedChangesContext.Provider value={value}>
       {children}
-      <AlertDialog open={leaving !== null} onOpenChange={(open) => !open && setLeaving(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{action}?</AlertDialogTitle>
-            <AlertDialogDescription>{leaving?.texts.description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className={buttonStyles({ variant: 'outline' })}>
-              {leaving?.texts.stay}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonStyles({ variant: 'destructive' })}
-              onClick={() => leaving?.go()}
-            >
-              {action}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <LeaveQuestion
+        open={leaving !== null}
+        onOpenChange={(open) => !open && setLeaving(null)}
+        texts={leaving?.texts}
+        onLeave={() => leaving?.go()}
+      />
     </UnsavedChangesContext.Provider>
   )
 }

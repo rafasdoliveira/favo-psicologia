@@ -36,6 +36,25 @@ function renderDialog() {
   return user
 }
 
+async function openDialog() {
+  const user = renderDialog()
+  await user.click(screen.getByRole('button', { name: 'Responder' }))
+  return user
+}
+
+async function openWithReply() {
+  const user = await openDialog()
+  await user.type(screen.getByLabelText('Resposta'), 'Olá')
+  return user
+}
+
+/** With something typed, Esc brings the question. */
+async function askToLeave() {
+  const user = await openWithReply()
+  await user.keyboard('{Escape}')
+  return user
+}
+
 describe('Dialog', () => {
   it('#128 · opens with its title as its name and the focus inside', async () => {
     // Arrange
@@ -51,8 +70,7 @@ describe('Dialog', () => {
 
   it('#128 · closes with Esc and gives the focus back to what opened it', async () => {
     // Arrange
-    const user = renderDialog()
-    await user.click(screen.getByRole('button', { name: 'Responder' }))
+    const user = await openDialog()
 
     // Act
     await user.keyboard('{Escape}')
@@ -64,8 +82,7 @@ describe('Dialog', () => {
 
   it('#128 · closes with the button "Fechar janela"', async () => {
     // Arrange
-    const user = renderDialog()
-    await user.click(screen.getByRole('button', { name: 'Responder' }))
+    const user = await openDialog()
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Fechar janela' }))
@@ -76,9 +93,7 @@ describe('Dialog', () => {
 
   it('#128 · asks before closing with something typed', async () => {
     // Arrange
-    const user = renderDialog()
-    await user.click(screen.getByRole('button', { name: 'Responder' }))
-    await user.type(screen.getByLabelText('Resposta'), 'Olá')
+    const user = await openWithReply()
 
     // Act
     await user.keyboard('{Escape}')
@@ -90,9 +105,7 @@ describe('Dialog', () => {
 
   it('#128 · asks too when the button "Fechar janela" is pressed with something typed', async () => {
     // Arrange
-    const user = renderDialog()
-    await user.click(screen.getByRole('button', { name: 'Responder' }))
-    await user.type(screen.getByLabelText('Resposta'), 'Olá')
+    const user = await openWithReply()
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Fechar janela' }))
@@ -103,10 +116,7 @@ describe('Dialog', () => {
 
   it('#128 · keeps what was typed when she chooses to stay', async () => {
     // Arrange
-    const user = renderDialog()
-    await user.click(screen.getByRole('button', { name: 'Responder' }))
-    await user.type(screen.getByLabelText('Resposta'), 'Olá')
-    await user.keyboard('{Escape}')
+    const user = await askToLeave()
 
     // Act
     await user.click(screen.getByRole('button', { name: LEAVE.stay }))
@@ -119,10 +129,7 @@ describe('Dialog', () => {
 
   it('#128 · closes without saving when she confirms', async () => {
     // Arrange
-    const user = renderDialog()
-    await user.click(screen.getByRole('button', { name: 'Responder' }))
-    await user.type(screen.getByLabelText('Resposta'), 'Olá')
-    await user.keyboard('{Escape}')
+    const user = await askToLeave()
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Sair sem salvar' }))
@@ -134,10 +141,7 @@ describe('Dialog', () => {
 
   it('#128 · gives the focus back to what opened it after closing without saving', async () => {
     // Arrange
-    const user = renderDialog()
-    await user.click(screen.getByRole('button', { name: 'Responder' }))
-    await user.type(screen.getByLabelText('Resposta'), 'Olá')
-    await user.keyboard('{Escape}')
+    const user = await askToLeave()
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Sair sem salvar' }))
@@ -148,9 +152,7 @@ describe('Dialog', () => {
 
   it('#128 · asks too when a button of the form closes it with something typed', async () => {
     // Arrange
-    const user = renderDialog()
-    await user.click(screen.getByRole('button', { name: 'Responder' }))
-    await user.type(screen.getByLabelText('Resposta'), 'Olá')
+    const user = await openWithReply()
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Cancelar' }))
@@ -163,8 +165,7 @@ describe('Dialog', () => {
 
   it('#128 · a button of the form closes it at once when nothing was typed', async () => {
     // Arrange
-    const user = renderDialog()
-    await user.click(screen.getByRole('button', { name: 'Responder' }))
+    const user = await openDialog()
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Cancelar' }))
@@ -175,10 +176,7 @@ describe('Dialog', () => {
 
   it('#128 · leaves the page clickable after closing without saving', async () => {
     // Arrange
-    const user = renderDialog()
-    await user.click(screen.getByRole('button', { name: 'Responder' }))
-    await user.type(screen.getByLabelText('Resposta'), 'Olá')
-    await user.keyboard('{Escape}')
+    const user = await askToLeave()
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Sair sem salvar' }))

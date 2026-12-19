@@ -119,17 +119,27 @@ export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDi
 
 // ── AlertDialog ──────────────────────────────────────────────────────────────
 
+/** The shade behind a dialog or a question, shared with `dialog.tsx`. */
+export const overlayStyles =
+  'fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0'
+
+/** The centered surface of a dialog or a question, and how it appears and goes away. */
+export const popupStyles = cn(
+  'fixed left-[50%] top-[50%] z-50 translate-x-[-50%] translate-y-[-50%] rounded-xl border border-line bg-surface shadow-xl duration-200',
+  'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+)
+
 export const AlertDialog       = AlertDialogPrimitive.Root
 export const AlertDialogTrigger = AlertDialogPrimitive.Trigger
 
 export function AlertDialogContent({ className, children, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>>) {
   return (
     <AlertDialogPrimitive.Portal>
-      <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+      <AlertDialogPrimitive.Overlay className={overlayStyles} />
       <AlertDialogPrimitive.Content
         className={cn(
-          'fixed left-[50%] top-[50%] z-50 w-full max-w-sm translate-x-[-50%] translate-y-[-50%] rounded-xl border border-line bg-surface p-6 shadow-xl duration-200',
-          'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+          popupStyles,
+          'w-full max-w-sm p-6',
           className
         )}
         {...props}
