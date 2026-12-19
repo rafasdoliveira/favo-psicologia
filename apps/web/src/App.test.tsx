@@ -2,8 +2,9 @@ import { PASSWORD_RESET_MESSAGES, SESSION_MESSAGES } from '@favo/shared'
 import type { SessionResponse } from '@favo/shared'
 import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiRequestError, authApi, authorizedFetch, session } from '@/lib/api'
+import { ApiRequestError, authApi, authorizedFetch, session, SESSION_EXPIRED_EVENT } from '@/lib/api'
 import { renderApp } from '@/test/render-app'
+import { findToast } from '@/test/toast'
 
 // The real dashboard would load the screens; a stand-in keeps its real sidebar
 vi.mock('@/pages/Dashboard', async () => {
@@ -98,8 +99,8 @@ describe('App · sign in and out', () => {
     renderApp('/')
 
     // Assert
-    expect(await screen.findByText(SESSION_MESSAGES.sessionExpired)).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/sign-in')
+    expect(await findToast(SESSION_MESSAGES.sessionExpired)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/sign-in'))
   })
 
   it('AC-7 · shows no message to a browser that was not signed in', async () => {
@@ -123,8 +124,8 @@ describe('App · sign in and out', () => {
     await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
     // Assert
-    expect(await screen.findByText(SESSION_MESSAGES.signedOut)).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in$/)
+    expect(await findToast(SESSION_MESSAGES.signedOut)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in$/))
     expect(signOut).toHaveBeenCalledTimes(1)
     expect(session.get()).toBeNull()
   })
@@ -190,8 +191,25 @@ describe('App · sign in and out', () => {
     await act(() => authorizedFetch('/api/pacientes'))
 
     // Assert
-    expect(await screen.findByText(SESSION_MESSAGES.sessionExpired)).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in$/)
+    expect(await findToast(SESSION_MESSAGES.sessionExpired)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in$/))
+  })
+
+  it('#129 · warns once that the session ended, however many requests found it out', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'refresh').mockResolvedValue(signedIn)
+    renderApp('/')
+    await screen.findByText('Painel de Ana Souza')
+
+    // Act
+    act(() => {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+    })
+
+    // Assert
+    await findToast(SESSION_MESSAGES.sessionExpired)
+    expect(screen.getAllByText(SESSION_MESSAGES.sessionExpired)).toHaveLength(1)
   })
 
   it('AC-10 · shows the generic message, keeps the e-mail and clears the password', async () => {
@@ -206,6 +224,24 @@ describe('App · sign in and out', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(SESSION_MESSAGES.wrongCredentials)
     expect(screen.getByLabelText('E-mail')).toHaveValue('ana.souza@exemplo.com')
     expect(screen.getByLabelText('Senha')).toHaveValue('')
+  })
+
+  it('#129 · a new attempt takes away the notice of the sign-out, which would read as its result', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'refresh').mockResolvedValue(signedIn)
+    vi.spyOn(authApi, 'signOut').mockResolvedValue({})
+    vi.spyOn(authApi, 'signIn').mockRejectedValue(refused(401, SESSION_MESSAGES.wrongCredentials))
+    const { user } = renderApp('/')
+    await user.click(await screen.findByTitle('Sair'))
+    await user.click(await screen.findByRole('button', { name: 'Sair' }))
+    await findToast(SESSION_MESSAGES.signedOut)
+
+    // Act
+    await signInWith(user)
+
+    // Assert
+    expect(await screen.findByRole('alert')).toHaveTextContent(SESSION_MESSAGES.wrongCredentials)
+    await waitFor(() => expect(screen.queryByText(SESSION_MESSAGES.signedOut)).not.toBeInTheDocument())
   })
 
   it('AC-11 · shows that there were too many attempts', async () => {
@@ -359,7 +395,7 @@ describe('App · reset a forgotten password', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar nova senha' }))
 
     // Assert
-    expect(await screen.findByText(PASSWORD_RESET_MESSAGES.passwordChanged)).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in$/)
+    expect(await findToast(PASSWORD_RESET_MESSAGES.passwordChanged)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/sign-in$/))
   })
 })

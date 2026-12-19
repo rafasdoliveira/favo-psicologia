@@ -69,7 +69,8 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Text field with label, hint and error | `TextField`, in `apps/web/src/components/auth/TextField.tsx` |
 | Labeled select or textarea with error | `ChoiceField`, in `apps/web/src/pages/schedule/form-parts.tsx` |
 | Success after an action | `notifySuccess`, a toast (shadcn/ui Sonner) in `apps/web/src/components/ui/sonner.tsx` |
-| Error, and the notices of the screens before signing in | `FormAlert` and `Notice`, in `apps/web/src/components/auth/AuthLayout.tsx` |
+| Information or warning that needs nothing typed (signed out, session expired) | `notifyInfo` and `notifyWarning`, in the same file |
+| Error; the result that is the content of a page before signing in ("enviamos um link para...") | `FormAlert` and `Notice`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Failure to load | `LoadFailure`, in `apps/web/src/components/LoadFailure.tsx` |
 | Pages of a list | `Paged`, in `apps/web/src/components/Paged.tsx` |
 | History in time, with its summary | `NoteTimeline` and `NotesSummary`, in `apps/web/src/pages/records/NoteTimeline.tsx` |
@@ -87,7 +88,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 - The right `type`, `inputMode` and `autoComplete`, so the phone opens the right keyboard
 - `noValidate`, with the schema of `packages/shared` on submit: each message under its field and a `FormAlert` before the button. What was typed stays after an error, except the password
 - While saving, the button is disabled and says what is happening ("Salvando...", "Enviando...")
-- After saving, she goes to what was saved, and `notifySuccess` confirms it in a toast, called before leaving the page: the toaster belongs to the whole app, so it stays across pages and a reload never shows it again. An error never goes to a toast: it stays next to the form, until she reads it. It stays 5 s, or 8 s for a message over six words. `dismissNotices` takes it away when what it talks about leaves the screen (another page of a list, week or day), when a new action starts (it would read as its result) and when the session ends; a long text to write uses `useUnsavedChanges`
+- After saving, she goes to what was saved, and `notifySuccess` confirms it in a toast, called before leaving the page: the toaster belongs to the whole app, so it stays across pages and a reload never shows it again. An information or a warning that needs nothing typed, such as having signed out or a session that expired, is a toast too (`notifyInfo`, `notifyWarning`). An error never goes to a toast: it stays next to the form, until she reads it. A toast stays 5 s, or 8 s for a message over six words and for every warning, which often shows as she comes back to the tab. `dismissNotices` takes it away when what it talks about leaves the screen (another page of a list, week or day), when a new action starts (it would read as its result) and when the session ends; a long text to write uses `useUnsavedChanges`
 
 ## States of a screen
 
@@ -143,7 +144,6 @@ Decided by the owner on 2026-12-17, **not applied yet**: until its issue or spec
 | Page of the patient | A summary always visible beside the tabs Visão geral, Anamnese, Evoluções and Financeiro |
 | Lists | One `DataTable` on TanStack Table in every list, with `Pagination` of 10, 20 or 50 at its foot; on the phone each row becomes a card (done in the accounts of the admin, without TanStack Table, SPEC-017). ADR-028, #124, #125 |
 | Fields | `Select`, `Combobox` with search and `DatePicker` in place of the native `<select>` and `type="date"`; the time stays native. Short forms in `Dialog`, views by a choice in `Tabs`. ADR-028, #126 to #128 |
-| Notices | Warnings and information as toasts; errors stay next to the form (`FormAlert`). Decided on 2026-12-18, #129 |
 | Schedule | A time grid, with blocks as long as the session; one day at a time on the phone |
 | Forms | Short tasks (schedule, reschedule, payment) in a side panel, long ones in a page (the toasts are done, #89) |
 | Start page and menu | "Hoje": sessions of the day, notes to write and pending payments. Menu without groups: Hoje, Agenda, Pacientes, Financeiro, Suporte |
