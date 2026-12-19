@@ -29,3 +29,4 @@ ADRs 001 to 019 are reserved for the template and apply to every project created
 | [025](ADR-025-send-e-mails-through-resend.md) | Send the system's e-mails through Resend, with Mailpit locally | accepted |
 | [026](ADR-026-platform-admin-counts-appointments-by-month.md) | Let the platform admin count the appointments by month, and read nothing else of them | proposed |
 | [027](ADR-027-platform-admin-sees-counts-by-account.md) | Let the platform admin see, by account, how many patients and appointments of the month it has | accepted |
+| [028](ADR-028-shared-shadcn-components-in-place-of-native-fields.md) | Build the lists and fields of the web app from shared shadcn/ui components, in place of native elements | accepted |

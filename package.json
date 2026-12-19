@@ -8,7 +8,8 @@
     "node": ">=24.9"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev": "pnpm run dev:prepare && pnpm --parallel --filter \"./apps/*\" --filter @favo/shared dev",
+    "dev:prepare": "pnpm --filter @favo/shared build && pnpm --filter @favo/api exec prisma generate",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
