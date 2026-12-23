@@ -11,6 +11,8 @@ interface PaginationProps {
   onPage: (page: number) => void
   onSize: (size: PageSize) => void
   className?: string
+  /** The list around it already tells a screen reader how many there are. */
+  silent?: boolean
 }
 
 const GAP = 'gap'
@@ -22,7 +24,7 @@ function pagesAround(current: number, last: number): (number | typeof GAP)[] {
 }
 
 /** The foot of a list: how many it has, how many per page and the way to the other pages (#125). */
-export function Pagination({ total, position, loading, onPage, onSize, className }: Readonly<PaginationProps>) {
+export function Pagination({ total, position, loading, onPage, onSize, className, silent = false }: Readonly<PaginationProps>) {
   const sizeField = useId()
   const lastPage = Math.max(1, Math.ceil(total / position.size))
   const current = Math.min(position.page, lastPage)
@@ -30,6 +32,7 @@ export function Pagination({ total, position, loading, onPage, onSize, className
 
   const first = (current - 1) * position.size + 1
   const last = Math.min(current * position.size, total)
+  const Count = silent ? 'span' : 'output'
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-x-6 gap-y-3', className)}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -50,9 +53,9 @@ export function Pagination({ total, position, loading, onPage, onSize, className
             ))}
           </select>
         </div>
-        <output className="text-sm text-muted tabular-nums">
+        <Count className="text-sm text-muted tabular-nums">
           {loading ? 'Carregando...' : `${first.toLocaleString('pt-BR')}–${last.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')}`}
-        </output>
+        </Count>
       </div>
       {lastPage > 1 && (
         <nav aria-label="Páginas" className="flex flex-wrap items-center gap-1">

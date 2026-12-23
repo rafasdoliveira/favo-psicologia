@@ -1,4 +1,4 @@
-import { AUTH_MESSAGES } from '@favo/shared'
+import { AUTH_MESSAGES, PLATFORM_ADMIN_MESSAGES } from '@favo/shared'
 import type { AccountSummary } from '@favo/shared'
 import { onlineManager } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -363,6 +363,19 @@ describe('AccountsPage', () => {
 
       // Assert
       expect(await firstRow('Último acesso')).toEqual(['Nunca'])
+    })
+
+    it('#152 · after a search, tells a screen reader that nothing was found', async () => {
+      // Arrange
+      vi.mocked(platformAccountsApi.list).mockImplementation(async (query) => accountList(query.search ? [] : [account('a1')]))
+      const { user } = open()
+      await screen.findByText('1 item')
+
+      // Act
+      await user.type(screen.getByLabelText('Buscar por nome ou e-mail'), 'lima')
+
+      // Assert
+      expect((await screen.findByText(PLATFORM_ADMIN_MESSAGES.noMatch)).parentElement).toHaveAttribute('aria-live', 'polite')
     })
 
     it('AC-5 · what is typed in the search goes to the API and to the address', async () => {

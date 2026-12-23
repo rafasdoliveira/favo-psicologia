@@ -78,6 +78,7 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
   const turn = usePageTurn<HTMLElement>({ list: paging?.list, onPage: paging?.onPage ?? ignorePage })
   const rows = table.getRowModel().rows
   const hasRows = rows.length > 0 && !turn.pastTheEnd
+  const isEmpty = items?.length === 0 && !turn.pastTheEnd
   const View = wide || props.alwaysTable ? TableView : CardsView
 
   return (
@@ -89,21 +90,37 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
         // A region only where the focus goes to, when the page changes
         aria-label={paging && 'Itens da lista'}
         tabIndex={paging && -1}
-        aria-busy={paging?.loading ?? false}
         className="scroll-mt-16 focus:outline-none"
       >
-        {/* A page past the end is giving place to the last one */}
-        {(query.isPending || turn.pastTheEnd) && <p className="p-4 text-sm text-muted">Carregando...</p>}
         {query.isError && (
           <div className="p-4">
             <LoadFailure onRetry={() => void query.refetch()} />
           </div>
         )}
-        {items?.length === 0 && !turn.pastTheEnd && (noMatch ? <NoMatch {...noMatch} /> : <div className="p-4 text-sm text-muted">{empty}</div>)}
+        {/* What a screen reader hears after a search: always there, since a region that comes with its text may not be read, and
+            read whole, not only the digit that changed */}
+        <div aria-live="polite" aria-atomic="true">
+          {/* A page past the end is giving place to the last one */}
+          {(query.isPending || turn.pastTheEnd) && <p className="p-4 text-sm text-muted">Carregando...</p>}
+          {isEmpty && (noMatch ? <p className="px-4 pt-4 text-sm text-muted">{noMatch.message}</p> : <div className="p-4 text-sm text-muted">{empty}</div>)}
+          {/* The key makes other items with the same count a new text to read */}
+          {hasRows && paging?.list && (
+            <p key={rows.map((row) => row.id).join()} className="sr-only">
+              {paging.loading ? `Carregando página ${paging.position.page}...` : countOf(paging.list)}
+            </p>
+          )}
+        </div>
+        {isEmpty && noMatch && (
+          <div className="p-4 pt-3">
+            <Button variant="outline" onClick={noMatch.onClear}>
+              {noMatch.clearLabel ?? 'Limpar filtros'}
+            </Button>
+          </div>
+        )}
         {hasRows && (
           // Beside an open menu, 1024 px may not fit every column: the table then scrolls in here, not the page. `relative`
           // keeps in it the hidden titles, which are absolute and would widen the page
-          <div className="relative overflow-x-auto">
+          <div className="relative overflow-x-auto" aria-busy={paging?.loading ?? false}>
             <View label={label} table={table} rows={rows} linkTo={props.linkTo} linkName={props.linkName} action={props.action} />
           </div>
         )}
@@ -117,21 +134,18 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
           loading={paging.loading}
           onPage={turn.openPage}
           onSize={paging.onSize}
+          silent
         />
       )}
     </div>
   )
 }
 
-function NoMatch({ message, onClear, clearLabel = 'Limpar filtros' }: Readonly<NoMatchProps>) {
-  return (
-    <div className="space-y-3 p-4">
-      <p className="text-sm text-muted">{message}</p>
-      <Button variant="outline" onClick={onClear}>
-        {clearLabel}
-      </Button>
-    </div>
-  )
+/** "45 itens, página 2 de 5"; without the page when there is only one. */
+function countOf({ total, page, size }: { total: number; page: number; size: number }) {
+  const lastPage = Math.ceil(total / size)
+  const items = total === 1 ? '1 item' : `${total.toLocaleString('pt-BR')} itens`
+  return lastPage > 1 ? `${items}, página ${page} de ${lastPage}` : items
 }
 
 interface ViewProps<Item extends object> extends Pick<DataTableProps<Item>, 'label' | 'linkTo' | 'linkName' | 'action'> {
