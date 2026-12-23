@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   addMonths,
@@ -50,7 +50,10 @@ export function FinancesPage() {
   const summary = useBillingSummaryQuery({ from, to, patientId })
   const list = useBilledAppointmentsQuery({ from, to, patientId, situation, ...position })
   const patients = usePatientOptions('all')
-  const failed = [summary, list, patients].filter((query) => query.isError)
+  // A failure of the list alone is shown in it; with another one, a single notice above tries all again
+  const failedAbove = summary.isError || patients.isError
+  const retry = () => [summary, list, patients].filter((query) => query.isError).forEach((query) => void query.refetch())
+  const situationField = useRef<HTMLSelectElement>(null)
 
   /** A change of filter goes back to the first page. */
   const go = (changes: Record<string, string | null>, replace = false) => {
@@ -60,6 +63,11 @@ export function FinancesPage() {
       else next.delete(key)
     }
     setParams(next, { replace })
+  }
+  const showEverySituation = () => {
+    go({ situation: null })
+    // The button goes away with the empty list
+    situationField.current?.focus()
   }
   const goToMonth = (step: number) => go({ month: addMonths(`${month}-01`, step).slice(0, 7), from: null, to: null })
 
@@ -81,47 +89,29 @@ export function FinancesPage() {
 
       <CustomPeriod current={{ from, to }} startOpen={custom} onApply={(period) => go({ month: null, ...period })} />
 
-      <div className="flex flex-wrap gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="finances-situation">Situação</Label>
-          <select
-            id="finances-situation"
-            value={situation ?? ''}
-            onChange={(event) => go({ situation: event.target.value || null })}
-            className={selectStyles}
-          >
-            <option value="">Todas</option>
-            {SITUATIONS.map((option: Situation) => (
-              <option key={option} value={option}>
-                {SITUATION_LABELS[option]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="max-w-full space-y-1.5 sm:max-w-xs">
-          <Label htmlFor="finances-patient">Filtrar por paciente</Label>
-          <select
-            id="finances-patient"
-            value={patientId ?? ''}
-            onChange={(event) => go({ patientId: event.target.value || null })}
-            className={selectStyles}
-          >
-            <option value="">Todos os pacientes</option>
-            {/* Without its option, the select would read "Todos os pacientes" over the totals of one */}
-            {patientId && !patients.data?.patients.some((patient) => patient.id === patientId) && (
-              <option value={patientId}>Paciente selecionado</option>
-            )}
-            {patients.data?.patients.map((patient) => (
-              <option key={patient.id} value={patient.id}>
-                {patient.displayName}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="max-w-full space-y-1.5 sm:max-w-xs">
+        <Label htmlFor="finances-patient">Filtrar por paciente</Label>
+        <select
+          id="finances-patient"
+          value={patientId ?? ''}
+          onChange={(event) => go({ patientId: event.target.value || null })}
+          className={selectStyles}
+        >
+          <option value="">Todos os pacientes</option>
+          {/* Without its option, the select would read "Todos os pacientes" over the totals of one */}
+          {patientId && !patients.data?.patients.some((patient) => patient.id === patientId) && (
+            <option value={patientId}>Paciente selecionado</option>
+          )}
+          {patients.data?.patients.map((patient) => (
+            <option key={patient.id} value={patient.id}>
+              {patient.displayName}
+            </option>
+          ))}
+        </select>
       </div>
 
-      {failed.length > 0 && <LoadFailure onRetry={() => failed.forEach((query) => void query.refetch())} />}
-      {(summary.isPending || list.isPending) && <p className="text-sm text-muted">Carregando...</p>}
+      {failedAbove && <LoadFailure onRetry={retry} />}
+      {summary.isPending && <p className="text-sm text-muted">Carregando...</p>}
       {summary.data && (
         <div className="space-y-2">
           <Totals summary={summary.data} />
@@ -131,14 +121,38 @@ export function FinancesPage() {
           )}
         </div>
       )}
-      {list.isSuccess && list.data.total === 0 && (
-        <p className="rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted">
-          {situation ? BILLING_MESSAGES.emptySituation : BILLING_MESSAGES.empty}
-        </p>
-      )}
-      {list.data && list.data.total > 0 && (
-        <BilledAppointments list={list.data} showPatient position={position} loading={list.isPlaceholderData} onPage={openPage} onSize={openSize} />
-      )}
+      {/* Always there: the filter in it is being used while the list changes */}
+      <BilledAppointments
+        label="Atendimentos do período"
+        billed={list}
+        failureShown={failedAbove}
+        filters={
+          <div className="space-y-1.5">
+            <Label htmlFor="finances-situation">Situação</Label>
+            <select
+              ref={situationField}
+              id="finances-situation"
+              value={situation ?? ''}
+              onChange={(event) => go({ situation: event.target.value || null })}
+              className={selectStyles}
+            >
+              <option value="">Todas</option>
+              {SITUATIONS.map((option: Situation) => (
+                <option key={option} value={option}>
+                  {SITUATION_LABELS[option]}
+                </option>
+              ))}
+            </select>
+          </div>
+        }
+        empty={BILLING_MESSAGES.empty}
+        noMatch={
+          situation && { message: BILLING_MESSAGES.emptySituation, clearLabel: 'Mostrar todas as situações', onClear: showEverySituation }
+        }
+        position={position}
+        onPage={openPage}
+        onSize={openSize}
+      />
     </div>
   )
 }

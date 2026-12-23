@@ -99,7 +99,7 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `apps/web/src/lib/utils.ts`       | `cn`, which joins the Tailwind classes |
 | `apps/web/src/contexts/AuthContext.tsx` | Session: the signed-in user, sign-in, sign-out, whether the session just ended, and the toasts of the sign-out and of an expired session |
 | `apps/web/vite.config.js`         | Vite: `@` alias, `/api` proxy to the API, Vitest setup                 |
-| `apps/web/src/test/`              | Vitest setup (`findBy` waits up to 3 s; a test up to 15 s, in `vite.config.js`), `renderAt` (a page with the app's providers; `path` shows the path and the search), `renderApp` (the whole app), both with the `Toaster`, `findToast` and `pageRegions` of `toast.ts` (the toasts are cleared after each test: Sonner shows the active ones again to the next `Toaster`) and the checks of `index.html` and of the contrast of the design tokens |
+| `apps/web/src/test/`              | Vitest setup (`findBy` waits up to 3 s; a test up to 15 s, in `vite.config.js`), `renderAt` (a page with the app's providers; `path` shows the path and the search), `renderApp` (the whole app), `wideScreen` (`wide-screen.ts`: a screen from 1024 px, where a `DataTable` is a table); the first two with the `Toaster`, `findToast` and `pageRegions` of `toast.ts` (the toasts are cleared after each test: Sonner shows the active ones again to the next `Toaster`) and the checks of `index.html` and of the contrast of the design tokens |
 | `apps/web/tsconfig.json`, `tailwind.config.js`, `.oxlintrc.json` | TypeScript, Tailwind theme (the colors are the variables of `apps/web/src/index.css`) and oxlint rules of the web app |
 
 ### Shared (`packages/shared`)
