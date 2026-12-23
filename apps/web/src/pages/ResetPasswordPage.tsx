@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AUTH_MESSAGES, PASSWORD_RESET_MESSAGES, resetPasswordSchema, validate } from '@favo/shared'
 import { AuthLayout, buttonLink, FormAlert } from '@/components/auth/AuthLayout'
+import { NewPasswordField } from '@/components/auth/NewPasswordField'
 import { TextField } from '@/components/auth/TextField'
 import { Button } from '@/components/ui/index'
 import { notifySuccess } from '@/components/ui/sonner'
@@ -58,15 +59,7 @@ export function ResetPasswordPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <TextField
-            label="Nova senha"
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            error={fields.password}
-            hint={fields.password ? undefined : 'De 8 a 128 caracteres, com maiúscula, minúscula, número e caractere especial.'}
-            autoComplete="new-password"
-          />
+          <NewPasswordField label="Nova senha" value={password} onChange={(event) => setPassword(event.target.value)} error={fields.password} />
           <TextField
             label="Repita a nova senha"
             type="password"

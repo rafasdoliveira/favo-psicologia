@@ -23,8 +23,8 @@ export function TextField({ label, error, hint, mask, className, ...props }: Rea
   const field = {
     id,
     'aria-invalid': error ? true : undefined,
-    'aria-describedby': description ? descriptionId : undefined,
     ...props,
+    'aria-describedby': description ? descriptionId : props['aria-describedby'],
     className: cn(error && 'border-danger focus:ring-danger', isPassword && 'pr-11', className),
   }
   return (
