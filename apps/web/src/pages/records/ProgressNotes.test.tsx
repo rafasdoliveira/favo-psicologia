@@ -534,6 +534,30 @@ describe('progress notes', () => {
   })
 
   describe('errors and access', () => {
+    it('#144 · another size that does not load puts the focus on the title, also when trying again', async () => {
+      // Arrange
+      let failing = false
+      vi.mocked(progressNotesApi.list).mockImplementation(async (_, query) => {
+        if (failing) throw OFFLINE
+        return progressNoteList([progressNote(1)], { total: 45, page: query.page, size: query.size })
+      })
+      const { user } = open('/patients/p2/notes')
+      await screen.findByText('1–10 de 45')
+      failing = true
+      await choose(user, 'Itens por página', '20')
+      const retry = await screen.findByRole('button', { name: 'Tentar novamente' }, { timeout: 4000 })
+      const title = screen.getByRole('heading', { name: 'Evoluções' })
+      await waitFor(() => expect(title).toHaveFocus())
+      failing = false
+
+      // Act
+      await user.click(retry)
+
+      // Assert
+      expect(await screen.findByText('1–20 de 45')).toBeInTheDocument()
+      expect(title).toHaveFocus()
+    })
+
     it.each([
       ['list', '/patients/p2/notes'],
       ['section of the patient', '/patients/p2'],

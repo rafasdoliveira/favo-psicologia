@@ -1,26 +1,37 @@
 import { useId } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PLATFORM_TICKET_MESSAGES, SUPPORT_MESSAGES, TICKET_STATUS_LABELS } from '@favo/shared'
 import type { SupportMessage, SupportTicketSummary, TicketStatus } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
 import { Textarea } from '@/components/ui/index'
+import { positionQuery, readPosition } from '@/lib/page-param'
 import { cn } from '@/lib/utils'
 import { ChoiceField } from '@/pages/schedule/form-parts'
 import { dateAtTime } from '@/pages/schedule/format'
 
 export const LEAVE = { action: 'Sair sem enviar', description: SUPPORT_MESSAGES.leave, stay: 'Continuar escrevendo' }
 
-export const openTicketLink = (
-  <Link to="/support/new" className={cn(buttonLink, 'w-auto')}>
-    Abrir chamado
-  </Link>
-)
+/** The page and the size of the list, which the pages of a ticket carry to go back to it. */
+function useListQuery() {
+  const [params] = useSearchParams()
+  return positionQuery(readPosition(params))
+}
 
-export const backToTickets = (
-  <Link to="/support" className="text-sm text-primary hover:underline">
-    Voltar para os chamados
-  </Link>
-)
+export function OpenTicketLink() {
+  return (
+    <Link to={`/support/new${useListQuery()}`} className={cn(buttonLink, 'w-auto')}>
+      Abrir chamado
+    </Link>
+  )
+}
+
+export function BackToTickets({ children = 'Voltar para os chamados' }: Readonly<{ children?: string }>) {
+  return (
+    <Link to={`/support${useListQuery()}`} className="text-sm text-primary hover:underline">
+      {children}
+    </Link>
+  )
+}
 
 const STATUS_STYLES: Record<TicketStatus, string> = {
   open: 'bg-warning-soft text-warning',

@@ -305,4 +305,44 @@ describe('PatientsPage', () => {
     expect(screen.getByRole('link', { name: /Maria Oliveira/ })).toBeInTheDocument()
     expect(screen.getByText('Carregando...')).toBeInTheDocument()
   })
+
+  it.each([
+    ['page', 'Próxima'],
+    ['size', '20'],
+  ])('#144 · another %s that does not load keeps the focus in the list, also when trying again', async (_, choice) => {
+    // Arrange
+    let failing = false
+    vi.spyOn(patientsApi, 'list').mockImplementation(async (query) => {
+      if (failing) throw new Error('network')
+      return page([adultSummary], 45, query.page, query.size)
+    })
+    const { user } = renderPage()
+    await screen.findByText('1–10 de 45')
+    failing = true
+    if (choice === 'Próxima') await user.click(screen.getByRole('button', { name: choice }))
+    else await choose(user, 'Itens por página', choice)
+    const retry = await screen.findByRole('button', { name: 'Tentar novamente' }, { timeout: 4000 })
+    const items = screen.getByRole('region', { name: 'Itens da lista' })
+    await waitFor(() => expect(items).toHaveFocus())
+    failing = false
+
+    // Act
+    await user.click(retry)
+
+    // Assert
+    expect(await screen.findByRole('link', { name: /Maria Oliveira/ })).toBeInTheDocument()
+    expect(items).toHaveFocus()
+  })
+
+  it('#144 · a list that never loaded does not take the focus', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'list').mockRejectedValue(new Error('network'))
+
+    // Act
+    renderPage()
+
+    // Assert
+    await screen.findByRole('button', { name: 'Tentar novamente' }, { timeout: 4000 })
+    expect(document.body).toHaveFocus()
+  })
 })

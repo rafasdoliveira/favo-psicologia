@@ -6,6 +6,7 @@ import { LoadFailure } from '@/components/LoadFailure'
 import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/index'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useKeepFocus } from '@/hooks/useKeepFocus'
 import { usePageTurn } from '@/hooks/usePageTurn'
 import type { ListPosition } from '@/lib/page-param'
 import { cn } from '@/lib/utils'
@@ -76,6 +77,12 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
   const wide = useMediaQuery('(min-width: 1024px)')
   const table = useTable<Features, Item>({ features, columns, data: items ?? NONE, getRowId: idOf })
   const turn = usePageTurn<HTMLElement>({ list: paging?.list, onPage: paging?.onPage ?? ignorePage })
+  useKeepFocus({ loaded: items !== undefined, failed: query.isError }, turn.items)
+  const retry = () => {
+    // Without items on the screen, the button gives place to "Carregando..."
+    if (!items) turn.items.current?.focus()
+    void query.refetch()
+  }
   const rows = table.getRowModel().rows
   const hasRows = rows.length > 0 && !turn.pastTheEnd
   const isEmpty = items?.length === 0 && !turn.pastTheEnd
@@ -94,7 +101,7 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
       >
         {query.isError && (
           <div className="p-4">
-            <LoadFailure onRetry={() => void query.refetch()} />
+            <LoadFailure onRetry={retry} />
           </div>
         )}
         {/* What a screen reader hears after a search: always there, since a region that comes with its text may not be read, and

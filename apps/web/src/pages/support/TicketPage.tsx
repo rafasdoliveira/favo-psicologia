@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { AUTH_MESSAGES, SUPPORT_MESSAGES, supportReplySchema, validate } from '@favo/shared'
 import type { SupportTicket } from '@favo/shared'
@@ -14,7 +14,7 @@ import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { ApiRequestError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { readFailure } from '@/pages/schedule/form-parts'
-import { backToTickets, LEAVE, MessageField, MessageItem, openTicketLink, TicketStatusLabel } from './parts'
+import { BackToTickets, LEAVE, MessageField, MessageItem, OpenTicketLink, TicketStatusLabel } from './parts'
 
 /** `/support/:id`: the messages of a ticket, and the reply to an answered one (SPEC-013). */
 export function TicketPage() {
@@ -33,9 +33,7 @@ export function TicketPage() {
     return (
       <div className="space-y-3">
         {notFound ? <FormAlert>{SUPPORT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void ticket.refetch()} />}
-        <Link to="/support" className="text-sm text-primary hover:underline">
-          Ver chamados
-        </Link>
+        <BackToTickets>Ver chamados</BackToTickets>
       </div>
     )
   }
@@ -43,7 +41,7 @@ export function TicketPage() {
   const { subject, status, messages } = ticket.data
   return (
     <div className="space-y-4">
-      {backToTickets}
+      <BackToTickets />
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="min-w-0 break-words text-xl font-semibold text-ink">{subject}</h1>
         <TicketStatusLabel status={status} />
@@ -73,7 +71,7 @@ function NextStep({ ticket, onReplied }: Readonly<NextStepProps>) {
     return (
       <div className="space-y-3">
         <p className="text-sm text-muted">{SUPPORT_MESSAGES.closed}</p>
-        {openTicketLink}
+        <OpenTicketLink />
       </div>
     )
   }

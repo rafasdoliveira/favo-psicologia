@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AUTH_MESSAGES, SUPPORT_MESSAGES, supportTicketSchema, validate } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
@@ -7,12 +7,15 @@ import { Button } from '@/components/ui/index'
 import { notifySuccess } from '@/components/ui/sonner'
 import { useOpenTicket } from '@/hooks/mutations/useSupportTicketMutations'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
+import { positionQuery, readPosition } from '@/lib/page-param'
 import { type Fields, readFailure } from '@/pages/schedule/form-parts'
-import { backToTickets, LEAVE, MessageField } from './parts'
+import { BackToTickets, LEAVE, MessageField } from './parts'
 
 /** `/support/new`: opens a ticket (SPEC-013). */
 export function NewTicketPage() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const { size } = readPosition(params)
   const open = useOpenTicket()
   // The same in every try, so a ticket whose answer was lost is not stored twice (AC-4)
   const [id] = useState<string>(() => crypto.randomUUID())
@@ -35,7 +38,8 @@ export function NewTicketPage() {
     open.mutate(result.data, {
       onSuccess: (ticket) => {
         notifySuccess(SUPPORT_MESSAGES.sent)
-        navigate(`/support/${ticket.id}`, { replace: true })
+        // The new one is the first of the list
+        navigate(`/support/${ticket.id}${positionQuery({ page: 1, size })}`, { replace: true })
       },
       onError: (error) => {
         const failure = readFailure(error)
@@ -46,7 +50,7 @@ export function NewTicketPage() {
 
   return (
     <div className="space-y-4">
-      {backToTickets}
+      <BackToTickets />
       <h1 className="text-xl font-semibold text-ink">Abrir chamado</h1>
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <fieldset disabled={open.isPending} className="min-w-0 space-y-4">

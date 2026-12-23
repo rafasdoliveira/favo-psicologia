@@ -30,7 +30,8 @@ The screens under `/admin` are for the platform admin, on a computer and now and
 - A table with many columns is a table only from 1024 px; below, each row is a card with the same data, in the order of the columns, as a `dl` of label and value in two columns, three from `sm:` (`DataTable` does it, with `useMediaQuery`, so only one of them is on the page and the buttons are not doubled)
 - Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a field of choice takes the width of its container and cuts a long name with an ellipsis. Nothing scrolls sideways at 360 px
 - A history in time (the progress notes) is a timeline (`NoteTimeline`): a summary on top with counts and dates, never clinical text, and the items on a vertical line grouped by month in Brasília time, the most recent first, with the date beside the text on the computer and above it on the phone
-- What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it. The exception is the search by the name of a patient, which would stay in the browser's history
+- What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it. The exception is the search by the name of a patient, which would stay in the browser's history: it is kept only in memory (`useRememberedSearch`)
+- The link back to a list opens it as she left it: the pages of an item carry `positionQuery` in their address, and the ones of a patient, which have a page of their own, use `BackToPatients`. The menu opens the list from its start, and so does the link back after another part of the app
 
 ## Colors
 
