@@ -1,13 +1,18 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { AUTH_MESSAGES } from '@favo/shared'
-import { Combobox } from '@/components/ui/combobox'
+import { Combobox, matches } from '@/components/ui/combobox'
 import { Label } from '@/components/ui/index'
 import type { ChoiceOption } from '@/components/ui/select'
-import type { usePatientOptions } from '@/hooks/queries/usePatients'
+import { usePatientOptions, usePatientQuery } from '@/hooks/queries/usePatients'
+import { useDebounced } from '@/hooks/useDebounced'
+
+type Patients = ReturnType<typeof usePatientOptions>
 
 interface PatientPickerProps {
   id: string
-  patients: ReturnType<typeof usePatientOptions>
+  /** The first ones; when there are more, the search asks the API (#40). */
+  patients: Patients
+  status: 'active' | 'all'
   value: string
   onChange: (patientId: string) => void
   /** The choices before the patients. */
@@ -19,35 +24,86 @@ interface PatientPickerProps {
 }
 
 /** The patients to choose from, found by part of the name. */
-export function PatientPicker({ patients, before = [], none = 'Nenhum paciente ativo. Cadastre em Pacientes.', ...field }: Readonly<PatientPickerProps>) {
-  const options = patients.data?.patients.map((patient) => ({ value: patient.id, label: patient.displayName })) ?? []
+export function PatientPicker(props: Readonly<PatientPickerProps>) {
+  const { patients, status, before = [], none = 'Nenhum paciente ativo. Cadastre em Pacientes.', value, onChange, ...field } = props
+  const [typed, setTyped] = useState('')
+  const [picked, setPicked] = useState<ChoiceOption>()
+  const search = typed.trim()
+  const settled = useDebounced(search)
+  const inApi = search !== '' && hasMore(patients.data)
+  const asked = inApi && settled === search
+  const found = usePatientOptions(status, settled, asked)
+  const chosen = useChosenPatient(patients, value, picked)
+
+  const first = toOptions(patients.data)
+  // What the API found for a search before does not stay: Enter would choose who is no longer being looked for
+  const others = toOptions(asked ? found.data : undefined).filter(({ value: id }) => !first.some((option) => option.value === id))
+  const known = [...before, ...(chosen ? [chosen] : []), ...first]
+  const searched = [...first.filter(({ label }) => matches(label, search)), ...others]
+  const options = inApi ? searched : known
+
+  const loading = inApi && (!asked || found.isPending)
+  const failed = asked && found.isError
   return (
     <Combobox
       {...field}
-      options={[...before, ...options]}
+      value={value}
+      onChange={(id) => {
+        setPicked(options.find((option) => option.value === id))
+        onChange(id)
+      }}
+      options={options}
+      chosenLabel={known.find((option) => option.value === value)?.label}
       placeholder="Escolha o paciente"
       searchLabel="Buscar paciente"
       listLabel="Pacientes"
-      empty={notFoundText(patients.data)}
-      status={statusText(patients, none)}
+      onSearch={setTyped}
+      searched={inApi}
+      empty={inApi ? 'Nenhum paciente encontrado. Tente só o primeiro nome ou um sobrenome.' : 'Nenhum paciente encontrado.'}
+      status={inApi ? searchStatus(found, loading) : listStatus(patients, none)}
+      announcement={inApi && !loading && !failed && options.length > 0 ? foundText(options.length) : undefined}
+      onRetry={failed ? () => void found.refetch() : undefined}
     />
   )
 }
 
-function statusText({ data, isPending, isError }: PatientPickerProps['patients'], none: string) {
+/** The one chosen, when it is not among the first patients: just picked from a search, or asked for by its id when it came in the address. */
+function useChosenPatient(patients: Patients, value: string, picked: ChoiceOption | undefined): ChoiceOption | undefined {
+  const missing = value !== '' && !patients.data?.patients.some((patient) => patient.id === value)
+  const known = picked?.value === value ? picked.label : undefined
+  const patient = usePatientQuery(value, missing && !known && !patients.isPending)
+  return missing ? { value, label: known ?? patient.data?.displayName ?? 'Paciente selecionado' } : undefined
+}
+
+function toOptions(list: Patients['data']): ChoiceOption[] {
+  return list?.patients.map((patient) => ({ value: patient.id, label: patient.displayName })) ?? []
+}
+
+function hasMore(list: Patients['data']) {
+  return list !== undefined && list.total > list.patients.length
+}
+
+function listStatus({ data, isPending, isError }: Patients, none: string) {
   if (isPending) return 'Carregando...'
   if (isError) return AUTH_MESSAGES.unexpected
-  return data.total === 0 ? none : undefined
+  if (data.total === 0) return none
+  return hasMore(data) ? `Mostrando os ${data.patients.length} primeiros. Busque pelo nome para encontrar os outros.` : undefined
 }
 
-/** Only the first patients are here (#40): one of the others is not said to be missing. */
-function notFoundText(list: PatientPickerProps['patients']['data']) {
-  const some = list && list.total > list.patients.length
-  return some ? `Nenhum paciente encontrado entre os ${list.patients.length} primeiros.` : 'Nenhum paciente encontrado.'
+function searchStatus({ data, isError }: Patients, loading: boolean) {
+  if (loading) return 'Carregando...'
+  if (isError) return AUTH_MESSAGES.unexpected
+  return hasMore(data) ? 'Há mais pacientes com esse nome. Digite mais para encontrar os outros.' : undefined
 }
+
+function foundText(count: number) {
+  return count === 1 ? '1 paciente encontrado.' : `${count} pacientes encontrados.`
+}
+
+const EVERYONE = [{ value: '', label: 'Todos os pacientes' }]
 
 interface PatientFilterProps {
-  patients: PatientPickerProps['patients']
+  patients: Patients
   patientId: string | null
   onChange: (patientId: string | null) => void
 }
@@ -55,15 +111,18 @@ interface PatientFilterProps {
 /** "Filtrar por paciente", of the schedule and the finances. */
 export function PatientFilter({ patients, patientId, onChange }: Readonly<PatientFilterProps>) {
   const id = useId()
-  const before = [{ value: '', label: 'Todos os pacientes' }]
-  // Without its option, the field would ask to choose over what is already of one patient
-  if (patientId && !patients.data?.patients.some((patient) => patient.id === patientId)) {
-    before.push({ value: patientId, label: 'Paciente selecionado' })
-  }
   return (
     <>
       <Label htmlFor={id}>Filtrar por paciente</Label>
-      <PatientPicker id={id} patients={patients} before={before} none="Nenhum paciente cadastrado." value={patientId ?? ''} onChange={(chosen) => onChange(chosen || null)} />
+      <PatientPicker
+        id={id}
+        patients={patients}
+        status="all"
+        before={EVERYONE}
+        none="Nenhum paciente cadastrado."
+        value={patientId ?? ''}
+        onChange={(chosen) => onChange(chosen || null)}
+      />
     </>
   )
 }

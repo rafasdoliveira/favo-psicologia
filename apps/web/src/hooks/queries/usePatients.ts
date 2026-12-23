@@ -30,8 +30,9 @@ export function useHasPatientsQuery(enabled: boolean) {
   })
 }
 
-export function usePatientQuery(id: string) {
+export function usePatientQuery(id: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: patientKeys.detail(id),
     queryFn: () => patientsApi.get(id),
     // A patient that is not found stays not found; only a failure of the network or the server is worth retrying
@@ -39,10 +40,11 @@ export function usePatientQuery(id: string) {
   })
 }
 
-/** The patients to choose from in a list: the first 100 by the name shown. */
-export function usePatientOptions(status: 'active' | 'all') {
+/** The patients to choose from in a list: the first 100 by the name shown, of all or of the ones a search finds (#40). */
+export function usePatientOptions(status: 'active' | 'all', search = '', enabled = true) {
   return useQuery({
-    queryKey: [...patientKeys.all, 'options', status],
-    queryFn: () => patientsApi.list({ search: '', status, page: 1, size: 100 }),
+    queryKey: [...patientKeys.options(), status, search],
+    queryFn: () => patientsApi.list({ search, status, page: 1, size: 100 }),
+    enabled,
   })
 }

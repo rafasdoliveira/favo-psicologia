@@ -157,6 +157,6 @@ Notes:
 - The type of AC-18 cannot be invalid on the screen (a select): only the API and the shared schema test it.
 - A `patientId` that is not a UUID in the list answers an empty list, as one of another account (AC-20).
 - An end date that gives too many sessions answers under `repeat.until`; a series ending "Após N sessões" more than one year later answers the end-date message under `repeat.count`.
-- The patient pickers load the first 100 patients (#40).
+- The patient pickers show the first 100 patients and find the others by name in the API (#40).
 - The clash check and the insert are not one transaction: two requests at the same moment may both pass, which only skips the warning (comment in `AppointmentsService`).
 - Manual check through the Vite proxy with a signed-in user: a weekly series of 3, the 409 on a clash and the list of the week; the API log had no name or notes.

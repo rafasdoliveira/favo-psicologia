@@ -232,6 +232,7 @@ describe('FinancesPage', () => {
   it('never shows the totals of one patient as of all when the patients do not load', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'list').mockRejectedValue(FAILURES[0][1])
+    vi.spyOn(patientsApi, 'get').mockRejectedValue(FAILURES[0][1])
 
     // Act
     renderFinances(`/finances?patientId=${PEDRO_ID}`)

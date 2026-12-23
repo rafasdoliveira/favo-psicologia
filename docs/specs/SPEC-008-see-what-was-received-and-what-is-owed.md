@@ -142,4 +142,4 @@ Notes:
 - The page of the list is also in the URL (`&page=<n>`), so going back from an appointment returns to the same page; a page that no longer exists gives place to the last one.
 - A month or a period of the URL that is not valid opens the current month.
 - With a situation chosen and nothing to list, the text is "Nenhum atendimento com esta situação neste período.", since "Nenhum atendimento neste período." would contradict the totals above it.
-- "Filtrar por paciente" offers the first 100 patients, as in the schedule (#40).
+- "Filtrar por paciente" shows the first 100 patients and finds the others by name in the API, as in the schedule (#40).

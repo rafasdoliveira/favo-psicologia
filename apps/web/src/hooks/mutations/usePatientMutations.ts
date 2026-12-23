@@ -13,14 +13,14 @@ export function useCreatePatient() {
   return useMutation({ mutationFn: (input: PatientInput) => patientsApi.create(input), onSuccess: invalidate })
 }
 
-/** The answer is the patient as saved: it becomes the record's data, and the lists load again. */
+/** The answer is the patient as saved: it becomes the record's data, and the lists and pickers load again. */
 function useSavePatient<T>(id: string, save: (value: T) => Promise<Patient>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: save,
     onSuccess: (patient) => {
       queryClient.setQueryData(patientKeys.detail(id), patient)
-      return queryClient.invalidateQueries({ queryKey: patientKeys.lists() })
+      return Promise.all([patientKeys.lists(), patientKeys.options()].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
     },
   })
 }
