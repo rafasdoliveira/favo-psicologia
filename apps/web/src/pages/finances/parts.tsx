@@ -4,24 +4,27 @@ import { formatAmount, SITUATION_LABELS } from '@favo/shared'
 import type { BillingAppointment, BillingList, BillingSummary, PageSize, Situation } from '@favo/shared'
 import { columnsOf, DataTable } from '@/components/ui/data-table'
 import type { ListPosition } from '@/lib/page-param'
+import { cn } from '@/lib/utils'
 import { dateAndTimeRange, feeText } from '@/pages/schedule/format'
 
-export function Totals({ summary }: Readonly<{ summary: BillingSummary }>) {
-  return (
-    <dl className="grid gap-3 sm:grid-cols-3">
-      <Total label="Recebido" amount={summary.received} />
-      <Total label="Pendente" amount={summary.due} />
-      <Total label="A realizar" amount={summary.upcoming} />
-    </dl>
-  )
-}
+const TOTALS = [
+  ['Recebido', 'received'],
+  ['Pendente', 'due'],
+  ['A realizar', 'upcoming'],
+] as const
 
-function Total({ label, amount }: Readonly<{ label: string; amount: string }>) {
+/** Side by side in the page of the finances; `stacked`, one per line, where the width is not the one of the screen. */
+export function Totals({ summary, stacked = false }: Readonly<{ summary: BillingSummary; stacked?: boolean }>) {
+  const surface = 'rounded-xl border border-line bg-surface'
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="text-lg font-semibold text-ink">{formatAmount(amount)}</dd>
-    </div>
+    <dl className={stacked ? cn(surface, 'divide-y divide-line') : 'grid gap-3 sm:grid-cols-3'}>
+      {TOTALS.map(([label, key]) => (
+        <div key={key} className={stacked ? 'flex items-baseline justify-between gap-4 px-4 py-2' : cn(surface, 'p-4')}>
+          <dt className="text-xs text-muted">{label}</dt>
+          <dd className={cn('whitespace-nowrap text-lg font-semibold text-ink', stacked && 'tabular-nums')}>{formatAmount(summary[key])}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

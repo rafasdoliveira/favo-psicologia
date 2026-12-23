@@ -23,7 +23,7 @@ export function PatientFinances({ patientId }: Readonly<{ patientId: string }>) 
       {due.data?.total === 0 && <p className="text-sm text-muted">{BILLING_MESSAGES.nothingDue}</p>}
       {failedAbove && <LoadFailure onRetry={retry} />}
       {(summary.isPending || (due.isPending && !listed)) && <p className="text-sm text-muted">Carregando...</p>}
-      {summary.data && <Totals summary={summary.data} />}
+      {summary.data && <Totals summary={summary.data} stacked />}
       {listed && (
         <div className="space-y-2">
           <h3 className="text-xs font-medium text-muted">Pagamentos pendentes</h3>

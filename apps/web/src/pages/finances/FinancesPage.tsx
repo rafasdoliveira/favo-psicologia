@@ -79,7 +79,7 @@ export function FinancesPage() {
         <Button variant="outline" onClick={() => goToMonth(-1)}>
           Mês anterior
         </Button>
-        <h2 aria-live="polite" className="min-w-[10rem] text-center text-sm font-medium text-body">
+        <h2 aria-live="polite" className="order-first w-full text-sm font-medium text-body sm:order-none sm:w-auto sm:min-w-[10rem] sm:text-center">
           {custom ? formatPeriod({ from, to }) : monthName.format(new Date(`${from}T00:00:00Z`))}
         </h2>
         <Button variant="outline" onClick={() => goToMonth(1)}>
