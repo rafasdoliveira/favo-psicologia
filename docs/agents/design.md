@@ -63,7 +63,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Button | `Button` (`default`, `outline`, `destructive`, `ghost`), 40 px high, in `apps/web/src/components/ui/index.tsx` |
 | The look of a button in a link or a part of a dialog | `buttonStyles({ variant })`, in the same file |
 | Choice among a few fixed options (type, situation, items per page) | `Select`, in `apps/web/src/components/ui/select.tsx` (Radix Select, ADR-028). The list opens over the page; a value that is not among the options shows the placeholder ("Escolha"). Never a native `<select>` |
-| Choice in a long list, with a search by part of the name | `Combobox`, in `apps/web/src/components/ui/combobox.tsx` (Radix Popover and cmdk); the patients are always `PatientPicker` or `PatientFilter`, in `apps/web/src/components/PatientPicker.tsx` |
+| Choice in a long list, with a search by part of the name | `Combobox`, in `apps/web/src/components/ui/combobox.tsx` (Radix Popover and cmdk); the patients are always `PatientPicker` or `PatientFilter`, in `apps/web/src/components/PatientPicker.tsx`, which search in the API when there are more than 100 |
 | Surface | `Card`, in the same file |
 | Phone or CPF field | `TextField` with `mask`, or `MaskedInput` in `apps/web/src/components/ui/masked-input.tsx` |
 | Link that looks like the main button | `buttonLink`, in `apps/web/src/components/auth/AuthLayout.tsx` |
@@ -134,7 +134,6 @@ Every screen that reads data handles all of them:
 
 What the screens do today against this guide. Do not copy it, and do not report it again:
 
-- The patient pickers load only the first 100 patients (#40)
 - The symbol of the brand is a generic icon, until there is a logo
 - There is no dark theme
 

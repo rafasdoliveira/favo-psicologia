@@ -4,6 +4,7 @@ export const patientKeys = {
   all: ['patients'] as const,
   lists: () => [...patientKeys.all, 'list'] as const,
   list: (filters: { search: string; status: string; page: number; size: number }) => [...patientKeys.lists(), filters] as const,
+  options: () => [...patientKeys.all, 'options'] as const,
   detail: (id: string) => [...patientKeys.all, 'detail', id] as const,
 }
 

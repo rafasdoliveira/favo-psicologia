@@ -166,7 +166,7 @@ export function AppointmentFormPage() {
       >
         <div className="space-y-2">
           <ChoiceField label="Paciente" error={fields.patientId ?? (patients.isError ? AUTH_MESSAGES.unexpected : undefined)}>
-            {(props) => <PatientPicker {...props} patients={patients} value={form.patientId} onChange={(patientId) => update({ ...form, patientId })} />}
+            {(props) => <PatientPicker {...props} status="active" patients={patients} value={form.patientId} onChange={(patientId) => update({ ...form, patientId })} />}
           </ChoiceField>
           {patients.isError && (
             <Button type="button" variant="outline" onClick={() => void patients.refetch()}>

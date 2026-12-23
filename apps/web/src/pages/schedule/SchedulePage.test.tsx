@@ -70,6 +70,7 @@ describe('SchedulePage', () => {
     // Arrange
     vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
     vi.mocked(patientsApi.list).mockRejectedValue(OFFLINE)
+    vi.spyOn(patientsApi, 'get').mockRejectedValue(OFFLINE)
 
     // Act
     renderSchedule(`/schedule?patientId=${PEDRO_ID}`)
