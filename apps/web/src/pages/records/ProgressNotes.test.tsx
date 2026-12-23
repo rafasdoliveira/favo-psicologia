@@ -13,6 +13,7 @@ import { FAILURES, OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
 import { findToast } from '@/test/toast'
 import { incomplete, NOT_STARTED, progressNote, progressNoteList } from './fixtures'
+import { choose } from '@/test/choose'
 
 const APPOINTMENT_ID = '1a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d'
 const TEXT = 'Brincou com os bonecos.\n\nFalou da escola.'
@@ -112,7 +113,7 @@ describe('progress notes', () => {
       // Assert
       expect(screen.getByLabelText('Data')).toHaveValue('2026-12-15')
       expect(screen.getByLabelText('Horário')).toHaveValue('23:30')
-      expect(screen.getByLabelText('Atendimento')).toHaveDisplayValue('Sem atendimento')
+      expect(screen.getByLabelText('Atendimento')).toHaveTextContent('Sem atendimento')
     })
 
     it('AC-3 · choosing a session takes its date and time', async () => {
@@ -120,7 +121,7 @@ describe('progress notes', () => {
       const { user } = await openForm()
 
       // Act
-      await user.selectOptions(screen.getByLabelText('Atendimento'), '09/12/2026, 14:00 · Orientação parental')
+      await choose(user, 'Atendimento', '09/12/2026, 14:00 · Orientação parental')
 
       // Assert
       expect(screen.getByLabelText('Data')).toHaveValue('2026-12-09')
@@ -130,7 +131,7 @@ describe('progress notes', () => {
     it('AC-3 · the date and time can be changed, and the note goes linked', async () => {
       // Arrange
       const { user } = await openForm()
-      await user.selectOptions(screen.getByLabelText('Atendimento'), APPOINTMENT_ID)
+      await choose(user, 'Atendimento', '09/12/2026, 14:00 · Orientação parental')
       type('Horário', '14:20')
       type('Evolução', TEXT)
 
@@ -156,7 +157,7 @@ describe('progress notes', () => {
       await openForm(`?appointmentId=${OLD.id}`)
 
       // Assert
-      expect(screen.getByLabelText('Atendimento')).toHaveDisplayValue('07/01/2026, 09:00 · Atendimento')
+      expect(screen.getByLabelText('Atendimento')).toHaveTextContent('07/01/2026, 09:00 · Atendimento')
       expect(screen.getByLabelText('Data')).toHaveValue('2026-01-07')
       expect(screen.getByLabelText('Horário')).toHaveValue('09:00')
     })
@@ -174,7 +175,7 @@ describe('progress notes', () => {
       await openForm(`?appointmentId=${OLD.id}`)
 
       // Assert
-      expect(screen.getByLabelText('Atendimento')).toHaveDisplayValue('Sem atendimento')
+      expect(screen.getByLabelText('Atendimento')).toHaveTextContent('Sem atendimento')
       expect(screen.getByLabelText('Atendimento')).toHaveAccessibleDescription(message)
     })
 
@@ -195,7 +196,7 @@ describe('progress notes', () => {
 
       // Assert
       expect(screen.getByLabelText('Evolução')).toHaveValue(TEXT)
-      expect(screen.getByLabelText('Atendimento')).toHaveDisplayValue('07/01/2026, 09:00 · Atendimento')
+      expect(screen.getByLabelText('Atendimento')).toHaveTextContent('07/01/2026, 09:00 · Atendimento')
     })
 
     it('AC-4 · an appointment that does not exist is not chosen, and says why', async () => {

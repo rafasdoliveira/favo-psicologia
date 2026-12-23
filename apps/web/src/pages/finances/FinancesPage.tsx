@@ -13,7 +13,9 @@ import {
 } from '@favo/shared'
 import type { Situation } from '@favo/shared'
 import { LoadFailure } from '@/components/LoadFailure'
-import { Button, Input, Label, selectStyles } from '@/components/ui/index'
+import { PatientFilter } from '@/components/PatientPicker'
+import { Button, Input, Label } from '@/components/ui/index'
+import { Select } from '@/components/ui/select'
 import { useBilledAppointmentsQuery, useBillingSummaryQuery } from '@/hooks/queries/useBilling'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
 import { useListPosition } from '@/hooks/useListPosition'
@@ -39,6 +41,11 @@ function readPeriod(params: URLSearchParams) {
   return { ...monthPeriod(month), month, custom: false }
 }
 
+const SITUATION_OPTIONS = [
+  { value: '' as const, label: 'Todas' },
+  ...SITUATIONS.map((value: Situation) => ({ value, label: SITUATION_LABELS[value] })),
+]
+
 /** `/finances`: what was received, what is owed and what is still to come in a period (SPEC-008). */
 export function FinancesPage() {
   const [params, setParams] = useSearchParams()
@@ -53,7 +60,7 @@ export function FinancesPage() {
   // A failure of the list alone is shown in it; with another one, a single notice above tries all again
   const failedAbove = summary.isError || patients.isError
   const retry = () => [summary, list, patients].filter((query) => query.isError).forEach((query) => void query.refetch())
-  const situationField = useRef<HTMLSelectElement>(null)
+  const situationField = useRef<HTMLButtonElement>(null)
 
   /** A change of filter goes back to the first page. */
   const go = (changes: Record<string, string | null>, replace = false) => {
@@ -89,25 +96,8 @@ export function FinancesPage() {
 
       <CustomPeriod current={{ from, to }} startOpen={custom} onApply={(period) => go({ month: null, ...period })} />
 
-      <div className="max-w-full space-y-1.5 sm:max-w-xs">
-        <Label htmlFor="finances-patient">Filtrar por paciente</Label>
-        <select
-          id="finances-patient"
-          value={patientId ?? ''}
-          onChange={(event) => go({ patientId: event.target.value || null })}
-          className={selectStyles}
-        >
-          <option value="">Todos os pacientes</option>
-          {/* Without its option, the select would read "Todos os pacientes" over the totals of one */}
-          {patientId && !patients.data?.patients.some((patient) => patient.id === patientId) && (
-            <option value={patientId}>Paciente selecionado</option>
-          )}
-          {patients.data?.patients.map((patient) => (
-            <option key={patient.id} value={patient.id}>
-              {patient.displayName}
-            </option>
-          ))}
-        </select>
+      <div className="space-y-1.5 sm:max-w-xs">
+        <PatientFilter patients={patients} patientId={patientId} onChange={(chosen) => go({ patientId: chosen })} />
       </div>
 
       {failedAbove && <LoadFailure onRetry={retry} />}
@@ -127,22 +117,15 @@ export function FinancesPage() {
         billed={list}
         failureShown={failedAbove}
         filters={
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 sm:w-48">
             <Label htmlFor="finances-situation">Situação</Label>
-            <select
-              ref={situationField}
+            <Select
+              triggerRef={situationField}
               id="finances-situation"
               value={situation ?? ''}
-              onChange={(event) => go({ situation: event.target.value || null })}
-              className={selectStyles}
-            >
-              <option value="">Todas</option>
-              {SITUATIONS.map((option: Situation) => (
-                <option key={option} value={option}>
-                  {SITUATION_LABELS[option]}
-                </option>
-              ))}
-            </select>
+              options={SITUATION_OPTIONS}
+              onChange={(chosen) => go({ situation: chosen || null })}
+            />
           </div>
         }
         empty={BILLING_MESSAGES.empty}

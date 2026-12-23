@@ -82,7 +82,7 @@ describe('progress note correction', () => {
       expect(await screen.findByLabelText('Evolução')).toHaveValue('Brincou com os bonecos.')
       expect(screen.getByLabelText('Data')).toHaveValue('2026-12-09')
       expect(screen.getByLabelText('Horário')).toHaveValue('14:00')
-      expect(screen.getByLabelText('Atendimento')).toHaveDisplayValue('Sem atendimento')
+      expect(screen.getByLabelText('Atendimento')).toHaveTextContent('Sem atendimento')
       expect(path()).toBe('/patients/p2/notes/n9/edit')
     })
 
@@ -177,7 +177,7 @@ describe('progress note correction', () => {
         await openForm()
 
         // Assert
-        expect(screen.getByLabelText('Atendimento')).toHaveDisplayValue('08/12/2026, 14:00 · Atendimento')
+        expect(screen.getByLabelText('Atendimento')).toHaveTextContent('08/12/2026, 14:00 · Atendimento')
         expect(screen.getByLabelText('Data')).toHaveValue('2026-12-09')
       })
 

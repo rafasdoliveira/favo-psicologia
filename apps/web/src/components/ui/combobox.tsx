@@ -1,0 +1,121 @@
+import { useState, type KeyboardEvent } from 'react'
+import * as PopoverPrimitive from '@radix-ui/react-popover'
+import { Command } from 'cmdk'
+import { Check, ChevronsUpDown, Search } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { choiceFieldStyles, choiceItemStyles, choiceListStyles, choiceTextStyles, type ChoiceFieldProps } from './select'
+
+interface ComboboxProps<Value extends string> extends ChoiceFieldProps<Value> {
+  /** The name of the field where the search is typed, such as "Buscar paciente". */
+  searchLabel: string
+  /** The name of the list, such as "Pacientes". */
+  listLabel: string
+  /** What shows when no option has what was typed. */
+  empty: string
+  /** Why the options are not all there, such as while they load. */
+  status?: string
+}
+
+/** Without accents or capitals: "jose" finds "José". */
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+
+/** Every word typed is in the name, in any order. */
+function matches(label: string, search: string) {
+  const name = plain(label)
+  return plain(search)
+    .split(/\s+/)
+    .every((word) => name.includes(word))
+}
+
+// cmdk takes the text of an item with an empty value, but here the empty text is a choice too, such as "Todos os pacientes"
+const toItem = (value: string) => `option:${value}`
+
+/** A choice in a long list, with a search by part of the name (shadcn/ui Combobox); a few fixed options use `Select`. */
+export function Combobox<Value extends string>(props: Readonly<ComboboxProps<Value>>) {
+  const { value, options, onChange, placeholder = 'Escolha', className, searchLabel, listLabel, empty, status, ...field } = props
+  const [open, setOpen] = useState(false)
+  const chosen = options.find((option) => option.value === value)
+
+  // Reads the label here, and not from the `keywords` of cmdk, which keeps the first ones when a label changes with the list open.
+  // All found are worth the same, so they keep the order of the options
+  const score = (item: string, search: string) =>
+    options.some((option) => toItem(option.value) === item && matches(option.label, search)) ? 1 : 0
+
+  // As a native select, which Radix does not do in a popover
+  const openWithArrows = (event: KeyboardEvent) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    event.preventDefault()
+    setOpen(true)
+  }
+
+  return (
+    // Modal, so a tap outside only closes the list, without pressing what is under it
+    <PopoverPrimitive.Root modal open={open} onOpenChange={setOpen}>
+      <PopoverPrimitive.Trigger
+        type="button"
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role, jsx-a11y/role-has-required-aria-props -- a native field has no search; Radix adds aria-controls and aria-expanded
+        role="combobox"
+        onKeyDown={openWithArrows}
+        className={cn(choiceFieldStyles, !chosen && 'text-muted', className)}
+        {...field}
+      >
+        <span className={choiceTextStyles}>{chosen?.label ?? placeholder}</span>
+        <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+      </PopoverPrimitive.Trigger>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
+          align="start"
+          sideOffset={4}
+          collisionPadding={16}
+          aria-label={listLabel}
+          className={cn(choiceListStyles, 'w-[max(var(--radix-popover-trigger-width),16rem)] max-w-[calc(100vw-2rem)]')}
+        >
+          <Command
+            label={searchLabel}
+            filter={score}
+            defaultValue={chosen && toItem(chosen.value)}
+            className="flex max-h-[min(20rem,var(--radix-popover-content-available-height))] flex-col"
+          >
+            <div className="flex items-center gap-2 border-b border-line px-3">
+              <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+              <Command.Input
+                placeholder={searchLabel}
+                className="h-11 w-full min-w-0 bg-transparent text-base text-ink placeholder:text-muted focus:outline-none"
+              />
+            </div>
+            {/* Always there, so a screen reader hears that nothing was found */}
+            <div aria-live="polite">
+              {status ? (
+                <p className="px-4 py-3 text-sm text-muted">{status}</p>
+              ) : (
+                <Command.Empty className="px-4 py-3 text-sm text-muted">{empty}</Command.Empty>
+              )}
+            </div>
+            <Command.List label={listLabel} className="min-h-0 overflow-y-auto p-1 empty:p-0">
+              {options.map((option) => (
+                <Command.Item
+                  key={option.value}
+                  value={toItem(option.value)}
+                  // cmdk says as selected the one the arrows are on
+                  aria-checked={option.value === value}
+                  onSelect={() => {
+                    onChange(option.value)
+                    setOpen(false)
+                  }}
+                  className={cn(choiceItemStyles, 'data-[selected=true]:bg-subtle data-[selected=true]:ring-2 data-[selected=true]:ring-inset data-[selected=true]:ring-primary')}
+                >
+                  <span className="min-w-0 break-words">{option.label}</span>
+                  {option.value === value && <Check className="absolute right-3 h-4 w-4 text-primary" aria-hidden="true" />}
+                </Command.Item>
+              ))}
+            </Command.List>
+          </Command>
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
+  )
+}

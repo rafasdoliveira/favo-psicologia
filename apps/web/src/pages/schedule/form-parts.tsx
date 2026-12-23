@@ -2,15 +2,15 @@ import { useId, type ReactNode } from 'react'
 import { APPOINTMENT_MESSAGES, APPOINTMENT_TYPE_LABELS, APPOINTMENT_TYPES, AUTH_MESSAGES, formatDateBr, saoPauloParts } from '@favo/shared'
 import type { AppointmentConflict, AppointmentType, ChangeScope } from '@favo/shared'
 import { TextField } from '@/components/auth/TextField'
-import { Button, Label, selectStyles, Textarea } from '@/components/ui/index'
+import { Button, Label, Textarea } from '@/components/ui/index'
+import { Select } from '@/components/ui/select'
 import { ApiRequestError } from '@/lib/api'
-import { cn } from '@/lib/utils'
 import { dateAndTimeRange } from './format'
 
 /** Message of each field, by its name in the API. */
 export type Fields = Record<string, string>
 
-export const SELECT = cn(selectStyles, 'w-full')
+const TYPE_OPTIONS = APPOINTMENT_TYPES.map((value) => ({ value, label: APPOINTMENT_TYPE_LABELS[value] }))
 
 interface ChoiceProps {
   id: string
@@ -18,7 +18,7 @@ interface ChoiceProps {
   'aria-describedby'?: string
 }
 
-/** A labeled select or textarea whose error is announced as its description, like TextField. */
+/** A labeled `Select`, `Combobox` or textarea whose error is announced as its description, like TextField. */
 export function ChoiceField({ label, error, children }: Readonly<{ label: string; error?: string; children: (props: ChoiceProps) => ReactNode }>) {
   const id = useId()
   const descriptionId = `${id}-description`
@@ -70,15 +70,7 @@ export function SessionFields({ form, fields, onChange, children, last }: Readon
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {children}
         <ChoiceField label="Tipo" error={fields.type}>
-          {(props) => (
-            <select {...props} value={form.type} onChange={(event) => onChange({ type: event.target.value as AppointmentType })} className={SELECT}>
-              {APPOINTMENT_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {APPOINTMENT_TYPE_LABELS[type]}
-                </option>
-              ))}
-            </select>
-          )}
+          {(props) => <Select {...props} value={form.type} options={TYPE_OPTIONS} onChange={(type) => onChange({ type })} />}
         </ChoiceField>
         <TextField label="Data" type="date" value={form.date} onChange={(event) => onChange({ date: event.target.value })} error={fields.date} />
         <TextField

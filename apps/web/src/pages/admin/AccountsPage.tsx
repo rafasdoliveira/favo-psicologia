@@ -18,8 +18,8 @@ import {
   Button,
   Input,
   Label,
-  selectStyles,
 } from '@/components/ui/index'
+import { Select } from '@/components/ui/select'
 import { useSetAccountActive } from '@/hooks/mutations/useSetAccountActive'
 import { usePlatformAccountsQuery } from '@/hooks/queries/usePlatformAccounts'
 import { useConfirmFocus } from '@/hooks/useConfirmFocus'
@@ -31,9 +31,9 @@ const FILTERS = ['search', 'status', 'from', 'to'] as const
 type Filter = (typeof FILTERS)[number]
 
 const STATUS_OPTIONS = [
-  ['', 'Todas'],
-  ['active', 'Ativas'],
-  ['deactivated', 'Desativadas'],
+  { value: '', label: 'Todas' },
+  { value: 'active', label: 'Ativas' },
+  { value: 'deactivated', label: 'Desativadas' },
 ] as const
 
 /** `/admin/accounts`: the accounts of the platform, the newest first, found by the filters in the address (SPEC-014, SPEC-017). */
@@ -196,28 +196,17 @@ function AccountFilters({ current, invalid, onChange, searchField }: Readonly<Ac
         />
         {message('accounts-search-error', invalid.search)}
       </div>
-      <div className="space-y-1.5">
+      <div className="w-full space-y-1.5 sm:w-44">
         <Label htmlFor="accounts-status">Situação</Label>
-        <select
+        {/* A status of the address that is not valid is not among the options, and shows "Escolha" */}
+        <Select
           id="accounts-status"
           value={current.status}
+          options={STATUS_OPTIONS}
           aria-invalid={Boolean(invalid.status)}
           aria-describedby={invalid.status ? 'accounts-status-error' : undefined}
-          onChange={(event) => onChange({ status: event.target.value })}
-          className={selectStyles}
-        >
-          {/* Without it, a status of the address that is not valid would look like "Todas", which then could not be chosen */}
-          {invalid.status ? (
-            <option value={current.status} disabled hidden>
-              Escolha
-            </option>
-          ) : null}
-          {STATUS_OPTIONS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          onChange={(status) => onChange({ status })}
+        />
         {message('accounts-status-error', invalid.status)}
       </div>
       <fieldset>

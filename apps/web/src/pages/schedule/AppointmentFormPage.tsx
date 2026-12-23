@@ -17,11 +17,15 @@ import {
 import type { AppointmentConflict, AppointmentData, AppointmentInput, Frequency } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
+import { PatientPicker } from '@/components/PatientPicker'
 import { Button } from '@/components/ui/index'
+import { Select } from '@/components/ui/select'
 import { notifySuccess } from '@/components/ui/sonner'
 import { useCreateAppointments } from '@/hooks/mutations/useAppointmentMutations'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
-import { ChoiceField, ClashWarning, type Fields, readFailure, SELECT, SessionFields, sessionInput, type SessionForm } from './form-parts'
+import { ChoiceField, ClashWarning, type Fields, readFailure, SessionFields, sessionInput, type SessionForm } from './form-parts'
+
+const FREQUENCY_OPTIONS = FREQUENCIES.map((value) => ({ value, label: FREQUENCY_LABELS[value] }))
 
 interface Form extends SessionForm {
   patientId: string
@@ -162,16 +166,7 @@ export function AppointmentFormPage() {
       >
         <div className="space-y-2">
           <ChoiceField label="Paciente" error={fields.patientId ?? (patients.isError ? AUTH_MESSAGES.unexpected : undefined)}>
-            {(props) => (
-              <select {...props} value={form.patientId} onChange={set('patientId')} className={SELECT}>
-                <option value="">Escolha o paciente</option>
-                {patients.data?.patients.map((patient) => (
-                  <option key={patient.id} value={patient.id}>
-                    {patient.displayName}
-                  </option>
-                ))}
-              </select>
-            )}
+            {(props) => <PatientPicker {...props} patients={patients} value={form.patientId} onChange={(patientId) => update({ ...form, patientId })} />}
           </ChoiceField>
           {patients.isError && (
             <Button type="button" variant="outline" onClick={() => void patients.refetch()}>
@@ -189,15 +184,7 @@ export function AppointmentFormPage() {
         {form.repeat && (
           <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <ChoiceField label="Repetir a cada" error={fields['repeat.frequency']}>
-              {(props) => (
-                <select {...props} value={form.frequency} onChange={set('frequency')} className={SELECT}>
-                  {FREQUENCIES.map((frequency) => (
-                    <option key={frequency} value={frequency}>
-                      {FREQUENCY_LABELS[frequency]}
-                    </option>
-                  ))}
-                </select>
-              )}
+              {(props) => <Select {...props} value={form.frequency} options={FREQUENCY_OPTIONS} onChange={(frequency) => update({ ...form, frequency })} />}
             </ChoiceField>
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium text-body">Termina</legend>

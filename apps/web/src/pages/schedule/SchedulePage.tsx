@@ -4,7 +4,8 @@ import type { AppointmentSummary } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
 import { dismissNotices } from '@/components/ui/sonner'
 import { LoadFailure } from '@/components/LoadFailure'
-import { Button, Label, selectStyles } from '@/components/ui/index'
+import { PatientFilter } from '@/components/PatientPicker'
+import { Button } from '@/components/ui/index'
 import { useAppointmentsQuery } from '@/hooks/queries/useAppointments'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
 import { cn } from '@/lib/utils'
@@ -69,25 +70,8 @@ export function SchedulePage() {
         <Button variant="outline" onClick={() => go({ date: addDays(date, step) })}>
           Próxima
         </Button>
-        <div className="max-w-full space-y-1.5 sm:ml-auto sm:max-w-xs">
-          <Label htmlFor="schedule-patient">Filtrar por paciente</Label>
-          <select
-            id="schedule-patient"
-            value={patientId ?? ''}
-            onChange={(event) => go({ patientId: event.target.value || null })}
-            className={selectStyles}
-          >
-            <option value="">Todos os pacientes</option>
-            {/* Without its option, the select would read "Todos os pacientes" over the schedule of one */}
-            {patientId && !patients.data?.patients.some((patient) => patient.id === patientId) && (
-              <option value={patientId}>Paciente selecionado</option>
-            )}
-            {patients.data?.patients.map((patient) => (
-              <option key={patient.id} value={patient.id}>
-                {patient.displayName}
-              </option>
-            ))}
-          </select>
+        <div className="w-full space-y-1.5 sm:ml-auto sm:w-64">
+          <PatientFilter patients={patients} patientId={patientId} onChange={(chosen) => go({ patientId: chosen })} />
         </div>
       </div>
 

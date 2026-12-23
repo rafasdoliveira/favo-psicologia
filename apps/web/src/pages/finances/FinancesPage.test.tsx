@@ -10,6 +10,7 @@ import { renderAt } from '@/test/render'
 import { wideScreen } from '@/test/wide-screen'
 import { FinancesPage } from './FinancesPage'
 import { billed, billingList, DECEMBER, NO_TOTALS } from './fixtures'
+import { choose } from '@/test/choose'
 
 function renderFinances(entry = '/finances') {
   return renderAt(entry, '/finances', <FinancesPage />)
@@ -179,7 +180,7 @@ describe('FinancesPage', () => {
     await screen.findByText('4 atendimentos')
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Situação'), 'Pendente')
+    await choose(user, 'Situação', 'Pendente')
 
     // Assert
     await waitFor(() => expect(billingApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ situation: 'due', page: 1 })))
@@ -192,7 +193,7 @@ describe('FinancesPage', () => {
     const { user } = renderFinances('/finances?month=2026-12&situation=due')
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Situação'), 'Todas')
+    await choose(user, 'Situação', 'Todas')
 
     // Assert
     expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances\?month=2026-12$/)
@@ -219,10 +220,9 @@ describe('FinancesPage', () => {
   it('filters the totals and the list by the patient', async () => {
     // Arrange
     const { user } = renderFinances()
-    await screen.findByRole('option', { name: 'Pedro Reis' })
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Filtrar por paciente'), 'Pedro Reis')
+    await choose(user, 'Filtrar por paciente', 'Pedro Reis')
 
     // Assert
     await waitFor(() => expect(billingApi.summary).toHaveBeenLastCalledWith(expect.objectContaining({ patientId: PEDRO_ID })))
@@ -238,7 +238,7 @@ describe('FinancesPage', () => {
 
     // Assert
     expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Filtrar por paciente')).toHaveDisplayValue('Paciente selecionado')
+    expect(screen.getByLabelText('Filtrar por paciente')).toHaveTextContent('Paciente selecionado')
   })
 
   it('AC-10 · a custom period is applied to the totals and the list', async () => {
@@ -393,12 +393,12 @@ describe('FinancesPage', () => {
     await cards()
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Situação'), 'Pendente')
+    await choose(user, 'Situação', 'Pendente')
 
     // Assert
     expect(await screen.findByText('Carregando...')).toBeInTheDocument()
     expect(screen.getByLabelText('Situação')).toHaveFocus()
-    expect(screen.getByLabelText('Situação')).toHaveDisplayValue('Pendente')
+    expect(screen.getByLabelText('Situação')).toHaveTextContent('Pendente')
   })
 
   it('#147 · with the patients and the list failed, a single notice tries both again', async () => {
@@ -413,8 +413,9 @@ describe('FinancesPage', () => {
 
     // Assert
     expect(await cards()).toHaveLength(1)
-    expect(await screen.findByRole('option', { name: 'Pedro Reis' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(screen.getByLabelText('Filtrar por paciente'))
+    expect(await screen.findByRole('option', { name: 'Pedro Reis' })).toBeInTheDocument()
   })
 
   it('#147 · the link of a row says whose session it is', async () => {
