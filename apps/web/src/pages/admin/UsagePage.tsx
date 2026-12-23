@@ -1,5 +1,7 @@
-import { usePlatformUsageQuery } from '@/hooks/queries/usePlatformUsage'
+import type { PlatformUsage } from '@favo/shared'
 import { LoadFailure } from '@/components/LoadFailure'
+import { columnsOf, DataTable } from '@/components/ui/data-table'
+import { usePlatformUsageQuery } from '@/hooks/queries/usePlatformUsage'
 
 const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const number = new Intl.NumberFormat('pt-BR')
@@ -29,38 +31,43 @@ export function UsagePage() {
             <h2 id="usage-months" className="text-sm font-semibold text-ink">
               Atendimentos por mês
             </h2>
-            {/* The surface goes around it: a table collapses its borders and would lose the rounded corners */}
-            <div className="overflow-hidden rounded-xl border border-line bg-surface">
-              <table aria-labelledby="usage-months" className="w-full text-sm">
-                <thead className="bg-canvas text-xs font-medium text-muted">
-                  <tr>
-                    <th scope="col" className="px-4 py-2 text-left font-medium">
-                      Mês
-                    </th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">
-                      Atendimentos
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {usage.data.appointments.map((item, index) => (
-                    <tr key={item.month}>
-                      <th scope="row" className="px-4 py-2 text-left font-normal text-body">
-                        {monthLabel(item.month)}
-                        {index === 0 && <span className="text-muted"> (até agora)</span>}
-                      </th>
-                      <td className="px-4 py-2 text-right tabular-nums text-ink">{number.format(item.count)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              label="Atendimentos por mês"
+              alwaysTable
+              columns={COLUMNS}
+              items={usage.data.appointments}
+              idOf={(item) => item.month}
+              // The page shows the failure and the loading, which are of the totals too
+              query={{ isPending: false, isError: false, refetch: usage.refetch }}
+              empty={null}
+            />
           </section>
         </>
       )}
     </div>
   )
 }
+
+const column = columnsOf<PlatformUsage['appointments'][number]>()
+const COLUMNS = [
+  column.accessor('month', {
+    header: 'Mês',
+    meta: { card: 'title', className: 'font-normal text-body' },
+    cell: (cell) => (
+      <>
+        {monthLabel(cell.getValue())}
+        {/* The current month comes first */}
+        {cell.row.index === 0 && (
+          <>
+            {' '}
+            <span className="whitespace-nowrap text-muted">(até agora)</span>
+          </>
+        )}
+      </>
+    ),
+  }),
+  column.accessor((item) => number.format(item.count), { id: 'count', header: 'Atendimentos', meta: { align: 'right' } }),
+]
 
 function Total({ label, value }: Readonly<{ label: string; value: number }>) {
   return (

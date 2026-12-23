@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Link } from 'react-router-dom'
 import { PLATFORM_TICKET_MESSAGES, SUPPORT_MESSAGES, TICKET_STATUS_LABELS } from '@favo/shared'
-import type { SupportMessage, TicketStatus } from '@favo/shared'
+import type { SupportMessage, SupportTicketSummary, TicketStatus } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
 import { Textarea } from '@/components/ui/index'
 import { cn } from '@/lib/utils'
@@ -30,6 +30,10 @@ const STATUS_STYLES: Record<TicketStatus, string> = {
 
 export function TicketStatusLabel({ status }: Readonly<{ status: TicketStatus }>) {
   return <span className={cn('rounded px-1.5 py-0.5 text-xs font-medium', STATUS_STYLES[status])}>{TICKET_STATUS_LABELS[status]}</span>
+}
+
+export function lastMessage(ticket: SupportTicketSummary) {
+  return `Última mensagem em ${dateAtTime(ticket.lastMessageAt)}`
 }
 
 interface MessageItemProps {

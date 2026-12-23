@@ -37,6 +37,8 @@ interface NoMatchProps {
 interface DataTableProps<Item extends object> {
   /** The name of the table, for who does not see it. */
   label: string
+  /** A table on the phone too, for few and short columns that are compared down the page. */
+  alwaysTable?: boolean
   // Each column has its own type of value
   // oxlint-disable-next-line typescript/no-explicit-any -- the library types a mixed list of columns this way
   columns: ColumnDef<Features, Item, any>[]
@@ -76,7 +78,7 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
   const turn = usePageTurn<HTMLElement>({ list: paging?.list, onPage: paging?.onPage ?? ignorePage })
   const rows = table.getRowModel().rows
   const hasRows = rows.length > 0 && !turn.pastTheEnd
-  const View = wide ? TableView : CardsView
+  const View = wide || props.alwaysTable ? TableView : CardsView
 
   return (
     <div ref={turn.root} className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -84,8 +86,9 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
       {/* Always there, so the focus of who opened a page that then failed stays in the list. The margin is the header's height */}
       <section
         ref={turn.items}
-        aria-label="Itens da lista"
-        tabIndex={-1}
+        // A region only where the focus goes to, when the page changes
+        aria-label={paging && 'Itens da lista'}
+        tabIndex={paging && -1}
         aria-busy={paging?.loading ?? false}
         className="scroll-mt-16 focus:outline-none"
       >
@@ -216,7 +219,7 @@ function CardsView<Item extends object>({ label, rows, linkTo, linkName, action 
               )}
             </div>
             {details.length > 0 && (
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+              <dl className={cn('grid gap-x-4 gap-y-2', details.length > 1 && 'grid-cols-2 sm:grid-cols-3')}>
                 {details.map((cell) => (
                   <div key={cell.id} className="min-w-0">
                     <dt className="text-xs text-muted">{titleOf(cell.column.columnDef)}</dt>
