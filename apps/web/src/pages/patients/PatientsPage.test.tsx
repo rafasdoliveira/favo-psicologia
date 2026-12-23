@@ -69,6 +69,19 @@ describe('PatientsPage', () => {
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({ search: 'joao', status: 'active', page: 1, size: 10 }))
   })
 
+  it('#152 · after a search, tells a screen reader how many were found', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'list').mockImplementation(async (query) => page(query.search ? [childSummary] : [adultSummary, childSummary]))
+    const { user } = renderPage()
+    await screen.findByText('2 itens')
+
+    // Act
+    await user.type(screen.getByLabelText('Buscar paciente'), 'lucas')
+
+    // Assert
+    expect((await screen.findByText('1 item')).parentElement).toHaveAttribute('aria-live', 'polite')
+  })
+
   it('AC-5 · says when no patient matches the search', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'list').mockImplementation((query) =>

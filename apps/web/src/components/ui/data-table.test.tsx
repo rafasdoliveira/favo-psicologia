@@ -1,6 +1,7 @@
 import { AUTH_MESSAGES } from '@favo/shared'
-import { screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderAt } from '@/test/render'
 import { wideScreen } from '@/test/wide-screen'
@@ -142,6 +143,83 @@ describe('DataTable', () => {
 
     // Assert
     expect(await screen.findByText('/rooms/r2')).toBeInTheDocument()
+  })
+
+  describe('what a screen reader hears', () => {
+    const list = (total: number, page = 1) => ({
+      list: { total, page, size: 10 },
+      position: { page, size: 10 as const },
+      loading: false,
+      onPage: () => {},
+      onSize: () => {},
+    })
+    /** Of the list with its foot, without the regions of the app around it. */
+    const announced = () => {
+      const surface = screen.getByRole('region', { name: 'Itens da lista' }).parentElement!
+      return [...surface.querySelectorAll('[aria-live], output')].map((region) => region.textContent)
+    }
+
+    it.each([
+      [ROOMS, 2, 1, '2 itens'],
+      [ROOMS.slice(1), 1, 1, '1 item'],
+      [ROOMS, 1045, 2, '1.045 itens, página 2 de 105'],
+    ])('#152 · how many items there are, only once', (items, total, page, message) => {
+      // Act
+      renderTable({ items, paging: list(total, page) })
+
+      // Assert
+      expect(announced()).toEqual([message])
+    })
+
+    it('#152 · that another page is loading, outside of what is busy', () => {
+      // Act
+      renderTable({ paging: { ...list(45), position: { page: 2, size: 10 }, loading: true } })
+
+      // Assert
+      expect(announced()).toEqual(['Carregando página 2...'])
+      expect(screen.getByText('Carregando página 2...').closest('[aria-busy="true"]')).toBeNull()
+      expect(screen.getByRole('list', { name: 'Salas' }).closest('[aria-busy="true"]')).toBeInTheDocument()
+    })
+
+    it('#152 · that nothing was found', () => {
+      // Act
+      renderTable({ items: [], noMatch: { message: 'Nenhuma sala encontrada.', onClear: () => {} }, paging: list(0) })
+
+      // Assert
+      expect(announced()).toEqual(['Nenhuma sala encontrada.'])
+    })
+
+    const table = (props: Partial<ComponentProps<typeof DataTable<Room>>>) => (
+      <MemoryRouter>
+        <DataTable label="Salas" columns={COLUMNS} items={ROOMS} idOf={(room) => room.id} query={LOADED} empty="Nenhuma sala ainda." {...props} />
+      </MemoryRouter>
+    )
+
+    it('#152 · in the same place, and whole, while a search loads and when it ends', () => {
+      // Arrange
+      const { container, rerender } = render(table({ items: undefined, query: { ...LOADED, isPending: true } }))
+      const region = container.querySelector('[aria-live]')
+
+      // Act
+      rerender(table({ paging: list(2) }))
+
+      // Assert
+      expect(region).toBeInTheDocument()
+      expect(region).toHaveTextContent('2 itens')
+      expect(region).toHaveAttribute('aria-atomic', 'true')
+    })
+
+    it('#152 · the same count again when the items are others', () => {
+      // Arrange
+      const { rerender } = render(table({ items: ROOMS.slice(0, 1), paging: list(1) }))
+      const before = screen.getByText('1 item')
+
+      // Act
+      rerender(table({ items: ROOMS.slice(1), paging: list(1) }))
+
+      // Assert
+      expect(screen.getByText('1 item')).not.toBe(before)
+    })
   })
 
   it('#124 · the action of an item is on its row', () => {
