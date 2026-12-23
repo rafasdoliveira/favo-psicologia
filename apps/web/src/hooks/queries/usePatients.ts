@@ -19,6 +19,17 @@ export function usePatientsQuery(filters: Filters) {
   })
 }
 
+/** Whether the account has any patient, active or not: tells an empty list of active ones from an account without patients. */
+export function useHasPatientsQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: [...patientKeys.all, 'any'],
+    queryFn: async () => (await patientsApi.list({ search: '', status: 'all', page: 1, size: 1 })).total > 0,
+    enabled,
+    // Forgotten when the list closes: she may register the first patient before coming back
+    gcTime: 0,
+  })
+}
+
 export function usePatientQuery(id: string) {
   return useQuery({
     queryKey: patientKeys.detail(id),
