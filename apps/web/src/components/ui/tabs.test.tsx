@@ -58,7 +58,7 @@ describe('Tabs', () => {
 
     // Assert
     expect(screen.getByRole('tab', { name: 'Respondidos' })).toHaveFocus()
-    expect(screen.getByRole('tabpanel', { name: 'Respondidos' })).toHaveTextContent('Chamados respondidos')
+    expect(await screen.findByRole('tabpanel', { name: 'Respondidos' })).toHaveTextContent('Chamados respondidos')
   })
 
   it('#128 · keep the selected tab in the address, without the page of the list before', async () => {

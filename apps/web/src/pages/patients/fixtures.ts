@@ -22,7 +22,7 @@ export const childSummary: PatientSummary = {
   firstGuardian: { name: 'Paula Lima', phone: '1134567890' },
 }
 
-export function page(patients: PatientSummary[], total = patients.length, pageNumber = 1, size = 50): PatientList {
+export function page(patients: PatientSummary[], total = patients.length, pageNumber = 1, size = 10): PatientList {
   return { patients, total, page: pageNumber, size }
 }
 

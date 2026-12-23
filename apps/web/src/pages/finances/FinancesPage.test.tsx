@@ -247,10 +247,10 @@ describe('FinancesPage', () => {
     expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances$/)
   })
 
-  it('AC-11 · "Próxima" shows the next 50', async () => {
+  it('AC-11 · "Próxima" shows the next 10', async () => {
     // Arrange
     vi.spyOn(billingApi, 'list').mockImplementation(async ({ page }) =>
-      billingList([billed('2026-12-10T17:00:00.000Z')], { total: 51, page }),
+      billingList([billed('2026-12-10T17:00:00.000Z')], { total: 11, page }),
     )
     const { user } = renderFinances()
 
@@ -259,7 +259,7 @@ describe('FinancesPage', () => {
 
     // Assert
     expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
-    expect(billingApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, size: 50 }))
+    expect(billingApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, size: 10 }))
     expect(screen.getByRole('button', { name: 'Próxima' })).toBeDisabled()
     expect(total('Recebido')).toHaveTextContent('R$ 330,50')
     expect(vi.mocked(billingApi.summary).mock.calls.every(([filters]) => !('page' in filters))).toBe(true)
@@ -268,7 +268,7 @@ describe('FinancesPage', () => {
   it('AC-11 · a page that no longer exists gives place to the last one', async () => {
     // Arrange
     vi.spyOn(billingApi, 'list').mockImplementation(async ({ page }) =>
-      billingList(page > 1 ? [] : [billed('2026-12-10T17:00:00.000Z')], { total: 50, page }),
+      billingList(page > 1 ? [] : [billed('2026-12-10T17:00:00.000Z')], { total: 10, page }),
     )
 
     // Act

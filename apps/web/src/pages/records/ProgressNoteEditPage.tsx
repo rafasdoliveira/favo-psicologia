@@ -5,7 +5,7 @@ import type { LinkableAppointment, ProgressNote } from '@favo/shared'
 import { useCorrectProgressNote } from '@/hooks/mutations/useSaveProgressNote'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { useAppointmentOfNoteQuery, useLinkableAppointmentsQuery, useProgressNoteQuery } from '@/hooks/queries/useProgressNotes'
-import { readPage } from '@/lib/page-param'
+import { readPosition } from '@/lib/page-param'
 import { notesPath } from './notes-path'
 import { type NoteForm, ProgressNoteForm } from './ProgressNoteForm'
 import { ProgressNotesLayout } from './ProgressNotesLayout'
@@ -14,7 +14,7 @@ import { RecordLoading } from './RecordLoading'
 /** `/patients/:id/notes/:noteId/edit`: corrects a note, whose previous version stays in the history (SPEC-012). */
 export function ProgressNoteEditPage() {
   const { id = '', noteId = '' } = useParams()
-  const notes = notesPath(id, readPage(useSearchParams()[0]))
+  const notes = notesPath(id, readPosition(useSearchParams()[0]))
   const patient = usePatientQuery(id)
   const note = useProgressNoteQuery(id, noteId)
   const linkable = useLinkableAppointmentsQuery(id)

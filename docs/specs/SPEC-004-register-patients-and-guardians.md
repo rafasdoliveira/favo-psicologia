@@ -27,7 +27,7 @@ The routes below are created by this spec in `apps/api`. They require the access
 
 | Method | Path | Use |
 | ------ | ---- | --- |
-| GET | `/api/patients?search=<text>&status=active\|all&page=<n>&size=<n>` | Patients of the account, sorted by the name shown; `page` starts at 1 and `size` is the number per page, from 1 to 100 (50 when absent); the answer carries the total |
+| GET | `/api/patients?search=<text>&status=active\|all&page=<n>&size=<n>` | Patients of the account, sorted by the name shown; `page` starts at 1 and `size` is the number per page, from 1 to 100 (10 when absent, #125); the answer carries the total |
 | POST | `/api/patients` | Registers a patient with their guardians |
 | GET | `/api/patients/:id` | The record of one patient, with the guardians |
 | PUT | `/api/patients/:id` | Replaces the data and the guardians of a patient |
@@ -83,7 +83,7 @@ Interface texts in pt-BR, as they must appear.
 - **AC-15** · Given a request with an account or user id in the body, when it registers or edits a patient, then that id is ignored and the patient stays in the account of the access token.
 - **AC-16** · Given a request without a valid access token, when it reaches any route of the table, then the API answers `401` (SPEC-002), and the web app opens `/sign-in?next=/patients` (or the page asked for).
 - **AC-17** · Given an account with no patients, when she opens `/patients`, then the screen shows "Você ainda não cadastrou pacientes." and the button "Cadastrar paciente", which opens `/patients/new`.
-- **AC-18** · Given more patients matching the list or the search than the page size, when the page loads, then the first ones are shown, as many as "Pacientes por página" says (25, 50 or 100; 50 at first), with the button "Mostrar mais", which adds the next ones in the same order; changing "Pacientes por página" reloads the list from the first patient.
+- **AC-18** · Given more patients matching the list or the search than the page size, when the page loads, then the first ones are shown, as many as "Itens por página" says (10, 20 or 50; 10 at first), with the count and the pages at the foot, which open the others in the same order; changing "Itens por página" opens the first page (#125; it was "Mostrar mais", with 25, 50 or 100, until then).
 - **AC-19** · Given a `size` that is not a whole number from 1 to 100, or a `page` that is not a whole number of at least 1, when the list is requested, then the API answers `400` with "Confira os campos destacados." and the field `size` or `page` with "Informe um tamanho de página de 1 a 100." or "Informe uma página válida."; a page past the last answers `200` with no patients and the total.
 - **AC-20** · Given a patient whose 18th birthday is today in `America/Sao_Paulo`, when the form is sent without a guardian, then the patient is saved as of age (AC-1); one who turns 18 tomorrow needs a guardian (AC-11), whatever the time of day in UTC.
 - **AC-21** · Given the API cannot be reached or answers an unexpected error, when the form is sent, then the screen shows "Algo deu errado. Tente novamente em instantes." and keeps what was typed.
@@ -101,7 +101,7 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
-- Decided by the owner on 2026-12-14: the phone is required (the guardian's covers an underage patient) and the e-mail is optional; the patient has an optional social name, shown in place of the full name (AC-1, AC-3, AC-10); the list takes the page size (`size`), 50 when absent (AC-18, AC-19).
+- Decided by the owner on 2026-12-14: the phone is required (the guardian's covers an underage patient) and the e-mail is optional; the patient has an optional social name, shown in place of the full name (AC-1, AC-3, AC-10); the list takes the page size (`size`), 50 when absent, 10 since #125 (AC-18, AC-19).
 - Proposed by the author and accepted with the approval on 2026-12-14, which also kept the 22 criteria in one spec: up to 4 guardians; the relationship is free text; the guardian has no CPF field yet (it comes with receipts, US-004, if needed) (AC-2).
 - A patient who turns 18 keeps their guardians; a phone becomes required only on the next edit (AC-10). Whether a patient under 18 may be registered with their own phone only (an emancipated adolescent) is left to the owner; today a guardian is required (AC-11).
 - CPF, phone and date of birth are personal data and the guardians are third parties: they follow the LGPD rules of `AGENTS.md` (AC-22). The legal basis for keeping the guardian's data (art. 7 and art. 14 of the LGPD for minors) goes into the privacy text before production.

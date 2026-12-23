@@ -3,7 +3,7 @@ import type { AccountListQuery } from '@favo/shared'
 export const patientKeys = {
   all: ['patients'] as const,
   lists: () => [...patientKeys.all, 'list'] as const,
-  list: (filters: { search: string; status: string; size: number }) => [...patientKeys.lists(), filters] as const,
+  list: (filters: { search: string; status: string; page: number; size: number }) => [...patientKeys.lists(), filters] as const,
   detail: (id: string) => [...patientKeys.all, 'detail', id] as const,
 }
 

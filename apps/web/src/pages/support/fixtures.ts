@@ -6,7 +6,7 @@ export function summary(id: string, overrides: Partial<SupportTicketSummary> = {
 }
 
 export function ticketList(tickets: SupportTicketSummary[] = [], overrides: Partial<SupportTicketList> = {}): SupportTicketList {
-  return { tickets, total: tickets.length, page: 1, size: 20, ...overrides }
+  return { tickets, total: tickets.length, page: 1, size: 10, ...overrides }
 }
 
 export const QUESTION: SupportMessage = { id: 'm1', author: 'user', text: 'Não abre.\n\nDesde ontem.', sentAt: '2026-12-16T12:05:00.000Z' }

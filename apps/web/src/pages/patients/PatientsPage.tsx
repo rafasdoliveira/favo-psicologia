@@ -1,32 +1,52 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { startTransition, useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { PatientSummary } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
 import { LoadFailure } from '@/components/LoadFailure'
-import { Button, Input, Label, listStyles, rowLinkStyles, selectStyles } from '@/components/ui/index'
+import { Paged } from '@/components/Paged'
+import { Input, Label, listStyles, rowLinkStyles } from '@/components/ui/index'
 import { usePatientsQuery } from '@/hooks/queries/usePatients'
+import { useListPosition } from '@/hooks/useListPosition'
+import { withPosition } from '@/lib/page-param'
 import { cn } from '@/lib/utils'
 import { years } from './format'
 
-const PAGE_SIZES = [25, 50, 100]
 const SEARCH_DELAY_MS = 250
 
 export function PatientsPage() {
+  const [params, setParams] = useSearchParams()
+  const { position, openPage, openSize } = useListPosition()
+  const showInactive = params.get('status') === 'all'
+  // Not in the address, as the other filters are: it is the name of a patient, which would stay in the browser's history
   const [typed, setTyped] = useState('')
   const [search, setSearch] = useState('')
-  const [showInactive, setShowInactive] = useState(false)
-  const [size, setSize] = useState(50)
 
   useEffect(() => {
-    const timer = setTimeout(() => setSearch(typed.trim()), SEARCH_DELAY_MS)
+    const next = typed.trim()
+    if (next === search) return
+    const timer = setTimeout(
+      // The router changes the address in a transition: outside of one, the new search would first ask for the old page
+      () =>
+        startTransition(() => {
+          setSearch(next)
+          openPage(1, true)
+        }),
+      SEARCH_DELAY_MS,
+    )
     return () => clearTimeout(timer)
-  }, [typed])
+  }, [typed, search, openPage])
 
-  const query = usePatientsQuery({ search, status: showInactive ? 'all' : 'active', size })
-  const patients = query.data?.pages.flatMap((page) => page.patients) ?? []
-  const total = query.data?.pages[query.data.pages.length - 1]?.total ?? 0
-  const empty = query.isSuccess && patients.length === 0
+  const showAll = (all: boolean) =>
+    setParams((current) => {
+      const next = withPosition(current, { ...position, page: 1 })
+      if (all) next.set('status', 'all')
+      else next.delete('status')
+      return next
+    })
+
+  const query = usePatientsQuery({ search, status: showInactive ? 'all' : 'active', ...position })
+  const list = query.data
 
   return (
     <div className="space-y-4">
@@ -37,71 +57,39 @@ export function PatientsPage() {
         </Link>
       </div>
 
-      <div className={listStyles}>
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 p-4">
-          <div className="w-full space-y-1.5 sm:max-w-md">
-            <Label htmlFor="patient-search">Buscar paciente</Label>
-            <Input id="patient-search" type="search" value={typed} onChange={(event) => setTyped(event.target.value)} />
+      {/* Always the same tree: the search keeps what is being typed while the list under it changes */}
+      <Paged list={list ?? { total: 0, page: 1, size: position.size }} position={position} loading={query.isPlaceholderData} onPage={openPage} onSize={openSize}>
+        <div className={listStyles}>
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 p-4">
+            <div className="w-full space-y-1.5 sm:max-w-md">
+              <Label htmlFor="patient-search">Buscar paciente</Label>
+              <Input id="patient-search" type="search" value={typed} onChange={(event) => setTyped(event.target.value)} />
+            </div>
+            <label className="flex items-center gap-2 text-sm text-body sm:h-10">
+              <input type="checkbox" checked={showInactive} onChange={(event) => showAll(event.target.checked)} />
+              Mostrar inativos
+            </label>
           </div>
-          <label className="flex items-center gap-2 text-sm text-body sm:h-10">
-            <input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} />
-            Mostrar inativos
-          </label>
+
+          {query.isPending && <p className="p-4 text-sm text-muted">Carregando...</p>}
+          {query.isError && (
+            <div className="p-4">
+              <LoadFailure onRetry={() => void query.refetch()} />
+            </div>
+          )}
+          {list?.total === 0 && <EmptyList search={search} />}
+
+          {list && list.total > 0 && (
+            <ul className="divide-y divide-line">
+              {list.patients.map((patient) => (
+                <li key={patient.id}>
+                  <PatientItem patient={patient} />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-
-        {query.isPending && <p className="p-4 text-sm text-muted">Carregando...</p>}
-        {query.isError && (
-          <div className="p-4">
-            <LoadFailure onRetry={() => void query.refetch()} />
-          </div>
-        )}
-        {empty && <EmptyList search={search} />}
-
-        {patients.length > 0 && (
-          <ul className="divide-y divide-line">
-            {patients.map((patient) => (
-              <li key={patient.id}>
-                <PatientItem patient={patient} />
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {/* Stays while another size loads, so the select keeps the focus */}
-        {!empty && (
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <Label htmlFor="patient-page-size" className="font-normal text-muted">
-                Pacientes por página
-              </Label>
-              <select
-                id="patient-page-size"
-                value={size}
-                onChange={(event) => setSize(Number(event.target.value))}
-                className={selectStyles}
-              >
-                {PAGE_SIZES.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex items-center gap-4">
-              {total > 0 && (
-                <span className="text-sm text-muted">
-                  {patients.length} de {total} {total === 1 ? 'paciente' : 'pacientes'}
-                </span>
-              )}
-              {query.hasNextPage && (
-                <Button variant="outline" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                  Mostrar mais
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      </Paged>
     </div>
   )
 }

@@ -1,0 +1,97 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { ListPosition } from '@/lib/page-param'
+import { Pagination } from './Pagination'
+
+function renderPagination({ total, loading = false, ...position }: { total: number; loading?: boolean } & ListPosition) {
+  const onPage = vi.fn<(page: number) => void>()
+  const onSize = vi.fn<(size: number) => void>()
+  const user = userEvent.setup()
+  render(<Pagination total={total} position={position} loading={loading} onPage={onPage} onSize={onSize} />)
+  return { user, onPage, onSize }
+}
+
+describe('Pagination', () => {
+  it('#125 · tells which items of the total are on the screen', () => {
+    // Act
+    renderPagination({ total: 57, page: 2, size: 10 })
+
+    // Assert
+    expect(screen.getByText('11–20 de 57')).toBeInTheDocument()
+  })
+
+  it('#125 · shows the first, the last and the pages around the current one, which is marked', () => {
+    // Act
+    renderPagination({ total: 200, page: 10, size: 10 })
+
+    // Assert
+    const pages = within(screen.getByRole('navigation', { name: 'Páginas' }))
+      .getAllByRole('button', { name: /^Página \d+$/ })
+      .map((button) => button.textContent)
+    expect(pages).toEqual(['1', '9', '10', '11', '20'])
+    expect(screen.getByRole('button', { name: 'Página 10' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('#125 · says that another page is loading, already with the size chosen', () => {
+    // Act
+    renderPagination({ total: 57, page: 1, size: 50, loading: true })
+
+    // Assert
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando...')
+    expect(screen.getByLabelText('Itens por página')).toHaveValue('50')
+  })
+
+  it('#125 · opens the page chosen by its number', async () => {
+    // Arrange
+    const { user, onPage } = renderPagination({ total: 57, page: 2, size: 10 })
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Página 3' }))
+
+    // Assert
+    expect(onPage).toHaveBeenCalledWith(3)
+  })
+
+  it('#125 · "Anterior" is off on the first page and "Próxima" on the last', () => {
+    // Act
+    renderPagination({ total: 15, page: 1, size: 10 })
+
+    // Assert
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Próxima' })).toBeEnabled()
+  })
+
+  it('#125 · changes the number of items per page among 10, 20 and 50', async () => {
+    // Arrange
+    const { user, onSize } = renderPagination({ total: 57, page: 3, size: 10 })
+
+    // Act
+    await user.selectOptions(screen.getByLabelText('Itens por página'), '20')
+
+    // Assert
+    expect(onSize).toHaveBeenCalledWith(20)
+    expect(
+      within(screen.getByLabelText('Itens por página'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['10', '20', '50'])
+  })
+
+  it('#125 · keeps the choice of size when everything fits in one page', () => {
+    // Act
+    renderPagination({ total: 15, page: 1, size: 20 })
+
+    // Assert
+    expect(screen.getByLabelText('Itens por página')).toHaveValue('20')
+    expect(screen.queryByRole('button', { name: 'Próxima' })).not.toBeInTheDocument()
+  })
+
+  it('#125 · shows nothing when the list fits in the smallest page', () => {
+    // Act
+    const { container } = render(<Pagination total={8} position={{ page: 1, size: 10 }} loading={false} onPage={() => {}} onSize={() => {}} />)
+
+    // Assert
+    expect(container).toBeEmptyDOMElement()
+  })
+})

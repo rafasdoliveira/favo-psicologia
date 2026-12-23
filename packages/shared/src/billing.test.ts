@@ -53,11 +53,11 @@ describe('billing', () => {
     expect(result).toEqual({ success: false, fields: { situation: BILLING_MESSAGES.situation } })
   })
 
-  it('AC-11 · the list has 50 per page when the size is not sent', () => {
+  it('AC-11 · the list has 10 per page when the size is not sent (#125)', () => {
     // Act
     const result = validate(billingListQuerySchema, { from: '2026-12-01', to: '2026-12-31' })
 
     // Assert
-    expect(result).toMatchObject({ success: true, data: { page: 1, size: 50 } })
+    expect(result).toMatchObject({ success: true, data: { page: 1, size: 10 } })
   })
 })

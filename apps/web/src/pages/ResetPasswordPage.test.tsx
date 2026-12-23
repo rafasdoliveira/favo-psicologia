@@ -1,5 +1,5 @@
 import { AUTH_MESSAGES, PASSWORD_RESET_MESSAGES, SIGN_UP_MESSAGES } from '@favo/shared'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, authApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
@@ -34,7 +34,7 @@ describe('ResetPasswordPage', () => {
 
     // Assert
     expect(reset).toHaveBeenCalledWith({ token: 'token-do-link', password: NEW_PASSWORD, confirmation: NEW_PASSWORD })
-    expect(await screen.findByTestId('path')).toHaveTextContent('/sign-in')
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/sign-in'))
   })
 
   it('AC-6 · shows that the link expired, with the button for a new link', async () => {

@@ -16,9 +16,8 @@ import { LoadFailure } from '@/components/LoadFailure'
 import { Button, Input, Label, selectStyles } from '@/components/ui/index'
 import { useBilledAppointmentsQuery, useBillingSummaryQuery } from '@/hooks/queries/useBilling'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
+import { useListPosition } from '@/hooks/useListPosition'
 import { BilledAppointments, Totals } from './parts'
-
-const PAGE_SIZE = 50
 
 const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
@@ -40,20 +39,16 @@ function readPeriod(params: URLSearchParams) {
   return { ...monthPeriod(month), month, custom: false }
 }
 
-function readPage(value: string | null) {
-  return value && /^[1-9]\d{0,5}$/.test(value) ? Number(value) : 1
-}
-
 /** `/finances`: what was received, what is owed and what is still to come in a period (SPEC-008). */
 export function FinancesPage() {
   const [params, setParams] = useSearchParams()
   const { from, to, month, custom } = readPeriod(params)
   const patientId = params.get('patientId') || null
   const situation = SITUATIONS.find((option) => option === params.get('situation'))
-  const page = readPage(params.get('page'))
+  const { position, openPage, openSize } = useListPosition()
 
   const summary = useBillingSummaryQuery({ from, to, patientId })
-  const list = useBilledAppointmentsQuery({ from, to, patientId, situation, page, size: PAGE_SIZE })
+  const list = useBilledAppointmentsQuery({ from, to, patientId, situation, ...position })
   const patients = usePatientOptions('all')
   const failed = [summary, list, patients].filter((query) => query.isError)
 
@@ -142,7 +137,7 @@ export function FinancesPage() {
         </p>
       )}
       {list.data && list.data.total > 0 && (
-        <BilledAppointments list={list.data} showPatient onPage={(next, replace) => go({ page: next > 1 ? String(next) : null }, replace)} />
+        <BilledAppointments list={list.data} showPatient position={position} loading={list.isPlaceholderData} onPage={openPage} onSize={openSize} />
       )}
     </div>
   )

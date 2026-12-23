@@ -17,7 +17,7 @@ export function account(id: string, overrides: Partial<AccountSummary> = {}): Ac
 }
 
 export function accountList(accounts: AccountSummary[] = [], overrides: Partial<AccountList> = {}): AccountList {
-  return { accounts, total: accounts.length, page: 1, size: 20, ...overrides }
+  return { accounts, total: accounts.length, page: 1, size: 10, ...overrides }
 }
 
 export function adminTicket(id: string, overrides: Partial<PlatformTicketSummary> = {}): PlatformTicketSummary {
@@ -25,7 +25,7 @@ export function adminTicket(id: string, overrides: Partial<PlatformTicketSummary
 }
 
 export function adminTicketList(tickets: PlatformTicketSummary[] = [], overrides: Partial<PlatformTicketList> = {}): PlatformTicketList {
-  return { tickets, total: tickets.length, page: 1, size: 20, ...overrides }
+  return { tickets, total: tickets.length, page: 1, size: 10, ...overrides }
 }
 
 export const OPEN_TICKET: PlatformTicket = { ...adminTicket('t1'), messages: [QUESTION] }

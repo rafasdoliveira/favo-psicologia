@@ -48,5 +48,5 @@ export function progressNote(day: number, overrides: Partial<ProgressNote> = {})
 }
 
 export function progressNoteList(notes: ProgressNote[] = [], overrides: Partial<ProgressNoteList> = {}): ProgressNoteList {
-  return { notes, total: notes.length, page: 1, size: 20, ...overrides }
+  return { notes, total: notes.length, page: 1, size: 10, ...overrides }
 }

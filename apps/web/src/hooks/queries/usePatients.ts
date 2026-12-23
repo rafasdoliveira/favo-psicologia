@@ -1,23 +1,21 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { patientKeys } from '@/hooks/queryKeys'
 import { ApiRequestError, patientsApi } from '@/lib/api'
+import { keepWhilePaging } from './keepWhilePaging'
 
 interface Filters {
   search: string
   status: 'active' | 'all'
+  page: number
   size: number
 }
 
-/** The list a page at a time; "Mostrar mais" asks for the next (SPEC-004, AC-18). */
+/** One page of the list, sorted by the name shown (SPEC-004, AC-18). */
 export function usePatientsQuery(filters: Filters) {
-  return useInfiniteQuery({
+  return useQuery({
     queryKey: patientKeys.list(filters),
-    queryFn: ({ pageParam }) => patientsApi.list({ ...filters, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: (last, pages) => {
-      const loaded = pages.reduce((count, page) => count + page.patients.length, 0)
-      return last.patients.length > 0 && loaded < last.total ? last.page + 1 : undefined
-    },
+    queryFn: () => patientsApi.list(filters),
+    placeholderData: keepWhilePaging(filters),
   })
 }
 

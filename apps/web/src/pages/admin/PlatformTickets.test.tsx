@@ -71,7 +71,7 @@ describe('support tickets of the platform', () => {
       expect(first).toHaveAttribute('href', '/admin/tickets/t1')
       expect(first).toHaveTextContent('Agenda não abreAna Souzaana.souza@exemplo.comÚltima mensagem em 16/12/2026 às 09:05')
       expect(screen.getAllByRole('listitem').map((item) => item.textContent?.slice(0, 15))).toEqual(['Agenda não abre', 'SenhaBia Limabi'])
-      expect(platformTicketsApi.list).toHaveBeenCalledExactlyOnceWith({ status: 'open', page: 1, size: 20 })
+      expect(platformTicketsApi.list).toHaveBeenCalledExactlyOnceWith({ status: 'open', page: 1, size: 10 })
       expect(button('Abertos')).toHaveAttribute('aria-pressed', 'true')
       expect(screen.getByRole('group', { name: 'Status do chamado' })).toContainElement(button('Abertos'))
     })
@@ -90,7 +90,7 @@ describe('support tickets of the platform', () => {
       // Assert
       expect(await screen.findByText(PLATFORM_TICKET_MESSAGES.none[status])).toBeInTheDocument()
       expect(path()).toBe(`/admin/tickets?status=${status}`)
-      expect(platformTicketsApi.list).toHaveBeenLastCalledWith({ status, page: 1, size: 20 })
+      expect(platformTicketsApi.list).toHaveBeenLastCalledWith({ status, page: 1, size: 10 })
       expect(button(name)).toHaveAttribute('aria-pressed', 'true')
     })
 
@@ -122,12 +122,12 @@ describe('support tickets of the platform', () => {
 
       // Assert
       expect(await screen.findByText(PLATFORM_TICKET_MESSAGES.none.open)).toBeInTheDocument()
-      expect(platformTicketsApi.list).toHaveBeenCalledExactlyOnceWith({ status: 'open', page: 1, size: 20 })
+      expect(platformTicketsApi.list).toHaveBeenCalledExactlyOnceWith({ status: 'open', page: 1, size: 10 })
     })
 
-    it('AC-3 · "Próxima" opens the next 20, keeping the status', async () => {
+    it('AC-3 · "Próxima" opens the next 10, keeping the status', async () => {
       // Arrange
-      vi.mocked(platformTicketsApi.list).mockImplementation(async ({ page }) => adminTicketList([adminTicket('t1')], { total: 21, page }))
+      vi.mocked(platformTicketsApi.list).mockImplementation(async ({ page }) => adminTicketList([adminTicket('t1')], { total: 11, page }))
       const { user } = open('/admin/tickets?status=answered')
 
       // Act
@@ -136,12 +136,12 @@ describe('support tickets of the platform', () => {
       // Assert
       expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
       expect(path()).toBe('/admin/tickets?status=answered&page=2')
-      expect(platformTicketsApi.list).toHaveBeenLastCalledWith({ status: 'answered', page: 2, size: 20 })
+      expect(platformTicketsApi.list).toHaveBeenLastCalledWith({ status: 'answered', page: 2, size: 10 })
     })
 
     it('AC-3 · a page past the end shows the last one', async () => {
       // Arrange
-      vi.mocked(platformTicketsApi.list).mockImplementation(async ({ page }) => adminTicketList(page === 2 ? [adminTicket('t1')] : [], { total: 21, page }))
+      vi.mocked(platformTicketsApi.list).mockImplementation(async ({ page }) => adminTicketList(page === 2 ? [adminTicket('t1')] : [], { total: 11, page }))
 
       // Act
       open('/admin/tickets?page=9')
@@ -153,7 +153,7 @@ describe('support tickets of the platform', () => {
 
     it('AC-3 · changing the status goes back to the first page', async () => {
       // Arrange
-      vi.mocked(platformTicketsApi.list).mockImplementation(async ({ page }) => adminTicketList([adminTicket('t1')], { total: 21, page }))
+      vi.mocked(platformTicketsApi.list).mockImplementation(async ({ page }) => adminTicketList([adminTicket('t1')], { total: 11, page }))
       const { user } = open('/admin/tickets?page=2')
       await screen.findByText('Página 2 de 2')
 

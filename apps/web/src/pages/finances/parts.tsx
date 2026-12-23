@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import { formatAmount, SITUATION_LABELS } from '@favo/shared'
-import type { BillingAppointment, BillingList, BillingSummary } from '@favo/shared'
+import type { BillingAppointment, BillingList, BillingSummary, PageSize } from '@favo/shared'
 import { Paged } from '@/components/Paged'
 import { listStyles, rowLinkStyles } from '@/components/ui/index'
+import type { ListPosition } from '@/lib/page-param'
 import { cn } from '@/lib/utils'
 import { dateAndTimeRange, feeText } from '@/pages/schedule/format'
 
@@ -29,8 +30,11 @@ interface BilledAppointmentsProps {
   list: BillingList
   /** Left out in the page of the patient, where it is always the same. */
   showPatient?: boolean
+  position: ListPosition
+  loading: boolean
   /** `replace` when the page left does not exist, so going back does not return to it. */
   onPage: (page: number, replace?: boolean) => void
+  onSize: (size: PageSize) => void
 }
 
 // The rows use the columns of the list (subgrid), so each one is as wide as its longest value.
@@ -52,11 +56,11 @@ const COLUMNS = {
   },
 }
 
-export function BilledAppointments({ list, showPatient = false, onPage }: Readonly<BilledAppointmentsProps>) {
+export function BilledAppointments({ list, showPatient = false, ...paging }: Readonly<BilledAppointmentsProps>) {
   const columns = showPatient ? COLUMNS.withPatient : COLUMNS.withoutPatient
   // A payment may leave the list shorter than the page being read
   return (
-    <Paged list={list} onPage={onPage}>
+    <Paged list={list} {...paging}>
       <div className={cn(listStyles, columns.list)}>
         {/* Each row is a link that already says all of it, so the titles are only for who sees the columns */}
         <div aria-hidden="true" className={cn(columns.row, columns.titles, 'bg-canvas px-4 py-2 text-xs font-medium text-muted')}>

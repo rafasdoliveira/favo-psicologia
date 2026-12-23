@@ -164,9 +164,9 @@ describe('support tickets', () => {
       ])
     })
 
-    it('AC-6 · "Próxima" opens the next 20', async () => {
+    it('AC-6 · "Próxima" opens the next 10', async () => {
       // Arrange
-      vi.mocked(supportTicketsApi.list).mockImplementation(async ({ page }) => ticketList([summary(`t${page}`)], { total: 21, page }))
+      vi.mocked(supportTicketsApi.list).mockImplementation(async ({ page }) => ticketList([summary(`t${page}`)], { total: 11, page }))
       const { user } = open('/support')
 
       // Act
@@ -175,12 +175,12 @@ describe('support tickets', () => {
       // Assert
       expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
       expect(path()).toBe('/support?page=2')
-      expect(supportTicketsApi.list).toHaveBeenLastCalledWith({ page: 2, size: 20 })
+      expect(supportTicketsApi.list).toHaveBeenLastCalledWith({ page: 2, size: 10 })
     })
 
-    it('AC-6 · "Anterior" goes back to the first 20', async () => {
+    it('AC-6 · "Anterior" goes back to the first 10', async () => {
       // Arrange
-      vi.mocked(supportTicketsApi.list).mockImplementation(async ({ page }) => ticketList([summary(`t${page}`)], { total: 21, page }))
+      vi.mocked(supportTicketsApi.list).mockImplementation(async ({ page }) => ticketList([summary(`t${page}`)], { total: 11, page }))
       const { user } = open('/support?page=2')
 
       // Act
@@ -193,7 +193,7 @@ describe('support tickets', () => {
 
     it('AC-6 · a page past the end shows the last one', async () => {
       // Arrange
-      vi.mocked(supportTicketsApi.list).mockImplementation(async ({ page }) => ticketList(page <= 2 ? [summary('t1')] : [], { total: 21, page }))
+      vi.mocked(supportTicketsApi.list).mockImplementation(async ({ page }) => ticketList(page <= 2 ? [summary('t1')] : [], { total: 11, page }))
 
       // Act
       open('/support?page=9')

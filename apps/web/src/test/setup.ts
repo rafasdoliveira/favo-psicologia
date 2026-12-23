@@ -13,6 +13,9 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 }
 
+// jsdom does not lay out the page, so it has nowhere to scroll to
+Element.prototype.scrollIntoView ??= () => {}
+
 // Sonner keeps the toasts out of React and shows the active ones again to every Toaster that mounts: one test's
 // toasts would appear in the next
 afterEach(() => toast.dismiss())

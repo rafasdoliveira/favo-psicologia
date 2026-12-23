@@ -3,7 +3,7 @@ import { formatDateBr } from '@favo/shared'
 import type { ProgressNoteVersion } from '@favo/shared'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { useProgressNoteVersionsQuery } from '@/hooks/queries/useProgressNotes'
-import { readPage } from '@/lib/page-param'
+import { readPosition } from '@/lib/page-param'
 import { dateAtTime } from '@/pages/schedule/format'
 import { NOTE_GRID, NoteCard } from './NoteCard'
 import { notesPath } from './notes-path'
@@ -19,7 +19,7 @@ export function ProgressNoteHistoryPage() {
 
   if (!patient.data || !history.data) return <RecordLoading patientId={id} queries={[patient, history]} />
   return (
-    <ProgressNotesLayout patient={patient.data} title="Histórico da evolução" notes={notesPath(id, readPage(params))}>
+    <ProgressNotesLayout patient={patient.data} title="Histórico da evolução" notes={notesPath(id, readPosition(params))}>
       <div className={NOTE_GRID}>
         {history.data.versions.map((version) => (
           <VersionItem key={version.number} version={version} />
