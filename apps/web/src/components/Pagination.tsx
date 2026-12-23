@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { PAGE_SIZES, type PageSize } from '@favo/shared'
 import { Button, Label, selectStyles } from '@/components/ui/index'
 import type { ListPosition } from '@/lib/page-param'
+import { cn } from '@/lib/utils'
 
 interface PaginationProps {
   total: number
@@ -9,6 +10,7 @@ interface PaginationProps {
   loading: boolean
   onPage: (page: number) => void
   onSize: (size: PageSize) => void
+  className?: string
 }
 
 const GAP = 'gap'
@@ -20,7 +22,7 @@ function pagesAround(current: number, last: number): (number | typeof GAP)[] {
 }
 
 /** The foot of a list: how many it has, how many per page and the way to the other pages (#125). */
-export function Pagination({ total, position, loading, onPage, onSize }: Readonly<PaginationProps>) {
+export function Pagination({ total, position, loading, onPage, onSize, className }: Readonly<PaginationProps>) {
   const sizeField = useId()
   const lastPage = Math.max(1, Math.ceil(total / position.size))
   const current = Math.min(position.page, lastPage)
@@ -29,7 +31,7 @@ export function Pagination({ total, position, loading, onPage, onSize }: Readonl
   const first = (current - 1) * position.size + 1
   const last = Math.min(current * position.size, total)
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <div className={cn('flex flex-wrap items-center justify-between gap-x-6 gap-y-3', className)}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
           <Label htmlFor={sizeField} className="font-normal text-muted">
@@ -54,11 +56,6 @@ export function Pagination({ total, position, loading, onPage, onSize }: Readonl
       </div>
       {lastPage > 1 && (
         <nav aria-label="Páginas" className="flex flex-wrap items-center gap-1">
-          {current > 2 && (
-            <Button variant="ghost" className="sm:hidden" onClick={() => onPage(1)}>
-              Primeira
-            </Button>
-          )}
           <Button variant="outline" disabled={current <= 1} onClick={() => onPage(current - 1)}>
             Anterior
           </Button>
@@ -89,6 +86,12 @@ export function Pagination({ total, position, loading, onPage, onSize }: Readonl
           <Button variant="outline" disabled={current >= lastPage} onClick={() => onPage(current + 1)}>
             Próxima
           </Button>
+          {/* Last, so on the phone the other three stay on one line */}
+          {current > 2 && (
+            <Button variant="ghost" className="sm:hidden" onClick={() => onPage(1)}>
+              Primeira
+            </Button>
+          )}
         </nav>
       )}
     </div>

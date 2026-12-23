@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { PageSize } from '@favo/shared'
 import { Pagination } from '@/components/Pagination'
+import { usePageTurn } from '@/hooks/usePageTurn'
 import type { ListPosition } from '@/lib/page-param'
 
 interface PagedProps {
@@ -18,23 +19,8 @@ interface PagedProps {
 
 /** One page of a list and the way to the others; a page past the end gives place to the last one. */
 export function Paged({ list, position, loading, onPage, onSize, children }: Readonly<PagedProps>) {
-  const root = useRef<HTMLDivElement>(null)
-  const items = useRef<HTMLDivElement>(null)
-  const lastPage = Math.max(1, Math.ceil(list.total / list.size))
-  const pastTheEnd = list.page > lastPage
-  useEffect(() => {
-    if (pastTheEnd) onPage(lastPage, true)
-  }, [pastTheEnd, lastPage, onPage])
+  const { root, items, pastTheEnd, openPage } = usePageTurn<HTMLElement>({ list, onPage })
   if (pastTheEnd) return null
-
-  /** Another page is read from its start, unless the screen already took the focus elsewhere. */
-  const openPage = (page: number) => {
-    onPage(page)
-    const focused = document.activeElement
-    if (focused && focused !== document.body && !root.current?.contains(focused)) return
-    items.current?.focus({ preventScroll: true })
-    items.current?.scrollIntoView({ block: 'start' })
-  }
 
   return (
     <div ref={root} className="space-y-3">
