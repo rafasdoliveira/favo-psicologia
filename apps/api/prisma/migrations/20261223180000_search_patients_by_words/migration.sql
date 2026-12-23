@@ -2,4 +2,5 @@
 -- name already has it in "sort_key"; "search_key" had both names, one per line, and keeps only the first, the full name
 ALTER TABLE "patients" RENAME COLUMN "search_key" TO "name_key";
 
-UPDATE "patients" SET "name_key" = split_part("name_key", E'\n', 1);
+UPDATE "patients" SET "name_key" = split_part("name_key", E'\n', 1)
+WHERE "name_key" LIKE E'%\n%';
