@@ -81,6 +81,24 @@ describe('AccountsPage', () => {
     await waitFor(() => expect(screen.queryByText('Conta reativada.')).not.toBeInTheDocument())
   })
 
+  it('#124 · a page that fails to load keeps the focus in the list, beside "Tentar novamente"', async () => {
+    // Arrange
+    vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => {
+      if (page === 2) throw new Error('offline')
+      return accountList([ANA], { total: 11, page })
+    })
+    const { user } = open()
+
+    // Act
+    await user.click(await screen.findByRole('button', { name: 'Próxima' }))
+
+    // Assert
+    const retry = await screen.findByRole('button', { name: 'Tentar novamente' })
+    const list = screen.getByRole('region', { name: 'Itens da lista' })
+    expect(list).toHaveFocus()
+    expect(list).toContainElement(retry)
+  })
+
   it('AC-6 · a page past the end shows the last one', async () => {
     // Arrange
     vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList(page <= 2 ? [ANA] : [], { total: 11, page }))

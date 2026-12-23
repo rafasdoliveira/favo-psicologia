@@ -24,9 +24,9 @@ The screens under `/admin` are for the platform admin, on a computer and now and
 - Order of a page: the link back ("Voltar para a agenda"), the `h1` with the actions beside it, the error, the filters, the content
 - One `h1` per page (`text-xl font-semibold text-ink`); sections with `h2` (`text-sm font-semibold text-ink`)
 - A surface is the `Card` or its classes, `rounded-xl border border-line bg-surface`, with `p-4` and no shadow; only what floats (dialog, menu) has one. A list is `listStyles`, and the whole row is the link, with `rowLinkStyles`: the hover follows the rounded corners and the focus is drawn inside
-- A list whose rows have several values shows them in aligned columns with titles (`BilledAppointments`), and on the phone in two lines without titles. Search and filters of one list go at its top, inside the same surface, and `Paged` puts the size of the page, the count and the pages under it (`PatientsPage`)
+- A list whose rows have several values shows them in aligned columns with titles (`BilledAppointments`), and on the phone in two lines without titles. Search and filters of one list go at its top, inside the same surface, and `Paged` puts the size of the page, the count and the pages under it (`PatientsPage`); in a `DataTable` they are inside the surface
 - Numbers that are read side by side, without a link per row, go in a `<table>` inside the surface (`UsagePage`): the header in `bg-canvas text-xs text-muted`, the first cell of each row as `th scope="row"`, and the numbers aligned right with `tabular-nums` and the thousands of `pt-BR`
-- A table with many columns is a table only from 1024 px; below, each row is a card with the same data, in the order of the columns, as a `dl` of label and value in two columns, three from `sm:` (`AccountsPage`, with `useMediaQuery`, so only one of them is on the page and the buttons are not doubled)
+- A table with many columns is a table only from 1024 px; below, each row is a card with the same data, in the order of the columns, as a `dl` of label and value in two columns, three from `sm:` (`DataTable` does it, with `useMediaQuery`, so only one of them is on the page and the buttons are not doubled)
 - Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a select with names of patients has `max-w-full`. Nothing scrolls sideways at 360 px
 - A history in time (the progress notes) is a timeline (`NoteTimeline`): a summary on top with counts and dates, never clinical text, and the items on a vertical line grouped by month in Brasília time, the most recent first, with the date beside the text on the computer and above it on the phone
 - What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it. The exception is the search by the name of a patient, which would stay in the browser's history
@@ -72,6 +72,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Information or warning that needs nothing typed (signed out, session expired) | `notifyInfo` and `notifyWarning`, in the same file |
 | Error; the result that is the content of a page before signing in ("enviamos um link para...") | `FormAlert` and `Notice`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Failure to load | `LoadFailure`, in `apps/web/src/components/LoadFailure.tsx` |
+| List with several values per item | `DataTable`, in `apps/web/src/components/ui/data-table.tsx`, on TanStack Table (ADR-028): columns made once with `columnsOf`, a table from 1024 px and a card per item below, the filters at the top, the total and the pages at the foot, all in one surface, and the states below (loading, failure, empty, empty by a filter with "Limpar filtros"). `linkTo` makes the whole row a link, named by its title; `action` puts a button on it. First used in `AccountsPage`; the other lists move to it one module at a time |
 | Pages of a list | `Paged`, in `apps/web/src/components/Paged.tsx`, with `Pagination` at the foot: "Itens por página" (10, 20 or 50; 10 at first), the count ("1–10 de 57"), "Anterior", the numbered pages (on the phone, "Página 2 de 6") and "Próxima". Nothing is shown up to 10 items. `useListPosition` (`apps/web/src/hooks/useListPosition.ts`) keeps `?page=` and `?size=` in the address, a new size opens the first page, and `keepWhilePaging` in the query keeps the list on the screen while the next page loads, with "Carregando..." in place of the count. Another page takes the focus and the scroll to the top of the list; another size keeps the focus on the choice |
 | History in time, with its summary | `NoteTimeline` and `NotesSummary`, in `apps/web/src/pages/records/NoteTimeline.tsx` |
 | Confirmation | `AlertDialog`, in `apps/web/src/components/ui/index.tsx` |
@@ -101,7 +102,7 @@ Every screen that reads data handles all of them:
 | Loading | "Carregando..." (`text-sm text-muted`) |
 | Failure | `LoadFailure`, with "Tentar novamente". Never an empty list or a zero in its place: it would read as nothing to see |
 | Failure to reload | What was already on the screen stays |
-| Empty | A sentence saying that there is nothing and, when she can create the first item, the button to do it, in a dashed border |
+| Empty | A sentence saying that there is nothing and, when she can create the first item, the button to do it, in a dashed border; in a `DataTable`, inside its surface and without that border |
 | Empty by a filter or a search | Another sentence, which says that the filter found nothing |
 | Not found or refused | The message of the API and a link to the closest page that exists |
 
@@ -144,7 +145,7 @@ Decided by the owner on 2026-12-17, **not applied yet**: until its issue or spec
 | -------- | ---------------- |
 | Anamnesis | A vertical stepper with the state of each section; on the phone, "Seção 3 de 10" with a progress bar and the list to jump |
 | Page of the patient | A summary always visible beside the tabs Visão geral, Anamnese, Evoluções and Financeiro |
-| Lists | One `DataTable` on TanStack Table in every list, with `Pagination` of 10, 20 or 50 at its foot; on the phone each row becomes a card (done in the accounts of the admin, without TanStack Table, SPEC-017). ADR-028, #124, #125 |
+| Lists | `DataTable` in the lists that still have their own rows: patients, finances, support tickets, platform tickets and usage (done in the accounts of the admin, #124). ADR-028 |
 | Fields | `Select`, `Combobox` with search and `DatePicker` in place of the native `<select>` and `type="date"`; the time stays native. ADR-028, #126 and #127 (`Dialog` and `Tabs` are done, #128) |
 | Schedule | A time grid, with blocks as long as the session; one day at a time on the phone |
 | Forms | Short tasks (schedule, reschedule, payment) in a side panel, long ones in a page (the toasts are done, #89) |

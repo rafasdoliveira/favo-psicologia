@@ -4,8 +4,7 @@ import { accountListQuerySchema, AUTH_MESSAGES, formatDateBr, isRealDate, PLATFO
 import type { AccountListFilters, AccountSummary } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { dismissNotices, notifySuccess } from '@/components/ui/sonner'
-import { LoadFailure } from '@/components/LoadFailure'
-import { Paged } from '@/components/Paged'
+import { columnsOf, DataTable } from '@/components/ui/data-table'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,7 +22,6 @@ import {
 } from '@/components/ui/index'
 import { useSetAccountActive } from '@/hooks/mutations/useSetAccountActive'
 import { usePlatformAccountsQuery } from '@/hooks/queries/usePlatformAccounts'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useConfirmFocus } from '@/hooks/useConfirmFocus'
 import { useListPosition } from '@/hooks/useListPosition'
 import { cn } from '@/lib/utils'
@@ -45,7 +43,6 @@ export function AccountsPage() {
   const checked = validate(accountListQuerySchema, typed)
   const filters: AccountListFilters = checked.success ? withoutPage(checked.data) : { search: '' }
   const setActive = useSetAccountActive()
-  const wide = useMediaQuery('(min-width: 1024px)')
   const title = useRef<HTMLHeadingElement>(null)
   const searchField = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
@@ -93,7 +90,11 @@ export function AccountsPage() {
 
   const filtered = FILTERS.some((key) => typed[key])
   const list = accounts.data
-  const action = (account: AccountSummary) => <AccountAction account={account} disabled={setActive.isPending} onChange={change} />
+  const clearFilters = () => {
+    filterBy({ search: '', status: '', from: '', to: '' })
+    // The button goes away with the empty list: the focus goes to where the next search starts
+    searchField.current?.focus()
+  }
 
   return (
     <div className="space-y-4">
@@ -101,42 +102,20 @@ export function AccountsPage() {
         Contas
       </h1>
       {error ? <FormAlert>{error}</FormAlert> : null}
-      {/* Always the same tree: the filters keep what is being typed while the list under them changes */}
-      <Paged list={list ?? { total: 0, page: 1, size: position.size }} position={position} loading={accounts.isPlaceholderData} onPage={openPage} onSize={openSize}>
-        <div className="overflow-hidden rounded-xl border border-line bg-surface">
-          <AccountFilters current={typed} invalid={checked.success ? {} : checked.fields} onChange={filterBy} searchField={searchField} />
-          {checked.success && accounts.isPending && <p className="p-4 text-sm text-muted">Carregando...</p>}
-          {accounts.isError && (
-            <div className="p-4">
-              <LoadFailure onRetry={() => void accounts.refetch()} />
-            </div>
-          )}
-          {list?.total === 0 &&
-            (filtered ? (
-              <div className="space-y-3 p-4">
-                <p className="text-sm text-muted">{PLATFORM_ADMIN_MESSAGES.noMatch}</p>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    filterBy({ search: '', status: '', from: '', to: '' })
-                    // The button goes away with the empty list: the focus goes to where the next search starts
-                    searchField.current?.focus()
-                  }}
-                >
-                  Limpar filtros
-                </Button>
-              </div>
-            ) : (
-              <p className="p-4 text-sm text-muted">{PLATFORM_ADMIN_MESSAGES.noAccounts}</p>
-            ))}
-          {list && list.total > 0 && (
-            <>
-              {wide ? <AccountsTable accounts={list.accounts} action={action} /> : <AccountCards accounts={list.accounts} action={action} />}
-              <p className="border-t border-line px-4 py-2 text-xs text-muted">{list.total === 1 ? '1 conta' : `${count.format(list.total)} contas`}</p>
-            </>
-          )}
-        </div>
-      </Paged>
+      <DataTable
+        label="Contas"
+        columns={COLUMNS}
+        items={list?.accounts}
+        idOf={(account) => account.id}
+        // With a filter that is not valid nothing is asked
+        query={{ isPending: checked.success && accounts.isPending, isError: accounts.isError, refetch: accounts.refetch }}
+        filters={<AccountFilters current={typed} invalid={checked.success ? {} : checked.fields} onChange={filterBy} searchField={searchField} />}
+        empty={PLATFORM_ADMIN_MESSAGES.noAccounts}
+        noMatch={filtered ? { message: PLATFORM_ADMIN_MESSAGES.noMatch, onClear: clearFilters } : undefined}
+        action={{ title: 'Ação', of: (account) => <AccountAction account={account} disabled={setActive.isPending} onChange={change} /> }}
+        foot={list && (list.total === 1 ? '1 conta' : `${count.format(list.total)} contas`)}
+        paging={{ list, position, loading: accounts.isPlaceholderData, onPage: openPage, onSize: openSize }}
+      />
     </div>
   )
 }
@@ -202,7 +181,7 @@ function AccountFilters({ current, invalid, onChange, searchField }: Readonly<Ac
     ) : null
 
   return (
-    <div className="flex flex-wrap items-start gap-3 border-b border-line p-4">
+    <div className="flex flex-wrap items-start gap-3">
       <div className="w-full space-y-1.5 sm:w-72">
         <Label htmlFor="accounts-search">Buscar por nome ou e-mail</Label>
         <Input
@@ -264,109 +243,35 @@ function AccountFilters({ current, invalid, onChange, searchField }: Readonly<Ac
   )
 }
 
-interface AccountsViewProps {
-  accounts: AccountSummary[]
-  action: (account: AccountSummary) => React.ReactNode
-}
-
 const dateOf = (instant: string) => formatDateBr(saoPauloParts(instant).date)
-const lastAccess = (account: AccountSummary) => (account.lastAccessAt ? dateOf(account.lastAccessAt) : 'Nunca')
 const count = new Intl.NumberFormat('pt-BR')
 
-/** From 1024 px (AC-1). */
-function AccountsTable({ accounts, action }: Readonly<AccountsViewProps>) {
-  const head = 'whitespace-nowrap px-4 py-2 text-left font-medium'
-  const number = 'px-4 py-3 text-right tabular-nums text-ink'
-  return (
-    // Beside an open menu, 1024 px may not fit every column: the table then scrolls inside the surface, not the page.
-    // `relative` keeps in it the hidden title of the last column, which is absolute and would widen the page
-    <div className="relative overflow-x-auto">
-    <table aria-label="Contas" className="w-full text-sm">
-        <thead className="bg-canvas text-xs font-medium text-muted">
-          <tr>
-            <th scope="col" className={head}>
-              Conta
-            </th>
-            <th scope="col" className={head}>
-              E-mail
-            </th>
-            <th scope="col" className={head}>
-              Criada em
-            </th>
-            <th scope="col" className={head}>
-              Situação
-            </th>
-            <th scope="col" className={cn(head, 'text-right')}>
-              Pacientes
-            </th>
-            <th scope="col" className={cn(head, 'whitespace-normal text-right')}>
-              Atendimentos no mês
-            </th>
-            <th scope="col" className={head}>
-              Último acesso
-            </th>
-            <th scope="col" className={head}>
-              <span className="sr-only">Ação</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {accounts.map((account) => (
-            <tr key={account.id}>
-              <th scope="row" className="break-words px-4 py-3 text-left font-medium text-ink">
-                {account.name}
-              </th>
-              <td className="min-w-48 break-all px-4 py-3 text-muted">{account.email ?? 'Sem e-mail'}</td>
-              <td className="whitespace-nowrap px-4 py-3 tabular-nums text-body">{dateOf(account.createdAt)}</td>
-              <td className="px-4 py-3">
-                <StatusBadge active={account.active} />
-              </td>
-              <td className={number}>{count.format(account.patients)}</td>
-              <td className={number}>{count.format(account.appointmentsThisMonth)}</td>
-              <td className="whitespace-nowrap px-4 py-3 tabular-nums text-body">{lastAccess(account)}</td>
-              <td className="px-4 py-2 text-right">{action(account)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-/** Below 1024 px, the same data in the order of the columns (AC-12). */
-function AccountCards({ accounts, action }: Readonly<AccountsViewProps>) {
-  return (
-    <ul className="divide-y divide-line">
-      {accounts.map((account) => (
-        <li key={account.id} className="space-y-3 px-4 py-3 text-sm">
-          <div className="min-w-0 space-y-1">
-            <p className="break-words font-medium text-ink">{account.name}</p>
-            <p className="break-all text-muted">{account.email ?? 'Sem e-mail'}</p>
-          </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-            <Detail term="Criada em">{dateOf(account.createdAt)}</Detail>
-            <Detail term="Situação">
-              <StatusBadge active={account.active} />
-            </Detail>
-            <Detail term="Pacientes">{count.format(account.patients)}</Detail>
-            <Detail term="Atendimentos no mês">{count.format(account.appointmentsThisMonth)}</Detail>
-            <Detail term="Último acesso">{lastAccess(account)}</Detail>
-          </dl>
-          {action(account)}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function Detail({ term, children }: Readonly<{ term: string; children: React.ReactNode }>) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs text-muted">{term}</dt>
-      <dd className="tabular-nums text-ink">{children}</dd>
-    </div>
-  )
-}
+const column = columnsOf<AccountSummary>()
+const COLUMNS = [
+  column.accessor('name', { header: 'Conta', meta: { card: 'title' } }),
+  column.accessor((account) => account.email ?? 'Sem e-mail', {
+    id: 'email',
+    header: 'E-mail',
+    meta: { card: 'subtitle', className: 'min-w-48 [overflow-wrap:anywhere] text-muted' },
+  }),
+  column.accessor((account) => dateOf(account.createdAt), {
+    id: 'createdAt',
+    header: 'Criada em',
+    meta: { className: 'whitespace-nowrap tabular-nums' },
+  }),
+  column.accessor('active', { header: 'Situação', cell: (cell) => <StatusBadge active={cell.getValue()} /> }),
+  column.accessor((account) => count.format(account.patients), { id: 'patients', header: 'Pacientes', meta: { align: 'right' } }),
+  column.accessor((account) => count.format(account.appointmentsThisMonth), {
+    id: 'appointments',
+    header: 'Atendimentos no mês',
+    meta: { align: 'right', titleClassName: 'whitespace-normal' },
+  }),
+  column.accessor((account) => (account.lastAccessAt ? dateOf(account.lastAccessAt) : 'Nunca'), {
+    id: 'lastAccess',
+    header: 'Último acesso',
+    meta: { className: 'whitespace-nowrap tabular-nums' },
+  }),
+]
 
 function StatusBadge({ active }: Readonly<{ active: boolean }>) {
   return (
