@@ -75,6 +75,21 @@ describe('DataTable', () => {
     expect(within(first).getAllByRole('definition').map((value) => value.textContent)).toEqual(['São Paulo', '4'])
   })
 
+  it('#146 · each cell of a row opens the item by itself, with a single link for the keyboard and the screen reader', () => {
+    // Arrange
+    wide()
+
+    // Act
+    renderTable({ linkTo: (room) => `/rooms/${room.id}` })
+
+    // Assert
+    const row = screen.getByRole('row', { name: /Sala Verde/ })
+    const cells = [within(row).getByRole('rowheader'), ...within(row).getAllByRole('cell')]
+    expect(cells.map((cell) => cell.querySelector('a')?.getAttribute('href'))).toEqual(['/rooms/r2', '/rooms/r2', '/rooms/r2'])
+    expect(within(row).getAllByRole('link')).toEqual([within(row).getByRole('link', { name: 'Sala Verde' })])
+    expect([...row.querySelectorAll('a')].filter((link) => link.tabIndex >= 0)).toHaveLength(1)
+  })
+
   it('#124 · says that it is loading, without saying that there is nothing', () => {
     // Act
     renderTable({ items: undefined, query: { ...LOADED, isPending: true } })

@@ -23,8 +23,8 @@ describe('PatientsPage', () => {
     renderPage()
 
     // Assert
-    const item = await screen.findByRole('link', { name: /Maria Oliveira/ })
-    expect(item).toHaveAttribute('href', '/patients/p1')
+    expect(await screen.findByRole('link', { name: /Maria Oliveira/ })).toHaveAttribute('href', '/patients/p1')
+    const item = screen.getByRole('listitem')
     expect(item).toHaveTextContent('35 anos')
     expect(item).toHaveTextContent('(11) 91234-5678')
   })
@@ -37,7 +37,8 @@ describe('PatientsPage', () => {
     renderPage()
 
     // Assert
-    const item = await screen.findByRole('link', { name: /Lucas Lima/ })
+    const item = await screen.findByRole('listitem')
+    expect(item).toHaveTextContent('Lucas Lima')
     expect(item).toHaveTextContent('Responsável: Paula Lima · (11) 3456-7890')
   })
 
@@ -67,6 +68,24 @@ describe('PatientsPage', () => {
 
     // Assert
     expect(await screen.findByText(PATIENT_MESSAGES.noMatch('xavier'))).toBeInTheDocument()
+  })
+
+  it('#146 · "Limpar busca" brings the patients back, with the focus on the search', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'list').mockImplementation((query) =>
+      Promise.resolve(query.search ? page([]) : page([adultSummary])),
+    )
+    const { user } = renderPage()
+    await screen.findByRole('link', { name: /Maria Oliveira/ })
+    await user.type(screen.getByLabelText('Buscar paciente'), 'xavier')
+
+    // Act
+    await user.click(await screen.findByRole('button', { name: 'Limpar busca' }))
+
+    // Assert
+    expect(await screen.findByRole('link', { name: /Maria Oliveira/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Buscar paciente')).toHaveValue('')
+    expect(screen.getByLabelText('Buscar paciente')).toHaveFocus()
   })
 
   it('AC-8 · "Mostrar inativos" lists the inactive patients with their label', async () => {
