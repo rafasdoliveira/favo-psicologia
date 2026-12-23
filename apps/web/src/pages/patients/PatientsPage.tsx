@@ -5,7 +5,7 @@ import type { PatientSummary } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
 import { columnsOf, DataTable } from '@/components/ui/data-table'
 import { Input, Label } from '@/components/ui/index'
-import { usePatientsQuery } from '@/hooks/queries/usePatients'
+import { useHasPatientsQuery, usePatientsQuery } from '@/hooks/queries/usePatients'
 import { useListPosition } from '@/hooks/useListPosition'
 import { withPosition } from '@/lib/page-param'
 import { cn } from '@/lib/utils'
@@ -56,6 +56,14 @@ export function PatientsPage() {
 
   const query = usePatientsQuery({ search, status: showInactive ? 'all' : 'active', ...position })
   const list = query.data
+  // The answer has only the total of the active ones: before saying that there are no patients, it asks for the inactive
+  const noneActive = list?.total === 0 && !search && !showInactive
+  const hasPatients = useHasPatientsQuery(noneActive)
+  const shown = noneActive && !query.isError ? hasPatients : query
+  const retry = () => {
+    if (query.isError) void query.refetch()
+    if (hasPatients.isError) void hasPatients.refetch()
+  }
 
   return (
     <div className="space-y-4">
@@ -69,9 +77,9 @@ export function PatientsPage() {
       <DataTable
         label="Pacientes"
         columns={COLUMNS}
-        items={list?.patients}
+        items={noneActive && hasPatients.data === undefined ? undefined : list?.patients}
         idOf={(patient) => patient.id}
-        query={query}
+        query={{ isPending: shown.isPending, isError: shown.isError, refetch: retry }}
         linkTo={(patient) => `/patients/${patient.id}`}
         filters={
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -85,14 +93,14 @@ export function PatientsPage() {
             </label>
           </div>
         }
-        empty={
+        empty={noneActive && hasPatients.data ? PATIENT_MESSAGES.onlyInactive : (
           <div className="space-y-3 py-2 text-center">
             <p>{PATIENT_MESSAGES.noPatients}</p>
             <Link to="/patients/new" className={cn(buttonLink, 'w-auto px-6')}>
               Cadastrar paciente
             </Link>
           </div>
-        }
+        )}
         noMatch={search ? { message: PATIENT_MESSAGES.noMatch(search), clearLabel: 'Limpar busca', onClear: clearSearch } : undefined}
         paging={{ list, position, loading: query.isPlaceholderData, onPage: openPage, onSize: openSize }}
       />

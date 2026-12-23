@@ -1,5 +1,6 @@
 import { PATIENT_MESSAGES } from '@favo/shared'
 import { screen, waitFor, within } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { patientsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
@@ -8,6 +9,19 @@ import { PatientsPage } from './PatientsPage'
 
 function renderPage(path = '/patients') {
   return renderAt(path, '/patients', <PatientsPage />)
+}
+
+/** The list, which she leaves and opens again without losing what was already loaded. */
+function ListThatCloses() {
+  const [open, setOpen] = useState(true)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(!open)}>
+        {open ? 'Sair da lista' : 'Voltar para a lista'}
+      </button>
+      {open && <PatientsPage />}
+    </>
+  )
 }
 
 describe('PatientsPage', () => {
@@ -119,6 +133,94 @@ describe('PatientsPage', () => {
     // Assert
     expect(await screen.findByText(PATIENT_MESSAGES.noPatients)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cadastrar paciente' })).toHaveAttribute('href', '/patients/new')
+  })
+
+  it('#151 · with only inactive patients, says how to see them and not that none was registered', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'list').mockImplementation(async (query) =>
+      query.status === 'all' ? page([{ ...adultSummary, active: false }]) : page([]),
+    )
+
+    // Act
+    renderPage()
+
+    // Assert
+    expect(await screen.findByText(PATIENT_MESSAGES.onlyInactive)).toBeInTheDocument()
+    expect(screen.queryByText(PATIENT_MESSAGES.noPatients)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Cadastrar paciente' })).not.toBeInTheDocument()
+  })
+
+  it('#151 · does not say that there are no patients when it could not check the inactive ones', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'list').mockImplementation(async (query) => {
+      if (query.status === 'all') throw new Error('network')
+      return page([])
+    })
+
+    // Act
+    renderPage()
+
+    // Assert
+    expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
+    expect(screen.queryByText(PATIENT_MESSAGES.noPatients)).not.toBeInTheDocument()
+  })
+
+  it('#151 · "Tentar novamente" checks the inactive patients again', async () => {
+    // Arrange
+    let failing = true
+    vi.spyOn(patientsApi, 'list').mockImplementation(async (query) => {
+      if (query.status === 'active') return page([])
+      if (failing) throw new Error('network')
+      return page([{ ...adultSummary, active: false }])
+    })
+    const { user } = renderPage()
+    const retry = await screen.findByRole('button', { name: 'Tentar novamente' })
+    failing = false
+
+    // Act
+    await user.click(retry)
+
+    // Assert
+    expect(await screen.findByText(PATIENT_MESSAGES.onlyInactive)).toBeInTheDocument()
+  })
+
+  it('#151 · back in the list, does not repeat that there are no patients before checking again', async () => {
+    // Arrange
+    const list = vi.spyOn(patientsApi, 'list').mockResolvedValue(page([]))
+    const { user } = renderAt('/patients', '/patients', <ListThatCloses />)
+    await screen.findByText(PATIENT_MESSAGES.noPatients)
+    await user.click(screen.getByRole('button', { name: 'Sair da lista' }))
+    list.mockImplementation((query) => (query.status === 'all' ? new Promise(() => {}) : Promise.resolve(page([]))))
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Voltar para a lista' }))
+
+    // Assert
+    expect(await screen.findByText('Carregando...')).toBeInTheDocument()
+    expect(screen.queryByText(PATIENT_MESSAGES.noPatients)).not.toBeInTheDocument()
+  })
+
+  it('#151 · a single "Tentar novamente" is enough when the list and the check failed', async () => {
+    // Arrange
+    let failing = false
+    vi.spyOn(patientsApi, 'list').mockImplementation(async (query) => {
+      if (failing) throw new Error('network')
+      return query.status === 'all' ? page([{ ...adultSummary, active: false }]) : page([])
+    })
+    const { user } = renderAt('/patients', '/patients', <ListThatCloses />)
+    await screen.findByText(PATIENT_MESSAGES.onlyInactive)
+    await user.click(screen.getByRole('button', { name: 'Sair da lista' }))
+    failing = true
+    await user.click(screen.getByRole('button', { name: 'Voltar para a lista' }))
+    const retry = await screen.findByRole('button', { name: 'Tentar novamente' })
+    failing = false
+
+    // Act
+    await user.click(retry)
+
+    // Assert
+    expect(await screen.findByText(PATIENT_MESSAGES.onlyInactive)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument()
   })
 
   it('AC-18 · "Próxima" opens the next page, in the address', async () => {

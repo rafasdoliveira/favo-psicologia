@@ -102,6 +102,7 @@ Interface texts in pt-BR, as they must appear.
 ## Risks and questions
 
 - Decided by the owner on 2026-12-14: the phone is required (the guardian's covers an underage patient) and the e-mail is optional; the patient has an optional social name, shown in place of the full name (AC-1, AC-3, AC-10); the list takes the page size (`size`), 50 when absent, 10 since #125 (AC-18, AC-19).
+- Decided by the owner on 2026-12-23 (#151): when the account has only inactive patients, `/patients` says "Nenhum paciente ativo. Marque "Mostrar inativos" para ver os demais."; the text of AC-17 is only for an account without patients.
 - Proposed by the author and accepted with the approval on 2026-12-14, which also kept the 22 criteria in one spec: up to 4 guardians; the relationship is free text; the guardian has no CPF field yet (it comes with receipts, US-004, if needed) (AC-2).
 - A patient who turns 18 keeps their guardians; a phone becomes required only on the next edit (AC-10). Whether a patient under 18 may be registered with their own phone only (an emancipated adolescent) is left to the owner; today a guardian is required (AC-11).
 - CPF, phone and date of birth are personal data and the guardians are third parties: they follow the LGPD rules of `AGENTS.md` (AC-22). The legal basis for keeping the guardian's data (art. 7 and art. 14 of the LGPD for minors) goes into the privacy text before production.
@@ -128,7 +129,7 @@ Branch `34-register-patients-and-guardians` (#34).
 | AC-14 | `patients.e2e-spec.ts` · AC-14 (the three routes on another account's patient, on a nonexistent and on an invalid id, and the list); `PatientRecordPage.test.tsx` · AC-14 | ✅ |
 | AC-15 | `patients.e2e-spec.ts` · AC-15 (2); `patients.test.ts` · AC-15 | ✅ |
 | AC-16 | `patients.e2e-spec.ts` · AC-16 (5 routes); `apps/web/src/App.test.tsx` · AC-16 | ✅ |
-| AC-17 | `PatientsPage.test.tsx` · AC-17 | ✅ |
+| AC-17 | `PatientsPage.test.tsx` · AC-17, #151 (5) | ✅ |
 | AC-18 | `patients.e2e-spec.ts` · AC-18; `patients.test.ts` · AC-18; `PatientsPage.test.tsx` · AC-18 (2) | ✅ |
 | AC-19 | `patients.e2e-spec.ts` · AC-19 (3); `patients.test.ts` · AC-19 | ✅ |
 | AC-20 | `patients.test.ts` · AC-20 (3, one on the 18th birthday after midnight UTC) | ✅ |
