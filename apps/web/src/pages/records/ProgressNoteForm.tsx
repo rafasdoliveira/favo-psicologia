@@ -6,9 +6,10 @@ import type { UseMutationResult } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { Button, Textarea } from '@/components/ui/index'
+import { Select } from '@/components/ui/select'
 import { notifySuccess } from '@/components/ui/sonner'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
-import { ChoiceField, type Fields, readFailure, SELECT } from '@/pages/schedule/form-parts'
+import { ChoiceField, type Fields, readFailure } from '@/pages/schedule/form-parts'
 import { dateAndTime, typeLabel } from '@/pages/schedule/format'
 
 const LEAVE = { description: PROGRESS_NOTE_MESSAGES.leave, stay: 'Continuar escrevendo' }
@@ -84,14 +85,15 @@ export function ProgressNoteForm<Data>(props: Readonly<ProgressNoteFormProps<Dat
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <ChoiceField label="Atendimento" error={fields.appointmentId}>
             {(choice) => (
-              <select {...choice} value={form.appointmentId} onChange={(event) => chooseAppointment(event.target.value)} className={SELECT}>
-                <option value="">Sem atendimento</option>
-                {options.map((appointment) => (
-                  <option key={appointment.id} value={appointment.id}>
-                    {dateAndTime(appointment.start)} · {typeLabel(appointment)}
-                  </option>
-                ))}
-              </select>
+              <Select
+                {...choice}
+                value={form.appointmentId}
+                options={[
+                  { value: '', label: 'Sem atendimento' },
+                  ...options.map((appointment) => ({ value: appointment.id, label: `${dateAndTime(appointment.start)} · ${typeLabel(appointment)}` })),
+                ]}
+                onChange={chooseAppointment}
+              />
             )}
           </ChoiceField>
           <TextField label="Data" type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} error={fields.date} />

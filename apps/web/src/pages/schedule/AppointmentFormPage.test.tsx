@@ -7,6 +7,7 @@ import { findToast } from '@/test/toast'
 import { appointment, MARIA_ID, PATIENTS } from './fixtures'
 import { AppointmentFormPage } from './AppointmentFormPage'
 import { ScheduleRoutes } from './ScheduleRoutes'
+import { choose } from '@/test/choose'
 
 /** The form with the schedule it leads to, to see what the schedule shows after saving. */
 function renderWithSchedule() {
@@ -23,7 +24,7 @@ function renderForm(entry = '/schedule/new') {
 type User = ReturnType<typeof renderForm>['user']
 
 async function fillOne(user: User) {
-  await user.selectOptions(await screen.findByLabelText('Paciente'), 'Maria Oliveira')
+  await choose(user, 'Paciente', 'Maria Oliveira')
   const date = screen.getByLabelText('Data')
   await user.clear(date)
   await user.type(date, '2026-12-16')
@@ -32,7 +33,7 @@ async function fillOne(user: User) {
 
 async function repeatWeekly(user: User, sessions: string) {
   await user.click(screen.getByLabelText('Repetir'))
-  await user.selectOptions(screen.getByLabelText('Repetir a cada'), 'Semanalmente')
+  await choose(user, 'Repetir a cada', 'Semanalmente')
   const count = screen.getByLabelText('Número de sessões')
   await user.clear(count)
   await user.type(count, sessions)
@@ -135,7 +136,7 @@ describe('AppointmentFormPage', () => {
     await repeatWeekly(user, '10')
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Repetir a cada'), 'A cada 2 semanas')
+    await choose(user, 'Repetir a cada', 'A cada 2 semanas')
 
     // Assert
     expect(screen.getByText(APPOINTMENT_MESSAGES.seriesPreview(10, '2026-12-16', '2027-04-21'))).toBeInTheDocument()
@@ -344,7 +345,6 @@ describe('AppointmentFormPage', () => {
     // Arrange
     const create = vi.spyOn(appointmentsApi, 'create')
     const { user } = renderForm()
-    await screen.findByRole('option', { name: 'Maria Oliveira' })
     const duration = screen.getByLabelText('Duração (minutos)')
     await user.clear(duration)
     await user.type(duration, '5')
@@ -419,11 +419,14 @@ describe('AppointmentFormPage', () => {
   })
 
   it('AC-19 · offers only the active patients', async () => {
+    // Arrange
+    const { user } = renderForm()
+
     // Act
-    renderForm()
+    await user.click(await screen.findByLabelText('Paciente'))
 
     // Assert
-    await screen.findByRole('option', { name: 'Maria Oliveira' })
+    expect(await screen.findByRole('option', { name: 'Maria Oliveira' })).toBeInTheDocument()
     expect(patientsApi.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'active' }))
   })
 

@@ -39,10 +39,6 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ classN
 ))
 Button.displayName = 'Button'
 
-/** The look of a native select. */
-export const selectStyles =
-  'h-10 max-w-full rounded-lg border border-field bg-surface px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary'
-
 // ── Input ───────────────────────────────────────────────────────────────────
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(

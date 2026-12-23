@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ListPosition } from '@/lib/page-param'
 import { Pagination } from './Pagination'
+import { choose } from '@/test/choose'
 
 function renderPagination({ total, loading = false, ...position }: { total: number; loading?: boolean } & ListPosition) {
   const onPage = vi.fn<(page: number) => void>()
@@ -39,7 +40,7 @@ describe('Pagination', () => {
 
     // Assert
     expect(screen.getByRole('status')).toHaveTextContent('Carregando...')
-    expect(screen.getByLabelText('Itens por página')).toHaveValue('50')
+    expect(screen.getByLabelText('Itens por página')).toHaveTextContent('50')
   })
 
   it('#125 · opens the page chosen by its number', async () => {
@@ -67,15 +68,21 @@ describe('Pagination', () => {
     const { user, onSize } = renderPagination({ total: 57, page: 3, size: 10 })
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Itens por página'), '20')
+    await choose(user, 'Itens por página', '20')
 
     // Assert
     expect(onSize).toHaveBeenCalledWith(20)
-    expect(
-      within(screen.getByLabelText('Itens por página'))
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['10', '20', '50'])
+  })
+
+  it('#125 · offers 10, 20 and 50 items per page', async () => {
+    // Arrange
+    const { user } = renderPagination({ total: 57, page: 3, size: 10 })
+
+    // Act
+    await user.click(screen.getByLabelText('Itens por página'))
+
+    // Assert
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['10', '20', '50'])
   })
 
   it('#125 · keeps the choice of size when everything fits in one page', () => {
@@ -83,7 +90,7 @@ describe('Pagination', () => {
     renderPagination({ total: 15, page: 1, size: 20 })
 
     // Assert
-    expect(screen.getByLabelText('Itens por página')).toHaveValue('20')
+    expect(screen.getByLabelText('Itens por página')).toHaveTextContent('20')
     expect(screen.queryByRole('button', { name: 'Próxima' })).not.toBeInTheDocument()
   })
 

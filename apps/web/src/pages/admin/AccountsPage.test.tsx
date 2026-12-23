@@ -10,6 +10,7 @@ import { wideScreen } from '@/test/wide-screen'
 import { findToast } from '@/test/toast'
 import { AdminRoutes } from './AdminRoutes'
 import { account, accountList } from './fixtures'
+import { choose } from '@/test/choose'
 
 const ANA = account('c1')
 const BIA = account('c2', { name: 'Bia Lima', email: 'bia.lima@exemplo.com', active: false })
@@ -384,7 +385,7 @@ describe('AccountsPage', () => {
       await screen.findByText('Ana Souza')
 
       // Act
-      await user.selectOptions(screen.getByLabelText('Situação'), 'Desativadas')
+      await choose(user, 'Situação', 'Desativadas')
 
       // Assert
       await waitFor(() => expect(called()).toEqual({ search: '', status: 'deactivated', page: 1, size: 10 }))
@@ -411,7 +412,7 @@ describe('AccountsPage', () => {
       // Assert
       await waitFor(() => expect(called()).toEqual({ search: 'lima', status: 'active', from: '2026-03-01', to: '2026-03-31', page: 2, size: 10 }))
       expect(screen.getByLabelText('Buscar por nome ou e-mail')).toHaveValue('lima')
-      expect(screen.getByLabelText('Situação')).toHaveDisplayValue('Ativas')
+      expect(screen.getByLabelText('Situação')).toHaveTextContent('Ativas')
       expect(screen.getByLabelText('Criada de')).toHaveValue('2026-03-01')
       expect(screen.getByLabelText('até')).toHaveValue('2026-03-31')
     })
@@ -428,7 +429,7 @@ describe('AccountsPage', () => {
       // Assert
       expect(await screen.findByText('Ana Souza')).toBeInTheDocument()
       expect(screen.getByTestId('path')).toHaveTextContent(/^\/admin\/accounts$/)
-      expect(screen.getByLabelText('Situação')).toHaveDisplayValue('Todas')
+      expect(screen.getByLabelText('Situação')).toHaveTextContent('Todas')
       expect(screen.getByLabelText('Criada de')).toHaveValue('')
     })
 
@@ -477,7 +478,7 @@ describe('AccountsPage', () => {
       await screen.findByText('Página 2 de 3')
 
       // Act
-      await user.selectOptions(screen.getByLabelText('Situação'), 'Ativas')
+      await choose(user, 'Situação', 'Ativas')
 
       // Assert
       expect(await screen.findByText('Página 1 de 3')).toBeInTheDocument()
@@ -577,7 +578,7 @@ describe('AccountsPage', () => {
 
       // Assert
       expect(await screen.findByText('Ana Souza')).toBeInTheDocument()
-      expect(screen.getByLabelText('Situação')).toHaveDisplayValue('Desativadas')
+      expect(screen.getByLabelText('Situação')).toHaveTextContent('Desativadas')
       expect(called()).toEqual({ search: '', status: 'deactivated', page: 1, size: 10 })
     })
   })

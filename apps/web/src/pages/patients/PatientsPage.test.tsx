@@ -6,6 +6,7 @@ import { patientsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
 import { adultSummary, childSummary, page } from './fixtures'
 import { PatientsPage } from './PatientsPage'
+import { choose } from '@/test/choose'
 
 function renderPage(path = '/patients') {
   return renderAt(path, '/patients', <PatientsPage />)
@@ -282,12 +283,12 @@ describe('PatientsPage', () => {
     await screen.findByText('11–20 de 45')
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Itens por página'), '20')
+    await choose(user, 'Itens por página', '20')
 
     // Assert
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({ search: '', status: 'active', page: 1, size: 20 }))
     expect(screen.getByLabelText('Itens por página')).toHaveFocus()
-    expect(screen.getByLabelText('Itens por página')).toHaveValue('20')
+    expect(screen.getByLabelText('Itens por página')).toHaveTextContent('20')
     expect(screen.getByRole('link', { name: /Maria Oliveira/ })).toBeInTheDocument()
     expect(screen.getByText('Carregando...')).toBeInTheDocument()
   })

@@ -1,6 +1,7 @@
 import { AUTH_MESSAGES } from '@favo/shared'
 import type { Appointment } from '@favo/shared'
 import { screen } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { anamnesesApi, appointmentsApi, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
@@ -40,6 +41,11 @@ const schedule = {
 }
 
 // #64 · What did not load says so, with the way to try again
+async function offersMaria(user: UserEvent) {
+  await user.click(screen.getByLabelText('Paciente'))
+  return screen.findByRole('option', { name: 'Maria Oliveira' })
+}
+
 describe('screens that did not load', () => {
   beforeEach(() => {
     // The sections of the page of the patient, which read by themselves
@@ -59,7 +65,7 @@ describe('screens that did not load', () => {
     ['the edit of a patient', '/patients/p2/edit', '/patients/:id/edit', PatientFormPage, patient, () => screen.findByDisplayValue('Lucas Lima')],
     ['the schedule', '/schedule', '/schedule', SchedulePage, schedule, () => screen.findByRole('link', { name: 'Agendar atendimento' })],
     ['an appointment', '/schedule/a1', '/schedule/:id', AppointmentPage, session, () => screen.findByRole('heading', { name: SESSION.patientName })],
-    ['the patients of a new appointment', '/schedule/new', '/schedule/new', AppointmentFormPage, patients, () => screen.findByRole('option', { name: 'Maria Oliveira' })],
+    ['the patients of a new appointment', '/schedule/new', '/schedule/new', AppointmentFormPage, patients, offersMaria],
   ])('%s can be tried again', async (_, path, route, Page, read, findLoaded) => {
     // Arrange
     read.fail()
@@ -71,7 +77,7 @@ describe('screens that did not load', () => {
     await user.click(retry)
 
     // Assert
-    expect(await findLoaded()).toBeInTheDocument()
+    expect(await findLoaded(user)).toBeInTheDocument()
     expect(screen.queryByText(AUTH_MESSAGES.unexpected)).not.toBeInTheDocument()
   })
 })

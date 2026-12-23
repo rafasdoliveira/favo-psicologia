@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { PAGE_SIZES, type PageSize } from '@favo/shared'
-import { Button, Label, selectStyles } from '@/components/ui/index'
+import { Button, Label } from '@/components/ui/index'
+import { Select } from '@/components/ui/select'
 import type { ListPosition } from '@/lib/page-param'
 import { cn } from '@/lib/utils'
 
@@ -14,6 +15,7 @@ interface PaginationProps {
 }
 
 const GAP = 'gap'
+const SIZES = PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))
 
 /** The first, the last and the pages next to the current one, with a gap where pages are left out. */
 function pagesAround(current: number, last: number): (number | typeof GAP)[] {
@@ -37,18 +39,13 @@ export function Pagination({ total, position, loading, onPage, onSize, className
           <Label htmlFor={sizeField} className="font-normal text-muted">
             Itens por página
           </Label>
-          <select
+          <Select
             id={sizeField}
-            value={position.size}
-            onChange={(event) => onSize(Number(event.target.value) as PageSize)}
-            className={selectStyles}
-          >
-            {PAGE_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
+            value={String(position.size)}
+            options={SIZES}
+            onChange={(size) => onSize(Number(size) as PageSize)}
+            className="w-20"
+          />
         </div>
         <output className="text-sm text-muted tabular-nums">
           {loading ? 'Carregando...' : `${first.toLocaleString('pt-BR')}–${last.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')}`}

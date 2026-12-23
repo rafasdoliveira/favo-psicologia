@@ -8,6 +8,7 @@ import { pageRegions } from '@/test/toast'
 import { appointment, PATIENTS, PEDRO_ID } from './fixtures'
 import { OFFLINE } from './test-support'
 import { SchedulePage } from './SchedulePage'
+import { choose } from '@/test/choose'
 
 function renderSchedule(entry: Parameters<typeof renderAt>[0] = '/schedule') {
   return renderAt(entry, '/schedule', <SchedulePage />)
@@ -75,7 +76,7 @@ describe('SchedulePage', () => {
 
     // Assert
     expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Filtrar por paciente')).toHaveDisplayValue('Paciente selecionado')
+    expect(screen.getByLabelText('Filtrar por paciente')).toHaveTextContent('Paciente selecionado')
   })
 
   it('AC-12 · "Próxima" shows the next week', async () => {
@@ -147,10 +148,9 @@ describe('SchedulePage', () => {
     // Arrange
     const list = vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
     const { user } = renderSchedule()
-    await screen.findByRole('option', { name: 'Pedro Reis' })
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Filtrar por paciente'), 'Pedro Reis')
+    await choose(user, 'Filtrar por paciente', 'Pedro Reis')
 
     // Assert
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({ from: '2026-12-14', to: '2026-12-20', patientId: PEDRO_ID }))
@@ -160,10 +160,9 @@ describe('SchedulePage', () => {
     // Arrange
     const list = vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
     const { user } = renderSchedule(`/schedule?patientId=${PEDRO_ID}`)
-    await screen.findByRole('option', { name: 'Pedro Reis' })
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Filtrar por paciente'), 'Todos os pacientes')
+    await choose(user, 'Filtrar por paciente', 'Todos os pacientes')
 
     // Assert
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({ from: '2026-12-14', to: '2026-12-20', patientId: null }))

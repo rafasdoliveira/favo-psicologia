@@ -28,7 +28,7 @@ The screens under `/admin` are for the platform admin, on a computer and now and
 - Totals are cards side by side when they have the width of the page (`FinancesPage`); in a column of a page they are one surface with a line per total (`Totals` with `stacked`). An amount never breaks in two lines
 - Few and short columns that are compared down the page, such as the months of `UsagePage`, are a table on the phone too (`alwaysTable` of `DataTable`), with the numbers aligned right (`align: 'right'`) and the thousands of `pt-BR`
 - A table with many columns is a table only from 1024 px; below, each row is a card with the same data, in the order of the columns, as a `dl` of label and value in two columns, three from `sm:` (`DataTable` does it, with `useMediaQuery`, so only one of them is on the page and the buttons are not doubled)
-- Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a select with names of patients has `max-w-full`. Nothing scrolls sideways at 360 px
+- Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a field of choice takes the width of its container and cuts a long name with an ellipsis. Nothing scrolls sideways at 360 px
 - A history in time (the progress notes) is a timeline (`NoteTimeline`): a summary on top with counts and dates, never clinical text, and the items on a vertical line grouped by month in Brasília time, the most recent first, with the date beside the text on the computer and above it on the phone
 - What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it. The exception is the search by the name of a patient, which would stay in the browser's history
 
@@ -62,12 +62,13 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | ---- | --- |
 | Button | `Button` (`default`, `outline`, `destructive`, `ghost`), 40 px high, in `apps/web/src/components/ui/index.tsx` |
 | The look of a button in a link or a part of a dialog | `buttonStyles({ variant })`, in the same file |
-| Native select | `selectStyles`, in the same file |
+| Choice among a few fixed options (type, situation, items per page) | `Select`, in `apps/web/src/components/ui/select.tsx` (Radix Select, ADR-028). The list opens over the page; a value that is not among the options shows the placeholder ("Escolha"). Never a native `<select>` |
+| Choice in a long list, with a search by part of the name | `Combobox`, in `apps/web/src/components/ui/combobox.tsx` (Radix Popover and cmdk); the patients are always `PatientPicker` or `PatientFilter`, in `apps/web/src/components/PatientPicker.tsx` |
 | Surface | `Card`, in the same file |
 | Phone or CPF field | `TextField` with `mask`, or `MaskedInput` in `apps/web/src/components/ui/masked-input.tsx` |
 | Link that looks like the main button | `buttonLink`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Text field with label, hint and error | `TextField`, in `apps/web/src/components/auth/TextField.tsx` |
-| Labeled select or textarea with error | `ChoiceField`, in `apps/web/src/pages/schedule/form-parts.tsx` |
+| Labeled `Select`, `Combobox` or textarea with error | `ChoiceField`, in `apps/web/src/pages/schedule/form-parts.tsx` |
 | Success after an action | `notifySuccess`, a toast (shadcn/ui Sonner) in `apps/web/src/components/ui/sonner.tsx` |
 | Information or warning that needs nothing typed (signed out, session expired) | `notifyInfo` and `notifyWarning`, in the same file |
 | Error; the result that is the content of a page before signing in ("enviamos um link para...") | `FormAlert` and `Notice`, in `apps/web/src/components/auth/AuthLayout.tsx` |
@@ -145,7 +146,7 @@ Decided by the owner on 2026-12-17, **not applied yet**: until its issue or spec
 | -------- | ---------------- |
 | Anamnesis | A vertical stepper with the state of each section; on the phone, "Seção 3 de 10" with a progress bar and the list to jump |
 | Page of the patient | A summary always visible beside the tabs Visão geral, Anamnese, Evoluções and Financeiro |
-| Fields | `Select`, `Combobox` with search and `DatePicker` in place of the native `<select>` and `type="date"`; the time stays native. ADR-028, #126 and #127 (`Dialog` and `Tabs` are done, #128) |
+| Fields | `DatePicker` in place of the native `type="date"`; the time stays native. ADR-028, #127 (`Select`, `Combobox`, `Dialog` and `Tabs` are done, #126 and #128) |
 | Schedule | A time grid, with blocks as long as the session; one day at a time on the phone |
 | Forms | Short tasks (schedule, reschedule, payment) in a side panel, long ones in a page (the toasts are done, #89) |
 | Start page and menu | "Hoje": sessions of the day, notes to write and pending payments. Menu without groups: Hoje, Agenda, Pacientes, Financeiro, Suporte |
