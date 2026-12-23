@@ -1,5 +1,5 @@
 import { AUTH_MESSAGES, BILLING_MESSAGES } from '@favo/shared'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { billingKeys } from '@/hooks/queryKeys'
@@ -7,6 +7,7 @@ import { ApiRequestError, appointmentsApi, billingApi, patientsApi } from '@/lib
 import { AppointmentPage } from '@/pages/schedule/AppointmentPage'
 import { appointment, PATIENTS, PEDRO_ID } from '@/pages/schedule/fixtures'
 import { renderAt } from '@/test/render'
+import { wideScreen } from '@/test/wide-screen'
 import { FinancesPage } from './FinancesPage'
 import { billed, billingList, DECEMBER, NO_TOTALS } from './fixtures'
 
@@ -16,6 +17,11 @@ function renderFinances(entry = '/finances') {
 
 function total(label: string) {
   return screen.getByText(label, { selector: 'dt' }).nextElementSibling
+}
+
+/** The appointments, on a phone. */
+async function cards() {
+  return within(await screen.findByRole('list', { name: 'Atendimentos do período' })).getAllByRole('listitem')
 }
 
 function BrowserBack() {
@@ -40,6 +46,7 @@ describe('FinancesPage', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
@@ -128,12 +135,13 @@ describe('FinancesPage', () => {
     renderFinances()
 
     // Assert
-    expect(await screen.findByRole('link', { name: /Valor não informado$/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Sem cobrança$/ })).toBeInTheDocument()
+    const values = (await cards()).map((card) => within(card).getAllByRole('definition').map((value) => value.textContent))
+    expect(values).toEqual([['Valor não informado', '—'], ['Sem cobrança', '—']])
   })
 
   it('AC-8 · lists each appointment with date, time, patient, amount and situation, leading to its page', async () => {
     // Arrange
+    wideScreen()
     vi.spyOn(billingApi, 'list').mockResolvedValue(
       billingList([
         billed('2026-12-10T17:00:00.000Z', { id: 'a1', fee: '1234.50', situation: 'paid' }),
@@ -147,19 +155,22 @@ describe('FinancesPage', () => {
     renderFinances()
 
     // Assert
-    const links = (await screen.findAllByRole('link')).map((link) => link.textContent)
-    expect(links[0]).toBe('10/12/2026 14:00–14:50Maria OliveiraR$ 1.234,50Pago')
-    expect(links.map((text) => /(Pago|Pendente|A realizar|Cancelado)$/.exec(text!)?.[0])).toEqual(['Pago', 'Pendente', 'A realizar', 'Cancelado'])
+    const table = within(await screen.findByRole('table', { name: 'Atendimentos do período' }))
+    const rows = table.getAllByRole('row').slice(1).map((row) => row.textContent)
+    expect(rows[0]).toBe('10/12/2026 14:00–14:50Maria OliveiraR$ 1.234,50Pago')
+    expect(rows.map((text) => /(Pago|Pendente|A realizar|Cancelado)$/.exec(text!)?.[0])).toEqual(['Pago', 'Pendente', 'A realizar', 'Cancelado'])
     expect(screen.getAllByRole('link')[0]).toHaveAttribute('href', '/schedule/a1')
   })
 
   it('#85 · the list has a title for each column', async () => {
+    // Arrange
+    wideScreen()
+
     // Act
     renderFinances()
 
     // Assert
-    const titles = (await screen.findByText('Data e horário')).parentElement
-    expect([...titles!.children].map((title) => title.textContent)).toEqual(['Data e horário', 'Paciente', 'Valor', 'Situação'])
+    expect((await screen.findAllByRole('columnheader')).map((title) => title.textContent)).toEqual(['Data e horário', 'Paciente', 'Valor', 'Situação'])
   })
 
   it('AC-9 · a situation filters the list and leaves the totals as they are', async () => {
@@ -186,6 +197,23 @@ describe('FinancesPage', () => {
     // Assert
     expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances\?month=2026-12$/)
     await waitFor(() => expect(billingApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ situation: undefined })))
+  })
+
+  it('#147 · without an appointment in the situation, offers to show all of them and moves the focus to the filter', async () => {
+    // Arrange
+    vi.spyOn(billingApi, 'list').mockImplementation(async ({ situation }) =>
+      billingList(situation ? [] : [billed('2026-12-10T17:00:00.000Z')]),
+    )
+    const { user } = renderFinances('/finances?month=2026-12&situation=paid')
+    await screen.findByText(BILLING_MESSAGES.emptySituation)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Mostrar todas as situações' }))
+
+    // Assert
+    expect(await cards()).toHaveLength(1)
+    expect(screen.getByLabelText('Situação')).toHaveFocus()
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances\?month=2026-12$/)
   })
 
   it('filters the totals and the list by the patient', async () => {
@@ -275,7 +303,7 @@ describe('FinancesPage', () => {
     renderFinances('/finances?month=2026-12&page=3')
 
     // Assert
-    expect(await screen.findByRole('link', { name: /Maria Oliveira/ })).toBeInTheDocument()
+    expect((await cards())[0]).toHaveTextContent('Maria Oliveira')
     expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances\?month=2026-12$/)
   })
 
@@ -314,7 +342,7 @@ describe('FinancesPage', () => {
     )
     // As in main.tsx: within a minute only what was invalidated loads again
     queryClient.setDefaultOptions({ queries: { staleTime: 60_000, retry: false } })
-    await user.click(await screen.findByRole('link', { name: /Maria Oliveira/ }))
+    await user.click(await screen.findByRole('link', { name: /10\/12\/2026/ }))
     await user.click(await screen.findByRole('button', { name: 'Marcar como pago' }))
     await user.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
     await screen.findByRole('button', { name: 'Desfazer pagamento' })
@@ -323,7 +351,7 @@ describe('FinancesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Voltar do navegador' }))
 
     // Assert
-    expect(await screen.findByRole('link', { name: /Pago$/ })).toBeInTheDocument()
+    expect((await cards())[0]).toHaveTextContent(/Pago$/)
     expect(total('Recebido')).toHaveTextContent('R$ 530,50')
   })
 
@@ -338,6 +366,63 @@ describe('FinancesPage', () => {
     // Assert
     expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
     expect(screen.queryByText(/R\$/)).not.toBeInTheDocument()
+  })
+
+  it('#147 · a failure of the list alone is shown in it, and the totals stay', async () => {
+    // Arrange
+    vi.spyOn(billingApi, 'list').mockRejectedValue(FAILURES[0][1])
+
+    // Act
+    renderFinances()
+
+    // Assert
+    const list = within(await screen.findByRole('region', { name: 'Itens da lista' }))
+    expect(await list.findByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(total('Recebido')).toHaveTextContent('R$ 330,50')
+  })
+
+  it('#147 · the filter of the list stays, with the focus, while another situation loads after the patients failed', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'list').mockRejectedValue(FAILURES[0][1])
+    vi.spyOn(billingApi, 'list').mockImplementation(({ situation }) =>
+      situation ? new Promise(() => {}) : Promise.resolve(billingList([billed('2026-12-10T17:00:00.000Z')])),
+    )
+    const { user } = renderFinances()
+    await screen.findByRole('alert')
+    await cards()
+
+    // Act
+    await user.selectOptions(screen.getByLabelText('Situação'), 'Pendente')
+
+    // Assert
+    expect(await screen.findByText('Carregando...')).toBeInTheDocument()
+    expect(screen.getByLabelText('Situação')).toHaveFocus()
+    expect(screen.getByLabelText('Situação')).toHaveDisplayValue('Pendente')
+  })
+
+  it('#147 · with the patients and the list failed, a single notice tries both again', async () => {
+    // Arrange
+    vi.spyOn(patientsApi, 'list').mockRejectedValueOnce(FAILURES[0][1])
+    vi.spyOn(billingApi, 'list').mockRejectedValueOnce(FAILURES[0][1])
+    const { user } = renderFinances()
+    await waitFor(() => expect(screen.queryByText('Carregando...')).not.toBeInTheDocument())
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+
+    // Assert
+    expect(await cards()).toHaveLength(1)
+    expect(await screen.findByRole('option', { name: 'Pedro Reis' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('#147 · the link of a row says whose session it is', async () => {
+    // Act
+    renderFinances()
+
+    // Assert
+    expect(await screen.findByRole('link', { name: '10/12/2026 14:00–14:50, Maria Oliveira' })).toBeInTheDocument()
   })
 
   it('#64 · totals already read stay on the screen when reading them again fails', async () => {

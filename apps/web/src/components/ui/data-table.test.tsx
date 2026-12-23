@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderAt } from '@/test/render'
+import { wideScreen } from '@/test/wide-screen'
 import { columnsOf, DataTable } from './data-table'
 
 interface Room {
@@ -34,15 +35,6 @@ function renderTable(props: Partial<ComponentProps<typeof DataTable<Room>>> = {}
   )
 }
 
-/** A screen from 1024 px: jsdom has no media queries, and the list is then in cards, as on a phone. */
-function wide() {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query === '(min-width: 1024px)',
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }))
-}
-
 describe('DataTable', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -50,7 +42,7 @@ describe('DataTable', () => {
 
   it('#124 · from 1024 px shows the titles of the columns and a row per item', () => {
     // Arrange
-    wide()
+    wideScreen()
 
     // Act
     renderTable()
@@ -77,7 +69,7 @@ describe('DataTable', () => {
 
   it('#146 · each cell of a row opens the item by itself, with a single link for the keyboard and the screen reader', () => {
     // Arrange
-    wide()
+    wideScreen()
 
     // Act
     renderTable({ linkTo: (room) => `/rooms/${room.id}` })
@@ -136,7 +128,7 @@ describe('DataTable', () => {
   })
 
   it.each([
-    ['row', wide],
+    ['row', wideScreen],
     ['card', () => {}],
   ])('#124 · a %s that is a link is reached and opened with the keyboard', async (_, screenSize) => {
     // Arrange
@@ -154,7 +146,7 @@ describe('DataTable', () => {
 
   it('#124 · the action of an item is on its row', () => {
     // Arrange
-    wide()
+    wideScreen()
 
     // Act
     renderTable({ action: { title: 'Ação', of: (room) => <button type="button">Reservar {room.name}</button> } })

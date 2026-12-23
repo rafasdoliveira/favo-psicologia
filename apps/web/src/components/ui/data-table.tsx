@@ -50,6 +50,8 @@ interface DataTableProps<Item extends object> {
   filters?: ReactNode
   /** The page each row opens; the link is its title, so one column needs `card: 'title'`. */
   linkTo?: (item: Item) => string
+  /** For who does not see the row, when its title alone does not say what the link opens; starts with the title. */
+  linkName?: (item: Item) => string
   action?: { title: string; of: (item: Item) => ReactNode }
   /** A line under the rows, such as the total. */
   foot?: ReactNode
@@ -99,7 +101,7 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
           // Beside an open menu, 1024 px may not fit every column: the table then scrolls in here, not the page. `relative`
           // keeps in it the hidden titles, which are absolute and would widen the page
           <div className="relative overflow-x-auto">
-            <View label={label} table={table} rows={rows} linkTo={props.linkTo} action={props.action} />
+            <View label={label} table={table} rows={rows} linkTo={props.linkTo} linkName={props.linkName} action={props.action} />
           </div>
         )}
       </section>
@@ -129,12 +131,12 @@ function NoMatch({ message, onClear, clearLabel = 'Limpar filtros' }: Readonly<N
   )
 }
 
-interface ViewProps<Item extends object> extends Pick<DataTableProps<Item>, 'label' | 'linkTo' | 'action'> {
+interface ViewProps<Item extends object> extends Pick<DataTableProps<Item>, 'label' | 'linkTo' | 'linkName' | 'action'> {
   table: ReturnType<typeof useTable<Features, Item>>
   rows: Row<Features, Item>[]
 }
 
-function TableView<Item extends object>({ label, table, rows, linkTo, action }: Readonly<ViewProps<Item>>) {
+function TableView<Item extends object>({ label, table, rows, linkTo, linkName, action }: Readonly<ViewProps<Item>>) {
   const titleLook = 'whitespace-nowrap px-4 py-2 text-left font-medium'
   return (
     <table aria-label={label} className="w-full text-sm">
@@ -165,7 +167,7 @@ function TableView<Item extends object>({ label, table, rows, linkTo, action }: 
                 if (look?.card === 'title') {
                   return (
                     <th key={cell.id} scope="row" className={cn('relative break-words px-4 py-3 text-left font-medium text-ink', look.className)}>
-                      <RowTitle to={to}>
+                      <RowTitle to={to} name={linkName?.(row.original)}>
                         {content(cell)}
                       </RowTitle>
                     </th>
@@ -189,7 +191,7 @@ function TableView<Item extends object>({ label, table, rows, linkTo, action }: 
 }
 
 /** The same data, in the order of the columns. */
-function CardsView<Item extends object>({ label, rows, linkTo, action }: Readonly<ViewProps<Item>>) {
+function CardsView<Item extends object>({ label, rows, linkTo, linkName, action }: Readonly<ViewProps<Item>>) {
   return (
     <ul aria-label={label} className="divide-y divide-line">
       {rows.map((row) => {
@@ -202,7 +204,7 @@ function CardsView<Item extends object>({ label, rows, linkTo, action }: Readonl
             <div className="min-w-0 space-y-1">
               {title && (
                 <p className="break-words font-medium text-ink">
-                  <RowTitle to={linkTo?.(row.original)}>
+                  <RowTitle to={linkTo?.(row.original)} name={linkName?.(row.original)}>
                     {content(title)}
                   </RowTitle>
                 </p>
@@ -244,11 +246,12 @@ function content<Item extends object>(cell: Cell<Features, Item>) {
 }
 
 /** The link covers what is `relative` around it, the whole card or the first cell of the row, and the focus is drawn there. */
-function RowTitle({ to, children }: Readonly<{ to?: string; children: ReactNode }>) {
+function RowTitle({ to, name, children }: Readonly<{ to?: string; name?: string; children: ReactNode }>) {
   if (!to) return children
   return (
     <Link
       to={to}
+      aria-label={name}
       className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
     >
       {children}

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { platformAccountsApi } from '@/lib/api'
 import { FAILURES, OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
+import { wideScreen } from '@/test/wide-screen'
 import { findToast } from '@/test/toast'
 import { AdminRoutes } from './AdminRoutes'
 import { account, accountList } from './fixtures'
@@ -288,15 +289,6 @@ describe('AccountsPage', () => {
     const cellsOf = (line: HTMLElement) =>
       [...within(line).getAllByRole('rowheader'), ...within(line).getAllByRole('cell')].map((cell) => cell.textContent)
 
-    /** A screen from 1024 px: jsdom has no media queries, and the page then lays the accounts out as on a phone. */
-    function wide() {
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: query === '(min-width: 1024px)',
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      }))
-    }
-
     afterEach(() => {
       vi.unstubAllGlobals()
     })
@@ -311,7 +303,7 @@ describe('AccountsPage', () => {
 
     it('AC-1 · from 1024 px, the accounts are in a table with the columns of the spec', async () => {
       // Arrange
-      wide()
+      wideScreen()
 
       // Act
       open()
@@ -338,7 +330,7 @@ describe('AccountsPage', () => {
 
     it('AC-2 · the counts come right after "Situação"', async () => {
       // Arrange
-      wide()
+      wideScreen()
 
       // Act
       open()
@@ -352,7 +344,7 @@ describe('AccountsPage', () => {
 
     it('AC-3 · a last access at 23:30 of 31/12 in Brasília shows 31/12, though already 2027 in UTC', async () => {
       // Arrange
-      wide()
+      wideScreen()
 
       // Act
       open()
@@ -363,7 +355,7 @@ describe('AccountsPage', () => {
 
     it('AC-3 · an account never used says "Nunca" in the last access', async () => {
       // Arrange
-      wide()
+      wideScreen()
       vi.mocked(platformAccountsApi.list).mockResolvedValue(accountList([account('c3', { lastAccessAt: null })]))
 
       // Act
@@ -466,7 +458,7 @@ describe('AccountsPage', () => {
 
     it('AC-1 · an account without an owner says so in place of the e-mail', async () => {
       // Arrange
-      wide()
+      wideScreen()
       vi.mocked(platformAccountsApi.list).mockResolvedValue(accountList([account('c4', { email: null })]))
 
       // Act
@@ -548,7 +540,7 @@ describe('AccountsPage', () => {
 
     it('AC-13 · a deactivated account stays in place under "Ativas", with its counts', async () => {
       // Arrange
-      wide()
+      wideScreen()
       vi.mocked(platformAccountsApi.list).mockImplementation(async (query) =>
         accountList([ANA, BIA].filter((item) => !query.status || item.active === (query.status === 'active'))),
       )

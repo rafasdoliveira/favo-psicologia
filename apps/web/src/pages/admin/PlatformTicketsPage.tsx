@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { dateAtTime } from '@/pages/schedule/format'
 import { listQuery, readStatus } from './ticket-list-query'
 
-// The rows use the columns of the list (subgrid), as BilledAppointments; before a computer a row has three lines
+// The rows use the columns of the list (subgrid); before a computer a row has three lines
 const COLUMNS = {
   list: 'lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:gap-x-6',
   row: 'lg:col-span-full lg:grid lg:grid-cols-subgrid',
