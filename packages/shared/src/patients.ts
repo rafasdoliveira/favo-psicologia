@@ -47,14 +47,6 @@ export function ageOn(birthDate: string, today: string) {
   return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0)
 }
 
-/**
- * What the search looks into: the full and the social name, one per line. A search never
- * holds a line break (searchKey collapses it), so it cannot match across the two names.
- */
-export function patientSearchKey(name: string, socialName: string | null) {
-  return [name, socialName].filter((part): part is string => Boolean(part)).map(searchKey).join('\n')
-}
-
 /** Lowercase and without accents, to search and sort names (SPEC-004, AC-4, AC-5). */
 export function searchKey(text: string) {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')

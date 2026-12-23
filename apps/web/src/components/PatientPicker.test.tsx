@@ -71,6 +71,21 @@ describe('PatientPicker', () => {
     expect(screen.getByText('Carregando...')).toBeInTheDocument()
   })
 
+  it.each([2, 150])('#161 · with %i patients, the full name finds who is shown by the social name, once', async (total) => {
+    // Arrange
+    const carla = { ...adultSummary, name: 'Carla Dias', socialName: 'Caju', displayName: 'Caju' }
+    vi.spyOn(patientsApi, 'list').mockImplementation(async (query) => (query.search ? page([carla]) : page([carla, childSummary], total)))
+    const user = await open()
+    await screen.findByRole('option', { name: 'Caju' })
+
+    // Act
+    await user.keyboard('dias car')
+
+    // Assert
+    await waitFor(() => expect(screen.queryByText('Carregando...')).not.toBeInTheDocument())
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Caju'])
+  })
+
   it('#126 · says when no patient has what was typed', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'list').mockResolvedValue(page([adultSummary, childSummary]))
@@ -204,7 +219,7 @@ describe('PatientPicker', () => {
     })
 
     it.each([
-      ['nobody was found', () => Promise.resolve(page([])), 'Nenhum paciente encontrado. Tente só o primeiro nome ou um sobrenome.'],
+      ['nobody was found', () => Promise.resolve(page([])), 'Nenhum paciente encontrado.'],
       ['there are more than the ones shown', () => Promise.resolve(page([FAR], 101)), 'Há mais pacientes com esse nome. Digite mais para encontrar os outros.'],
       ['one was found', () => Promise.resolve(page([FAR])), '1 paciente encontrado.'],
       ['the search failed', () => Promise.reject(new Error('offline')), AUTH_MESSAGES.unexpected],

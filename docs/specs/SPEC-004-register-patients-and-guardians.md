@@ -67,7 +67,7 @@ Interface texts in pt-BR, as they must appear.
 - **AC-2** · Given an underage patient on `/patients/new`, when she fills in the patient and at least one guardian with valid data and sends it, then the patient is stored with the guardians in the order typed, and the record on `/patients/<id>` shows each guardian's name, relationship and phone.
 - **AC-3** · Given a patient with a social name, when the list or the record is shown, then the name shown is the social name, and the record also shows the full name under the label "Nome civil".
 - **AC-4** · Given her active patients, when she opens `/patients`, then the list shows each one's name shown, age in years and phone (for an underage patient without a phone, the first guardian's name and phone), sorted by the name shown from A to Z ignoring accents and case, and each item opens `/patients/<id>`.
-- **AC-5** · Given her patients, when she types in "Buscar paciente", then the list keeps only the patients whose full name or social name contains the text, ignoring accents and case ("joao" finds "João"); with no match it shows "Nenhum paciente encontrado para "<texto>"."
+- **AC-5** · Given her patients, when she types in "Buscar paciente", then the list keeps only the patients whose full name, or whose social name, has every word typed, in any order, ignoring accents and case ("joao" finds "João", "silva jose" finds "José da Silva"), and never some words in one name and some in the other; with no match it shows "Nenhum paciente encontrado para "<texto>"."
 - **AC-6** · Given a patient, when she changes any data or guardian on `/patients/<id>/edit` and saves it, then the API answers `200`, the patient keeps the same `id` and registration date, and the record shows the new data with "Dados do paciente atualizados.".
 - **AC-7** · Given an active patient, when she chooses "Marcar como inativo" on the record and confirms "Marcar <nome mostrado> como inativo? O cadastro continua guardado e você pode reativá-lo depois.", then the patient leaves the default list, nothing of theirs is deleted, and the record shows the label "Inativo", the message "Paciente marcado como inativo." and the button "Reativar".
 - **AC-8** · Given an inactive patient, when she turns on "Mostrar inativos" on `/patients`, then the list also shows the inactive patients, each with the label "Inativo".
@@ -103,6 +103,7 @@ Interface texts in pt-BR, as they must appear.
 
 - Decided by the owner on 2026-12-14: the phone is required (the guardian's covers an underage patient) and the e-mail is optional; the patient has an optional social name, shown in place of the full name (AC-1, AC-3, AC-10); the list takes the page size (`size`), 50 when absent, 10 since #125 (AC-18, AC-19).
 - Decided by the owner on 2026-12-23 (#151): when the account has only inactive patients, `/patients` says "Nenhum paciente ativo. Marque "Mostrar inativos" para ver os demais."; the text of AC-17 is only for an account without patients.
+- Decided by the owner on 2026-12-23 (#161): the search looks for every word typed, in any order; until then it looked for the text in one piece (AC-5).
 - Proposed by the author and accepted with the approval on 2026-12-14, which also kept the 22 criteria in one spec: up to 4 guardians; the relationship is free text; the guardian has no CPF field yet (it comes with receipts, US-004, if needed) (AC-2).
 - A patient who turns 18 keeps their guardians; a phone becomes required only on the next edit (AC-10). Whether a patient under 18 may be registered with their own phone only (an emancipated adolescent) is left to the owner; today a guardian is required (AC-11).
 - CPF, phone and date of birth are personal data and the guardians are third parties: they follow the LGPD rules of `AGENTS.md` (AC-22). The legal basis for keeping the guardian's data (art. 7 and art. 14 of the LGPD for minors) goes into the privacy text before production.
@@ -117,7 +118,7 @@ Branch `34-register-patients-and-guardians` (#34).
 | AC-2 | `patients.e2e-spec.ts` · AC-2; `patients.test.ts` · AC-2; `PatientFormPage.test.tsx` · AC-2; `PatientRecordPage.test.tsx` · AC-2 | ✅ |
 | AC-3 | `patients.e2e-spec.ts` · AC-3; `PatientRecordPage.test.tsx` · AC-3 | ✅ |
 | AC-4 | `patients.e2e-spec.ts` · AC-4 (2); `patients.test.ts` · AC-4; `apps/web/src/pages/patients/PatientsPage.test.tsx` · AC-4 (2) | ✅ |
-| AC-5 | `patients.e2e-spec.ts` · AC-5 (8 searches, with `%` and `_` and one across the two names); `patients.test.ts` · AC-5 (2); `PatientsPage.test.tsx` · AC-5 (2) | ✅ |
+| AC-5 | `patients.e2e-spec.ts` · AC-5 (14 searches, with `%` and `_` and one across the two names); `patients.test.ts` · AC-5; `PatientsPage.test.tsx` · AC-5 (2) | ✅ |
 | AC-6 | `patients.e2e-spec.ts` · AC-6 (2, one with four edits at once); `PatientFormPage.test.tsx` · AC-6 (the message as a toast, #89) | ✅ |
 | AC-7 | `patients.e2e-spec.ts` · AC-7 (2); `PatientRecordPage.test.tsx` · AC-7 (2) | ✅ |
 | AC-8 | `patients.e2e-spec.ts` · AC-8; `PatientsPage.test.tsx` · AC-8 | ✅ |
@@ -138,7 +139,7 @@ Branch `34-register-patients-and-guardians` (#34).
 
 Notes:
 
-- The search and the order use the columns `search_key` and `sort_key`, kept without accents and in lowercase by the API, so no PostgreSQL extension is needed. `search_key` holds the full and the social name on separate lines, so a search cannot match across the two.
+- The search and the order use the columns `name_key` and `sort_key`, kept without accents and in lowercase by the API, so no PostgreSQL extension is needed. `name_key` holds the full name and `sort_key` the name shown (the social one, if any); every word of a search has to be in the same one (#161).
 - An edit locks the patient's row before replacing the guardians, so two edits at once save one after the other; only the CPF index answers 409 "Já existe um paciente com este CPF.".
 - The `fields` of a nested input are keyed by the path with dots (`guardians.0.phone`), as shown under each guardian's field.
 - `page` goes up to 1,000,000, a limit not in the spec, so the offset sent to the database stays small.

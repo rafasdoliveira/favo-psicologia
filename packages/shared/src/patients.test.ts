@@ -9,7 +9,6 @@ import {
   PAGE_SIZES,
   patientListQuerySchema,
   patientSchema,
-  patientSearchKey,
   PATIENT_MESSAGES,
   searchKey,
   todayInSaoPaulo,
@@ -206,15 +205,6 @@ describe('patientListQuerySchema', () => {
 })
 
 describe('patient helpers', () => {
-  it('AC-5 · patientSearchKey keeps the full and the social name apart, so a search cannot span both', () => {
-    // Act
-    const key = patientSearchKey('Maria Oliveira', 'Mari')
-
-    // Assert
-    expect(key.includes(searchKey('oliveira mari'))).toBe(false)
-    expect(key.includes(searchKey('Mari'))).toBe(true)
-  })
-
   it('AC-5 · searchKey ignores accents and case', () => {
     // Act
     const key = searchKey('  JOÃO Conceição ')

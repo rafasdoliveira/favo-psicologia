@@ -4,9 +4,15 @@ import { Command } from 'cmdk'
 import { Check, ChevronsUpDown, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from './index'
-import { choiceFieldStyles, choiceItemStyles, choiceListStyles, choiceTextStyles, type ChoiceFieldProps } from './select'
+import { choiceFieldStyles, choiceItemStyles, choiceListStyles, choiceTextStyles, type ChoiceFieldProps, type ChoiceOption } from './select'
 
-interface ComboboxProps<Value extends string> extends ChoiceFieldProps<Value> {
+export interface ComboboxOption<Value extends string = string> extends ChoiceOption<Value> {
+  /** Another name the search finds it by, which is not shown. */
+  otherName?: string
+}
+
+interface ComboboxProps<Value extends string> extends Omit<ChoiceFieldProps<Value>, 'options'> {
+  options: readonly ComboboxOption<Value>[]
   /** The name of the field where the search is typed, such as "Buscar paciente". */
   searchLabel: string
   /** The name of the list, such as "Pacientes". */
@@ -37,12 +43,10 @@ const plain = (text: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
-/** Every word typed is in the name, in any order. */
-export function matches(label: string, search: string) {
-  const name = plain(label)
-  return plain(search)
-    .split(/\s+/)
-    .every((word) => name.includes(word))
+/** Every word typed is in the label, in any order, or every one in the other name. */
+export function matches({ label, otherName }: ComboboxOption, search: string) {
+  const words = plain(search).split(/\s+/)
+  return [label, otherName].some((name) => name !== undefined && words.every((word) => plain(name).includes(word)))
 }
 
 // cmdk takes the text of an item with an empty value, but here the empty text is a choice too, such as "Todos os pacientes"
@@ -65,7 +69,7 @@ export function Combobox<Value extends string>(props: Readonly<ComboboxProps<Val
   // Reads the label here, and not from the `keywords` of cmdk, which keeps the first ones when a label changes with the list open.
   // All found are worth the same, so they keep the order of the options
   const score = (item: string, search: string) =>
-    options.some((option) => toItem(option.value) === item && matches(option.label, search)) ? 1 : 0
+    options.some((option) => toItem(option.value) === item && matches(option, search)) ? 1 : 0
 
   // As a native select, which Radix does not do in a popover
   const openWithArrows = (event: KeyboardEvent) => {

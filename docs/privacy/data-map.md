@@ -28,7 +28,7 @@ The contract with the psychologist (terms of use) has to say this split before p
 
 | Table | Personal fields | Sensitive? | Purpose | Legal basis of the controller (proposal) |
 | ----- | --------------- | ---------- | ------- | ---------------------------------------- |
-| `patients` | `name`, `social_name`, `sort_key`, `search_key` (both derived from the names), `birth_date`, `phone`, `email`, `cpf` | Data of minors when under 18 (art. 14) | Identify the patient and contact them | Health protection by a health professional (art. 11, II, f); best interest of the child or adolescent (art. 14) |
+| `patients` | `name`, `social_name`, `sort_key`, `name_key` (both derived from the names), `birth_date`, `phone`, `email`, `cpf` | Data of minors when under 18 (art. 14) | Identify the patient and contact them | Health protection by a health professional (art. 11, II, f); best interest of the child or adolescent (art. 14) |
 | `guardians` | `name`, `relationship`, `phone`, `email` | No | Contact the adult responsible for a minor | Same as the patient |
 | `appointments` | Patient, date and time, type, `notes`, `fee`, `paid_on` | The session itself reveals health care; `notes` may carry clinical content | Schedule and finances of the care | Health protection (art. 11, II, f); contract between psychologist and patient (art. 7, V) |
 

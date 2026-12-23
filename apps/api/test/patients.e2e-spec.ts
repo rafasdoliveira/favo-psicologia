@@ -243,14 +243,22 @@ describe('patients', () => {
       ['CAJU', ['Carla Dias']],
       ['xavier', []],
       ['dias caju', []],
+      ['jose silva', ['José da Silva']],
+      ['silva  JOSÉ', ['José da Silva']],
+      ['dias car', ['Carla Dias']],
+      ['jose reis', []],
+      ['luz bia', ['Marta Nunes']],
+      ['nunes luz', []],
       ['_', []],
       ['%', []],
-    ])('AC-5 · the search %s finds the full or the social name, ignoring accents and case', async (search, names) => {
+    ])('AC-5 · the search %s finds every word in the full or in the social name, in any order, ignoring accents and case', async (search, names) => {
       // Arrange
       const owner = await psychologist()
       await register(owner, { ...ADULT, name: 'João Prado' })
       await register(owner, { ...ADULT, name: 'Carla Dias', socialName: 'Caju' })
       await register(owner, { ...ADULT, name: 'Pedro Reis' })
+      await register(owner, { ...ADULT, name: 'José da Silva' })
+      await register(owner, { ...ADULT, name: 'Marta Nunes', socialName: 'Bia da Luz' })
 
       // Act
       const response = await owner.list({ search })
