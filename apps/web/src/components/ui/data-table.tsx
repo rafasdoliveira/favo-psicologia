@@ -27,6 +27,13 @@ type Features = typeof features
 /** The columns of a `DataTable`, made once outside the component: `columnsOf<Account>()`. */
 export const columnsOf = <Item extends object>() => createColumnHelper<Features, Item>()
 
+interface NoMatchProps {
+  message: string
+  onClear: () => void
+  /** Of the button, "Limpar filtros" when absent. */
+  clearLabel?: string
+}
+
 interface DataTableProps<Item extends object> {
   /** The name of the table, for who does not see it. */
   label: string
@@ -39,7 +46,7 @@ interface DataTableProps<Item extends object> {
   /** When there is nothing yet: a sentence, with the button to create the first one when she can. */
   empty: ReactNode
   /** Given while there is a filter, in place of `empty`. */
-  noMatch?: { message: string; onClear: () => void }
+  noMatch?: NoMatchProps
   filters?: ReactNode
   /** The page each row opens; the link is its title, so one column needs `card: 'title'`. */
   linkTo?: (item: Item) => string
@@ -111,12 +118,12 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
   )
 }
 
-function NoMatch({ message, onClear }: Readonly<{ message: string; onClear: () => void }>) {
+function NoMatch({ message, onClear, clearLabel = 'Limpar filtros' }: Readonly<NoMatchProps>) {
   return (
     <div className="space-y-3 p-4">
       <p className="text-sm text-muted">{message}</p>
       <Button variant="outline" onClick={onClear}>
-        Limpar filtros
+        {clearLabel}
       </Button>
     </div>
   )
@@ -149,29 +156,33 @@ function TableView<Item extends object>({ label, table, rows, linkTo, action }: 
         </tr>
       </thead>
       <tbody className="divide-y divide-line">
-        {rows.map((row) => (
-          <tr key={row.id} className={cn(linkTo && 'relative hover:bg-canvas')}>
-            {row.getAllCells().map((cell) => {
-              const look = cell.column.columnDef.meta
-              if (look?.card === 'title') {
+        {rows.map((row) => {
+          const to = linkTo?.(row.original)
+          return (
+            <tr key={row.id} className={cn(to && 'focus-within:bg-canvas hover:bg-canvas')}>
+              {row.getAllCells().map((cell) => {
+                const look = cell.column.columnDef.meta
+                if (look?.card === 'title') {
+                  return (
+                    <th key={cell.id} scope="row" className={cn('relative break-words px-4 py-3 text-left font-medium text-ink', look.className)}>
+                      <RowTitle to={to}>
+                        {content(cell)}
+                      </RowTitle>
+                    </th>
+                  )
+                }
                 return (
-                  <th key={cell.id} scope="row" className={cn('break-words px-4 py-3 text-left font-medium text-ink', look.className)}>
-                    <RowTitle to={linkTo?.(row.original)}>
-                      {content(cell)}
-                    </RowTitle>
-                  </th>
+                  <td key={cell.id} className={cn('relative px-4 py-3 text-body', look?.align === 'right' && 'text-right tabular-nums text-ink', look?.className)}>
+                    {content(cell)}
+                    {/* Until 2026 Safari ignored `relative` on a `<tr>`: a link over the row would cover the whole table and open another item */}
+                    {to && <Link to={to} aria-hidden tabIndex={-1} className="absolute inset-0" />}
+                  </td>
                 )
-              }
-              return (
-                <td key={cell.id} className={cn('px-4 py-3 text-body', look?.align === 'right' && 'text-right tabular-nums text-ink', look?.className)}>
-                  {content(cell)}
-                </td>
-              )
-            })}
-            {/* Over the link of the row, which covers all of it */}
-            {action && <td className="relative px-4 py-2 text-right">{action.of(row.original)}</td>}
-          </tr>
-        ))}
+              })}
+              {action && <td className="px-4 py-2 text-right">{action.of(row.original)}</td>}
+            </tr>
+          )
+        })}
       </tbody>
     </table>
   )
@@ -232,7 +243,7 @@ function content<Item extends object>(cell: Cell<Features, Item>) {
   return flexRender(cell.column.columnDef.cell, cell.getContext())
 }
 
-/** The link covers its whole row, which is `relative`; the focus is drawn around the row, inside it. */
+/** The link covers what is `relative` around it, the whole card or the first cell of the row, and the focus is drawn there. */
 function RowTitle({ to, children }: Readonly<{ to?: string; children: ReactNode }>) {
   if (!to) return children
   return (
