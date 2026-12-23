@@ -226,7 +226,7 @@ describe('AppointmentPage changes', () => {
 
     // Assert
     expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
-    expect(screen.getByLabelText('Data')).toHaveValue('2027-01-07')
+    expect(screen.getByLabelText('Data')).toHaveValue('07/01/2027')
     expect(screen.getByLabelText('Horário')).toHaveValue('15:00')
   })
 

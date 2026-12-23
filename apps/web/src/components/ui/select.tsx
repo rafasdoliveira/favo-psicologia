@@ -30,6 +30,8 @@ export interface ChoiceFieldProps<Value extends string> {
   options: readonly ChoiceOption<Value>[]
   onChange: (value: Value) => void
   placeholder?: string
+  /** For a field without a visible label. */
+  'aria-label'?: string
   'aria-invalid'?: boolean
   'aria-describedby'?: string
   className?: string

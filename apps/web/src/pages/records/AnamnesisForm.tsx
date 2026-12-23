@@ -54,14 +54,14 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
 
   const open = (target: number) => setParams({ section: String(target) })
 
-  const { form, answers, change, errors, formError, unsaved, hasBrokenDate, refuseBrokenDate, submit } = useAnamnesisAnswers(anamnesis, (first) => {
+  const { answers, change, errors, formError, unsaved, submit } = useAnamnesisAnswers(anamnesis, (first) => {
     if (sectionOf(first) !== number) open(sectionOf(first))
   })
   const submitSection = (finish = false) =>
     submit((sent) => validate(anamnesisSaveSchema, { ...sent, finish }), save.mutateAsync)
 
   const moveTo = async (target: number) => {
-    if ((!unsaved && !hasBrokenDate()) || (await submitSection())) open(target)
+    if (!unsaved || (await submitSection())) open(target)
   }
   const saveAndLeave = async () => {
     if (!(await submitSection())) return
@@ -75,7 +75,7 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
   const missing = ANAMNESIS_QUESTIONS.filter(({ id }) => errors[id] === ANAMNESIS_MESSAGES.required)
 
   return (
-    <form ref={form} noValidate onSubmit={(event) => event.preventDefault()} className="space-y-5 print:hidden">
+    <form noValidate onSubmit={(event) => event.preventDefault()} className="space-y-5 print:hidden">
       <nav aria-label="Seções da anamnese">
         <ol className="flex flex-wrap gap-2">
           {ANAMNESIS_SECTIONS.map(({ title: name }, index) => (
@@ -149,7 +149,7 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
           <Button type="button" variant="outline" className="sm:ml-auto" onClick={() => void saveAndLeave()}>
             Salvar e continuar depois
           </Button>
-          {anamnesis.status !== 'not_started' && <PrintButton disabled={unsaved} onPrint={() => refuseBrokenDate() || window.print()} />}
+          {anamnesis.status !== 'not_started' && <PrintButton disabled={unsaved} onPrint={() => window.print()} />}
         </div>
       </fieldset>
     </form>

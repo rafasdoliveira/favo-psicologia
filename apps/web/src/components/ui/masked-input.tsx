@@ -21,6 +21,7 @@ function afterDigit(text: string, count: number) {
 export function MaskedInput({ mask, value, onChange, ...props }: Readonly<MaskedInputProps>) {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target
+    const typedText = input.value
     const typed = digitsOf(input.value).length
     // One digit more than the limit is a key pressed; several at once were pasted, and stay for the validation to refuse
     const extraKey = typed > MASK_DIGITS[mask] && typed === digitsOf(value).length + 1
@@ -30,7 +31,7 @@ export function MaskedInput({ mask, value, onChange, ...props }: Readonly<Masked
     const digitsBefore = digitsOf(input.value.slice(0, caret)).length
     // Changing the text takes the cursor to the end, also when correcting a digit in the middle
     input.value = masked
-    const position = atEnd ? masked.length : afterDigit(masked, digitsBefore)
+    const position = masked === typedText ? caret : atEnd ? masked.length : afterDigit(masked, digitsBefore)
     input.setSelectionRange(position, position)
     onChange?.(event)
   }

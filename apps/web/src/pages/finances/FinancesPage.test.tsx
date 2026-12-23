@@ -246,8 +246,8 @@ describe('FinancesPage', () => {
     // Arrange
     const { user } = renderFinances()
     await user.click(screen.getByRole('button', { name: 'Período personalizado' }))
-    fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-12-01' } })
-    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-12-15' } })
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: '01/12/2026' } })
+    fireEvent.change(screen.getByLabelText('até'), { target: { value: '15/12/2026' } })
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Aplicar' }))
@@ -265,8 +265,8 @@ describe('FinancesPage', () => {
     // Arrange
     const { user } = renderFinances()
     await user.click(screen.getByRole('button', { name: 'Período personalizado' }))
-    fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-12-15' } })
-    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-12-01' } })
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: '15/12/2026' } })
+    fireEvent.change(screen.getByLabelText('até'), { target: { value: '01/12/2026' } })
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Aplicar' }))
@@ -274,6 +274,20 @@ describe('FinancesPage', () => {
     // Assert
     expect(screen.getByRole('alert')).toHaveTextContent(BILLING_MESSAGES.period)
     expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances$/)
+  })
+
+  it.each(['15/1', '31/02/2026'])('AC-18 · %s is refused as a date that is not valid, not as a long period', async (typed) => {
+    // Arrange
+    const { user } = renderFinances('/finances?from=2026-12-01&to=2026-12-15')
+    await user.clear(screen.getByLabelText('até'))
+    await user.type(screen.getByLabelText('até'), typed)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }))
+
+    // Assert
+    expect(screen.getByRole('alert')).toHaveTextContent('Informe uma data válida.')
+    expect(screen.getByTestId('path')).toHaveTextContent('/finances?from=2026-12-01&to=2026-12-15')
   })
 
   it('AC-11 · "Próxima" shows the next 10', async () => {

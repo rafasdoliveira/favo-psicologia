@@ -17,7 +17,7 @@ type User = ReturnType<typeof renderNew>['user']
 
 async function fillAdult(user: User) {
   await user.type(screen.getByLabelText('Nome completo'), 'Maria Oliveira')
-  await user.type(screen.getByLabelText('Data de nascimento'), '1991-05-20')
+  await user.type(screen.getByLabelText('Data de nascimento'), '20/05/1991')
   await user.type(screen.getByLabelText('Telefone'), '(11) 91234-5678')
 }
 
@@ -67,7 +67,7 @@ describe('PatientFormPage', () => {
     const create = vi.spyOn(patientsApi, 'create').mockResolvedValue({ id: 'p2' })
     const { user } = renderNew()
     await user.type(screen.getByLabelText('Nome completo'), 'Lucas Lima')
-    await user.type(screen.getByLabelText('Data de nascimento'), '2017-03-10')
+    await user.type(screen.getByLabelText('Data de nascimento'), '10/03/2017')
     await addGuardian(user, ['Paula Lima', 'Mãe', '1134567890'])
     await addGuardian(user, ['Carlos Lima', 'Pai', '21987654321'])
 
@@ -100,7 +100,7 @@ describe('PatientFormPage', () => {
     const create = vi.spyOn(patientsApi, 'create')
     const { user } = renderNew()
     await user.type(screen.getByLabelText('Nome completo'), 'Al')
-    await user.type(screen.getByLabelText('Data de nascimento'), '1991-05-20')
+    await user.type(screen.getByLabelText('Data de nascimento'), '20/05/1991')
     await user.type(screen.getByLabelText('CPF'), '123.456.789-00')
 
     // Act
@@ -175,7 +175,7 @@ describe('PatientFormPage', () => {
     const create = vi.spyOn(patientsApi, 'create')
     const { user } = renderNew()
     await user.type(screen.getByLabelText('Nome completo'), 'Lucas Lima')
-    await user.type(screen.getByLabelText('Data de nascimento'), '2017-03-10')
+    await user.type(screen.getByLabelText('Data de nascimento'), '10/03/2017')
 
     // Act
     await save(user)

@@ -27,7 +27,7 @@ async function fillOne(user: User) {
   await choose(user, 'Paciente', 'Maria Oliveira')
   const date = screen.getByLabelText('Data')
   await user.clear(date)
-  await user.type(date, '2026-12-16')
+  await user.type(date, '16/12/2026')
   await user.type(screen.getByLabelText('Horário'), '14:00')
 }
 
@@ -123,7 +123,7 @@ describe('AppointmentFormPage', () => {
     await user.click(screen.getByLabelText('Em'))
 
     // Act
-    await user.type(screen.getByLabelText('Data final'), '2027-01-13')
+    await user.type(screen.getByLabelText('Data final'), '13/01/2027')
 
     // Assert
     expect(screen.getByText(APPOINTMENT_MESSAGES.seriesPreview(5, '2026-12-16', '2027-01-13'))).toBeInTheDocument()
@@ -151,7 +151,7 @@ describe('AppointmentFormPage', () => {
     await user.clear(date)
 
     // Act
-    await user.type(date, '2026-12-17')
+    await user.type(date, '17/12/2026')
 
     // Assert
     expect(screen.getByText(APPOINTMENT_MESSAGES.seriesPreview(10, '2026-12-17', '2027-02-18'))).toBeInTheDocument()
@@ -338,7 +338,7 @@ describe('AppointmentFormPage', () => {
     renderForm('/schedule/new?date=2026-12-18')
 
     // Assert
-    expect(await screen.findByLabelText('Data')).toHaveValue('2026-12-18')
+    expect(await screen.findByLabelText('Data')).toHaveValue('18/12/2026')
   })
 
   it('AC-18 · shows the message under each invalid field, keeps what was typed and sends nothing', async () => {

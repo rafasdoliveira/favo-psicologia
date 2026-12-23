@@ -98,11 +98,11 @@ Branch `119-find-and-follow-the-accounts`. Tests: `apps/api/test/platform-admin-
 | AC-4 | e2e · AC-4; SPEC-014 e2e · AC-14 (2), with the new fields | ✅ |
 | AC-5 | e2e · AC-5 (5); schema · AC-5; web · AC-5 | ✅ |
 | AC-6 | e2e · AC-6; schema · AC-6 (3); web · AC-6 | ✅ |
-| AC-7 | e2e · AC-7 (2); schema · AC-7 (3); web · AC-7 | ✅ |
+| AC-7 | e2e · AC-7 (2); schema · AC-7 (3); web · AC-7 (2) | ✅ |
 | AC-8 | e2e · AC-8; web · AC-8 (2) | ✅ |
-| AC-9 | web · AC-9 (2); SPEC-014 web · AC-6 "without accounts" | ✅ |
+| AC-9 | web · AC-9 (3); SPEC-014 web · AC-6 "without accounts" | ✅ |
 | AC-10 | web · AC-10; the page past the end of SPEC-014 (web · AC-6) | ✅ |
-| AC-11 | e2e · AC-11 (4); schema · AC-11 (4); web · AC-11 (3) | ✅ |
+| AC-11 | e2e · AC-11 (4); schema · AC-11 (4); web · AC-11 (6) | ✅ |
 | AC-12 | web · AC-12; SPEC-014 web · AC-5 | ✅ 👁 |
 | AC-13 | e2e · AC-13; web · AC-13 | ✅ |
 | AC-14 | e2e · AC-14 (2) | ✅ |

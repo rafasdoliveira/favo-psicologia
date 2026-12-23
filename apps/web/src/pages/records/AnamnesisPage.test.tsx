@@ -277,7 +277,7 @@ describe('AnamnesisPage', () => {
 
       // Assert
       expect(await screen.findByRole('heading', { name: 'Identificação' })).toBeInTheDocument()
-      expect(screen.getByLabelText(/Data da entrevista/)).toHaveAccessibleDescription(ANAMNESIS_MESSAGES.required)
+      expect(screen.getByLabelText(/^Data da entrevista/)).toHaveAccessibleDescription(ANAMNESIS_MESSAGES.required)
       const alert = within(screen.getByRole('alert'))
       expect(alert.getByText(ANAMNESIS_MESSAGES.missing)).toBeInTheDocument()
       expect(alert.getAllByRole('button').map((item) => item.textContent)).toEqual([
@@ -306,7 +306,7 @@ describe('AnamnesisPage', () => {
       const { user } = await openPage(`?section=${LAST}`)
       type('Algo importante que não abordamos?', 'Mudou de casa')
       await user.click(button('Finalizar anamnese'))
-      type(/Data da entrevista/, '2026-12-01')
+      type(/^Data da entrevista/, '01/12/2026')
       await user.click(button('Qual é a queixa que motivou o acompanhamento?'))
       type(/Qual é a queixa/, 'Medo de escuro')
 
@@ -368,12 +368,11 @@ describe('AnamnesisPage', () => {
       expect(anamnesesApi.save).not.toHaveBeenCalled()
     })
 
-    it('AC-13 · a date typed by halves, which the browser gives as empty, is refused', async () => {
+    it.each(['01/12', '31/02/2026'])('AC-13 · the date %s is refused', async (typed) => {
       // Arrange
       const { user } = await openPage()
-      const date = screen.getByLabelText(/Data da entrevista/)
-      // jsdom does not have this state, which a browser sets for 31/02 or a missing year
-      Object.defineProperty(date, 'validity', { value: { badInput: true } })
+      const date = screen.getByLabelText(/^Data da entrevista/)
+      fireEvent.change(date, { target: { value: typed } })
 
       // Act
       await user.click(button('Próxima'))

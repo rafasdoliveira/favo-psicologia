@@ -14,7 +14,8 @@ import {
 import type { Situation } from '@favo/shared'
 import { LoadFailure } from '@/components/LoadFailure'
 import { PatientFilter } from '@/components/PatientPicker'
-import { Button, Input, Label } from '@/components/ui/index'
+import { DateRangePicker } from '@/components/ui/date-picker'
+import { Button, Label } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
 import { useBilledAppointmentsQuery, useBillingSummaryQuery } from '@/hooks/queries/useBilling'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
@@ -178,19 +179,9 @@ function CustomPeriod({ current, startOpen, onApply }: Readonly<CustomPeriodProp
             apply()
           }}
         >
-          {(['from', 'to'] as const).map((field) => (
-            <div key={field} className="space-y-1.5">
-              <Label htmlFor={`finances-${field}`}>{field === 'from' ? 'De' : 'Até'}</Label>
-              <Input
-                id={`finances-${field}`}
-                type="date"
-                value={period[field]}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? 'finances-period-error' : undefined}
-                onChange={(event) => setPeriod({ ...period, [field]: event.target.value })}
-              />
-            </div>
-          ))}
+          <div className="w-full sm:w-80">
+            <DateRangePicker name="Período" labels={{ from: 'De', to: 'até' }} value={period} onChange={setPeriod} errorId={error ? 'finances-period-error' : undefined} />
+          </div>
           <Button type="submit">Aplicar</Button>
           {error && (
             <p id="finances-period-error" role="alert" className="w-full text-xs text-danger">

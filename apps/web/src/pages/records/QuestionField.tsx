@@ -1,10 +1,9 @@
 import { useId, useRef } from 'react'
 import { todayInSaoPaulo, YES_NO_LABELS } from '@favo/shared'
 import type { AnamnesisQuestion } from '@favo/shared'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Input, Label, Textarea } from '@/components/ui/index'
 import { MaskedInput } from '@/components/ui/masked-input'
-
-const INPUT_TYPES = { short: 'text', date: 'date' } as const
 
 interface QuestionFieldProps {
   question: AnamnesisQuestion
@@ -80,15 +79,9 @@ export function QuestionField({ question, value, error, onChange }: Readonly<Que
       {kind === 'phone' && (
         <MaskedInput {...props} name={question.id} type="tel" mask="phone" autoComplete="off" onChange={(event) => onChange(event.target.value)} />
       )}
-      {(kind === 'short' || kind === 'date') && (
-        <Input
-          {...props}
-          name={question.id}
-          type={INPUT_TYPES[kind]}
-          max={kind === 'date' ? todayInSaoPaulo() : undefined}
-          autoComplete="off"
-          onChange={(event) => onChange(event.target.value)}
-        />
+      {kind === 'date' && <DatePicker {...props} label={label} name={question.id} max={todayInSaoPaulo()} onChange={onChange} />}
+      {kind === 'short' && (
+        <Input {...props} name={question.id} type="text" autoComplete="off" onChange={(event) => onChange(event.target.value)} />
       )}
       {description}
     </div>
