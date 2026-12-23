@@ -8,8 +8,8 @@ import { NOT_STARTED } from '@/pages/records/fixtures'
 import { renderAt } from '@/test/render'
 import { billed, billingList, DECEMBER } from './fixtures'
 
-async function openRecord() {
-  const view = renderAt('/patients/p1', '/patients/:id', <PatientRecordPage />)
+async function openRecord(path = '/patients/p1') {
+  const view = renderAt(path, '/patients/:id', <PatientRecordPage />)
   return { ...view, section: within(await screen.findByRole('region', { name: 'Financeiro' })) }
 }
 
@@ -52,6 +52,20 @@ describe('PatientFinances', () => {
     expect(links[1]).toHaveTextContent(/10\/12\/2026 14:00–14:50.*R\$ 150,00/)
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/schedule/a1', '/schedule/a2'])
     expect(billingApi.list).toHaveBeenCalledWith(expect.objectContaining({ patientId: 'p1', situation: 'due' }))
+  })
+
+  it('#125 · keeps the page and the size of what is owed in the address', async () => {
+    // Arrange
+    vi.spyOn(billingApi, 'list').mockImplementation(async ({ page, size }) =>
+      billingList([billed('2026-11-10T17:00:00.000Z')], { total: 45, page, size }),
+    )
+
+    // Act
+    const { section } = await openRecord('/patients/p1?page=2&size=20')
+
+    // Assert
+    expect(await section.findByText('21–40 de 45')).toBeInTheDocument()
+    expect(billingApi.list).toHaveBeenLastCalledWith({ patientId: 'p1', situation: 'due', page: 2, size: 20 })
   })
 
   it('AC-15 · says that nothing is owed', async () => {

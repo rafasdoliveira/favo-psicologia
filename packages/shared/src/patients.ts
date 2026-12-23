@@ -181,11 +181,16 @@ const wholeNumber = (message: string, min: number, max: number, fallback: number
       return z.NEVER
     })
 
+/** The sizes a list offers, the first one at first (#125); the API also takes any size from 1 to 100. */
+export const PAGE_SIZES = [10, 20, 50] as const
+export type PageSize = (typeof PAGE_SIZES)[number]
+export const DEFAULT_PAGE_SIZE: PageSize = PAGE_SIZES[0]
+
 /** The page of a list and how many it has, as they come in the URL. */
 export const pageFields = {
   // Past a million pages there is nothing to show: the cap keeps the offset sent to the database small
   page: wholeNumber(PATIENT_MESSAGES.page, 1, 1_000_000, 1),
-  size: wholeNumber(PATIENT_MESSAGES.size, 1, 100, 50),
+  size: wholeNumber(PATIENT_MESSAGES.size, 1, 100, DEFAULT_PAGE_SIZE),
 }
 
 export const patientListQuerySchema = z.object({

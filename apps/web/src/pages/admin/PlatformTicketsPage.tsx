@@ -1,4 +1,3 @@
-import { useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PLATFORM_TICKET_MESSAGES } from '@favo/shared'
 import type { PlatformTicketSummary, TicketStatus } from '@favo/shared'
@@ -6,12 +5,10 @@ import { LoadFailure } from '@/components/LoadFailure'
 import { Paged } from '@/components/Paged'
 import { Button, listStyles, rowLinkStyles } from '@/components/ui/index'
 import { usePlatformTicketsQuery } from '@/hooks/queries/usePlatformTickets'
-import { readPage } from '@/lib/page-param'
+import { useListPosition } from '@/hooks/useListPosition'
 import { cn } from '@/lib/utils'
 import { dateAtTime } from '@/pages/schedule/format'
 import { listQuery, readStatus } from './ticket-list-query'
-
-const PAGE_SIZE = 20
 
 // The rows use the columns of the list (subgrid), as BilledAppointments; before a computer a row has three lines
 const COLUMNS = {
@@ -29,8 +26,8 @@ const FILTERS: { status: TicketStatus; label: string }[] = [
 export function PlatformTicketsPage() {
   const [params, setParams] = useSearchParams()
   const status = readStatus(params)
-  const tickets = usePlatformTicketsQuery({ status, page: readPage(params), size: PAGE_SIZE })
-  const openPage = useCallback((next: number, replace = false) => setParams(listQuery(status, next), { replace }), [setParams, status])
+  const { position, openPage, openSize } = useListPosition()
+  const tickets = usePlatformTicketsQuery({ status, ...position })
 
   const surface = (
     <div className={listStyles}>
@@ -41,7 +38,7 @@ export function PlatformTicketsPage() {
             key={filter.status}
             variant={filter.status === status ? 'default' : 'outline'}
             aria-pressed={filter.status === status}
-            onClick={() => setParams(listQuery(filter.status, 1))}
+            onClick={() => setParams(listQuery(filter.status, { ...position, page: 1 }))}
           >
             {filter.label}
           </Button>
@@ -65,7 +62,7 @@ export function PlatformTicketsPage() {
           <ul className={cn(COLUMNS.row, 'divide-y divide-line')}>
             {tickets.data.tickets.map((ticket) => (
               <li key={ticket.id} className={COLUMNS.row}>
-                <TicketItem ticket={ticket} search={listQuery(status, tickets.data.page)} />
+                <TicketItem ticket={ticket} search={listQuery(status, position)} />
               </li>
             ))}
           </ul>
@@ -79,7 +76,7 @@ export function PlatformTicketsPage() {
       <h1 className="text-xl font-semibold text-ink">Chamados</h1>
       {/* A page past the end gives place to the last one */}
       {tickets.data && tickets.data.total > 0 ? (
-        <Paged list={tickets.data} onPage={openPage}>
+        <Paged list={tickets.data} position={position} loading={tickets.isPlaceholderData} onPage={openPage} onSize={openSize}>
           {surface}
         </Paged>
       ) : (

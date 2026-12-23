@@ -50,7 +50,7 @@ Interface texts in pt-BR, as they must appear.
 **Accounts**
 
 - **AC-5** · Given accounts, when `/admin/accounts` opens, then they are listed from the newest to the oldest, each with name, e-mail, "Criada em DD/MM/AAAA" in Brasília time, and "Ativa" or "Desativada".
-- **AC-6** · Given more than 20 accounts, when `/admin/accounts` opens, then it shows 20 and how to go to the next and previous ones; a `page` past the end shows the last one. Given none, it shows "Nenhuma conta ainda.".
+- **AC-6** · Given more than 10 accounts, when `/admin/accounts` opens, then it shows 10 (or 20 or 50, as chosen; #125, it was 20 until then) and how to go to the next and previous ones; a `page` past the end shows the last one. Given none, it shows "Nenhuma conta ainda.".
 - **AC-7** · Given an active account, when the admin chooses "Desativar", then the screen asks "Desativar a conta de {name}? Quem usa esta conta não conseguirá mais entrar. Nada do que foi registrado é apagado.", with "Desativar" and "Cancelar"; only with "Desativar" the account becomes "Desativada", with "Conta desativada.".
 - **AC-8** · Given a deactivated account, then its open sessions ended, its users cannot sign in (SPEC-002, AC-13) nor refresh (SPEC-002, AC-14), and everything it has stored stays as it was; an access token issued before works for at most 15 minutes (ADR-024).
 - **AC-9** · Given a deactivated account, when the admin chooses "Reativar", then it becomes "Ativa", with "Conta reativada.", and its users sign in again and find everything as it was.

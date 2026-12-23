@@ -69,7 +69,7 @@ Interface texts in pt-BR, as they must appear.
 **Reading**
 
 - **AC-13** · Given notes of several sessions, some written later than others, when `/patients/<id>/notes` opens, then they are listed from the most recent session to the oldest, each with date and time in Brasília time, its whole text with the line breaks and, if linked, the link "Ver atendimento".
-- **AC-14** · Given more than 20 notes, when the page opens, then it shows 20 and how to go to the next and previous ones; a `page` past the end shows the last one.
+- **AC-14** · Given more than 10 notes, when the page opens, then it shows 10 (or 20 or 50, as chosen; #125, it was 20 until then) and how to go to the next and previous ones; a `page` past the end shows the last one.
 - **AC-15** · Given a patient without notes, when the page opens, then it shows "Nenhuma evolução ainda.".
 - **AC-16** · Given the patient's page, then the "Evoluções" section shows how many notes there are and the date of the last session with one ("3 evoluções · última em 16/12/2026"), or "Nenhuma evolução ainda.", with the links "Ver evoluções" and "Escrever evolução".
 - **AC-17** · Given a linked appointment that is rescheduled or cancelled afterwards, when the notes are read, then the note keeps its date, time, text and link.

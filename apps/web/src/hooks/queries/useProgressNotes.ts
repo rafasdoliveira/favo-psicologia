@@ -2,12 +2,23 @@ import { useQuery } from '@tanstack/react-query'
 import { progressNoteKeys } from '@/hooks/queryKeys'
 import { appointmentsApi, progressNotesApi } from '@/lib/api'
 import { CLINICAL_CONTENT } from './clinicalContent'
+import { keepWhilePaging } from './keepWhilePaging'
 
 export function useProgressNotesQuery(patientId: string, query: { page: number; size: number }, enabled = true) {
   return useQuery({
     queryKey: progressNoteKeys.list(patientId, query),
     queryFn: () => progressNotesApi.list(patientId, query),
     enabled,
+    ...CLINICAL_CONTENT,
+  })
+}
+
+/** The list with its pages; the summary, whose queries are of one note each, never shows the note of another page. */
+export function useProgressNotePagesQuery(patientId: string, query: { page: number; size: number }) {
+  return useQuery({
+    queryKey: progressNoteKeys.list(patientId, query),
+    queryFn: () => progressNotesApi.list(patientId, query),
+    placeholderData: keepWhilePaging(query),
     ...CLINICAL_CONTENT,
   })
 }

@@ -18,5 +18,5 @@ export function billed(start: string, overrides: Partial<BillingAppointment> = {
 }
 
 export function billingList(appointments: BillingAppointment[] = [], overrides: Partial<BillingList> = {}): BillingList {
-  return { appointments, total: appointments.length, page: 1, size: 50, ...overrides }
+  return { appointments, total: appointments.length, page: 1, size: 10, ...overrides }
 }

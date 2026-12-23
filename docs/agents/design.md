@@ -24,12 +24,12 @@ The screens under `/admin` are for the platform admin, on a computer and now and
 - Order of a page: the link back ("Voltar para a agenda"), the `h1` with the actions beside it, the error, the filters, the content
 - One `h1` per page (`text-xl font-semibold text-ink`); sections with `h2` (`text-sm font-semibold text-ink`)
 - A surface is the `Card` or its classes, `rounded-xl border border-line bg-surface`, with `p-4` and no shadow; only what floats (dialog, menu) has one. A list is `listStyles`, and the whole row is the link, with `rowLinkStyles`: the hover follows the rounded corners and the focus is drawn inside
-- A list whose rows have several values shows them in aligned columns with titles (`BilledAppointments`), and on the phone in two lines without titles. Search and filters of one list go at its top, and the size of the page and the count at its foot, inside the same surface (`PatientsPage`)
+- A list whose rows have several values shows them in aligned columns with titles (`BilledAppointments`), and on the phone in two lines without titles. Search and filters of one list go at its top, inside the same surface, and `Paged` puts the size of the page, the count and the pages under it (`PatientsPage`)
 - Numbers that are read side by side, without a link per row, go in a `<table>` inside the surface (`UsagePage`): the header in `bg-canvas text-xs text-muted`, the first cell of each row as `th scope="row"`, and the numbers aligned right with `tabular-nums` and the thousands of `pt-BR`
 - A table with many columns is a table only from 1024 px; below, each row is a card with the same data, in the order of the columns, as a `dl` of label and value in two columns, three from `sm:` (`AccountsPage`, with `useMediaQuery`, so only one of them is on the page and the buttons are not doubled)
 - Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a select with names of patients has `max-w-full`. Nothing scrolls sideways at 360 px
 - A history in time (the progress notes) is a timeline (`NoteTimeline`): a summary on top with counts and dates, never clinical text, and the items on a vertical line grouped by month in Brasília time, the most recent first, with the date beside the text on the computer and above it on the phone
-- What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it
+- What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it. The exception is the search by the name of a patient, which would stay in the browser's history
 
 ## Colors
 
@@ -72,7 +72,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Information or warning that needs nothing typed (signed out, session expired) | `notifyInfo` and `notifyWarning`, in the same file |
 | Error; the result that is the content of a page before signing in ("enviamos um link para...") | `FormAlert` and `Notice`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Failure to load | `LoadFailure`, in `apps/web/src/components/LoadFailure.tsx` |
-| Pages of a list | `Paged`, in `apps/web/src/components/Paged.tsx` |
+| Pages of a list | `Paged`, in `apps/web/src/components/Paged.tsx`, with `Pagination` at the foot: "Itens por página" (10, 20 or 50; 10 at first), the count ("1–10 de 57"), "Anterior", the numbered pages (on the phone, "Página 2 de 6") and "Próxima". Nothing is shown up to 10 items. `useListPosition` (`apps/web/src/hooks/useListPosition.ts`) keeps `?page=` and `?size=` in the address, a new size opens the first page, and `keepWhilePaging` in the query keeps the list on the screen while the next page loads, with "Carregando..." in place of the count. Another page takes the focus and the scroll to the top of the list; another size keeps the focus on the choice |
 | History in time, with its summary | `NoteTimeline` and `NotesSummary`, in `apps/web/src/pages/records/NoteTimeline.tsx` |
 | Confirmation | `AlertDialog`, in `apps/web/src/components/ui/index.tsx` |
 | Short form or task over the page (a reply, a payment) | `Dialog`, in `apps/web/src/components/ui/dialog.tsx`: title and description, the button "Fechar janela" (never only "Fechar", which reads as closing a ticket), `DialogClose` for a "Cancelar" of the form, and `unsaved` with the texts of `useUnsavedChanges`, so every way of closing with something typed asks first |

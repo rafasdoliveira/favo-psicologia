@@ -3,12 +3,18 @@ import type { PlatformTicketListQuery } from '@favo/shared'
 import { platformTicketKeys } from '@/hooks/queryKeys'
 import { platformTicketsApi } from '@/lib/api'
 import { CLINICAL_CONTENT } from './clinicalContent'
+import { keepWhilePaging } from './keepWhilePaging'
 
 // As the psychologist's side: a message may carry what she was asked not to write, and reading the ticket again while
 // the admin types an answer could take the form away
 
 export function usePlatformTicketsQuery(query: PlatformTicketListQuery) {
-  return useQuery({ queryKey: platformTicketKeys.list(query), queryFn: () => platformTicketsApi.list(query), ...CLINICAL_CONTENT })
+  return useQuery({
+    queryKey: platformTicketKeys.list(query),
+    queryFn: () => platformTicketsApi.list(query),
+    placeholderData: keepWhilePaging(query),
+    ...CLINICAL_CONTENT,
+  })
 }
 
 export function usePlatformTicketQuery(id: string) {

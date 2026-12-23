@@ -111,7 +111,7 @@ describe('progress note correction', () => {
 
     it.each(['Salvar correção', 'Cancelar', 'Voltar para as evoluções'])('AC-1 · "%s" goes back to the page of the list she came from', async (name) => {
       // Arrange
-      vi.mocked(progressNotesApi.list).mockImplementation(async (_, { page }) => progressNoteList([NOTE], { total: 21, page }))
+      vi.mocked(progressNotesApi.list).mockImplementation(async (_, { page }) => progressNoteList([NOTE], { total: 11, page }))
       const { user } = open('/patients/p2/notes?page=2')
       await user.click(await screen.findByRole('link', { name: 'Corrigir' }))
       await screen.findByLabelText('Evolução')

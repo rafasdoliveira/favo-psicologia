@@ -1,5 +1,5 @@
-import { pageQuery } from '@/lib/page-param'
+import { FIRST_PAGE, positionQuery, type ListPosition } from '@/lib/page-param'
 
-export function notesPath(patientId: string, page = 1) {
-  return `/patients/${patientId}/notes${pageQuery(page)}`
+export function notesPath(patientId: string, position: ListPosition = FIRST_PAGE) {
+  return `/patients/${patientId}/notes${positionQuery(position)}`
 }

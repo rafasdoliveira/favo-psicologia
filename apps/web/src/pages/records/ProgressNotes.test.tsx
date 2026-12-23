@@ -473,10 +473,10 @@ describe('progress notes', () => {
       expect(progressNotesApi.list).toHaveBeenCalledWith('p2', { page: 23, size: 1 })
     })
 
-    it('AC-14 · shows 20 and goes to the next ones', async () => {
+    it('AC-14 · shows 10 and goes to the next ones', async () => {
       // Arrange
       vi.spyOn(progressNotesApi, 'list').mockImplementation(async (_, { page }) =>
-        progressNoteList([progressNote(page === 1 ? 9 : 2)], { total: 21, page }),
+        progressNoteList([progressNote(page === 1 ? 9 : 2)], { total: 11, page }),
       )
       const { user } = open('/patients/p2/notes')
       await screen.findByText('Página 1 de 2')
@@ -489,13 +489,13 @@ describe('progress notes', () => {
       expect(path()).toBe('/patients/p2/notes?page=2')
       expect(screen.getByRole('button', { name: 'Anterior' })).toBeEnabled()
       // The summary asks for its own pages, of one note each
-      expect(progressNotesApi.list).toHaveBeenCalledWith('p2', { page: 2, size: 20 })
+      expect(progressNotesApi.list).toHaveBeenCalledWith('p2', { page: 2, size: 10 })
     })
 
     it('AC-14 · a page past the end shows the last one', async () => {
       // Arrange
       vi.spyOn(progressNotesApi, 'list').mockImplementation(async (_, { page }) =>
-        progressNoteList(page === 2 ? [progressNote(2)] : [], { total: 21, page }),
+        progressNoteList(page === 2 ? [progressNote(2)] : [], { total: 11, page }),
       )
 
       // Act

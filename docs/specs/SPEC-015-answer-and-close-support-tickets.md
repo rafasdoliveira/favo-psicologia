@@ -44,7 +44,7 @@ Interface texts in pt-BR, as they must appear.
 
 - **AC-1** · Given tickets of several accounts, when `/admin/tickets` opens, then it shows the open ones, the one that has waited longest first, each with subject, name and e-mail of who opened it and "Última mensagem em DD/MM/AAAA às HH:MM" in Brasília time, linking to the ticket.
 - **AC-2** · Given `/admin/tickets`, when the admin chooses "Respondidos" or "Fechados", then the tickets with that status are shown, the one with the most recent last message first; "Abertos" goes back to AC-1. The choice stays in the address, so a reload keeps it, and an unknown status in the address shows the open ones.
-- **AC-3** · Given more than 20 tickets with the status chosen, then 20 are shown and how to go to the next and previous ones; a `page` past the end shows the last one; changing the status goes back to the first page.
+- **AC-3** · Given more than 10 tickets with the status chosen, then 10 are shown (or 20 or 50, as chosen; #125, it was 20 until then) and how to go to the next and previous ones; a `page` past the end shows the last one; changing the status goes back to the first page.
 - **AC-4** · Given no ticket with the status chosen, then it shows "Nenhum chamado aberto.", "Nenhum chamado respondido." or "Nenhum chamado fechado.".
 
 **Answering and closing**

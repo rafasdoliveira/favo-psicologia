@@ -62,7 +62,7 @@ Web routes, behind the sign-in: `/finances` (the sidebar's "Financeiro"), with `
 - **AC-8** · Given the month of AC-1, when the page is open, then the list under the totals shows each appointment with date, time, name shown of the patient, amount and the label of its situation, and choosing one opens `/schedule/<id>`.
 - **AC-9** · Given that list, when "Pendente" is chosen in "Situação", then only the appointments `due` are listed and the totals stay those of the period; "Todas" removes the filter.
 - **AC-10** · Given "Período personalizado" from 2026-12-01 to 2026-12-15, when it is applied, then the totals and the list consider only the appointments of those days, both included.
-- **AC-11** · Given more than 50 appointments in the period, when the list is shown, then it has 50 per page with "Anterior" and "Próxima", and the totals are still of the whole period.
+- **AC-11** · Given more than 10 appointments in the period, when the list is shown, then it has 10 per page (or 20 or 50, as she chooses; #125, it was 50 until then) with "Anterior" and "Próxima", and the totals are still of the whole period.
 - **AC-12** · Given a period without appointments, when it is shown, then the totals are "R$ 0,00", the number is "0 atendimentos" and the list says "Nenhum atendimento neste período.".
 
 **Patient**

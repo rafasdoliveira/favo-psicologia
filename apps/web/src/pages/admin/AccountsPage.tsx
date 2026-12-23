@@ -25,10 +25,9 @@ import { useSetAccountActive } from '@/hooks/mutations/useSetAccountActive'
 import { usePlatformAccountsQuery } from '@/hooks/queries/usePlatformAccounts'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useConfirmFocus } from '@/hooks/useConfirmFocus'
-import { pageQuery, readPage } from '@/lib/page-param'
+import { useListPosition } from '@/hooks/useListPosition'
 import { cn } from '@/lib/utils'
 
-const PAGE_SIZE = 20
 const SEARCH_DELAY_MS = 250
 const FILTERS = ['search', 'status', 'from', 'to'] as const
 type Filter = (typeof FILTERS)[number]
@@ -45,22 +44,17 @@ export function AccountsPage() {
   const typed = Object.fromEntries(FILTERS.map((key) => [key, params.get(key) ?? ''])) as Record<Filter, string>
   const checked = validate(accountListQuerySchema, typed)
   const filters: AccountListFilters = checked.success ? withoutPage(checked.data) : { search: '' }
-  const accounts = usePlatformAccountsQuery({ ...filters, page: readPage(params), size: PAGE_SIZE }, checked.success)
   const setActive = useSetAccountActive()
   const wide = useMediaQuery('(min-width: 1024px)')
   const title = useRef<HTMLHeadingElement>(null)
   const searchField = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
-
-  const openPage = useCallback(
-    (next: number, replace = false) => {
-      // About an account that may not be on the next page
-      dismissNotices()
-      setError('')
-      setParams((current) => withPage(current, next), { replace })
-    },
-    [setParams],
-  )
+  const { position, openPage, openSize } = useListPosition(() => {
+    // About an account that may not be on the next page
+    dismissNotices()
+    setError('')
+  })
+  const accounts = usePlatformAccountsQuery({ ...filters, ...position }, checked.success)
 
   /** A change of filter goes back to the first page (AC-10). */
   const filterBy = useCallback(
@@ -108,7 +102,7 @@ export function AccountsPage() {
       </h1>
       {error ? <FormAlert>{error}</FormAlert> : null}
       {/* Always the same tree: the filters keep what is being typed while the list under them changes */}
-      <Paged list={list ?? { total: 0, page: 1, size: PAGE_SIZE }} onPage={openPage}>
+      <Paged list={list ?? { total: 0, page: 1, size: position.size }} position={position} loading={accounts.isPlaceholderData} onPage={openPage} onSize={openSize}>
         <div className="overflow-hidden rounded-xl border border-line bg-surface">
           <AccountFilters current={typed} invalid={checked.success ? {} : checked.fields} onChange={filterBy} searchField={searchField} />
           {checked.success && accounts.isPending && <p className="p-4 text-sm text-muted">Carregando...</p>}
@@ -154,14 +148,6 @@ function isWhole(date: string) {
 
 function withoutPage({ page: _page, size: _size, ...filters }: AccountListFilters & { page: number; size: number }): AccountListFilters {
   return filters
-}
-
-function withPage(current: URLSearchParams, page: number) {
-  const next = new URLSearchParams(current)
-  next.delete('page')
-  const query = pageQuery(page)
-  if (query) next.set('page', String(page))
-  return next
 }
 
 interface AccountFiltersProps {

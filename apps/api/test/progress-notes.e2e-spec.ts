@@ -408,7 +408,7 @@ describe('progress notes', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      expect(response.body).toMatchObject({ total: 3, page: 1, size: 50 })
+      expect(response.body).toMatchObject({ total: 3, page: 1, size: 10 })
       expect(response.body.notes.map(({ id }: ProgressNote) => id)).toEqual([sent[1].id, sent[2].id, sent[0].id])
       expect(response.body.notes[0]).toEqual({ id: sent[1].id, sessionAt: '2026-12-09T17:00:00.000Z', text: TEXT, appointmentId: null, version: 1, correctedAt: null })
     })
@@ -435,7 +435,7 @@ describe('progress notes', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      expect(response.body).toEqual({ notes: [], total: 0, page: 1, size: 50 })
+      expect(response.body).toEqual({ notes: [], total: 0, page: 1, size: 10 })
     })
 
     it.each([

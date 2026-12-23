@@ -1,13 +1,14 @@
-import { useCallback, useRef } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useRef } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { PROGRESS_NOTE_MESSAGES, saoPauloParts } from '@favo/shared'
 import type { ProgressNote, ProgressNoteList } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
 import { dismissNotices } from '@/components/ui/sonner'
 import { Paged } from '@/components/Paged'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
-import { useProgressNotesQuery } from '@/hooks/queries/useProgressNotes'
-import { pageQuery, readPage } from '@/lib/page-param'
+import { useProgressNotePagesQuery, useProgressNotesQuery } from '@/hooks/queries/useProgressNotes'
+import { useListPosition } from '@/hooks/useListPosition'
+import { positionQuery, type ListPosition } from '@/lib/page-param'
 import { cn } from '@/lib/utils'
 import { NOTE_LINK } from './NoteCard'
 import { NotesSummary, NoteTimeline } from './NoteTimeline'
@@ -15,26 +16,17 @@ import { ProgressNotesLayout } from './ProgressNotesLayout'
 import { RecordLoading } from './RecordLoading'
 import { SectionFailure } from './SectionFailure'
 
-const PAGE_SIZE = 20
-
 /** `/patients/:id/notes`: the notes of a patient, the most recent session first (SPEC-011). */
 export function ProgressNotesPage() {
   const { id = '' } = useParams()
-  const [params, setParams] = useSearchParams()
-  const page = readPage(params)
-  const patient = usePatientQuery(id)
-  const notes = useProgressNotesQuery(id, { page, size: PAGE_SIZE })
-
   const title = useRef<HTMLHeadingElement>(null)
-  const openPage = useCallback(
-    (next: number, replace = false) => {
-      dismissNotices()
-      setParams(pageQuery(next), { replace })
-      // The texts are long: another page is read from its start
-      title.current?.focus()
-    },
-    [setParams],
-  )
+  const { position, openPage, openSize } = useListPosition((change) => {
+    dismissNotices()
+    // The texts are long: another page is read from its start
+    if (!change.size) title.current?.focus()
+  })
+  const patient = usePatientQuery(id)
+  const notes = useProgressNotePagesQuery(id, position)
 
   if (!patient.data) return <RecordLoading patientId={id} queries={[patient]} />
   return (
@@ -51,8 +43,8 @@ export function ProgressNotesPage() {
           ) : (
             <>
               <Summary patientId={id} />
-              <Paged list={notes.data} onPage={openPage}>
-                <NoteTimeline notes={notes.data.notes} actions={(note) => <NoteActions patientId={id} page={page} note={note} />} />
+              <Paged list={notes.data} position={position} loading={notes.isPlaceholderData} onPage={openPage} onSize={openSize}>
+                <NoteTimeline notes={notes.data.notes} actions={(note) => <NoteActions patientId={id} position={position} note={note} />} />
               </Paged>
             </>
           )}
@@ -73,15 +65,15 @@ function Summary({ patientId }: Readonly<{ patientId: string }>) {
   return <NotesSummary total={total} last={sessionDate(latest.data)} first={total === 1 ? sessionDate(latest.data) : sessionDate(oldest.data)} />
 }
 
-function NoteActions({ patientId, page, note }: Readonly<{ patientId: string; page: number; note: ProgressNote }>) {
+function NoteActions({ patientId, position, note }: Readonly<{ patientId: string; position: ListPosition; note: ProgressNote }>) {
   const notePath = `/patients/${patientId}/notes/${note.id}`
   return (
     <>
-      <Link to={`${notePath}/edit${pageQuery(page)}`} className={NOTE_LINK}>
+      <Link to={`${notePath}/edit${positionQuery(position)}`} className={NOTE_LINK}>
         Corrigir
       </Link>
       {note.correctedAt && (
-        <Link to={`${notePath}/history${pageQuery(page)}`} className={NOTE_LINK}>
+        <Link to={`${notePath}/history${positionQuery(position)}`} className={NOTE_LINK}>
           Ver histórico
         </Link>
       )}

@@ -63,7 +63,7 @@ Interface texts in pt-BR, as they must appear.
 **Following**
 
 - **AC-5** · Given several tickets, when `/support` opens, then they are listed from the most recent last message to the oldest, each with subject, status ("Aberto", "Respondido" or "Fechado") and "Última mensagem em DD/MM/AAAA às HH:MM" in Brasília time, linking to the ticket.
-- **AC-6** · Given more than 20 tickets, when `/support` opens, then it shows 20 and how to go to the next and previous ones; a `page` past the end shows the last one.
+- **AC-6** · Given more than 10 tickets, when `/support` opens, then it shows 10 (or 20 or 50, as chosen; #125, it was 20 until then) and how to go to the next and previous ones; a `page` past the end shows the last one.
 - **AC-7** · Given no ticket, when `/support` opens, then it shows "Nenhum chamado ainda." and the link "Abrir chamado".
 - **AC-8** · Given a ticket with messages of both sides, when it is opened, then every message is shown, the oldest first, with "Você" or "Equipe da plataforma", the date and time in Brasília time and the whole text with the line breaks.
 - **AC-9** · Given an answered ticket, when she writes in "Sua resposta" and chooses "Enviar resposta", then the API stores the message, the status becomes `open` and it answers 201, and the screen shows the new message, "Aberto" and "Resposta enviada.".

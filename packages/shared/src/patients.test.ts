@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { validate } from './auth.js'
 import {
   ageOn,
+  DEFAULT_PAGE_SIZE,
   formatCpf,
   formatPhone,
   isValidCpf,
+  PAGE_SIZES,
   patientListQuerySchema,
   patientSchema,
   patientSearchKey,
@@ -172,12 +174,17 @@ describe('patientSchema', () => {
 })
 
 describe('patientListQuerySchema', () => {
-  it('AC-18 · uses page 1 and 50 per page when absent', () => {
+  it('AC-18 · uses page 1 and 10 per page when absent', () => {
     // Act
     const result = validate(patientListQuerySchema, {})
 
     // Assert
-    expect(result).toEqual({ success: true, data: { search: '', status: 'active', page: 1, size: 50 } })
+    expect(result).toEqual({ success: true, data: { search: '', status: 'active', page: 1, size: 10 } })
+  })
+
+  it('#125 · offers 10, 20 or 50 per page, 10 at first', () => {
+    // Assert
+    expect([PAGE_SIZES, DEFAULT_PAGE_SIZE]).toEqual([[10, 20, 50], 10])
   })
 
   it.each([

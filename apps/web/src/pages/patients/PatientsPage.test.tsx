@@ -6,8 +6,8 @@ import { renderAt } from '@/test/render'
 import { adultSummary, childSummary, page } from './fixtures'
 import { PatientsPage } from './PatientsPage'
 
-function renderPage() {
-  return renderAt('/patients', '/patients', <PatientsPage />)
+function renderPage(path = '/patients') {
+  return renderAt(path, '/patients', <PatientsPage />)
 }
 
 describe('PatientsPage', () => {
@@ -51,7 +51,7 @@ describe('PatientsPage', () => {
     await user.type(screen.getByLabelText('Buscar paciente'), 'joao')
 
     // Assert
-    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ search: 'joao', status: 'active', page: 1, size: 50 }))
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ search: 'joao', status: 'active', page: 1, size: 10 }))
   })
 
   it('AC-5 · says when no patient matches the search', async () => {
@@ -87,7 +87,7 @@ describe('PatientsPage', () => {
     // Assert
     const inactive = await screen.findByRole('link', { name: /Lucas Lima/ })
     expect(within(inactive).getByText('Inativo')).toBeInTheDocument()
-    expect(list).toHaveBeenLastCalledWith({ search: '', status: 'all', page: 1, size: 50 })
+    expect(list).toHaveBeenLastCalledWith({ search: '', status: 'all', page: 1, size: 10 })
   })
 
   it('AC-17 · shows the empty state with the button to register', async () => {
@@ -102,49 +102,72 @@ describe('PatientsPage', () => {
     expect(screen.getByRole('link', { name: 'Cadastrar paciente' })).toHaveAttribute('href', '/patients/new')
   })
 
-  it('AC-18 · "Mostrar mais" adds the next page', async () => {
+  it('AC-18 · "Próxima" opens the next page, in the address', async () => {
+    // Arrange
+    const list = vi
+      .spyOn(patientsApi, 'list')
+      .mockImplementation(async (query) => page([query.page === 1 ? adultSummary : childSummary], 11, query.page, query.size))
+    const { user } = renderPage()
+    await screen.findByRole('link', { name: /Maria Oliveira/ })
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Próxima' }))
+
+    // Assert
+    expect(await screen.findByRole('link', { name: /Lucas Lima/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Maria Oliveira/ })).not.toBeInTheDocument()
+    expect(list).toHaveBeenLastCalledWith({ search: '', status: 'active', page: 2, size: 10 })
+    expect(screen.getByTestId('path')).toHaveTextContent('/patients?page=2')
+    expect(screen.getByRole('region', { name: 'Itens da lista' })).toHaveFocus()
+  })
+
+  it('#125 · an address with the page, the size and the inactive ones opens the list there', async () => {
+    // Arrange
+    const list = vi.spyOn(patientsApi, 'list').mockImplementation(async (query) => page([adultSummary], 45, query.page, query.size))
+
+    // Act
+    renderPage('/patients?status=all&page=2&size=20')
+
+    // Assert
+    expect(await screen.findByText('21–40 de 45')).toBeInTheDocument()
+    expect(list).toHaveBeenLastCalledWith({ search: '', status: 'all', page: 2, size: 20 })
+    expect(screen.getByLabelText('Mostrar inativos')).toBeChecked()
+    expect(screen.getByTestId('path')).toHaveTextContent('/patients?status=all&page=2&size=20')
+  })
+
+  it('#125 · a search goes back to the first page and stays out of the address', async () => {
+    // Arrange
+    const list = vi.spyOn(patientsApi, 'list').mockImplementation(async (query) => page([adultSummary], 45, query.page, query.size))
+    const { user } = renderPage('/patients?page=3&size=20')
+    await screen.findByText('41–45 de 45')
+
+    // Act
+    await user.type(screen.getByLabelText('Buscar paciente'), 'maria')
+
+    // Assert
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ search: 'maria', status: 'active', page: 1, size: 20 }))
+    expect(list).not.toHaveBeenCalledWith(expect.objectContaining({ search: 'maria', page: 3 }))
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/patients\?size=20$/)
+  })
+
+  it('AC-18 · another size opens the first page and keeps the focus on the choice while it loads', async () => {
     // Arrange
     const list = vi
       .spyOn(patientsApi, 'list')
       .mockImplementation((query) =>
-        Promise.resolve(query.page === 1 ? page([adultSummary], 2) : page([childSummary], 2, 2)),
+        query.size === 10 ? Promise.resolve(page([adultSummary], 45, query.page, query.size)) : new Promise(() => {}),
       )
-    const { user } = renderPage()
-    await screen.findByRole('link', { name: /Maria Oliveira/ })
+    const { user } = renderPage('/patients?page=2')
+    await screen.findByText('11–20 de 45')
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Mostrar mais' }))
+    await user.selectOptions(screen.getByLabelText('Itens por página'), '20')
 
     // Assert
-    expect(await screen.findByRole('link', { name: /Lucas Lima/ })).toBeInTheDocument()
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ search: '', status: 'active', page: 1, size: 20 }))
+    expect(screen.getByLabelText('Itens por página')).toHaveFocus()
+    expect(screen.getByLabelText('Itens por página')).toHaveValue('20')
     expect(screen.getByRole('link', { name: /Maria Oliveira/ })).toBeInTheDocument()
-    expect(list).toHaveBeenLastCalledWith({ search: '', status: 'active', page: 2, size: 50 })
-    expect(screen.queryByRole('button', { name: 'Mostrar mais' })).not.toBeInTheDocument()
-  })
-
-  it('#85 · the foot of the list says how many are shown, with "Pacientes por página"', async () => {
-    // Arrange
-    vi.spyOn(patientsApi, 'list').mockResolvedValue(page([adultSummary], 2))
-
-    // Act
-    renderPage()
-
-    // Assert
-    const count = await screen.findByText('1 de 2 pacientes')
-    expect(screen.getByRole('list').compareDocumentPosition(count)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(screen.getByRole('list').compareDocumentPosition(screen.getByLabelText('Pacientes por página'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-  })
-
-  it('AC-18 · "Pacientes por página" reloads the list from the first patient', async () => {
-    // Arrange
-    const list = vi.spyOn(patientsApi, 'list').mockResolvedValue(page([adultSummary], 1))
-    const { user } = renderPage()
-    await screen.findByRole('link', { name: /Maria Oliveira/ })
-
-    // Act
-    await user.selectOptions(screen.getByLabelText('Pacientes por página'), '25')
-
-    // Assert
-    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ search: '', status: 'active', page: 1, size: 25 }))
+    expect(screen.getByText('Carregando...')).toBeInTheDocument()
   })
 })

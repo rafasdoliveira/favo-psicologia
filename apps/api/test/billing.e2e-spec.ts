@@ -200,7 +200,7 @@ describe('billing', () => {
       const response = await owner.billed(PERIOD)
 
       // Assert
-      expect(response.body).toMatchObject({ total: 4, page: 1, size: 50 })
+      expect(response.body).toMatchObject({ total: 4, page: 1, size: 10 })
       expect(response.body.appointments.map((a: { id: string; situation: string }) => [a.id, a.situation])).toEqual([
         [paid, 'paid'],
         [due, 'due'],

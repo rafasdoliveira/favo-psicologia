@@ -51,9 +51,9 @@ describe('AccountsPage', () => {
     ])
   })
 
-  it('AC-6 · "Próxima" opens the next 20', async () => {
+  it('AC-6 · "Próxima" opens the next 10', async () => {
     // Arrange
-    vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList([ANA], { total: 21, page }))
+    vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList([ANA], { total: 11, page }))
     const { user } = open()
 
     // Act
@@ -63,12 +63,12 @@ describe('AccountsPage', () => {
     expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
     expect(screen.getByTestId('path')).toHaveTextContent('/admin/accounts?page=2')
     // SPEC-017 (AC-8): the filters go with the page
-    expect(platformAccountsApi.list).toHaveBeenLastCalledWith({ search: '', page: 2, size: 20 })
+    expect(platformAccountsApi.list).toHaveBeenLastCalledWith({ search: '', page: 2, size: 10 })
   })
 
   it('AC-6 · another page does not keep the message about an account of this one', async () => {
     // Arrange
-    vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList([BIA], { total: 21, page }))
+    vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList([BIA], { total: 11, page }))
     const { user } = open()
     await user.click(await screen.findByRole('button', { name: 'Reativar Bia Lima' }))
     await findToast('Conta reativada.')
@@ -83,7 +83,7 @@ describe('AccountsPage', () => {
 
   it('AC-6 · a page past the end shows the last one', async () => {
     // Arrange
-    vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList(page <= 2 ? [ANA] : [], { total: 21, page }))
+    vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList(page <= 2 ? [ANA] : [], { total: 11, page }))
 
     // Act
     open('/admin/accounts?page=9')
@@ -231,10 +231,10 @@ describe('AccountsPage', () => {
     // Arrange
     let finishChange: (changed: AccountSummary) => void = () => {}
     vi.mocked(platformAccountsApi.setActive).mockReturnValue(new Promise((resolve) => (finishChange = resolve)))
-    const second = accountList([ANA], { total: 21, page: 2 })
+    const second = accountList([ANA], { total: 11, page: 2 })
     vi.mocked(platformAccountsApi.list).mockImplementation(({ page }) =>
       page === 1
-        ? Promise.resolve(accountList([BIA], { total: 21 }))
+        ? Promise.resolve(accountList([BIA], { total: 11 }))
         : new Promise((resolve) => setTimeout(() => resolve(second), 100)),
     )
     const { user } = open()
@@ -364,7 +364,7 @@ describe('AccountsPage', () => {
       await user.type(screen.getByLabelText('Buscar por nome ou e-mail'), 'lima')
 
       // Assert
-      await waitFor(() => expect(called()).toEqual({ search: 'lima', page: 1, size: 20 }))
+      await waitFor(() => expect(called()).toEqual({ search: 'lima', page: 1, size: 10 }))
       expect(screen.getByTestId('path')).toHaveTextContent('/admin/accounts?search=lima')
     })
 
@@ -377,7 +377,7 @@ describe('AccountsPage', () => {
       await user.selectOptions(screen.getByLabelText('Situação'), 'Desativadas')
 
       // Assert
-      await waitFor(() => expect(called()).toEqual({ search: '', status: 'deactivated', page: 1, size: 20 }))
+      await waitFor(() => expect(called()).toEqual({ search: '', status: 'deactivated', page: 1, size: 10 }))
       expect(screen.getByTestId('path')).toHaveTextContent('/admin/accounts?status=deactivated')
     })
 
@@ -390,7 +390,7 @@ describe('AccountsPage', () => {
       fireEvent.change(screen.getByLabelText('Criada de'), { target: { value: '2026-03-01' } })
 
       // Assert
-      await waitFor(() => expect(called()).toEqual({ search: '', from: '2026-03-01', page: 1, size: 20 }))
+      await waitFor(() => expect(called()).toEqual({ search: '', from: '2026-03-01', page: 1, size: 10 }))
       expect(screen.getByTestId('path')).toHaveTextContent('/admin/accounts?from=2026-03-01')
     })
 
@@ -399,7 +399,7 @@ describe('AccountsPage', () => {
       open('/admin/accounts?search=lima&status=active&from=2026-03-01&to=2026-03-31&page=2')
 
       // Assert
-      await waitFor(() => expect(called()).toEqual({ search: 'lima', status: 'active', from: '2026-03-01', to: '2026-03-31', page: 2, size: 20 }))
+      await waitFor(() => expect(called()).toEqual({ search: 'lima', status: 'active', from: '2026-03-01', to: '2026-03-31', page: 2, size: 10 }))
       expect(screen.getByLabelText('Buscar por nome ou e-mail')).toHaveValue('lima')
       expect(screen.getByLabelText('Situação')).toHaveDisplayValue('Ativas')
       expect(screen.getByLabelText('Criada de')).toHaveValue('2026-03-01')
@@ -437,13 +437,13 @@ describe('AccountsPage', () => {
 
     it('AC-8 · the foot of the list says how many accounts match the filters', async () => {
       // Arrange
-      vi.mocked(platformAccountsApi.list).mockResolvedValue(accountList([ANA], { total: 21 }))
+      vi.mocked(platformAccountsApi.list).mockResolvedValue(accountList([ANA], { total: 11 }))
 
       // Act
       open('/admin/accounts?search=souza')
 
       // Assert
-      expect(await screen.findByText('21 contas')).toBeInTheDocument()
+      expect(await screen.findByText('11 contas')).toBeInTheDocument()
     })
 
     it('AC-1 · an account without an owner says so in place of the e-mail', async () => {
@@ -462,7 +462,7 @@ describe('AccountsPage', () => {
 
     it('AC-10 · a change of filter goes back to the first page', async () => {
       // Arrange
-      vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList([ANA], { total: 41, page }))
+      vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList([ANA], { total: 21, page }))
       const { user } = open('/admin/accounts?page=2')
       await screen.findByText('Página 2 de 3')
 
@@ -486,7 +486,7 @@ describe('AccountsPage', () => {
       expect(await screen.findByText('A data inicial deve ser antes da final.')).toBeInTheDocument()
       expect(screen.getByLabelText('até')).toHaveAccessibleDescription('A data inicial deve ser antes da final.')
       expect(screen.getByText('Ana Souza')).toBeInTheDocument()
-      expect(called()).toEqual({ search: '', to: '2026-03-31', page: 1, size: 20 })
+      expect(called()).toEqual({ search: '', to: '2026-03-31', page: 1, size: 10 })
     })
 
     it('AC-11 · a year still being typed keeps the accounts, without asking with it', async () => {
@@ -500,7 +500,7 @@ describe('AccountsPage', () => {
       // Assert
       await new Promise((resolve) => setTimeout(resolve, 400))
       expect(screen.getByText('Ana Souza')).toBeInTheDocument()
-      expect(called()).toEqual({ search: '', page: 1, size: 20 })
+      expect(called()).toEqual({ search: '', page: 1, size: 10 })
     })
 
     it('AC-11 · an address with a filter that is not valid shows its message, without asking the API', async () => {
@@ -568,7 +568,7 @@ describe('AccountsPage', () => {
       // Assert
       expect(await screen.findByText('Ana Souza')).toBeInTheDocument()
       expect(screen.getByLabelText('Situação')).toHaveDisplayValue('Desativadas')
-      expect(called()).toEqual({ search: '', status: 'deactivated', page: 1, size: 20 })
+      expect(called()).toEqual({ search: '', status: 'deactivated', page: 1, size: 10 })
     })
   })
 })
