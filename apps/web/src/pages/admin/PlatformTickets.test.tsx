@@ -7,6 +7,7 @@ import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { ApiRequestError, platformTicketsApi } from '@/lib/api'
 import { FAILURES, OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
+import { wideScreen } from '@/test/wide-screen'
 import { findToast } from '@/test/toast'
 import { AdminRoutes } from './AdminRoutes'
 import { ANSWERED_TICKET, adminTicket, adminTicketList, CLOSED_TICKET, OPEN_TICKET } from './fixtures'
@@ -54,11 +55,13 @@ describe('support tickets of the platform', () => {
   afterEach(() => {
     onlineManager.setOnline(true)
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   describe('finding', () => {
     it('AC-1 · lists the open tickets with subject, who opened them and the last message, linking to each', async () => {
       // Arrange
+      wideScreen()
       vi.mocked(platformTicketsApi.list).mockResolvedValue(
         adminTicketList([adminTicket('t1'), adminTicket('t2', { subject: 'Senha', openedBy: { name: 'Bia Lima', email: 'bia@exemplo.com' } })]),
       )
@@ -67,10 +70,10 @@ describe('support tickets of the platform', () => {
       open('/admin/tickets')
 
       // Assert
-      const first = await screen.findByRole('link', { name: /Agenda não abre/ })
-      expect(first).toHaveAttribute('href', '/admin/tickets/t1')
-      expect(first).toHaveTextContent('Agenda não abreAna Souzaana.souza@exemplo.comÚltima mensagem em 16/12/2026 às 09:05')
-      expect(screen.getAllByRole('listitem').map((item) => item.textContent?.slice(0, 15))).toEqual(['Agenda não abre', 'SenhaBia Limabi'])
+      expect(await screen.findByRole('link', { name: 'Agenda não abre, Ana Souza, Última mensagem em 16/12/2026 às 09:05' })).toHaveAttribute('href', '/admin/tickets/t1')
+      const rows = screen.getAllByRole('row').slice(1)
+      expect(rows[0]).toHaveTextContent('Agenda não abreAna Souzaana.souza@exemplo.comÚltima mensagem em 16/12/2026 às 09:05')
+      expect(rows.map((row) => row.textContent?.slice(0, 15))).toEqual(['Agenda não abre', 'SenhaBia Limabi'])
       expect(platformTicketsApi.list).toHaveBeenCalledExactlyOnceWith({ status: 'open', page: 1, size: 10 })
       expect(button('Abertos')).toHaveAttribute('aria-pressed', 'true')
       expect(screen.getByRole('group', { name: 'Status do chamado' })).toContainElement(button('Abertos'))

@@ -1,20 +1,12 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { PLATFORM_TICKET_MESSAGES } from '@favo/shared'
 import type { PlatformTicketSummary, TicketStatus } from '@favo/shared'
-import { LoadFailure } from '@/components/LoadFailure'
-import { Paged } from '@/components/Paged'
-import { Button, listStyles, rowLinkStyles } from '@/components/ui/index'
+import { columnsOf, DataTable } from '@/components/ui/data-table'
+import { Button } from '@/components/ui/index'
 import { usePlatformTicketsQuery } from '@/hooks/queries/usePlatformTickets'
 import { useListPosition } from '@/hooks/useListPosition'
-import { cn } from '@/lib/utils'
-import { dateAtTime } from '@/pages/schedule/format'
+import { lastMessage } from '@/pages/support/parts'
 import { listQuery, readStatus } from './ticket-list-query'
-
-// The rows use the columns of the list (subgrid); before a computer a row has three lines
-const COLUMNS = {
-  list: 'lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:gap-x-6',
-  row: 'lg:col-span-full lg:grid lg:grid-cols-subgrid',
-}
 
 const FILTERS: { status: TicketStatus; label: string }[] = [
   { status: 'open', label: 'Abertos' },
@@ -29,72 +21,55 @@ export function PlatformTicketsPage() {
   const { position, openPage, openSize } = useListPosition()
   const tickets = usePlatformTicketsQuery({ status, ...position })
 
-  const surface = (
-    <div className={listStyles}>
-      <fieldset className="flex min-w-0 flex-wrap gap-1 p-4">
-        <legend className="sr-only">Status do chamado</legend>
-        {FILTERS.map((filter) => (
-          <Button
-            key={filter.status}
-            variant={filter.status === status ? 'default' : 'outline'}
-            aria-pressed={filter.status === status}
-            onClick={() => setParams(listQuery(filter.status, { ...position, page: 1 }))}
-          >
-            {filter.label}
-          </Button>
-        ))}
-      </fieldset>
-      {tickets.isPending && <p className="p-4 text-sm text-muted">Carregando...</p>}
-      {tickets.isError && (
-        <div className="p-4">
-          <LoadFailure onRetry={() => void tickets.refetch()} />
-        </div>
-      )}
-      {tickets.data?.total === 0 && <p className="p-4 text-sm text-muted">{PLATFORM_TICKET_MESSAGES.none[status]}</p>}
-      {tickets.data && tickets.data.total > 0 && (
-        <div className={COLUMNS.list}>
-          {/* Each row is a link that already says all of it, so the titles are only for who sees the columns */}
-          <div aria-hidden="true" className={cn(COLUMNS.row, 'hidden bg-canvas px-4 py-2 text-xs font-medium text-muted lg:grid')}>
-            <span>Assunto</span>
-            <span>Aberto por</span>
-            <span>Última mensagem</span>
-          </div>
-          <ul className={cn(COLUMNS.row, 'divide-y divide-line')}>
-            {tickets.data.tickets.map((ticket) => (
-              <li key={ticket.id} className={COLUMNS.row}>
-                <TicketItem ticket={ticket} search={listQuery(status, position)} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
-  )
-
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold text-ink">Chamados</h1>
-      {/* A page past the end gives place to the last one */}
-      {tickets.data && tickets.data.total > 0 ? (
-        <Paged list={tickets.data} position={position} loading={tickets.isPlaceholderData} onPage={openPage} onSize={openSize}>
-          {surface}
-        </Paged>
-      ) : (
-        surface
-      )}
+      <DataTable
+        label="Chamados"
+        columns={COLUMNS}
+        items={tickets.data?.tickets}
+        idOf={(ticket) => ticket.id}
+        query={tickets}
+        linkTo={(ticket) => `/admin/tickets/${ticket.id}${listQuery(status, position)}`}
+        linkName={(ticket) => `${ticket.subject}, ${ticket.openedBy.name}, ${lastMessage(ticket)}`}
+        filters={
+          <fieldset className="flex min-w-0 flex-wrap gap-1">
+            <legend className="sr-only">Status do chamado</legend>
+            {FILTERS.map((filter) => (
+              <Button
+                key={filter.status}
+                variant={filter.status === status ? 'default' : 'outline'}
+                aria-pressed={filter.status === status}
+                onClick={() => setParams(listQuery(filter.status, { ...position, page: 1 }))}
+              >
+                {filter.label}
+              </Button>
+            ))}
+          </fieldset>
+        }
+        empty={PLATFORM_TICKET_MESSAGES.none[status]}
+        paging={{ list: tickets.data, position, loading: tickets.isPlaceholderData, onPage: openPage, onSize: openSize }}
+      />
     </div>
   )
 }
 
-function TicketItem({ ticket, search }: Readonly<{ ticket: PlatformTicketSummary; search: string }>) {
-  return (
-    <Link to={`/admin/tickets/${ticket.id}${search}`} className={cn(rowLinkStyles, COLUMNS.row, 'grid gap-y-1 text-sm')}>
-      <span className="min-w-0 break-words font-medium text-ink">{ticket.subject}</span>
-      <span className="flex min-w-0 flex-wrap gap-x-2 text-muted lg:flex-col">
-        <span className="break-words">{ticket.openedBy.name}</span>
-        <span className="break-all">{ticket.openedBy.email}</span>
-      </span>
-      <span className="text-xs text-muted lg:text-sm">Última mensagem em {dateAtTime(ticket.lastMessageAt)}</span>
-    </Link>
-  )
-}
+const column = columnsOf<PlatformTicketSummary>()
+const COLUMNS = [
+  column.accessor('subject', { header: 'Assunto', meta: { card: 'title', className: 'min-w-48 [overflow-wrap:anywhere]' } }),
+  column.accessor('openedBy', {
+    header: 'Aberto por',
+    meta: { className: 'min-w-40 [overflow-wrap:anywhere]' },
+    cell: (cell) => (
+      <>
+        <span className="block">{cell.getValue().name}</span>
+        <span className="block break-all text-muted">{cell.getValue().email}</span>
+      </>
+    ),
+  }),
+  column.accessor(lastMessage, {
+    id: 'lastMessage',
+    header: 'Última mensagem',
+    meta: { card: 'subtitle', className: 'whitespace-nowrap' },
+  }),
+]

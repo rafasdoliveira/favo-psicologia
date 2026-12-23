@@ -1,14 +1,9 @@
-import { Link } from 'react-router-dom'
-import { SUPPORT_MESSAGES } from '@favo/shared'
+import { SUPPORT_MESSAGES, TICKET_STATUS_LABELS } from '@favo/shared'
 import type { SupportTicketSummary } from '@favo/shared'
-import { LoadFailure } from '@/components/LoadFailure'
-import { Paged } from '@/components/Paged'
-import { listStyles, rowLinkStyles } from '@/components/ui/index'
+import { columnsOf, DataTable } from '@/components/ui/data-table'
 import { useSupportTicketsQuery } from '@/hooks/queries/useSupportTickets'
 import { useListPosition } from '@/hooks/useListPosition'
-import { cn } from '@/lib/utils'
-import { dateAtTime } from '@/pages/schedule/format'
-import { openTicketLink, TicketStatusLabel } from './parts'
+import { lastMessage, openTicketLink, TicketStatusLabel } from './parts'
 
 /** `/support`: her tickets, the one with the most recent message first (SPEC-013). */
 export function TicketsPage() {
@@ -21,32 +16,28 @@ export function TicketsPage() {
         <h1 className="text-xl font-semibold text-ink">Suporte</h1>
         {openTicketLink}
       </div>
-      {tickets.isPending && <p className="text-sm text-muted">Carregando...</p>}
-      {tickets.isError && <LoadFailure onRetry={() => void tickets.refetch()} />}
-      {tickets.data?.total === 0 && <p className="text-sm text-muted">{SUPPORT_MESSAGES.none}</p>}
-      {tickets.data && tickets.data.total > 0 && (
-        <Paged list={tickets.data} position={position} loading={tickets.isPlaceholderData} onPage={openPage} onSize={openSize}>
-          <ul className={listStyles}>
-            {tickets.data.tickets.map((ticket) => (
-              <li key={ticket.id}>
-                <TicketItem ticket={ticket} />
-              </li>
-            ))}
-          </ul>
-        </Paged>
-      )}
+      <DataTable
+        label="Chamados"
+        columns={COLUMNS}
+        items={tickets.data?.tickets}
+        idOf={(ticket) => ticket.id}
+        query={tickets}
+        linkTo={(ticket) => `/support/${ticket.id}`}
+        linkName={(ticket) => `${ticket.subject}, ${TICKET_STATUS_LABELS[ticket.status]}, ${lastMessage(ticket)}`}
+        empty={SUPPORT_MESSAGES.none}
+        paging={{ list: tickets.data, position, loading: tickets.isPlaceholderData, onPage: openPage, onSize: openSize }}
+      />
     </div>
   )
 }
 
-function TicketItem({ ticket }: Readonly<{ ticket: SupportTicketSummary }>) {
-  return (
-    <Link to={`/support/${ticket.id}`} className={cn(rowLinkStyles, 'block space-y-1 text-sm')}>
-      <span className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 break-words font-medium text-ink">{ticket.subject}</span>
-        <TicketStatusLabel status={ticket.status} />
-      </span>
-      <span className="block text-xs text-muted">Última mensagem em {dateAtTime(ticket.lastMessageAt)}</span>
-    </Link>
-  )
-}
+const column = columnsOf<SupportTicketSummary>()
+const COLUMNS = [
+  column.accessor('subject', { header: 'Assunto', meta: { card: 'title', className: 'min-w-60 [overflow-wrap:anywhere]' } }),
+  column.accessor('status', { header: 'Status', cell: (cell) => <TicketStatusLabel status={cell.getValue()} /> }),
+  column.accessor(lastMessage, {
+    id: 'lastMessage',
+    header: 'Última mensagem',
+    meta: { card: 'subtitle', className: 'whitespace-nowrap' },
+  }),
+]

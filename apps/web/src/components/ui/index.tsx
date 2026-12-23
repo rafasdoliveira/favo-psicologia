@@ -39,13 +39,6 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ classN
 ))
 Button.displayName = 'Button'
 
-/** The surface of a list; the rows are cut by its rounded corners. */
-export const listStyles = 'divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface'
-
-/** A row of a list that is a link; its focus is drawn inside, where the list does not cut it. */
-export const rowLinkStyles =
-  'px-4 py-3 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'
-
 /** The look of a native select. */
 export const selectStyles =
   'h-10 max-w-full rounded-lg border border-field bg-surface px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary'

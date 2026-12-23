@@ -7,6 +7,7 @@ import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { ApiRequestError, supportTicketsApi } from '@/lib/api'
 import { FAILURES, OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
+import { wideScreen } from '@/test/wide-screen'
 import { findToast } from '@/test/toast'
 import { ANSWER, ANSWERED, CLOSED, OPEN, QUESTION, summary, ticketList } from './fixtures'
 import { SupportRoutes } from './SupportRoutes'
@@ -51,6 +52,7 @@ describe('support tickets', () => {
   afterEach(() => {
     onlineManager.setOnline(true)
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   describe('opening', () => {
@@ -144,6 +146,7 @@ describe('support tickets', () => {
   describe('following', () => {
     it('AC-5 · lists each ticket with status and last message, linking to it', async () => {
       // Arrange
+      wideScreen()
       const tickets = [
         summary('t2', { subject: 'Dúvida', status: 'answered', lastMessageAt: ANSWER.sentAt }),
         summary('t1'),
@@ -157,11 +160,24 @@ describe('support tickets', () => {
       // Assert
       const first = await screen.findByRole('link', { name: /Dúvida/ })
       expect(first).toHaveAttribute('href', '/support/t2')
-      expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect(screen.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual([
         'DúvidaRespondidoÚltima mensagem em 16/12/2026 às 22:30',
         'Agenda não abreAbertoÚltima mensagem em 16/12/2026 às 09:05',
         'CadastroFechadoÚltima mensagem em 16/12/2026 às 09:05',
       ])
+    })
+
+    it('#148 · on the phone each ticket is a card that opens it, named by the subject, the status and the last message', async () => {
+      // Arrange
+      vi.mocked(supportTicketsApi.list).mockResolvedValue(ticketList([summary('t1')]))
+
+      // Act
+      open('/support')
+
+      // Assert
+      expect(await screen.findByRole('link', { name: 'Agenda não abre, Aberto, Última mensagem em 16/12/2026 às 09:05' })).toHaveAttribute('href', '/support/t1')
+      expect(screen.getByRole('listitem')).toHaveTextContent('Última mensagem em 16/12/2026 às 09:05')
+      expect(screen.getByRole('definition')).toHaveTextContent('Aberto')
     })
 
     it('AC-6 · "Próxima" opens the next 10', async () => {
