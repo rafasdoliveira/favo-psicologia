@@ -1,9 +1,9 @@
 # SPEC-019 · Choose the anamnesis model of each patient
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-24
 - **Date:** 2026-12-24
 - **User story:** US-010 (#132)
 - **Issue:** —
@@ -109,7 +109,7 @@ Interface texts in pt-BR, as they must appear.
 
 **Choosing**
 
-- **AC-1** · Given a patient without an anamnesis, when "Preencher anamnese" is chosen, then `/patients/<id>/anamnesis` has the title "Anamnese" and shows "Escolha o modelo da anamnese" with the two models of the table, each with its description, "Infantojuvenil" already selected, and the button "Começar".
+- **AC-1** · Given a patient without an anamnesis, when "Preencher anamnese" is chosen, then `/patients/<id>/anamnesis` has the title "Anamnese" and shows "Escolha o modelo da anamnese" with the two models of the table, each with its description, and the button "Começar". "Adulto" is already selected for a patient of 18 or older on that day in Brasília, and "Infantojuvenil" for a younger one; either can be chosen for any patient.
 - **AC-2** · Given that choice, when "Adulto" is selected and "Começar" is chosen, then section 1 of the adult model opens, with the title "Anamnese de adulto" and `model=adult` in the address, so a reload shows the same; nothing is stored yet.
 - **AC-3** · Given a model chosen and nothing saved yet, when "Trocar modelo" is chosen, then the choice opens again; with answers typed, it first asks as in SPEC-009, AC-16. After the first save, "Trocar modelo" is not shown.
 - **AC-4** · Given an anamnesis not started and an address whose `model` does not exist, when it opens, then the choice of AC-1 is shown.
@@ -149,7 +149,7 @@ Interface texts in pt-BR, as they must appear.
 - Decided by the owner on 2026-12-24: the models are made by the platform in this version, and the adult one is written now and validated by a psychologist later.
 - **The adult model is not validated yet.** Its questions can change freely while there is no real patient. Validating it is a condition to go to production, as the texts of the terms (#100); an issue is opened with the implementation.
 - **After production, the questions of a model do not change:** a different wording would change what an old record appears to have asked. A revised model becomes a new one, and the previous one stays only to be read.
-- **Question for the owner (AC-1):** should "Adulto" come already selected when the patient is 18 or older? The story asks for the default model selected, so the spec keeps "Infantojuvenil" for everyone. The proposal of the agent is to select by age, since it avoids the most likely mistake. It does not block the rest.
+- Decided by the owner on 2026-12-24: "Adulto" comes already selected for a patient of 18 or older (AC-1), to avoid the most likely mistake. The story asked for the default model selected for everyone; the default stays for a save sent without a model (AC-6).
 - **The wrong model saved by mistake** cannot be changed (out of scope of the story). Until the first save, changing is free (AC-3); after it, the correction is only in the database.
 - The adult model asks about sexuality, religion, violence and suicide, all optional: they are sensitive data (LGPD, art. 11), under the same secrecy as the rest of the record. The data map is updated with the implementation.
 
