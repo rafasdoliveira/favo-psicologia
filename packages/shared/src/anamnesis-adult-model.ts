@@ -1,10 +1,4 @@
-import type { AnamnesisQuestion, AnamnesisSection, AnswerKind } from './anamnesis-model.js'
-
-const question =
-  (kind: AnswerKind) =>
-  (id: string, label: string, help?: string): AnamnesisQuestion => ({ id, label, kind, ...(help && { help }) })
-
-const [short, long, yesNo, date, phone] = [question('short'), question('long'), question('yesNo'), question('date'), question('phone')]
+import { type AnamnesisSection, date, long, phone, short, yesNo } from './anamnesis-question.js'
 
 /** The adult model (SPEC-019), to be validated by a psychologist before production (#177). */
 export const ADULT_SECTIONS: AnamnesisSection[] = [

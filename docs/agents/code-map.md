@@ -118,7 +118,7 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | `packages/shared/src/appointments.ts` | Appointment schemas, messages and types of SPEC-005 and SPEC-006; `shiftLike`, `seriesDates`, `checkSeries`, `addMonths`, `weekDays`, `saoPauloInstant` and `saoPauloParts` (Brasília time) |
 | `packages/shared/src/money.ts`, `payments.ts` | Amounts in reais as text with two decimals (`parseFee`, `formatAmount`, `isCharged`); fee and payment schemas, messages and status of SPEC-007 |
 | `packages/shared/src/billing.ts` | Situations, period rules, query schemas, messages and types of SPEC-008 |
-| `packages/shared/src/anamnesis-model.ts`, `anamnesis-child-model.ts`, `anamnesis-adult-model.ts`, `anamnesis.ts` | The models of anamnesis (`ANAMNESIS_MODELS`, SPEC-019) with the sections and questions of each; rules of each answer, save and correction schemas, messages and types of SPEC-009 and SPEC-010 |
+| `packages/shared/src/anamnesis-model.ts`, `anamnesis-child-model.ts`, `anamnesis-adult-model.ts`, `anamnesis-question.ts`, `anamnesis.ts` | The models of anamnesis (`ANAMNESIS_MODELS`, SPEC-019) with the sections and questions of each; rules of each answer, save and correction schemas, messages and types of SPEC-009 and SPEC-010 |
 | `packages/shared/src/progress-notes.ts`, `text.ts` | Schemas, messages and types of the progress notes (SPEC-011, SPEC-012); `storableText`, what PostgreSQL accepts of a text |
 | `packages/shared/src/support.ts` | Ticket and reply schemas, messages, status and types of SPEC-013 |
 | `packages/shared/src/platform-admin.ts` | Messages, schemas and types of the accounts and their filters (SPEC-014, SPEC-017) and of the support tickets (SPEC-015) and the usage numbers (SPEC-016) for the platform admin |

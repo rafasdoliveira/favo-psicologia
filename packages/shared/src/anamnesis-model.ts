@@ -1,24 +1,9 @@
 import { ADULT_SECTIONS } from './anamnesis-adult-model.js'
 import { CHILD_SECTIONS } from './anamnesis-child-model.js'
+import type { AnamnesisQuestion, AnamnesisSection } from './anamnesis-question.js'
 import { ADULT_AGE } from './patients.js'
 
-/** How a question is answered: `short` and `long` are free text. */
-export type AnswerKind = 'short' | 'long' | 'yesNo' | 'date' | 'phone'
-
-export interface AnamnesisQuestion {
-  /** The key of its answer, as stored: never change or reuse one. */
-  id: string
-  label: string
-  help?: string
-  kind: AnswerKind
-  /** Needed to finish the anamnesis (SPEC-009, AC-9). */
-  required?: true
-}
-
-export interface AnamnesisSection {
-  title: string
-  questions: AnamnesisQuestion[]
-}
+export type { AnamnesisQuestion, AnamnesisSection, AnswerKind } from './anamnesis-question.js'
 
 export interface AnamnesisModel {
   /** In the choice and beside the status. */
