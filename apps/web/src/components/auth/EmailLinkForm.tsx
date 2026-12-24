@@ -43,7 +43,7 @@ export function EmailLinkForm({ title, description, submitLabel, request }: Read
   return (
     <AuthLayout title={title}>
       {request.data ? (
-        <Notice>{request.data.message}</Notice>
+        <Notice takesFocus>{request.data.message}</Notice>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <p className="text-sm text-muted">{description}</p>

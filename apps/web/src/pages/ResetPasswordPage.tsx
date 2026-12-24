@@ -57,7 +57,7 @@ export function ResetPasswordPage() {
     <AuthLayout title="Criar nova senha">
       {linkError ? (
         <div className="space-y-4">
-          <FormAlert>{linkError}</FormAlert>
+          <FormAlert takesFocus={Boolean(token)}>{linkError}</FormAlert>
           <Link to="/forgot-password" className={buttonLink}>
             Pedir novo link
           </Link>

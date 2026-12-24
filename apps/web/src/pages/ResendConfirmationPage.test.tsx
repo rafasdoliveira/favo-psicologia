@@ -30,6 +30,19 @@ describe('ResendConfirmationPage', () => {
     expect(resend).toHaveBeenCalledWith('ana.souza@exemplo.com')
   })
 
+  it('#170 · the answer that takes the place of the form gets the focus', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'resendConfirmation').mockResolvedValue({ message: AUTH_MESSAGES.resendSent('ana.souza@exemplo.com') })
+    const { user } = renderPage()
+    await user.type(screen.getByLabelText('E-mail'), 'ana.souza@exemplo.com')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Enviar novo link' }))
+
+    // Assert
+    expect(await screen.findByText(AUTH_MESSAGES.resendSent('ana.souza@exemplo.com'))).toHaveFocus()
+  })
+
   it('shows the message of an invalid e-mail without calling the API', async () => {
     // Arrange
     const resend = vi.spyOn(authApi, 'resendConfirmation')

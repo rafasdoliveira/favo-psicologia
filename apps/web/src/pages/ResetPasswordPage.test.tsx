@@ -74,6 +74,19 @@ describe('ResetPasswordPage', () => {
     expect(screen.getByRole('link', { name: 'Pedir novo link' })).toHaveAttribute('href', '/forgot-password')
   })
 
+  it('#170 · the link refused, which takes the place of the form, gets the focus', async () => {
+    // Arrange
+    const message = PASSWORD_RESET_MESSAGES.linkExpired
+    vi.spyOn(authApi, 'resetPassword').mockRejectedValue(new ApiRequestError(410, message, { result: 'expired', message }))
+    const { user } = renderPage()
+
+    // Act
+    await typePasswords(user, NEW_PASSWORD)
+
+    // Assert
+    expect(await screen.findByText(message)).toHaveFocus()
+  })
+
   it('AC-7 · shows that a link without a token is not valid as soon as it opens', () => {
     // Act
     renderPage('/reset-password')

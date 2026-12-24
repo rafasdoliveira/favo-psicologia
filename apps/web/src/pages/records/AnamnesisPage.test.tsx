@@ -287,6 +287,36 @@ describe('AnamnesisPage', () => {
       expect(anamnesesApi.save).not.toHaveBeenCalled()
     })
 
+    it('#170 · announces an invalid answer again at each refusal', async () => {
+      // Arrange
+      const { user } = await openPage()
+      type(/^Data da entrevista/, '31/02/2026')
+      await user.click(button('Próxima'))
+      const first = screen.getByRole('alert')
+
+      // Act
+      await user.click(button('Próxima'))
+
+      // Assert
+      expect(first).not.toBeInTheDocument()
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+    })
+
+    it('#170 · announces the missing answers again at each refusal', async () => {
+      // Arrange
+      const { user } = await openPage(`?section=${LAST}`)
+      await user.click(button('Finalizar anamnese'))
+      await user.click(button(`${LAST}. Antecedentes Familiares`))
+      const first = screen.getByRole('alert')
+
+      // Act
+      await user.click(button('Finalizar anamnese'))
+
+      // Assert
+      expect(first).not.toBeInTheDocument()
+      expect(screen.getByRole('alert')).toHaveTextContent(ANAMNESIS_MESSAGES.missing)
+    })
+
     it('AC-9 · each question missing leads to its section', async () => {
       // Arrange
       const { user } = await openPage(`?section=${LAST}`)

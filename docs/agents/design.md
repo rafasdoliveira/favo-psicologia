@@ -129,8 +129,8 @@ Every screen that reads data handles all of them:
 ## Accessibility
 
 - Everything works with the keyboard, in the order of the screen, with the focus visible (`focus-visible:ring-2 ring-primary`)
-- A field error goes in `aria-describedby` with `aria-invalid` (`TextField` and `ChoiceField` do it); `FormAlert` has `role="alert"`, `Notice` is an `output` and the toasts are in the region "Avisos", with `aria-live`, so all are announced. The toasts sit above the menu at the bottom of the phone (`--toast-bottom`, in `index.css`) and stay out of the printed page
-- When the part of the screen that had the focus disappears (a step of a form, a removed item), the focus goes to the title or to the closest field
+- A field error goes in `aria-describedby` with `aria-invalid` (`TextField` and `ChoiceField` do it); `FormAlert` has `role="alert"`, announced again at each refusal of its form (outside of it, with its id in `form`; where a button saves without submitting, with a new `key` at each attempt), `Notice` is an `output` and the toasts are in the region "Avisos", with `aria-live`, so all are announced. The toasts sit above the menu at the bottom of the phone (`--toast-bottom`, in `index.css`) and stay out of the printed page
+- When the part of the screen that had the focus disappears (a step of a form, a removed item), the focus goes to the title or to the closest field; a `Notice` or `FormAlert` that takes the place of a form takes the focus too (`takesFocus`)
 - Sections have a name (`aria-labelledby`), and a toggle has `aria-pressed` or `aria-expanded`
 - On the phone, what is tapped has at least 24 px of height and width and does not touch another target
 - A new oxlint accessibility warning is fixed, not silenced

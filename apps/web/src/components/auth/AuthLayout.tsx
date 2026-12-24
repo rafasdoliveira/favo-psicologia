@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Brain } from 'lucide-react'
 import { buttonStyles, Card, CardContent } from '@/components/ui/index'
 import { cn } from '@/lib/utils'
@@ -23,17 +23,50 @@ export function AuthLayout({ title, children }: Readonly<{ title: string; childr
   )
 }
 
-export function FormAlert({ children }: Readonly<{ children: ReactNode }>) {
+interface ResultProps {
+  children: ReactNode
+  /** When it takes the place of the form that had the focus. */
+  takesFocus?: boolean
+}
+
+function useTakeFocus(target: RefObject<HTMLElement>, takesFocus: boolean) {
+  useEffect(() => {
+    if (takesFocus) target.current?.focus()
+  }, [target, takesFocus])
+}
+
+/** Announced at each refusal; `form` is the id of the one it belongs to, when it is outside of it. */
+export function FormAlert({ children, takesFocus = false, form }: Readonly<ResultProps & { form?: string }>) {
+  const alert = useRef<HTMLParagraphElement>(null)
+  const [refusals, setRefusals] = useState(0)
+  useTakeFocus(alert, takesFocus)
+
+  // Refused again with the same text, nothing would change for a screen reader: a new element is announced again
+  useEffect(() => {
+    const shownAt = performance.now()
+    const announce = ({ target, timeStamp }: SubmitEvent) => {
+      // The submit that brought the alert may still be on its way here: that refusal is already announced
+      if (timeStamp <= shownAt) return
+      const own = form ? document.getElementById(form) : alert.current?.closest('form')
+      if (target === own) setRefusals((count) => count + 1)
+    }
+    // On the document, after React ran the form: an alert taken away by this submit is no longer listening
+    document.addEventListener('submit', announce)
+    return () => document.removeEventListener('submit', announce)
+  }, [form])
+
   return (
-    <p role="alert" className="text-sm text-danger bg-danger-soft border border-danger/30 rounded-lg px-3 py-2">
+    <p key={refusals} ref={alert} role="alert" tabIndex={takesFocus ? -1 : undefined} className="focus:outline-none text-sm text-danger bg-danger-soft border border-danger/30 rounded-lg px-3 py-2">
       {children}
     </p>
   )
 }
 
-export function Notice({ children }: Readonly<{ children: ReactNode }>) {
+export function Notice({ children, takesFocus = false }: Readonly<ResultProps>) {
+  const notice = useRef<HTMLOutputElement>(null)
+  useTakeFocus(notice, takesFocus)
   return (
-    <output className="block text-sm text-body bg-primary-soft/60 border border-primary/30 rounded-lg px-3 py-3">
+    <output ref={notice} tabIndex={takesFocus ? -1 : undefined} className="focus:outline-none block text-sm text-body bg-primary-soft/60 border border-primary/30 rounded-lg px-3 py-3">
       {children}
     </output>
   )
