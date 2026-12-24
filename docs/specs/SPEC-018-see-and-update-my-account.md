@@ -1,12 +1,12 @@
 # SPEC-018 · See and update my account
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-24
 - **Date:** 2026-12-24
 - **User story:** US-011 (#133)
-- **Issue:** —
+- **Issue:** #172
 - **Type:** feat
 - **Area:** `apps/api` (new `accounts` module and `auth`), `packages/shared` (`account`), `apps/web` (`/account`, menu)
 - **Source:** US-011 (#133), from the owner's review of 2026-12-18; code of `apps/api` and `apps/web` (checked on 2026-12-24)
@@ -91,8 +91,8 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
-- **For the owner to confirm with the approval:** the CRP is not changed here (AC-2). Recommended because it identifies who signs the clinical record, and a free change would let someone take another person's CRP. No other criterion depends on it.
-- **For the owner to confirm with the approval:** changing the password keeps this browser signed in and ends the others (AC-11). Recommended because it is the usual reason to change a password, without the nuisance of signing in again.
+- Decided by the owner on 2026-12-24: the CRP is not changed here (AC-2), because it identifies who signs the clinical record, and a free change would let someone take another person's CRP. No other criterion depends on it.
+- Decided by the owner on 2026-12-24: changing the password keeps this browser signed in and ends the others (AC-11), because it is the usual reason to change a password, without the nuisance of signing in again.
 - The support has no screen to correct a CRP or an e-mail: today it is done in the database, by who answers the ticket (blocks no AC).
 - The anamnesis shows the current name of who filled it in, so a corrected name also appears in the records already written, including when printed. Accepted: it is the same person, identified by the same CRP (blocks no AC).
 - After the change, an access token already issued to another browser works until it expires, at most 15 minutes (ADR-024); AC-11 is proven by the refresh being refused.
