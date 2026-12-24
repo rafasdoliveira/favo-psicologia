@@ -19,6 +19,8 @@ interface AuthContextValue {
   signIn: (input: SignInInput) => Promise<void>
   /** Rejects, keeping the session, when the API could not end it. */
   signOut: () => Promise<void>
+  /** She corrected her data (SPEC-018): the menu shows it without signing in again. */
+  rename: (names: { name: string; accountName: string }) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -88,9 +90,13 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     forget(notifyInfo, SESSION_MESSAGES.signedOut)
   }, [forget])
 
+  const rename = useCallback(({ name, accountName }: { name: string; accountName: string }) => {
+    setUser((current) => current && { ...current, name, account: current.account && { ...current.account, name: accountName } })
+  }, [])
+
   const value = useMemo(
-    () => ({ user, isAdmin: user?.platformAdmin ?? false, isLoading, sessionEnded, signIn, signOut }),
-    [user, isLoading, sessionEnded, signIn, signOut],
+    () => ({ user, isAdmin: user?.platformAdmin ?? false, isLoading, sessionEnded, signIn, signOut, rename }),
+    [user, isLoading, sessionEnded, signIn, signOut, rename],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

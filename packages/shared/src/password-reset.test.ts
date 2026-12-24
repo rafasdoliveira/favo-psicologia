@@ -5,6 +5,14 @@ import { PASSWORD_RESET_MESSAGES, resetPasswordSchema } from './password-reset.j
 const TOKEN = 'token-do-link'
 
 describe('resetPasswordSchema', () => {
+  it.each([undefined, null, 'texto', []])('refuses %s in place of the body', (body) => {
+    // Act
+    const result = validate(resetPasswordSchema, body)
+
+    // Assert
+    expect(result.success).toBe(false)
+  })
+
   it('accepts a strong password typed twice', () => {
     // Act
     const result = validate(resetPasswordSchema, { token: TOKEN, password: 'Nova#2026', confirmation: 'Nova#2026' })

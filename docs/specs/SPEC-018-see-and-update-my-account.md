@@ -1,6 +1,6 @@
 # SPEC-018 · See and update my account
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-24
@@ -108,3 +108,38 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `172-see-and-update-my-account`. Tests: `apps/api/test/account.e2e-spec.ts` (e2e), `packages/shared/src/account.test.ts` (schema) and `apps/web/src/pages/account/AccountPage.test.tsx` (web).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | e2e · AC-1; web · AC-1 | ✅ |
+| AC-2 | web · AC-2 | ✅ |
+| AC-3 | e2e · AC-3; web · AC-3 | ✅ |
+| AC-4 | web · AC-4 (2) | ✅ 👁 |
+| AC-5 | e2e · AC-5; schema · AC-5; web · AC-5 | ✅ |
+| AC-6 | e2e · AC-6 (2) | ✅ |
+| AC-7 | e2e · AC-7; schema · AC-7 (6); web · AC-7 | ✅ |
+| AC-8 | e2e · AC-8; schema · AC-8 | ✅ |
+| AC-9 | e2e · AC-9 (2); web · AC-9 (2) | ✅ |
+| AC-10 | e2e · AC-10 (3); schema · AC-10; web · AC-10 | ✅ |
+| AC-11 | e2e · AC-11 (3) | ✅ |
+| AC-12 | e2e · AC-12 (2) | ✅ |
+| AC-13 | e2e · AC-13 (2); schema · AC-13; web · AC-13 | ✅ |
+| AC-14 | e2e · AC-14 (4); schema · AC-14 (3); web · AC-14 (3) | ✅ |
+| AC-15 | e2e · AC-15 (3); web · AC-15 | ✅ |
+| AC-16 | web · AC-16 (3) | ✅ |
+| AC-17 | web · AC-17 (6) | ✅ |
+| AC-18 | e2e · AC-18 (4); web · AC-18 | ✅ |
+| AC-19 | e2e · AC-19 (2) | ✅ |
+| AC-20 | e2e · AC-20 | ✅ |
+| AC-21 | web · AC-21 (2) | ✅ |
+| AC-22 | none automated (jsdom has no layout) | 👁 |
+
+- **AC-22 and AC-4, checked by eye** in WebKit at 360 and 1024 px, with names of 200 characters without spaces: nothing goes past the side.
+- `GET` and `PUT /api/account` also answer `role` (`owner` or `member`), which the page needs to show the name of the account as text (AC-9); the table of routes above did not have it.
+- Two changes of password at the same moment: only the first is applied, and the other gets the answer of AC-13.
+- A sign-in with the old password that was already on its way when the password changed would open a session after the others had ended (AC-11). `SessionService.signIn` now locks the user and checks that the password is still the same before creating the session, which covers the reset of SPEC-003 too.
+- The names are saved together: with the page open in two places, the last one saved stands.

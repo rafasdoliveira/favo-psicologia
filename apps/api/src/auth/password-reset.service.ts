@@ -122,7 +122,8 @@ function isActive(user: { active: boolean; platformAdmin: boolean; memberships: 
   return user.active && (user.platformAdmin || user.memberships.every((membership) => membership.account.active))
 }
 
-function lockUser(tx: Prisma.TransactionClient, userId: string) {
+/** Whatever writes the password or its links locks the user first. */
+export function lockUser(tx: Prisma.TransactionClient, userId: string) {
   return tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`
 }
 

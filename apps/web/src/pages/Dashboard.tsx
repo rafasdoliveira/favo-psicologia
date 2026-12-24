@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { AccountPage } from '@/pages/account/AccountPage'
 import { AdminRoutes } from '@/pages/admin/AdminRoutes'
 import { FinancesPage } from '@/pages/finances/FinancesPage'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { ScheduleRoutes } from '@/pages/schedule/ScheduleRoutes'
 import { SupportRoutes } from '@/pages/support/SupportRoutes'
-import { BarChart3, Brain, CalendarDays, Inbox, Users, MessageCircle, Wallet } from 'lucide-react'
+import { BarChart3, Brain, CalendarDays, Inbox, UserRound, Users, MessageCircle, Wallet } from 'lucide-react'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/AppSidebar'
 import { SignOutButton, SignOutFailure, useSignOut } from '@/components/SignOut'
@@ -31,6 +32,8 @@ const PSYCHOLOGIST_TABS: Tab[] = [
   { id: 'pacientes', path: '/patients', label: 'Pacientes', icon: Users },
   { id: 'suporte', path: '/support', label: 'Suporte', icon: MessageCircle },
 ]
+/** Reached by her name in the sidebar and by the header of a phone, not by the menu (SPEC-018, AC-4). */
+const ACCOUNT: Tab = { id: 'conta', path: '/account', label: 'Minha conta', icon: UserRound }
 const ADMIN_TABS: Tab[] = [
   { id: 'contas', path: '/admin/accounts', label: 'Contas', icon: Users },
   { id: 'chamados', path: '/admin/tickets', label: 'Chamados', icon: Inbox },
@@ -61,12 +64,15 @@ function DashboardLayout() {
   // The failure talks about the page where she tried: another page does not keep it
   useEffect(() => clear(), [location.pathname, clear])
   const tabs = isAdmin ? ADMIN_TABS : PSYCHOLOGIST_TABS
-  const current = tabs.find((tab) => isUnder(location.pathname, tab.path))
+  const places = isAdmin ? tabs : [...tabs, ACCOUNT]
+  const current = places.find((tab) => isUnder(location.pathname, tab.path))
   // Also the screens of the other role: an admin never stays at a patient's address (SPEC-014, AC-11 and AC-12)
   if (!current) return <Navigate to={tabs[0].path} replace />
 
   const open = (id: string) => {
-    const target = tabs.find((tab) => tab.id === id)
+    const target = places.find((tab) => tab.id === id)
+    // Already there: navigating would keep the form as it is, after asking to lose it
+    if (target === ACCOUNT && current === ACCOUNT) return
     if (target) leave(() => navigate(target.path, { state: FROM_START }))
   }
 
@@ -94,6 +100,18 @@ function DashboardLayout() {
               <p className="text-xs text-muted leading-tight">Agenda Psicológica</p>
             </div>
             <span className="ml-auto text-xs text-muted font-medium">{current.label}</span>
+            {!isAdmin && (
+              <button
+                type="button"
+                title={ACCOUNT.label}
+                aria-label={ACCOUNT.label}
+                aria-current={current.id === ACCOUNT.id ? 'page' : undefined}
+                onClick={() => open(ACCOUNT.id)}
+                className="rounded-md p-2 text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary aria-[current=page]:text-primary"
+              >
+                <ACCOUNT.icon className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
             {/* The sidebar, with its "Sair", is hidden on a phone (#83); the padding makes a target of 32 px */}
             <SignOutButton onConfirm={signOut.confirm} className="-mr-2 p-2" />
           </header>
@@ -110,6 +128,7 @@ function DashboardLayout() {
           {current.id === 'financeiro' && <FinancesPage />}
           {current.id === 'pacientes' && <PatientRoutes />}
           {current.id === 'suporte' && <SupportRoutes />}
+          {current.id === ACCOUNT.id && <AccountPage />}
           {isAdmin && <AdminRoutes />}
         </div>
 

@@ -3,6 +3,7 @@ import type {
   AccountList,
   AccountListQuery,
   AccountSummary,
+  AccountUpdate,
   PlatformTicket,
   PlatformUsage,
   PlatformTicketList,
@@ -16,6 +17,8 @@ import type {
   ApiError,
   ConfirmEmailResponse,
   MessageResponse,
+  MyAccount,
+  PasswordChange,
   Appointment,
   AppointmentChanged,
   AppointmentChangeInput,
@@ -169,8 +172,6 @@ export async function authorizedFetch(url: string, init: RequestInit = {}) {
   return send()
 }
 
-// ── Patients (SPEC-004) ─────────────────────────────────────────────────────
-
 /** A JSON request with the access token, failing with ApiRequestError like `request`. */
 async function authorizedJson<T>(url: string, method: string, body?: unknown): Promise<T> {
   let response: Response
@@ -190,6 +191,16 @@ async function authorizedJson<T>(url: string, method: string, body?: unknown): P
   }
   return json as T
 }
+
+// ── My account (SPEC-018) ───────────────────────────────────────────────────
+
+export const myAccountApi = {
+  get: () => authorizedJson<MyAccount>('/api/account', 'GET'),
+  update: (input: AccountUpdate) => authorizedJson<MyAccount>('/api/account', 'PUT', input),
+  changePassword: (input: PasswordChange) => authorizedJson<unknown>('/api/account/password', 'PUT', input),
+}
+
+// ── Patients (SPEC-004) ─────────────────────────────────────────────────────
 
 export const patientsApi = {
   list: (query: PatientListQuery) => {

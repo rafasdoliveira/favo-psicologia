@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { BarChart3, Brain, CalendarDays, Inbox, Users, MessageCircle, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -117,18 +118,17 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
 
       <SidebarFooter>
         <div className={cn('flex items-center gap-2 px-1', !open && 'justify-center')}>
-          <div className="h-7 w-7 shrink-0 rounded-full bg-subtle border border-line flex items-center justify-center">
-            <span className="text-xs font-semibold text-muted">{inicialNome}</span>
-          </div>
-          <div
-            className={cn(
-              'flex-1 min-w-0 overflow-hidden transition-all duration-300',
-              open ? 'w-auto opacity-100' : 'w-0 opacity-0'
+          <Person onOpen={isAdmin ? undefined : () => onChangeAba('conta')} current={aba === 'conta'} wide={open} label={`${user?.name}, ${perfilLabel}: minha conta`}>
+            <span className="h-7 w-7 shrink-0 rounded-full bg-subtle border border-line flex items-center justify-center text-xs font-semibold text-muted">
+              {inicialNome}
+            </span>
+            {open && (
+              <span className="flex-1 min-w-0 text-xs">
+                <span className="block font-medium text-body truncate">{user?.name}</span>
+                <span className="block text-muted truncate">{perfilLabel}</span>
+              </span>
             )}
-          >
-            <p className="text-xs font-medium text-body whitespace-nowrap truncate">{user?.name}</p>
-            <p className="text-xs text-muted whitespace-nowrap truncate">{perfilLabel}</p>
-          </div>
+          </Person>
           {open && <SignOutButton onConfirm={signOut.confirm} className="ml-auto" />}
         </div>
         {signOut.failed && (
@@ -138,5 +138,34 @@ export function AppSidebar({ aba, onChangeAba }: Readonly<AppSidebarProps>) {
         )}
       </SidebarFooter>
     </Sidebar>
+  )
+}
+
+interface PersonProps {
+  /** Opens her account; a platform admin has none to open (SPEC-018, AC-4). */
+  onOpen?: () => void
+  current: boolean
+  /** Open sidebar: with the name beside the initial. */
+  wide: boolean
+  label: string
+  children: ReactNode
+}
+
+function Person({ onOpen, current, wide, label, children }: Readonly<PersonProps>) {
+  if (!onOpen) return <>{children}</>
+  return (
+    <button
+      type="button"
+      title="Minha conta"
+      aria-label={label}
+      aria-current={current ? 'page' : undefined}
+      onClick={onOpen}
+      className={cn(
+        'flex items-center gap-2 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        wide ? 'min-w-0 rounded-md p-1 aria-[current=page]:bg-primary-soft' : 'shrink-0 rounded-full aria-[current=page]:ring-2 aria-[current=page]:ring-primary',
+      )}
+    >
+      {children}
+    </button>
   )
 }

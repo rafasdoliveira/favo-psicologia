@@ -1,0 +1,374 @@
+import { ACCOUNT_MESSAGES, AUTH_MESSAGES, PASSWORD_RESET_MESSAGES, SESSION_MESSAGES, SIGN_UP_MESSAGES } from '@favo/shared'
+import type { MyAccount, SessionResponse } from '@favo/shared'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiRequestError, appointmentsApi, authApi, myAccountApi, platformAccountsApi, session, supportTicketsApi } from '@/lib/api'
+import { renderApp } from '@/test/render-app'
+import { findToast } from '@/test/toast'
+
+const ACCOUNT: MyAccount = {
+  name: 'Ana Souza',
+  email: 'ana.souza@exemplo.com',
+  crp: '06/012345',
+  accountName: 'Ana Souza',
+  role: 'owner',
+  // 23:30 of the day before in Brasília
+  createdAt: '2026-12-15T02:30:00.000Z',
+  termsAcceptedAt: '2026-12-14T13:30:00.000Z',
+  termsVersion: '2026-12-14',
+}
+const SIGNED_IN: SessionResponse = {
+  accessToken: 'token-acesso',
+  expiresIn: 900,
+  user: { id: 'u1', name: 'Ana Souza', email: ACCOUNT.email, platformAdmin: false, account: { id: 'a1', name: 'Ana Souza' } },
+}
+const PASSWORDS = { currentPassword: 'Antiga#2026', password: 'Nova#Senha2026', confirmation: 'Nova#Senha2026' }
+const OFFLINE = new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })
+const FAILURES = [
+  ['a network failure', OFFLINE],
+  ['a 500', new ApiRequestError(500, 'Internal', { message: 'Internal' })],
+] as const
+
+function refusedFields(fields: Record<string, string>) {
+  return new ApiRequestError(400, AUTH_MESSAGES.invalidData, { message: AUTH_MESSAGES.invalidData, fields })
+}
+
+async function openAccount(account: Partial<MyAccount> = {}) {
+  vi.spyOn(myAccountApi, 'get').mockResolvedValue({ ...ACCOUNT, ...account })
+  const view = renderApp('/account')
+  await screen.findByRole('heading', { name: 'Seus dados' })
+  return view
+}
+
+type User = Awaited<ReturnType<typeof openAccount>>['user']
+
+/** At once: typed key by key in the whole app, it would take seconds. */
+function fill(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+}
+
+async function changePassword(user: User, passwords: Partial<typeof PASSWORDS> = {}) {
+  const typed = { ...PASSWORDS, ...passwords }
+  fill('Senha atual', typed.currentPassword)
+  fill('Nova senha', typed.password)
+  fill('Repita a nova senha', typed.confirmation)
+  await user.click(screen.getByRole('button', { name: 'Trocar senha' }))
+}
+
+const passwordFields = () => ['Senha atual', 'Nova senha', 'Repita a nova senha'].map((label) => screen.getByLabelText<HTMLInputElement>(label).value)
+const region = (name: string) => within(screen.getByRole('region', { name }))
+
+// SPEC-018 · See and update my account
+describe('AccountPage', () => {
+  beforeEach(() => {
+    vi.spyOn(authApi, 'refresh').mockResolvedValue(SIGNED_IN)
+    vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    session.clear()
+  })
+
+  it('AC-1 · shows what was registered, with the day in Brasília', async () => {
+    // Act
+    await openAccount({ accountName: 'Consultório Girassol' })
+
+    // Assert
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Ana Souza')
+    expect(screen.getByLabelText('Nome da conta')).toHaveValue('Consultório Girassol')
+    for (const text of ['06/012345', 'ana.souza@exemplo.com', '14/12/2026']) {
+      expect(region('Seus dados').getByText(text)).toBeInTheDocument()
+    }
+  })
+
+  it('AC-2 · the CRP and the e-mail are not fields, and the support corrects them', async () => {
+    // Act
+    await openAccount()
+
+    // Assert
+    expect(region('Seus dados').getAllByRole('textbox')).toHaveLength(2)
+    const link = region('Seus dados').getByRole('link', { name: 'suporte' })
+    expect(link).toHaveAttribute('href', '/support')
+    expect(link.closest('p')).toHaveTextContent('Para corrigir o CRP ou o e-mail, abra um chamado no suporte.')
+  })
+
+  it('AC-3 · shows when and which version of the terms were accepted', async () => {
+    // Act
+    await openAccount()
+
+    // Assert
+    const terms = region('Termos aceitos')
+    expect(terms.getByText(/Você aceitou/)).toHaveTextContent(
+      'Você aceitou os Termos de Uso e a Política de Privacidade, versão 14/12/2026, em 14/12/2026 às 10:30.',
+    )
+    expect(terms.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', '/terms')
+    expect(terms.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '/privacy')
+  })
+
+  it.each([
+    ['her name in the side menu', /^Ana Souza, .*minha conta$/],
+    ['the button of the header of a phone', 'Minha conta'],
+  ])('AC-4 · %s opens the page', async (_, name) => {
+    // Arrange
+    vi.spyOn(myAccountApi, 'get').mockResolvedValue(ACCOUNT)
+    const { user } = renderApp('/schedule')
+
+    // Act
+    await user.click(await screen.findByRole('button', { name }))
+
+    // Assert
+    expect(await screen.findByRole('heading', { name: 'Minha conta' })).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/account')
+  })
+
+  it('AC-5 · saves the names and shows the new one in the menu', async () => {
+    // Arrange
+    const names = { name: 'Ana Souza Lima', accountName: 'Consultório Girassol' }
+    const update = vi.spyOn(myAccountApi, 'update').mockResolvedValue({ ...ACCOUNT, ...names })
+    const { user } = await openAccount()
+    fill('Nome completo', names.name)
+    fill('Nome da conta', names.accountName)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Salvar dados' }))
+
+    // Assert
+    expect(await findToast('Dados atualizados.')).toBeInTheDocument()
+    expect(update).toHaveBeenCalledWith(names)
+    expect(screen.getByRole('button', { name: /^Ana Souza Lima, .*minha conta$/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Nome da conta')).toHaveValue(names.accountName)
+  })
+
+  it('AC-7 · shows the message under each name, keeps what was typed and sends nothing', async () => {
+    // Arrange
+    const update = vi.spyOn(myAccountApi, 'update')
+    const { user } = await openAccount()
+    fill('Nome completo', 'Al')
+    fill('Nome da conta', 'Eu')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Salvar dados' }))
+
+    // Assert
+    expect(screen.getByLabelText('Nome completo')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.name)
+    expect(screen.getByLabelText('Nome da conta')).toHaveAccessibleDescription(ACCOUNT_MESSAGES.accountName)
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Al')
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('AC-9 · who is not the owner sees the name of the account as text', async () => {
+    // Act
+    await openAccount({ role: 'member', accountName: 'Clínica Girassol' })
+
+    // Assert
+    expect(screen.queryByLabelText('Nome da conta')).not.toBeInTheDocument()
+    expect(region('Seus dados').getByText('Clínica Girassol')).toBeInTheDocument()
+  })
+
+  it('AC-10 · changes the password, stays on the page and empties the fields', async () => {
+    // Arrange
+    const change = vi.spyOn(myAccountApi, 'changePassword').mockResolvedValue({})
+    const { user } = await openAccount()
+
+    // Act
+    await changePassword(user)
+
+    // Assert
+    expect(await findToast('Senha alterada.')).toBeInTheDocument()
+    expect(change).toHaveBeenCalledWith(PASSWORDS)
+    expect(passwordFields()).toEqual(['', '', ''])
+    expect(screen.getByTestId('location')).toHaveTextContent('/account')
+  })
+
+  it.each([
+    ['a weak password', { password: 'fraca', confirmation: 'fraca' }, 'Nova senha', SIGN_UP_MESSAGES.password],
+    ['different passwords', { confirmation: 'Outra#Senha2026' }, 'Repita a nova senha', PASSWORD_RESET_MESSAGES.mismatch],
+    ['the current password again', { currentPassword: PASSWORDS.password }, 'Nova senha', ACCOUNT_MESSAGES.samePassword],
+  ])('AC-14 · shows the message of %s and sends nothing', async (_, passwords, label, message) => {
+    // Arrange
+    const change = vi.spyOn(myAccountApi, 'changePassword')
+    const { user } = await openAccount()
+
+    // Act
+    await changePassword(user, passwords)
+
+    // Assert
+    expect(screen.getByLabelText(label)).toHaveAccessibleDescription(message)
+    expect(change).not.toHaveBeenCalled()
+  })
+
+  it('AC-13 · shows that the current password is wrong', async () => {
+    // Arrange
+    vi.spyOn(myAccountApi, 'changePassword').mockRejectedValue(refusedFields({ currentPassword: ACCOUNT_MESSAGES.wrongPassword }))
+    const { user } = await openAccount()
+
+    // Act
+    await changePassword(user)
+
+    // Assert
+    expect(await screen.findByText('A senha atual está incorreta.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Senha atual')).toHaveAccessibleDescription('A senha atual está incorreta.')
+  })
+
+  it('AC-15 · shows that there were too many attempts', async () => {
+    // Arrange
+    const message = SESSION_MESSAGES.tooManySignIns
+    vi.spyOn(myAccountApi, 'changePassword').mockRejectedValue(new ApiRequestError(429, message, { message }))
+    const { user } = await openAccount()
+
+    // Act
+    await changePassword(user)
+
+    // Assert
+    expect(await screen.findByRole('alert')).toHaveTextContent('Muitas tentativas. Tente novamente em 15 minutos.')
+  })
+
+  it('AC-16 · empties the fields when the screen refuses them, with the focus on the first refused', async () => {
+    // Arrange
+    const { user } = await openAccount()
+
+    // Act
+    await changePassword(user, { confirmation: 'Outra#Senha2026' })
+
+    // Assert
+    expect(passwordFields()).toEqual(['', '', ''])
+    expect(screen.getByLabelText('Repita a nova senha')).toHaveFocus()
+  })
+
+  it('AC-16 · empties the fields when the API refuses them, with the focus on the first refused', async () => {
+    // Arrange
+    vi.spyOn(myAccountApi, 'changePassword').mockRejectedValue(refusedFields({ currentPassword: ACCOUNT_MESSAGES.wrongPassword }))
+    const { user } = await openAccount()
+
+    // Act
+    await changePassword(user)
+
+    // Assert
+    await waitFor(() => expect(screen.getByLabelText('Senha atual')).toHaveFocus())
+    expect(passwordFields()).toEqual(['', '', ''])
+  })
+
+  it('AC-16 · marks what the new password needs while she types', async () => {
+    // Arrange
+    const { user } = await openAccount()
+
+    // Act
+    await user.type(screen.getByLabelText('Nova senha'), 'No')
+
+    // Assert
+    const rules = within(screen.getByRole('list', { name: 'Requisitos da senha' })).getAllByRole('listitem')
+    expect(rules.filter((rule) => rule.textContent?.includes('atendido')).map((rule) => rule.textContent)).toEqual([
+      expect.stringContaining('Letra maiúscula'),
+      expect.stringContaining('Letra minúscula'),
+    ])
+  })
+
+  it.each(FAILURES)('AC-17 · %s while loading shows the message', async (_, failure) => {
+    // Arrange
+    vi.spyOn(myAccountApi, 'get').mockRejectedValue(failure)
+
+    // Act
+    renderApp('/account')
+
+    // Assert
+    expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
+  })
+
+  it('AC-17 · "Tentar novamente" loads the page after a failure', async () => {
+    // Arrange
+    const get = vi.spyOn(myAccountApi, 'get').mockRejectedValue(OFFLINE)
+    const { user } = renderApp('/account')
+    const retry = await screen.findByRole('button', { name: 'Tentar novamente' })
+    get.mockResolvedValue(ACCOUNT)
+
+    // Act
+    await user.click(retry)
+
+    // Assert
+    expect(await screen.findByRole('heading', { name: 'Seus dados' })).toBeInTheDocument()
+  })
+
+  it.each(FAILURES)('AC-17 · %s while saving the names keeps what was typed', async (_, failure) => {
+    // Arrange
+    vi.spyOn(myAccountApi, 'update').mockRejectedValue(failure)
+    const { user } = await openAccount()
+    fill('Nome completo', 'Ana Souza Lima')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Salvar dados' }))
+
+    // Assert
+    expect(await region('Seus dados').findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Ana Souza Lima')
+  })
+
+  it('AC-17 · a failure to change the password shows next to that form', async () => {
+    // Arrange
+    vi.spyOn(myAccountApi, 'changePassword').mockRejectedValue(OFFLINE)
+    const { user } = await openAccount()
+
+    // Act
+    await changePassword(user)
+
+    // Assert
+    expect(await region('Senha').findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
+  })
+
+  it('AC-18 · leads a platform admin to the accounts, without a way to this page', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'refresh').mockResolvedValue({ ...SIGNED_IN, user: { ...SIGNED_IN.user, platformAdmin: true, account: null } })
+    vi.spyOn(platformAccountsApi, 'list').mockResolvedValue({ accounts: [], total: 0, page: 1, size: 10 })
+
+    // Act
+    renderApp('/account')
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/admin/accounts'))
+    expect(screen.queryByRole('button', { name: /minha conta/i })).not.toBeInTheDocument()
+  })
+
+  it('AC-21 · asks before leaving with a name typed and not saved', async () => {
+    // Arrange
+    const list = vi.spyOn(supportTicketsApi, 'list').mockResolvedValue({ tickets: [], total: 0, page: 1, size: 10 })
+    const { user } = await openAccount()
+    fill('Nome completo', 'Ana Souza Lima')
+
+    // Act
+    await user.click(screen.getAllByRole('button', { name: 'Suporte' })[0])
+
+    // Assert
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(ACCOUNT_MESSAGES.leave)
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Ana Souza Lima')
+    expect(list).not.toHaveBeenCalled()
+  })
+  it('AC-21 · her name in the menu, already on the page, neither asks nor loses what was typed', async () => {
+    // Arrange
+    const { user } = await openAccount()
+    fill('Nome completo', 'Ana Souza Lima')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: /^Ana Souza, .*minha conta$/ }))
+
+    // Assert
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Ana Souza Lima')
+  })
+
+  it('AC-9 · a refusal reads the account again, renamed by its owner meanwhile', async () => {
+    // Arrange
+    const message = SESSION_MESSAGES.noAccess
+    vi.spyOn(myAccountApi, 'update').mockRejectedValue(new ApiRequestError(403, message, { message }))
+    const { user } = await openAccount({ role: 'member', accountName: 'Clínica Girassol' })
+    vi.mocked(myAccountApi.get).mockResolvedValue({ ...ACCOUNT, role: 'member', accountName: 'Clínica Açucena' })
+    fill('Nome completo', 'Ana Souza Lima')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Salvar dados' }))
+
+    // Assert
+    expect(await screen.findByText('Clínica Açucena')).toBeInTheDocument()
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Ana Souza Lima')
+  })
+})
