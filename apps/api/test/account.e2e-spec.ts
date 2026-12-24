@@ -9,8 +9,11 @@ import { ACCESS_TOKEN_TYPE } from '../src/auth/session.service'
 import { platformAdmin, post, signIn } from './support/platform-admin'
 import { createTestApp, deleteUsers, fakeCrp, fakeEmail, TestApp } from './support/test-app'
 
-const PASSWORD = 'Segura#2026'
-const NEW_PASSWORD = 'Nova#Senha2026'
+const fakePassword = () => `Aa1#${randomUUID()}`
+const PASSWORD = fakePassword()
+const NEW_PASSWORD = fakePassword()
+/** Neither the current one nor the new one. */
+const OTHER_PASSWORD = fakePassword()
 const CHANGED_EMAIL = 'Sua senha do Favo foi alterada'
 const NAMES = { name: 'Ana Souza Lima', accountName: 'Consultório Girassol' }
 
@@ -261,7 +264,7 @@ describe('my account', () => {
       await ana.changePassword().expect(204)
 
       // Act
-      const response = await post(t, '/api/auth/reset-password', { token, password: 'Outra#Senha2026', confirmation: 'Outra#Senha2026' })
+      const response = await post(t, '/api/auth/reset-password', { token, password: OTHER_PASSWORD, confirmation: OTHER_PASSWORD })
 
       // Assert
       expect(response.status).toBe(400)
@@ -270,7 +273,7 @@ describe('my account', () => {
 
     /** Runs the request while another change holds the user, so its password is checked before and used after that change. */
     async function duringAnotherChange(userId: string, send: () => PromiseLike<request.Response>) {
-      const passwordHash = await hash(`Aa1#${randomUUID()}`)
+      const passwordHash = await hash(fakePassword())
       return t.prisma.$transaction(async (tx) => {
         await lockUser(tx, userId)
         const answer = Promise.resolve(send())
@@ -344,9 +347,9 @@ describe('my account', () => {
     })
 
     it.each([
-      ['AC-13 · a wrong current password', { currentPassword: 'Errada#2026' }, { currentPassword: 'A senha atual está incorreta.' }],
+      ['AC-13 · a wrong current password', { currentPassword: OTHER_PASSWORD }, { currentPassword: 'A senha atual está incorreta.' }],
       ['AC-14 · a weak password', { password: 'fraca', confirmation: 'fraca' }, { password: SIGN_UP_MESSAGES.password }],
-      ['AC-14 · different passwords', { confirmation: 'Outra#Senha2026' }, { confirmation: PASSWORD_RESET_MESSAGES.mismatch }],
+      ['AC-14 · different passwords', { confirmation: OTHER_PASSWORD }, { confirmation: PASSWORD_RESET_MESSAGES.mismatch }],
       ['AC-14 · the current password again', { password: PASSWORD, confirmation: PASSWORD }, { password: ACCOUNT_MESSAGES.samePassword }],
     ])('%s is refused and changes nothing', async (_, body, fields) => {
       // Arrange
@@ -376,7 +379,7 @@ describe('my account', () => {
     it('AC-15 · after 5 wrong current passwords even the right one waits', async () => {
       // Arrange: at the same moment, since a burst must not pass the limit
       const ana = await psychologist()
-      const wrong = await Promise.all(Array.from({ length: 6 }, () => ana.changePassword({ currentPassword: 'Errada#2026' })))
+      const wrong = await Promise.all(Array.from({ length: 6 }, () => ana.changePassword({ currentPassword: OTHER_PASSWORD })))
 
       // Act
       const response = await ana.changePassword()
@@ -390,7 +393,7 @@ describe('my account', () => {
     it('AC-15 · the wrong current passwords do not block the sign-in', async () => {
       // Arrange
       const ana = await psychologist()
-      await Promise.all(Array.from({ length: 6 }, () => ana.changePassword({ currentPassword: 'Errada#2026' })))
+      await Promise.all(Array.from({ length: 6 }, () => ana.changePassword({ currentPassword: OTHER_PASSWORD })))
 
       // Act
       const response = await trySignIn(ana.email, PASSWORD)
@@ -402,7 +405,7 @@ describe('my account', () => {
     it('AC-15 · the wrong ones of one person do not block another', async () => {
       // Arrange
       const [ana, bia] = [await psychologist(), await psychologist('Bia Reis')]
-      await Promise.all(Array.from({ length: 5 }, () => ana.changePassword({ currentPassword: 'Errada#2026' })))
+      await Promise.all(Array.from({ length: 5 }, () => ana.changePassword({ currentPassword: OTHER_PASSWORD })))
 
       // Act
       const response = await bia.changePassword()
@@ -445,7 +448,7 @@ describe('my account', () => {
       const answers = [
         await ana.read(),
         await ana.update({ name: 'Al', accountName: NAMES.accountName }),
-        await ana.changePassword({ currentPassword: 'Errada#2026' }),
+        await ana.changePassword({ currentPassword: OTHER_PASSWORD }),
         await ana.changePassword(),
       ]
 
@@ -453,7 +456,7 @@ describe('my account', () => {
       await t.app.get(PasswordChangeService).whenIdle()
       const log = t.logger.lines.join('\n')
       const answered = answers.map(({ text }) => text).join('\n')
-      for (const secret of [PASSWORD, NEW_PASSWORD, 'Errada#2026', passwordHash!]) expect(log + answered).not.toContain(secret)
+      for (const secret of [PASSWORD, NEW_PASSWORD, OTHER_PASSWORD, passwordHash!]) expect(log + answered).not.toContain(secret)
       for (const personal of ['Ana Sigilosa', ana.email, ana.crp]) expect(log).not.toContain(personal)
       expect(log).toContain('Failed to send the password-changed e-mail')
     })
