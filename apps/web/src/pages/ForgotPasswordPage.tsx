@@ -13,19 +13,24 @@ export function ForgotPasswordPage() {
   const [fieldError, setFieldError] = useState<string | undefined>()
   const [formError, setFormError] = useState('')
 
+  const refuse = (message: string) => {
+    setFieldError(message)
+    setFormError(AUTH_MESSAGES.invalidData)
+  }
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     setFormError('')
     const result = validate(emailOnlySchema, { email })
     if (!result.success) {
-      setFieldError(result.fields.email)
+      refuse(result.fields.email)
       return
     }
     setFieldError(undefined)
     forgot.mutate(result.data.email, {
       onError: (error) => {
         if (!(error instanceof ApiRequestError)) return setFormError(AUTH_MESSAGES.unexpected)
-        if (error.fields.email) return setFieldError(error.fields.email)
+        if (error.fields.email) return refuse(error.fields.email)
         setFormError(error.message)
       },
     })

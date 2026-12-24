@@ -41,6 +41,7 @@ describe('ResendConfirmationPage', () => {
 
     // Assert
     expect(screen.getByLabelText('E-mail')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.email)
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
     expect(resend).not.toHaveBeenCalled()
   })
 
@@ -60,6 +61,7 @@ describe('ResendConfirmationPage', () => {
 
     // Assert
     expect(await screen.findByLabelText('E-mail')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.email)
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
   })
 
   it('AC-12 · shows that there were too many attempts', async () => {
