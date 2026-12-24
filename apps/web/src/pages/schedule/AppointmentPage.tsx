@@ -7,7 +7,6 @@ import {
   isCharged,
   PAYMENT_MESSAGES,
   PAYMENT_STATUS_LABELS,
-  saoPauloParts,
 } from '@favo/shared'
 import type { Appointment, ChangeScope } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
@@ -28,8 +27,8 @@ import {
 import { useCancelAppointment, useUndoPayment } from '@/hooks/mutations/useAppointmentMutations'
 import { useAppointmentQuery } from '@/hooks/queries/useAppointments'
 import { ApiRequestError } from '@/lib/api'
-import { readFailure } from './form-parts'
-import { feeText, hasStarted, timeRange, typeLabel } from './format'
+import { Item, readFailure, SessionItems } from './form-parts'
+import { feeText, hasStarted } from './format'
 import { FeeForm, PaymentForm } from './PaymentForms'
 import { RescheduleForm } from './RescheduleForm'
 
@@ -59,10 +58,21 @@ export function AppointmentPage() {
     )
   }
 
-  return <AppointmentDetails key={id} appointment={query.data} />
+  // Joins the load that a refused change already started, instead of asking twice
+  const loadCurrent = async () => {
+    const { data, isError } = await query.refetch({ cancelRefetch: false })
+    return isError ? undefined : data
+  }
+  return <AppointmentDetails key={id} appointment={query.data} loadCurrent={loadCurrent} />
 }
 
-function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment }>) {
+interface AppointmentDetailsProps {
+  appointment: Appointment
+  /** Loads the appointment as it is now; undefined when it fails. */
+  loadCurrent: () => Promise<Appointment | undefined>
+}
+
+function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDetailsProps>) {
   const cancel = useCancelAppointment(appointment.id)
   const undo = useUndoPayment(appointment.id)
   const busy = cancel.isPending || undo.isPending
@@ -113,6 +123,7 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
       {open === 'reschedule' ? (
         <RescheduleForm
           appointment={appointment}
+          loadCurrent={loadCurrent}
           onSaved={(changed) => saved(APPOINTMENT_MESSAGES.updated(changed))}
           onCancelledMeanwhile={refused}
           onClose={() => setOpen(null)}
@@ -120,9 +131,7 @@ function AppointmentDetails({ appointment }: Readonly<{ appointment: Appointment
       ) : (
         <>
           <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-line bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            <Item label="Data e horário" value={`${formatDateBr(saoPauloParts(appointment.start).date)}, ${timeRange(appointment)}`} />
-            <Item label="Tipo" value={typeLabel(appointment)} />
-            <Item label="Duração" value={`${appointment.durationMinutes} minutos`} />
+            <SessionItems appointment={appointment} />
             <Item label="Situação" value={appointment.status === 'cancelled' ? 'Cancelado' : 'Agendado'} />
             <Item label="Valor" value={feeText(appointment.fee)} />
             {isCharged(appointment.fee) && <Item label="Pagamento" value={paymentText(appointment)} />}
@@ -246,14 +255,5 @@ function ConfirmDialog({ title, description, pending, actions }: Readonly<Confir
         </div>
       </AlertDialogContent>
     </AlertDialog>
-  )
-}
-
-function Item({ label, value }: Readonly<{ label: string; value: string }>) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="whitespace-pre-line text-ink">{value}</dd>
-    </div>
   )
 }

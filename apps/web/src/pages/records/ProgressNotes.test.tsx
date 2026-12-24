@@ -146,6 +146,7 @@ describe('progress notes', () => {
     const OLD: Appointment = {
       ...appointment('2026-01-07T12:00:00.000Z', { id: '7d3f0c62-2a4b-4c1e-9a55-1f2d3c4b5a69', patientId: 'p2' }),
       notes: null,
+      revision: 1,
       progressNoteId: null,
     }
 

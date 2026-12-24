@@ -5,7 +5,7 @@ import { createTestApp, deleteUsers, TestApp } from './support/test-app'
 
 const NO_ID = '00000000-0000-4000-8000-000000000000'
 /** The first session of the tests, as the form sends it back unchanged. */
-const FIRST = { date: '2026-12-16', time: '14:00', durationMinutes: 50, type: 'session', notes: null }
+const FIRST = { date: '2026-12-16', time: '14:00', durationMinutes: 50, type: 'session', notes: null, revision: 1 }
 const FOURTH = { ...FIRST, date: '2027-01-06' }
 
 // SPEC-006 · Reschedule and cancel appointments (needs the database from docker-compose.yml)
@@ -118,7 +118,7 @@ describe('appointment changes', () => {
       await owner.change(ids[3], { ...FOURTH, durationMinutes: 80, scope: 'this' }).expect(200)
 
       // Act
-      const response = await owner.change(ids[3], { ...FOURTH, durationMinutes: 80, scope: 'following' })
+      const response = await owner.change(ids[3], { ...FOURTH, durationMinutes: 80, revision: 2, scope: 'following' })
 
       // Assert
       expect(response.body.changed).toBe(1)
@@ -187,6 +187,116 @@ describe('appointment changes', () => {
 
       // Assert
       expect(response.status).toBe(200)
+    })
+  })
+
+  // #44: a form left open while the appointment is changed in another tab or device
+  describe('outdated form', () => {
+    it('#44 · a form opened before another change answers 409 and moves nothing, the following ones included', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const ids = await weeklySeries(owner)
+      await owner.change(ids[3], { ...FOURTH, time: '15:00', scope: 'this' }).expect(200)
+      const before = await stored(ids)
+
+      // Act
+      const response = await owner.change(ids[3], { ...FOURTH, notes: 'Trazer desenho', scope: 'following' })
+
+      // Assert
+      expect(response.status).toBe(409)
+      expect(response.body).toEqual({ message: APPOINTMENT_MESSAGES.outdated })
+      expect(await stored(ids)).toEqual(before)
+    })
+
+    it('#44 · a session moved along with an earlier one is out of date too', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const ids = await weeklySeries(owner)
+      await owner.change(ids[0], { ...FIRST, time: '15:00', scope: 'following' }).expect(200)
+
+      // Act
+      const response = await owner.change(ids[3], { ...FOURTH, notes: 'Trazer desenho', scope: 'this' })
+
+      // Assert
+      expect(response.status).toBe(409)
+    })
+
+    it('#44 · the revision of the current appointment saves the change', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const [id] = await scheduled(owner)
+      await owner.change(id, { ...FIRST, time: '15:00', scope: 'this' }).expect(200)
+      const { body } = await owner.get(id)
+
+      // Act
+      const response = await owner.change(id, { ...FIRST, time: '16:00', revision: body.revision, scope: 'this' })
+
+      // Assert
+      expect(response.status).toBe(200)
+      expect(response.body.appointment).toMatchObject({ start: '2026-12-16T19:00:00.000Z', revision: 3 })
+    })
+
+    it('#44 · of two changes at the same moment, only one is applied', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const [id] = await scheduled(owner)
+
+      // Act
+      const answers = await Promise.all(['15:00', '16:00'].map((time) => owner.change(id, { ...FIRST, time, scope: 'this' })))
+
+      // Assert
+      expect(answers.map((a) => a.status).sort((a, b) => a - b)).toEqual([200, 409])
+      const applied = answers.find((a) => a.status === 200)!
+      expect(starts(await stored([id]))).toEqual([applied.body.appointment.start])
+      expect(answers.find((a) => a.status === 409)!.body).toEqual({ message: APPOINTMENT_MESSAGES.outdated })
+    })
+
+    it('#44 · a following session moved while the series is being changed keeps its new time', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const ids = await weeklySeries(owner)
+      const moved = { startsAt: new Date('2027-02-03T19:00:00Z'), endsAt: new Date('2027-02-03T19:50:00Z') }
+      let change!: Promise<{ status: number; body: { changed: number } }>
+
+      // Act: the 8th is held by the other change while this one reads the series and waits to write it
+      await t.prisma.$transaction(async (tx) => {
+        await tx.appointment.update({ where: { id: ids[7] }, data: { ...moved, revision: { increment: 1 } } })
+        change = owner.change(ids[3], { ...FOURTH, notes: 'Trazer desenho', scope: 'following' }).then((response) => response)
+        await new Promise((resolve) => setTimeout(resolve, 700))
+      })
+      const response = await change
+
+      // Assert
+      expect(response).toMatchObject({ status: 200, body: { changed: 7 } })
+      expect((await stored([ids[7]]))[0]).toMatchObject({ ...moved, notes: 'Trazer desenho' })
+    })
+
+    it.each(['a payment', 'saving without any change'])('#44 · %s does not put an open form out of date', async (which) => {
+      // Arrange
+      const owner = await psychologist()
+      const [id] = await scheduled(owner, { fee: '180.00' })
+      await (which === 'a payment' ? owner.pay(id, { paidOn: '2026-12-16' }) : owner.change(id, { ...FIRST, scope: 'this' })).expect(200)
+
+      // Act
+      const response = await owner.change(id, { ...FIRST, time: '15:00', scope: 'this' })
+
+      // Assert
+      expect(response.status).toBe(200)
+    })
+
+    it('#44 · one changed and then cancelled meanwhile answers that it was cancelled', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const [id] = await scheduled(owner)
+      await owner.change(id, { ...FIRST, time: '15:00', scope: 'this' }).expect(200)
+      await owner.cancel(id, { scope: 'this' }).expect(200)
+
+      // Act
+      const response = await owner.change(id, { ...FIRST, time: '16:00', scope: 'this' })
+
+      // Assert
+      expect(response.status).toBe(409)
+      expect(response.body).toEqual({ message: APPOINTMENT_MESSAGES.alreadyCancelled })
     })
   })
 
@@ -319,6 +429,7 @@ describe('appointment changes', () => {
         type: APPOINTMENT_MESSAGES.type,
         notes: APPOINTMENT_MESSAGES.notes,
         scope: 'Escolha se a mudança vale para este ou para os seguintes.',
+        revision: APPOINTMENT_MESSAGES.revision,
       })
       expect(await stored(ids)).toEqual(before)
     })

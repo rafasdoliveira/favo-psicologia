@@ -7,7 +7,7 @@ export function LoadFailure({ onRetry }: Readonly<{ onRetry: () => void }>) {
   return (
     <div className="space-y-2">
       <FormAlert>{AUTH_MESSAGES.unexpected}</FormAlert>
-      <Button variant="outline" onClick={onRetry}>
+      <Button type="button" variant="outline" onClick={onRetry}>
         Tentar novamente
       </Button>
     </div>

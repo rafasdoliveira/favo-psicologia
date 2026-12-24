@@ -226,7 +226,7 @@ describe('progress note corrections', () => {
       [
         'moved to the future',
         (owner: Psychologist, id: string) =>
-          owner.change(id, { date: daysAgo(-3), time: '10:00', durationMinutes: 50, type: 'session', notes: null, scope: 'this' }),
+          owner.change(id, { date: daysAgo(-3), time: '10:00', durationMinutes: 50, type: 'session', notes: null, revision: 1, scope: 'this' }),
       ],
     ])('AC-6 · keeps the appointment the note has, even %s', async (_, act) => {
       // Arrange

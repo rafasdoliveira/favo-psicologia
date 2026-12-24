@@ -21,6 +21,8 @@ export const APPOINTMENT_MESSAGES = {
     `Serão criados ${count} atendimentos, de ${formatDateBr(first)} a ${formatDateBr(last)}.`,
   scope: 'Escolha se a mudança vale para este ou para os seguintes.',
   alreadyCancelled: 'Este atendimento foi cancelado e não pode ser alterado.',
+  revision: 'Recarregue a página e tente de novo.',
+  outdated: 'Este atendimento foi alterado em outra aba ou aparelho. Confira os dados atuais antes de salvar de novo.',
   updated: (count: number) => (count === 1 ? 'Atendimento atualizado.' : `${count} atendimentos atualizados.`),
   cancelled: (count: number) => (count === 1 ? 'Atendimento cancelado.' : `${count} atendimentos cancelados.`),
   emptyWeek: 'Nenhum atendimento nesta semana.',
@@ -252,6 +254,8 @@ export const appointmentChangeSchema = z.object({
   type,
   notes: notesText.nullable().transform(trimmedNotes).refine(notesFit, { error: APPOINTMENT_MESSAGES.notes }),
   scope: changeScope,
+  /** The one of the appointment as it was opened: a newer one refuses the change (#44). */
+  revision: z.int({ error: APPOINTMENT_MESSAGES.revision }).min(1, { error: APPOINTMENT_MESSAGES.revision }),
   allowOverlap: z.boolean().default(false),
 })
 
@@ -300,11 +304,13 @@ export interface Appointment {
   /** The day it was paid (YYYY-MM-DD); kept when a paid appointment is cancelled. */
   paidOn: string | null
   notes: string | null
+  /** Goes up at each change of the date, time, duration, type or notes; the fee and the payment leave it. */
+  revision: number
   /** The progress note of the session; null when there is none, or it belongs to someone else (SPEC-011). */
   progressNoteId: string | null
 }
 
-export type AppointmentSummary = Omit<Appointment, 'notes' | 'progressNoteId'>
+export type AppointmentSummary = Omit<Appointment, 'notes' | 'revision' | 'progressNoteId'>
 
 export interface AppointmentList {
   appointments: AppointmentSummary[]

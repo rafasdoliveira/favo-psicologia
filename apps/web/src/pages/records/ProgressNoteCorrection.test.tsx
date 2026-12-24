@@ -166,6 +166,7 @@ describe('progress note correction', () => {
         const cancelled: Appointment = {
           ...appointment('2026-12-08T17:00:00.000Z', { id: APPOINTMENT_ID, patientId: 'p2', status: 'cancelled' }),
           notes: null,
+          revision: 1,
           progressNoteId: 'n9',
         }
         vi.spyOn(appointmentsApi, 'get').mockResolvedValue(cancelled)

@@ -17,7 +17,7 @@ import { appointment } from './schedule/fixtures'
 import { SchedulePage } from './schedule/SchedulePage'
 import { OFFLINE } from './schedule/test-support'
 
-const SESSION: Appointment = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1' }), notes: null, progressNoteId: null }
+const SESSION: Appointment = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1' }), notes: null, revision: 1, progressNoteId: null }
 
 /** The read that fails until the connection is back, and then answers. */
 const patients = {
