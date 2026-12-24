@@ -6,10 +6,10 @@ import { ApiRequestError, appointmentsApi } from '@/lib/api'
 import { appointment } from './fixtures'
 import { click, FAILURES, fill, openAppointment, type User } from './test-support'
 
-const ONE: Appointment = { ...appointment('2027-01-06T17:00:00.000Z', { id: 'a1' }), notes: 'Trazer desenho', progressNoteId: null }
+const ONE: Appointment = { ...appointment('2027-01-06T17:00:00.000Z', { id: 'a1' }), notes: 'Trazer desenho', revision: 1, progressNoteId: null }
 const OF_SERIES: Appointment = { ...ONE, seriesId: 's1' }
 /** What the form sends when nothing is changed. */
-const UNCHANGED = { date: '2027-01-06', time: '14:00', durationMinutes: 50, type: 'session', notes: 'Trazer desenho', scope: 'this', allowOverlap: false }
+const UNCHANGED = { date: '2027-01-06', time: '14:00', durationMinutes: 50, type: 'session', notes: 'Trazer desenho', scope: 'this', revision: 1, allowOverlap: false }
 
 const CLASH = new ApiRequestError(409, APPOINTMENT_MESSAGES.overlap, {
   message: APPOINTMENT_MESSAGES.overlap,
@@ -170,6 +170,123 @@ describe('AppointmentPage changes', () => {
     expect(await screen.findByText(message)).toBeInTheDocument()
     expect(await screen.findByText('Cancelado')).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  describe('#44 · changed in another tab or device since the form was opened', () => {
+    const { outdated } = APPOINTMENT_MESSAGES
+    const NEWER: Appointment = { ...ONE, start: '2027-01-06T19:00:00.000Z', end: '2027-01-06T19:50:00.000Z', notes: 'Sala 2', revision: 2 }
+
+    /** Opens the form, types 15:00 on 2027-01-07 and has the save refused. */
+    async function refusedSave() {
+      const change = vi.spyOn(appointmentsApi, 'change').mockRejectedValueOnce(new ApiRequestError(409, outdated, { message: outdated }))
+      const { user, queryClient } = await openAppointment(ONE)
+      await move(user)
+      vi.spyOn(appointmentsApi, 'get').mockResolvedValue(NEWER)
+      await click(user, 'Salvar')
+      const current = await screen.findByRole('region', { name: 'Dados atuais do atendimento' })
+      return { user, queryClient, change, current }
+    }
+
+    it('#44 · shows the message and the current data, and keeps what was typed', async () => {
+      // Act
+      const { current } = await refusedSave()
+
+      // Assert
+      expect(screen.getByText(outdated)).toBeInTheDocument()
+      expect(within(current).getByText('06/01/2027, 16:00–16:50')).toBeInTheDocument()
+      expect(within(current).getByText('Sala 2')).toBeInTheDocument()
+      expect(screen.getByLabelText('Data')).toHaveValue('07/01/2027')
+      expect(screen.getByLabelText('Horário')).toHaveValue('15:00')
+    })
+
+    it('#44 · saving again, with the current data on the screen, goes over it', async () => {
+      // Arrange
+      const { user, change } = await refusedSave()
+      change.mockResolvedValueOnce({ appointment: NEWER, changed: 1 })
+
+      // Act
+      await click(user, 'Salvar')
+
+      // Assert
+      expect(await screen.findByText('Atendimento atualizado.')).toBeInTheDocument()
+      expect(change).toHaveBeenLastCalledWith('a1', { ...UNCHANGED, date: '2027-01-07', time: '15:00', notes: 'Sala 2', revision: 2 })
+    })
+
+    it('#44 · what was not typed takes the current value, so saving again does not undo it', async () => {
+      // Arrange
+      const change = vi.spyOn(appointmentsApi, 'change').mockRejectedValueOnce(new ApiRequestError(409, outdated, { message: outdated }))
+      const { user } = await openAppointment(OF_SERIES)
+      await click(user, 'Remarcar')
+      fill('Observações', 'Só as observações')
+      await click(user, 'Salvar')
+      vi.spyOn(appointmentsApi, 'get').mockResolvedValue({ ...NEWER, seriesId: 's1' })
+      await click(user, 'Este e os seguintes')
+      await screen.findByRole('region', { name: 'Dados atuais do atendimento' })
+      change.mockResolvedValueOnce({ appointment: NEWER, changed: 7 })
+      await click(user, 'Salvar')
+
+      // Act
+      await click(user, 'Este e os seguintes')
+
+      // Assert
+      expect(await screen.findByText('7 atendimentos atualizados.')).toBeInTheDocument()
+      expect(change).toHaveBeenLastCalledWith('a1', { ...UNCHANGED, time: '16:00', notes: 'Só as observações', scope: 'following', revision: 2 })
+    })
+
+    it('#44 · a failure to load the current data offers to try again', async () => {
+      // Arrange
+      vi.spyOn(appointmentsApi, 'change').mockRejectedValueOnce(new ApiRequestError(409, outdated, { message: outdated }))
+      const { user } = await openAppointment(ONE)
+      await move(user)
+      const get = vi.spyOn(appointmentsApi, 'get').mockRejectedValue(new ApiRequestError(400, 'x', { message: 'x' }))
+      await click(user, 'Salvar')
+      const retry = await screen.findByRole('button', { name: 'Tentar novamente' })
+      get.mockResolvedValue(NEWER)
+
+      // Act
+      await user.click(retry)
+
+      // Assert
+      expect(await screen.findByRole('region', { name: 'Dados atuais do atendimento' })).toBeInTheDocument()
+      expect(screen.getByLabelText('Horário')).toHaveValue('15:00')
+    })
+
+    it('#44 · one more change after the current data was shown is refused again', async () => {
+      // Arrange
+      const { user, change, queryClient } = await refusedSave()
+      vi.spyOn(appointmentsApi, 'get').mockResolvedValue({ ...NEWER, revision: 3 })
+      await act(async () => {
+        await queryClient.invalidateQueries()
+        // TanStack Query tells the screen in the next tick
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      })
+      change.mockResolvedValueOnce({ appointment: NEWER, changed: 1 })
+
+      // Act
+      await click(user, 'Salvar')
+
+      // Assert
+      await waitFor(() => expect(change).toHaveBeenLastCalledWith('a1', expect.objectContaining({ revision: 2 })))
+    })
+
+    it('#44 · the appointment loaded again behind the form does not make it look up to date', async () => {
+      // Arrange
+      const change = vi.spyOn(appointmentsApi, 'change').mockResolvedValue({ appointment: ONE, changed: 1 })
+      const { user, queryClient } = await openAppointment(ONE)
+      await move(user)
+      vi.spyOn(appointmentsApi, 'get').mockResolvedValue(NEWER)
+      await act(async () => {
+        await queryClient.invalidateQueries()
+        // TanStack Query tells the screen in the next tick
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      })
+
+      // Act
+      await click(user, 'Salvar')
+
+      // Assert
+      await waitFor(() => expect(change).toHaveBeenCalledWith('a1', expect.objectContaining({ revision: 1 })))
+    })
   })
 
   it('AC-10 · shows the message under an invalid field and sends nothing', async () => {

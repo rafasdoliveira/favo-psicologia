@@ -21,7 +21,7 @@ function useSaveAppointment<T>(id: string, save: (value: T) => Promise<Appointme
       return queryClient.invalidateQueries({ queryKey: appointmentKeys.all, predicate: (query) => query.queryKey[2] !== id })
     },
     onError: (error) => {
-      // Cancelled or paid meanwhile, in another tab or device: what is on the screen is out of date
+      // Changed, cancelled or paid meanwhile, in another tab or device: what is on the screen is out of date
       if (error instanceof ApiRequestError && error.status === 409 && !error.body.conflicts) {
         void queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
       }

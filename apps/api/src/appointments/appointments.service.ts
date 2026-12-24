@@ -39,6 +39,11 @@ type AppointmentWithNote = Prisma.AppointmentGetPayload<{ include: typeof WITH_N
 
 /** A change of a whole series, up to 104 sessions, is one transaction: more than Prisma's 5 seconds on a slow database. */
 const CHANGE_TIMEOUT_MS = 20_000
+/** Reading the series again is enough unless its sessions keep being changed at the same moment. */
+const CHANGE_ATTEMPTS = 3
+
+/** Rolls a change of a series back, to read it again. */
+class FollowingChanged extends Error {}
 
 interface Session {
   start: Date
@@ -105,8 +110,17 @@ export class AppointmentsService {
 
   /** Changes one appointment, or it and the following ones of its series (SPEC-006, AC-1 to AC-4). */
   async change(auth: AuthContext, id: string, data: AppointmentChangeData): Promise<AppointmentChanged> {
-    const { accountId } = auth
+    for (let attempt = 1; attempt <= CHANGE_ATTEMPTS; attempt++) {
+      const changed = await this.tryChange(auth.accountId, id, data)
+      if (changed !== null) return { appointment: await this.get(auth, id), changed }
+    }
+    throw outdated()
+  }
+
+  /** How many were changed; null, with nothing changed, when a following one was changed since it was read (#44). */
+  private async tryChange(accountId: string, id: string, data: AppointmentChangeData): Promise<number | null> {
     const target = await this.findScheduled(accountId, id)
+    if (target.revision !== data.revision) throw outdated()
     const start = saoPauloInstant(data.date, data.time)
     const moved = start.getTime() !== target.startsAt.getTime()
     const resized = data.durationMinutes !== target.durationMinutes
@@ -121,7 +135,7 @@ export class AppointmentsService {
     const changes = appointments.map((appointment) => {
       const startsAt = moved ? shiftLike(appointment.startsAt, target.startsAt, start) : appointment.startsAt
       const durationMinutes = resized ? data.durationMinutes : appointment.durationMinutes
-      return { id: appointment.id, startsAt, endsAt: new Date(startsAt.getTime() + durationMinutes * 60_000), durationMinutes, ...details }
+      return { id: appointment.id, revision: appointment.revision, startsAt, endsAt: new Date(startsAt.getTime() + durationMinutes * 60_000), durationMinutes, ...details }
     })
     if (!data.allowOverlap && (moved || resized)) {
       await this.rejectClashes(
@@ -131,20 +145,29 @@ export class AppointmentsService {
       )
     }
 
-    const changed = await this.prisma.$transaction(
+    return this.prisma.$transaction(
       async (tx) => {
         let count = 0
-        for (const { id: changeId, ...values } of changes) {
-          // An appointment cancelled since it was read is not changed (AC-7, AC-8)
-          const result = await tx.appointment.updateMany({ where: { id: changeId, accountId, status: 'scheduled' }, data: values })
-          if (changeId === target.id && result.count === 0) throw alreadyCancelled()
+        for (const { id: changeId, revision, ...values } of changes) {
+          // One cancelled since it was read is not changed (AC-7, AC-8), and one changed since then is not overwritten
+          const result = await tx.appointment.updateMany({
+            where: { id: changeId, accountId, status: 'scheduled', revision },
+            data: { ...values, ...(differs ? { revision: { increment: 1 } } : {}) },
+          })
+          if (result.count === 0) {
+            const cancelled = await tx.appointment.count({ where: { id: changeId, accountId, status: 'cancelled' } })
+            if (changeId === target.id) throw cancelled ? alreadyCancelled() : outdated()
+            if (!cancelled) throw new FollowingChanged()
+          }
           count += result.count
         }
         return count
       },
       { timeout: CHANGE_TIMEOUT_MS },
-    )
-    return { appointment: await this.get(auth, target.id), changed }
+    ).catch((error: unknown) => {
+      if (error instanceof FollowingChanged) return null
+      throw error
+    })
   }
 
   /** Cancels one appointment, or it and the following ones of its series; nothing is deleted (SPEC-006, AC-5). */
@@ -181,7 +204,7 @@ export class AppointmentsService {
     if (!target.seriesId) return []
     return this.prisma.appointment.findMany({
       where: followingOf(target, target.seriesId),
-      select: { id: true, startsAt: true, durationMinutes: true },
+      select: { id: true, revision: true, startsAt: true, durationMinutes: true },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
     })
   }
@@ -234,9 +257,13 @@ function alreadyCancelled() {
   return new ConflictException({ message: APPOINTMENT_MESSAGES.alreadyCancelled })
 }
 
+function outdated() {
+  return new ConflictException({ message: APPOINTMENT_MESSAGES.outdated })
+}
+
 function toResponse(appointment: AppointmentWithNote, userId: string): AppointmentResponse {
-  const { notes, progressNote } = appointment
-  return { ...toSummary(appointment), notes, progressNoteId: progressNote?.psychologistId === userId ? progressNote.id : null }
+  const { notes, revision, progressNote } = appointment
+  return { ...toSummary(appointment), notes, revision, progressNoteId: progressNote?.psychologistId === userId ? progressNote.id : null }
 }
 
 function shownName(appointment: Pick<StoredAppointment, 'patient'>) {

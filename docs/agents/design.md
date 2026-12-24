@@ -97,6 +97,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 - `noValidate`, with the schema of `packages/shared` on submit: each message under its field and a `FormAlert` before the button. What was typed stays after an error, except the password
 - While saving, the button is disabled and says what is happening ("Salvando...", "Enviando...")
 - After saving, she goes to what was saved, and `notifySuccess` confirms it in a toast, called before leaving the page: the toaster belongs to the whole app, so it stays across pages and a reload never shows it again. An information or a warning that needs nothing typed, such as having signed out or a session that expired, is a toast too (`notifyInfo`, `notifyWarning`). An error never goes to a toast: it stays next to the form, until she reads it. A toast stays 5 s, or 8 s for a message over six words and for every warning, which often shows as she comes back to the tab. `dismissNotices` takes it away when what it talks about leaves the screen (another page of a list, week or day), when a new action starts (it would read as its result) and when the session ends; a long text to write uses `useUnsavedChanges`
+- A save refused because the data was changed in another tab or device (409) keeps what was typed, gives the untouched fields their current value and shows the current data next to the buttons, as in `RescheduleForm` (#44). The clinical record still asks to copy the text and reload the page
 
 ## States of a screen
 

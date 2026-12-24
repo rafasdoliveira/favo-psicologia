@@ -1,12 +1,12 @@
 import { useId, type ReactNode } from 'react'
 import { APPOINTMENT_MESSAGES, APPOINTMENT_TYPE_LABELS, APPOINTMENT_TYPES, AUTH_MESSAGES, formatDateBr, saoPauloParts } from '@favo/shared'
-import type { AppointmentConflict, AppointmentType, ChangeScope } from '@favo/shared'
+import type { Appointment, AppointmentConflict, AppointmentType, ChangeScope } from '@favo/shared'
 import { TextField } from '@/components/auth/TextField'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Button, Label, Textarea } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
 import { ApiRequestError } from '@/lib/api'
-import { dateAndTimeRange } from './format'
+import { dateAndTimeRange, timeRange, typeLabel } from './format'
 
 /** Message of each field, by its name in the API. */
 export type Fields = Record<string, string>
@@ -101,6 +101,27 @@ export function SessionFields({ form, fields, onChange, children, last }: Readon
           <Textarea {...props} value={form.notes} onChange={(event) => onChange({ notes: event.target.value })} rows={3} />
         )}
       </ChoiceField>
+    </>
+  )
+}
+
+/** One line of a `dl`. */
+export function Item({ label, value }: Readonly<{ label: string; value: string }>) {
+  return (
+    <div>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="whitespace-pre-line break-words text-ink">{value}</dd>
+    </div>
+  )
+}
+
+/** When the session is, its type and its duration, in a `dl`. */
+export function SessionItems({ appointment }: Readonly<{ appointment: Appointment }>) {
+  return (
+    <>
+      <Item label="Data e horário" value={`${formatDateBr(saoPauloParts(appointment.start).date)}, ${timeRange(appointment)}`} />
+      <Item label="Tipo" value={typeLabel(appointment)} />
+      <Item label="Duração" value={`${appointment.durationMinutes} minutos`} />
     </>
   )
 }

@@ -442,7 +442,7 @@ describe('progress notes', () => {
       [
         'rescheduled',
         (owner: Psychologist, id: string) =>
-          owner.change(id, { date: daysAgo(-3), time: '10:00', durationMinutes: 50, type: 'session', notes: null, scope: 'this' }),
+          owner.change(id, { date: daysAgo(-3), time: '10:00', durationMinutes: 50, type: 'session', notes: null, revision: 1, scope: 'this' }),
       ],
       ['cancelled', (owner: Psychologist, id: string) => owner.cancel(id, { scope: 'this' })],
     ])('AC-17 · the note stays as it is when its appointment is %s', async (_, act) => {

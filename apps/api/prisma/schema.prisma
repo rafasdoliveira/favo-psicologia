@@ -207,6 +207,8 @@ model Appointment {
   type            String
   /// Clinical content: read only by the psychologist, never logged
   notes           String?
+  /// Goes up at each change of what the reschedule form sends, so an outdated form never undoes a newer one
+  revision        Int       @default(1)
   /// scheduled or cancelled (SPEC-006)
   status          String    @default("scheduled")
   cancelledAt     DateTime? @map("cancelled_at") @db.Timestamptz

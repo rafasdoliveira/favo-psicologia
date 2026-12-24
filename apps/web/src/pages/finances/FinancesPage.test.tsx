@@ -338,7 +338,7 @@ describe('FinancesPage', () => {
 
   it('AC-17 · an appointment paid in its page is already paid when going back', async () => {
     // Arrange
-    const unpaid = { ...appointment('2026-12-10T17:00:00.000Z', { id: 'a1', fee: '200.00' }), notes: null, progressNoteId: null }
+    const unpaid = { ...appointment('2026-12-10T17:00:00.000Z', { id: 'a1', fee: '200.00' }), notes: null, revision: 1, progressNoteId: null }
     const paid = { ...unpaid, paymentStatus: 'paid' as const, paidOn: '2026-12-16' }
     vi.spyOn(appointmentsApi, 'get').mockResolvedValue(unpaid)
     vi.spyOn(billingApi, 'list').mockResolvedValue(billingList([billed(unpaid.start, { id: 'a1' })]))

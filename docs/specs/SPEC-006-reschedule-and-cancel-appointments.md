@@ -92,7 +92,7 @@ Branch `39-reschedule-and-cancel-appointments` (#39). API in `apps/api/test/appo
 | AC-7 | e2e · AC-7 (3, also two cancellations at once); web · AC-7 (3) | ✅ |
 | AC-8 | e2e · AC-8 (2) | ✅ |
 | AC-9 | e2e · AC-9 (6) | ✅ |
-| AC-10 | e2e · AC-10 (4); shared · AC-10 (7); web · AC-10 | ✅ |
+| AC-10 | e2e · AC-10 (4); shared · AC-10 (8); web · AC-10 | ✅ |
 | AC-11 | e2e · AC-11 (2); web · AC-11 (2) | ✅ |
 | AC-12 | e2e · AC-12; shared · AC-12 | ✅ |
 | AC-13 | e2e · AC-13 (2) | ✅ |
@@ -105,5 +105,6 @@ Notes:
 - The clash is checked only when the date, the time or the duration changes, and the appointments being moved do not clash with one another.
 - A change must carry every field: one left out answers 400 instead of going back to a default or erasing the notes.
 - "Este e os seguintes" without any change from the opened appointment updates and counts only that one.
-- Accepted limits: the sessions moved together are not checked against one another at their new times; and a form left open compares with the appointment as it is when saved, not as it was when opened (#44).
+- Accepted limits: the sessions moved together are not checked against one another at their new times.
+- A form left open while the appointment is changed elsewhere (#44): the change carries the `revision` that was opened, and the API answers 409 "Este atendimento foi alterado em outra aba ou aparelho. Confira os dados atuais antes de salvar de novo." without changing anything. The screen shows the current data, keeps what was typed and gives the other fields their current value; saving again goes over it. A following session changed at the same moment is read again instead of overwritten. A save whose answer was lost in the network is also refused as out of date when repeated. The fee and the payment do not count as a change, as the form does not send them. e2e and web · #44.
 - Appointment dates go from 1900 to 2100: a year typed by halves (0202) answered 500.

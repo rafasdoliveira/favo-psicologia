@@ -232,7 +232,7 @@ describe('appointmentListQuerySchema', () => {
 })
 
 describe('SPEC-006 · changes', () => {
-  const CHANGE = { date: '2026-12-16', time: '14:00', durationMinutes: 50, type: 'session', notes: null, scope: 'this' }
+  const CHANGE = { date: '2026-12-16', time: '14:00', durationMinutes: 50, type: 'session', notes: null, scope: 'this', revision: 1 }
 
   it('AC-2 · moves a session by the same difference of date and time as another', () => {
     // Act
@@ -255,6 +255,7 @@ describe('SPEC-006 · changes', () => {
     ['type', APPOINTMENT_MESSAGES.type],
     ['notes', APPOINTMENT_MESSAGES.notes],
     ['scope', APPOINTMENT_MESSAGES.scope],
+    ['revision', APPOINTMENT_MESSAGES.revision],
   ])('AC-10 · refuses a change without %s instead of filling it in', (field, message) => {
     // Arrange
     const change = { ...CHANGE, [field]: undefined }
