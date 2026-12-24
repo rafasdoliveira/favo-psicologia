@@ -103,6 +103,21 @@ describe('anamnesis versions', () => {
       expect(anamnesesApi.correct).not.toHaveBeenCalled()
     })
 
+    it('#170 · announces the refusal again when it is the same', async () => {
+      // Arrange
+      const { user } = await open('?edit=1')
+      type(COMPLAINT, ' ')
+      await user.click(button('Salvar correção'))
+      const first = screen.getByRole('alert')
+
+      // Act
+      await user.click(button('Salvar correção'))
+
+      // Assert
+      expect(first).not.toBeInTheDocument()
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+    })
+
     it.each([
       ['AC-3 · without changes', refused(400, ANAMNESIS_MESSAGES.unchanged), ANAMNESIS_MESSAGES.unchanged],
       ['AC-5 · corrected in another tab', refused(409, ANAMNESIS_MESSAGES.outdated), ANAMNESIS_MESSAGES.outdated],

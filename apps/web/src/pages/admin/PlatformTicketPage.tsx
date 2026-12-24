@@ -139,7 +139,7 @@ function TicketView({ ticket }: Readonly<{ ticket: PlatformTicket }>) {
                 </fieldset>
               </form>
             )}
-            {formError && <FormAlert>{formError}</FormAlert>}
+            {formError && <FormAlert form="answer">{formError}</FormAlert>}
             <div className="flex flex-wrap gap-2">
               {status === 'open' && (
                 <Button type="submit" form="answer" disabled={busy}>

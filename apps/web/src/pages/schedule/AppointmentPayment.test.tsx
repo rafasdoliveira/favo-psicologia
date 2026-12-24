@@ -1,7 +1,7 @@
 import { AUTH_MESSAGES, PAYMENT_MESSAGES } from '@favo/shared'
 import type { Appointment } from '@favo/shared'
 import { onlineManager } from '@tanstack/react-query'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi } from '@/lib/api'
 import { findToast } from '@/test/toast'
@@ -113,6 +113,33 @@ describe('AppointmentPage fee and payment', () => {
     expect(await screen.findByText(message)).toBeInTheDocument()
     expect(await screen.findByText('Pago em 14/12/2026')).toBeInTheDocument()
     expect(screen.queryByLabelText('Valor (R$)')).not.toBeInTheDocument()
+  })
+
+  it('#170 · the refusal that closes the form gets the focus', async () => {
+    // Arrange
+    const message = PAYMENT_MESSAGES.undoToChangeFee
+    vi.spyOn(appointmentsApi, 'changeFee').mockRejectedValue(new ApiRequestError(409, message, { message }))
+    const { user } = await openAppointment(PENDING)
+    await click(user, 'Alterar valor')
+
+    // Act
+    await click(user, 'Salvar valor')
+
+    // Assert
+    expect(await screen.findByText(message)).toHaveFocus()
+  })
+
+  it.each(['Salvar valor', 'Voltar sem salvar'])('#170 · "%s" closes the form and leaves the focus on the title', async (action) => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'changeFee').mockResolvedValue({ appointment: PENDING, changed: 1 })
+    const { user } = await openAppointment(PENDING)
+    await click(user, 'Alterar valor')
+
+    // Act
+    await click(user, action)
+
+    // Assert
+    await waitFor(() => expect(screen.getByRole('heading', { name: PENDING.patientName })).toHaveFocus())
   })
 
   it('AC-8 · "Marcar como pago" asks the date, with today, before sending', async () => {

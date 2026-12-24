@@ -81,6 +81,34 @@ describe('SignUpPage', () => {
     expect(signUp).not.toHaveBeenCalled()
   })
 
+  it('#170 · announces the refusal again when it is the same', async () => {
+    // Arrange
+    const { user } = renderPage()
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+    const first = screen.getByRole('alert')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+
+    // Assert
+    expect(first).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+  })
+
+  it('#170 · the answer that takes the place of the form gets the focus', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'signUp').mockResolvedValue({ message: AUTH_MESSAGES.signUpSent('ana.souza@exemplo.com') })
+    const { user } = renderPage()
+    await fillIn(user)
+    await user.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+
+    // Assert
+    expect(await screen.findByText(AUTH_MESSAGES.signUpSent('ana.souza@exemplo.com'))).toHaveFocus()
+  })
+
   it('AC-11 · shows under each field the messages the API answered with 400', async () => {
     // Arrange
     vi.spyOn(authApi, 'signUp').mockRejectedValue(

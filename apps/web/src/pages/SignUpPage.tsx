@@ -58,7 +58,7 @@ export function SignUpPage() {
     return (
       <AuthLayout title="Criar conta">
         <div className="space-y-4">
-          <Notice>{sent}</Notice>
+          <Notice takesFocus>{sent}</Notice>
           <p className="text-sm text-muted">
             Não recebeu?{' '}
             <Link to="/resend-confirmation" className="text-primary hover:underline">

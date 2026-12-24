@@ -32,6 +32,19 @@ describe('ForgotPasswordPage', () => {
     expect(forgot).toHaveBeenCalledWith(EMAIL)
   })
 
+  it('#170 · the answer that takes the place of the form gets the focus', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'forgotPassword').mockResolvedValue({ message: PASSWORD_RESET_MESSAGES.sent(EMAIL) })
+    const { user } = renderPage()
+    await user.type(screen.getByLabelText('E-mail'), EMAIL)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Enviar link' }))
+
+    // Assert
+    expect(await screen.findByText(PASSWORD_RESET_MESSAGES.sent(EMAIL))).toHaveFocus()
+  })
+
   it('shows the message of an invalid e-mail without calling the API', async () => {
     // Arrange
     const forgot = vi.spyOn(authApi, 'forgotPassword')

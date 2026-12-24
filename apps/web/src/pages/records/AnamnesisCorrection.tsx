@@ -19,7 +19,7 @@ export function AnamnesisCorrection({ patientId, anamnesis, onCorrected }: Reado
   const correct = useCorrectAnamnesis(patientId)
   const form = useRef<HTMLFormElement>(null)
   const [refusals, setRefusals] = useState(0)
-  const { answers, change, errors, formError, submit } = useAnamnesisAnswers(anamnesis, () => setRefusals((count) => count + 1))
+  const { answers, change, errors, formError, attempt, submit } = useAnamnesisAnswers(anamnesis, () => setRefusals((count) => count + 1))
 
   // The page is long: the first answer refused may be far from the button
   useEffect(() => {
@@ -53,7 +53,7 @@ export function AnamnesisCorrection({ patientId, anamnesis, onCorrected }: Reado
           </div>
         </fieldset>
       ))}
-      {alert && <FormAlert>{alert}</FormAlert>}
+      {alert && <FormAlert key={attempt}>{alert}</FormAlert>}
       <div className="flex flex-wrap items-center gap-4">
         <Button type="button" disabled={correct.isPending} onClick={() => void save()}>
           Salvar correção

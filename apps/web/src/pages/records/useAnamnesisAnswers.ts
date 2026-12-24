@@ -32,6 +32,8 @@ export function useAnamnesisAnswers(anamnesis: Anamnesis, onError: (first: Anamn
   const [revision, setRevision] = useState(anamnesis.revision)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState('')
+  // The buttons save without submitting the form: the key of the alert, for each refusal to be announced
+  const [attempt, setAttempt] = useState(0)
 
   const unsaved = !sameAnswers(answers, stored)
   useUnsavedChanges(unsaved, LEAVE)
@@ -55,6 +57,7 @@ export function useAnamnesisAnswers(anamnesis: Anamnesis, onError: (first: Anamn
 
   /** True when the answers were stored and the page is still open, to go on from here. */
   const submit = async <Data>(check: (sent: SentAnswers) => ValidationResult<Data>, send: (data: Data) => Promise<Anamnesis>) => {
+    setAttempt((count) => count + 1)
     setFormError('')
     setErrors({})
     const result = check({ revision, answers })
@@ -80,5 +83,5 @@ export function useAnamnesisAnswers(anamnesis: Anamnesis, onError: (first: Anamn
     if (errors[id]) setErrors(Object.fromEntries(Object.entries(errors).filter(([key]) => key !== id)))
   }
 
-  return { answers, change, errors, formError, unsaved, submit }
+  return { answers, change, errors, formError, attempt, unsaved, submit }
 }

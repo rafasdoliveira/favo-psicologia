@@ -236,6 +236,20 @@ describe('support tickets of the platform', () => {
       expect(platformTicketsApi.answer).not.toHaveBeenCalled()
     })
 
+    it('#170 · announces the refusal again when it is the same', async () => {
+      // Arrange
+      const { user } = await openTicket(OPEN_TICKET)
+      await user.click(button('Enviar resposta'))
+      const first = screen.getByRole('alert')
+
+      // Act
+      await user.click(button('Enviar resposta'))
+
+      // Assert
+      expect(first).not.toBeInTheDocument()
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+    })
+
     it('AC-7 · an answer over the limit shows the message under the field and keeps it', async () => {
       // Arrange
       const { user } = await openTicket(OPEN_TICKET)

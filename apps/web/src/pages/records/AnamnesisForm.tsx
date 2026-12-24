@@ -54,7 +54,7 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
 
   const open = (target: number) => setParams({ section: String(target) })
 
-  const { answers, change, errors, formError, unsaved, submit } = useAnamnesisAnswers(anamnesis, (first) => {
+  const { answers, change, errors, formError, attempt, unsaved, submit } = useAnamnesisAnswers(anamnesis, (first) => {
     if (sectionOf(first) !== number) open(sectionOf(first))
   })
   const submitSection = (finish = false) =>
@@ -95,9 +95,9 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
         </ol>
       </nav>
 
-      {formError && <FormAlert>{formError}</FormAlert>}
+      {formError && <FormAlert key={attempt}>{formError}</FormAlert>}
       {missing.length > 0 && (
-        <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
+        <div key={attempt} role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
           {ANAMNESIS_MESSAGES.missing}
           <ul className="list-disc pl-5">
             {missing.map((question) => (

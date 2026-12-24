@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   APPOINTMENT_MESSAGES,
@@ -78,23 +78,33 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
   const busy = cancel.isPending || undo.isPending
   const [open, setOpen] = useState<'reschedule' | 'fee' | 'payment' | null>(null)
   const [error, setError] = useState('')
+  // The form that had the focus closed with the refusal
+  const [closedByError, setClosedByError] = useState(false)
+  const title = useRef<HTMLHeadingElement>(null)
 
   // A confirmation left on the screen would read as the result of the new action
   const clearMessages = () => {
     dismissNotices()
     setError('')
+    setClosedByError(false)
   }
 
   const openForm = (form: typeof open) => {
     clearMessages()
     setOpen(form)
   }
+  const closeForm = () => {
+    setOpen(null)
+    // The form that had the focus is gone
+    title.current?.focus()
+  }
   const saved = (message: string) => {
     notifySuccess(message)
-    setOpen(null)
+    closeForm()
   }
   const refused = (message: string) => {
     setError(message)
+    setClosedByError(true)
     setOpen(null)
   }
   const showFailure = (failure: unknown) => {
@@ -118,15 +128,17 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
   return (
     <div className="space-y-4">
       {backLink}
-      <h1 className="break-words text-xl font-semibold text-ink">{appointment.patientName}</h1>
-      {error && <FormAlert>{error}</FormAlert>}
+      <h1 ref={title} tabIndex={-1} className="break-words text-xl font-semibold text-ink focus:outline-none">
+        {appointment.patientName}
+      </h1>
+      {error && <FormAlert takesFocus={closedByError}>{error}</FormAlert>}
       {open === 'reschedule' ? (
         <RescheduleForm
           appointment={appointment}
           loadCurrent={loadCurrent}
           onSaved={(changed) => saved(APPOINTMENT_MESSAGES.updated(changed))}
           onCancelledMeanwhile={refused}
-          onClose={() => setOpen(null)}
+          onClose={closeForm}
         />
       ) : (
         <>
@@ -143,7 +155,7 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
               appointment={appointment}
               onSaved={(changed) => saved(PAYMENT_MESSAGES.feeUpdated(changed))}
               onRefused={refused}
-              onClose={() => setOpen(null)}
+              onClose={closeForm}
             />
           )}
           {open === 'payment' && (
@@ -151,7 +163,7 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
               appointment={appointment}
               onSaved={() => saved(PAYMENT_MESSAGES.paid)}
               onRefused={refused}
-              onClose={() => setOpen(null)}
+              onClose={closeForm}
             />
           )}
           {open === null && appointment.status === 'scheduled' && (
