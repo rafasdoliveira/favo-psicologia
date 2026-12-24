@@ -24,6 +24,7 @@ export function ResetPasswordPage() {
 
   const refuse = (errors: Fields) => {
     setFields(errors)
+    setFormError(AUTH_MESSAGES.invalidData)
     setPassword('')
     setConfirmation('')
   }
@@ -32,7 +33,11 @@ export function ResetPasswordPage() {
     event.preventDefault()
     setFormError('')
     const result = validate(resetPasswordSchema, { token, password, confirmation })
-    if (!result.success) return refuse(result.fields)
+    if (!result.success) {
+      // The token has no field to fix: what came in the link is not one
+      if (result.fields.token) return setLinkError(PASSWORD_RESET_MESSAGES.linkInvalid)
+      return refuse(result.fields)
+    }
     setFields({})
     reset.mutate(result.data, {
       onSuccess: (response) => {

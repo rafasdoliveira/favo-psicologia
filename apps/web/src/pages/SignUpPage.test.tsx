@@ -72,6 +72,7 @@ describe('SignUpPage', () => {
     expect(screen.getByLabelText('CRP')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.crp)
     expect(screen.getByLabelText('E-mail')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.email)
     expect(screen.getByLabelText('Senha')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.password)
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
     expect(screen.getByText(SIGN_UP_MESSAGES.acceptedTerms)).toBeInTheDocument()
     expect(screen.getByLabelText('Nome completo')).toHaveValue('Al')
     expect(screen.getByLabelText('CRP')).toHaveValue('25/1234')
@@ -94,6 +95,7 @@ describe('SignUpPage', () => {
 
     // Assert
     expect(await screen.findByLabelText('E-mail')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.email)
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
     expect(screen.getByLabelText('Senha')).toHaveValue('')
   })
 
@@ -111,6 +113,7 @@ describe('SignUpPage', () => {
 
     // Assert
     expect(await screen.findByLabelText('CRP')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.crpTaken)
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
   })
 
   it('AC-12 · shows that there were too many attempts', async () => {

@@ -7,6 +7,7 @@ import { TextField } from '@/components/auth/TextField'
 import { Button, Checkbox } from '@/components/ui/index'
 import { useSignUp } from '@/hooks/mutations/useSignUp'
 import { ApiRequestError } from '@/lib/api'
+import { cn } from '@/lib/utils'
 
 const EMPTY = { name: '', crp: '', email: '', password: '' }
 
@@ -24,6 +25,11 @@ export function SignUpPage() {
 
   const showInvalid = (fields: Record<string, string>) => {
     setErrors(fields)
+    setFormError(AUTH_MESSAGES.invalidData)
+  }
+
+  const refuse = (fields: Record<string, string>) => {
+    showInvalid(fields)
     setValues((current) => ({ ...current, password: '' }))
   }
 
@@ -33,7 +39,7 @@ export function SignUpPage() {
     const input = { ...values, acceptedTerms }
     const result = validate(signUpSchema, input)
     if (!result.success) {
-      showInvalid(result.fields)
+      refuse(result.fields)
       return
     }
     setErrors({})
@@ -41,8 +47,8 @@ export function SignUpPage() {
       onSuccess: (response) => setSent(response.message),
       onError: (error) => {
         if (!(error instanceof ApiRequestError)) return setFormError(AUTH_MESSAGES.unexpected)
-        if (error.status === 400 && Object.keys(error.fields).length) return showInvalid(error.fields)
-        if (Object.keys(error.fields).length) return setErrors(error.fields)
+        if (error.status === 400 && Object.keys(error.fields).length) return refuse(error.fields)
+        if (Object.keys(error.fields).length) return showInvalid(error.fields)
         setFormError(error.message)
       },
     })
@@ -87,7 +93,7 @@ export function SignUpPage() {
               onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
               aria-describedby={errors.acceptedTerms ? `${termsId}-error` : undefined}
               aria-invalid={errors.acceptedTerms ? true : undefined}
-              className="mt-0.5"
+              className={cn('mt-0.5', errors.acceptedTerms && 'border-danger')}
             />
             <label htmlFor={termsId} className="text-sm text-body">
               Li e aceito os{' '}

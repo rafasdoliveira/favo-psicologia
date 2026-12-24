@@ -83,6 +83,20 @@ describe('ResetPasswordPage', () => {
     expect(screen.getByRole('link', { name: 'Pedir novo link' })).toBeInTheDocument()
   })
 
+  it('AC-7 · shows that a link with a mangled token is not valid, instead of asking to fix the fields', async () => {
+    // Arrange
+    const reset = vi.spyOn(authApi, 'resetPassword')
+    const { user } = renderPage(`/reset-password?token=${'a'.repeat(513)}`)
+
+    // Act
+    await typePasswords(user, NEW_PASSWORD)
+
+    // Assert
+    expect(screen.getByRole('alert')).toHaveTextContent(PASSWORD_RESET_MESSAGES.linkInvalid)
+    expect(screen.getByRole('link', { name: 'Pedir novo link' })).toBeInTheDocument()
+    expect(reset).not.toHaveBeenCalled()
+  })
+
   it('AC-8 · shows the password rule and clears both fields, without calling the API', async () => {
     // Arrange
     const reset = vi.spyOn(authApi, 'resetPassword')
@@ -93,6 +107,7 @@ describe('ResetPasswordPage', () => {
 
     // Assert
     expect(screen.getByLabelText('Nova senha')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.password)
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
     expect(screen.getByLabelText('Nova senha')).toHaveValue('')
     expect(screen.getByLabelText('Repita a nova senha')).toHaveValue('')
     expect(reset).not.toHaveBeenCalled()
@@ -108,6 +123,7 @@ describe('ResetPasswordPage', () => {
 
     // Assert
     expect(screen.getByLabelText('Repita a nova senha')).toHaveAccessibleDescription(PASSWORD_RESET_MESSAGES.mismatch)
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
     expect(screen.getByLabelText('Nova senha')).toHaveValue('')
     expect(reset).not.toHaveBeenCalled()
   })
@@ -127,6 +143,7 @@ describe('ResetPasswordPage', () => {
 
     // Assert
     expect(await screen.findByLabelText('Nova senha')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.password)
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
     expect(screen.getByLabelText('Nova senha')).toHaveValue('')
   })
 

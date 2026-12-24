@@ -1,4 +1,4 @@
-import { PASSWORD_RESET_MESSAGES, SIGN_UP_MESSAGES, TOO_MANY_ATTEMPTS } from '@favo/shared'
+import { AUTH_MESSAGES, PASSWORD_RESET_MESSAGES, SIGN_UP_MESSAGES, TOO_MANY_ATTEMPTS } from '@favo/shared'
 import { screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, authApi } from '@/lib/api'
@@ -43,7 +43,24 @@ describe('ForgotPasswordPage', () => {
 
     // Assert
     expect(screen.getByLabelText('E-mail')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.email)
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
     expect(forgot).not.toHaveBeenCalled()
+  })
+
+  it('shows under the e-mail the message the API answered with 400', async () => {
+    // Arrange
+    vi.spyOn(authApi, 'forgotPassword').mockRejectedValue(
+      new ApiRequestError(400, AUTH_MESSAGES.invalidData, { message: AUTH_MESSAGES.invalidData, fields: { email: SIGN_UP_MESSAGES.email } }),
+    )
+    const { user } = renderPage()
+    await user.type(screen.getByLabelText('E-mail'), EMAIL)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Enviar link' }))
+
+    // Assert
+    expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalidData)
+    expect(screen.getByLabelText('E-mail')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.email)
   })
 
   it('AC-9 · shows that there were too many attempts', async () => {
