@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { AUTH_MESSAGES } from '@favo/shared'
-import { Combobox, matches } from '@/components/ui/combobox'
+import { Combobox, matches, type ComboboxOption } from '@/components/ui/combobox'
 import { Label } from '@/components/ui/index'
 import type { ChoiceOption } from '@/components/ui/select'
 import { usePatientOptions, usePatientQuery } from '@/hooks/queries/usePatients'
@@ -36,10 +36,11 @@ export function PatientPicker(props: Readonly<PatientPickerProps>) {
   const chosen = useChosenPatient(patients, value, picked)
 
   const first = toOptions(patients.data)
+  const near = first.filter((option) => matches(option, search))
   // What the API found for a search before does not stay: Enter would choose who is no longer being looked for
-  const others = toOptions(asked ? found.data : undefined).filter(({ value: id }) => !first.some((option) => option.value === id))
+  const others = toOptions(asked ? found.data : undefined).filter(({ value: id }) => !near.some((option) => option.value === id))
   const known = [...before, ...(chosen ? [chosen] : []), ...first]
-  const searched = [...first.filter(({ label }) => matches(label, search)), ...others]
+  const searched = [...near, ...others]
   const options = inApi ? searched : known
 
   const loading = inApi && (!asked || found.isPending)
@@ -59,7 +60,7 @@ export function PatientPicker(props: Readonly<PatientPickerProps>) {
       listLabel="Pacientes"
       onSearch={setTyped}
       searched={inApi}
-      empty={inApi ? 'Nenhum paciente encontrado. Tente só o primeiro nome ou um sobrenome.' : 'Nenhum paciente encontrado.'}
+      empty="Nenhum paciente encontrado."
       status={inApi ? searchStatus(found, loading) : listStatus(patients, none)}
       announcement={inApi && !loading && !failed && options.length > 0 ? foundText(options.length) : undefined}
       onRetry={failed ? () => void found.refetch() : undefined}
@@ -75,8 +76,9 @@ function useChosenPatient(patients: Patients, value: string, picked: ChoiceOptio
   return missing ? { value, label: known ?? patient.data?.displayName ?? 'Paciente selecionado' } : undefined
 }
 
-function toOptions(list: Patients['data']): ChoiceOption[] {
-  return list?.patients.map((patient) => ({ value: patient.id, label: patient.displayName })) ?? []
+/** Found by the full name too, as in the list of patients, although a social name is the one shown (SPEC-004, AC-5). */
+function toOptions(list: Patients['data']): ComboboxOption[] {
+  return list?.patients.map((patient) => ({ value: patient.id, label: patient.displayName, otherName: patient.name })) ?? []
 }
 
 function hasMore(list: Patients['data']) {

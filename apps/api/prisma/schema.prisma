@@ -151,10 +151,10 @@ model Patient {
   accountId  String   @map("account_id") @db.Uuid
   name       String
   socialName String?  @map("social_name")
-  /// The name shown, lowercase and without accents, to sort the list (AC-4)
+  /// The name shown (the social one, if any), lowercase and without accents, to sort the list (AC-4) and to search (AC-5)
   sortKey    String   @map("sort_key")
-  /// Full and social name, lowercase and without accents, to search (AC-5)
-  searchKey  String   @map("search_key")
+  /// Full name, lowercase and without accents, to search (AC-5)
+  nameKey    String   @map("name_key")
   birthDate  DateTime @map("birth_date") @db.Date
   /// Digits only, with the area code
   phone      String?

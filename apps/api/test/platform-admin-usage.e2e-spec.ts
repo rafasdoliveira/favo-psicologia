@@ -64,7 +64,7 @@ describe('platform admin and usage numbers', () => {
   async function account(tx: Prisma.TransactionClient, active = true) {
     const { id } = await tx.account.create({ data: { name: 'Clínica Exemplo', searchKey: 'clinica exemplo', active } })
     const patient = await tx.patient.create({
-      data: { accountId: id, name: 'Maria Oliveira', sortKey: 'maria oliveira', searchKey: 'maria oliveira', birthDate: new Date('1991-05-20') },
+      data: { accountId: id, name: 'Maria Oliveira', sortKey: 'maria oliveira', nameKey: 'maria oliveira', birthDate: new Date('1991-05-20') },
     })
     return { accountId: id, patientId: patient.id }
   }

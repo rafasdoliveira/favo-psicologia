@@ -8,7 +8,6 @@ import {
   PatientListQuery,
   PATIENT_MESSAGES,
   PatientSummary,
-  patientSearchKey,
   searchKey,
   todayInSaoPaulo,
 } from '@favo/shared'
@@ -30,7 +29,7 @@ export class PatientsService {
     const where: Prisma.PatientWhereInput = {
       accountId,
       ...(query.status === 'active' ? { active: true } : {}),
-      ...(query.search ? { searchKey: { contains: literal(searchKey(query.search)) } } : {}),
+      ...(query.search ? hasEveryWord(query.search) : {}),
     }
     const [patients, total] = await this.prisma.$transaction([
       this.prisma.patient.findMany({
@@ -107,12 +106,18 @@ function columns(data: PatientData) {
     name: data.name,
     socialName: data.socialName,
     sortKey: searchKey(displayName),
-    searchKey: patientSearchKey(data.name, data.socialName),
+    nameKey: searchKey(data.name),
     birthDate: new Date(`${data.birthDate}T00:00:00Z`),
     phone: data.phone,
     email: data.email,
     cpf: data.cpf,
   }
+}
+
+/** All the words in the full name, or all in the name shown (the social one, if any): never some in each (SPEC-004, AC-5). */
+function hasEveryWord(search: string): Prisma.PatientWhereInput {
+  const words = searchKey(search).split(' ').map((word) => ({ contains: literal(word) }))
+  return { OR: [{ AND: words.map((nameKey) => ({ nameKey })) }, { AND: words.map((sortKey) => ({ sortKey })) }] }
 }
 
 function guardianRows(data: PatientData) {
