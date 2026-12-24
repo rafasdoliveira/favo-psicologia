@@ -108,7 +108,7 @@ export function SessionFields({ form, fields, onChange, children, last }: Readon
 /** One line of a `dl`. */
 export function Item({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
-    <div>
+    <div className="min-w-0">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="whitespace-pre-line break-words text-ink">{value}</dd>
     </div>

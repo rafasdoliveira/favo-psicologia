@@ -5,6 +5,7 @@ import type { RefreshRefusal, SessionResponse, SessionUser, SignInRefusal } from
 import { hash, verify } from '@node-rs/argon2'
 import type { Account } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
+import { lockUser } from './password-reset.service'
 import { SignInAttempts } from './sign-in-attempts'
 import { hashToken, newToken } from './tokens'
 
@@ -45,7 +46,7 @@ export class SessionService {
     // Without a password of their own nothing matches, not even the reference one, which is in the code
     if (!user?.passwordHash || !matches) {
       this.attempts.fail(ticket)
-      throw new UnauthorizedException({ message: SESSION_MESSAGES.wrongCredentials })
+      throw wrongCredentials()
     }
     this.attempts.succeed(ticket)
 
@@ -54,8 +55,12 @@ export class SessionService {
     if (!isActive(user, account)) throw refused(SESSION_MESSAGES.accountDeactivated, 'account-deactivated')
 
     const { token, tokenHash } = newToken()
-    const session = await this.prisma.session.create({
-      data: { userId: user.id, accountId: account?.id, refreshTokens: { create: { tokenHash } } },
+    const session = await this.prisma.$transaction(async (tx) => {
+      await lockUser(tx, user.id)
+      // A password changed since it was checked has just ended the sessions: this one would escape (SPEC-018, AC-11)
+      const { passwordHash } = await tx.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } })
+      if (passwordHash !== user.passwordHash) throw wrongCredentials()
+      return tx.session.create({ data: { userId: user.id, accountId: account?.id, refreshTokens: { create: { tokenHash } } } })
     })
     return this.issue(session, toSessionUser(user, account), token)
   }
@@ -170,4 +175,8 @@ function refused(message: string, reason: SignInRefusal) {
 
 function expired(reason: RefreshRefusal) {
   return new UnauthorizedException({ message: SESSION_MESSAGES.sessionExpired, reason })
+}
+
+function wrongCredentials() {
+  return new UnauthorizedException({ message: SESSION_MESSAGES.wrongCredentials })
 }

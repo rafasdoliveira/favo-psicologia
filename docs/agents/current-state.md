@@ -10,7 +10,7 @@ Rules for this file:
 
 ## Frontend brought from the prototype
 
-- `apps/web` came from the prototype; every screen now uses the new API (SPEC-001 to SPEC-017), inside the dashboard, which sends a psychologist from `/` to `/schedule` and a platform admin to `/admin/accounts`. A path under one of the addresses of the menu (e.g. `/patients`) that matches none of their routes shows an empty panel.
+- `apps/web` came from the prototype; every screen now uses the new API (SPEC-001 to SPEC-018), inside the dashboard, which sends a psychologist from `/` to `/schedule` and a platform admin to `/admin/accounts`. A path under one of the addresses of the menu (e.g. `/patients`) that matches none of their routes shows an empty panel.
 - The prototype's "Novo registro" and "Atendimentos" tabs, which mixed schedule and payment, were replaced by `/schedule` (SPEC-005); each appointment has its fee and payment (SPEC-007), and the totals and the filter by payment are in `/finances` and in the page of the patient (SPEC-008).
 - The anamnesis is filled in from the patient's page (SPEC-009) and, once finished, corrected with its versions kept, and printed (SPEC-010). The browser's back button leaves it without asking, losing the section being typed or, in a correction, everything typed (SPEC-009, risks); so does a session ended in another tab (#56).
 - The progress notes are written and read from the patient's page and from a session that started (SPEC-011), and corrected with their versions kept (SPEC-012). One written for the wrong patient cannot be moved or taken out: to be decided with the retention policy, before production (SPEC-012, risks). The back button and a session ended in another tab lose the text being typed, as in the anamnesis.
@@ -21,11 +21,12 @@ Rules for this file:
 ## API and database
 
 - `/api/auth` has sign-up, e-mail confirmation, sign-in, refresh, sign-out, forgot and reset password (SPEC-001 to SPEC-003); every other route requires the access token (`AccessTokenGuard`). The platform admin is created in the database (`docs/platform-admin.md`) and has no account; there is no two-factor authentication, by the owner's decision (SPEC-014).
-- The name of an account is written only by the sign-up, with its `search_key` (SPEC-017, AC-5); a route that renames an account must write the key too, or the admin will not find it by the new name.
+- The name of an account is written by the sign-up and by `PUT /api/account` (SPEC-018), always with its `search_key` (SPEC-017, AC-5): whatever else renames an account must write the key too, or the admin will not find it by the new name.
+- A CRP or an e-mail typed wrong is corrected in the database by who answers the support ticket (SPEC-018, AC-2); a CRP is changed together with its `crp_key`.
 - The web app and the API must be on the same site in production (e.g. `app.<domain>` and `api.<domain>`, never two `*.vercel.app` hosts): the refresh cookie is `SameSite=Strict`. To be part of the deploy ADR.
 - Browsers without `navigator.locks` (Safari before 15.4) can refresh two tabs at once, which ends the session by the reuse rule (SPEC-002, AC-6); the person signs in again.
 - `sessions` and `refresh_tokens` are never cleaned up; a periodic removal of ended and expired sessions is pending.
-- After a sign-out or a password reset, the access token already issued keeps working until it expires (at most 15 minutes, ADR-024).
+- After a sign-out, a password reset or a password change, the access token already issued keeps working until it expires (at most 15 minutes, ADR-024).
 - `Referrer-Policy: no-referrer` comes from the `<meta>` of `index.html` and the Vite dev and preview servers; in production the header comes with the deploy (SPEC-003, AC-10).
 - The API needs `JWT_SECRET` (see `.env.example`) and refuses to start when it is missing or blank; the e2e tests set a fake one in `apps/api/test/support/env.ts`.
 - The attempt limits (`RateLimiter`) count in the memory of the API: with more than one instance they move to a shared store (PostgreSQL or Redis), to be decided with the deploy.

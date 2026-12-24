@@ -1,5 +1,9 @@
 import type { AccountListQuery } from '@favo/shared'
 
+export const myAccountKeys = {
+  all: ['my-account'] as const,
+}
+
 export const patientKeys = {
   all: ['patients'] as const,
   lists: () => [...patientKeys.all, 'list'] as const,

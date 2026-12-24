@@ -10,9 +10,13 @@ export const PASSWORD_RESET_MESSAGES = {
   mismatch: 'As senhas não são iguais.',
 } as const
 
-const newPassword = z
+export const newPassword = z
   .string({ error: SIGN_UP_MESSAGES.password })
   .refine(isStrongPassword, { error: SIGN_UP_MESSAGES.password })
+
+/** For the rules between the fields: they only matter once the new password itself is valid, and also run without a body. */
+export const whenPasswordValid = (payload: { value: unknown }) =>
+  newPassword.safeParse((payload.value as { password?: unknown } | undefined)?.password).success
 
 export const resetPasswordSchema = z
   .object({
@@ -23,8 +27,7 @@ export const resetPasswordSchema = z
   .refine((input) => input.password === input.confirmation, {
     error: PASSWORD_RESET_MESSAGES.mismatch,
     path: ['confirmation'],
-    // The mismatch only matters once the password itself is valid
-    when: (payload) => newPassword.safeParse((payload.value as { password?: unknown }).password).success,
+    when: whenPasswordValid,
   })
 
 export type ResetPasswordInput = z.input<typeof resetPasswordSchema>
