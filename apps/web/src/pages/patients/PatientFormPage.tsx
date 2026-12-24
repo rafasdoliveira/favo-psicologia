@@ -7,11 +7,15 @@ import {
   MAX_GUARDIANS,
   PATIENT_MESSAGES,
   patientSchema,
+  todayInSaoPaulo,
   validate,
 } from '@favo/shared'
 import type { Patient } from '@favo/shared'
+import { ChoiceField } from '@/pages/schedule/form-parts'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
+import { FIRST_YEAR } from '@/components/ui/calendar'
+import { DatePicker } from '@/components/ui/date-picker'
 import { LoadFailure } from '@/components/LoadFailure'
 import { Button } from '@/components/ui/index'
 import { notifySuccess } from '@/components/ui/sonner'
@@ -136,7 +140,18 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
           hint="Opcional. Aparece no lugar do nome completo."
           autoComplete="off"
         />
-        <TextField label="Data de nascimento" type="date" value={form.birthDate} onChange={set('birthDate')} error={fields.birthDate} />
+        <ChoiceField label="Data de nascimento" error={fields.birthDate}>
+          {(props) => (
+            <DatePicker
+              {...props}
+              label="Data de nascimento"
+              value={form.birthDate}
+              max={todayInSaoPaulo()}
+              firstYear={FIRST_YEAR}
+              onChange={(birthDate) => setForm({ ...form, birthDate })}
+            />
+          )}
+        </ChoiceField>
         <TextField
           label="Telefone"
           type="tel"

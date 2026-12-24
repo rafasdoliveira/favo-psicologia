@@ -18,6 +18,7 @@ import type { AppointmentConflict, AppointmentData, AppointmentInput, Frequency 
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { PatientPicker } from '@/components/PatientPicker'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Button } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
 import { notifySuccess } from '@/components/ui/sonner'
@@ -210,7 +211,9 @@ export function AppointmentFormPage() {
                   error={fields['repeat.count']}
                 />
               ) : (
-                <TextField key="until" label="Data final" type="date" value={form.until} onChange={set('until')} error={fields['repeat.until']} />
+                <ChoiceField label="Data final" error={fields['repeat.until']}>
+                  {(props) => <DatePicker {...props} label="Data final" value={form.until} onChange={(until) => update({ ...form, until })} />}
+                </ChoiceField>
               )}
             </fieldset>
             {preview && <p className="text-sm text-body sm:col-span-full">{preview}</p>}

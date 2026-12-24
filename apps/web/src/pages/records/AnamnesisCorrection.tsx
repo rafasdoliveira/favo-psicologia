@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ANAMNESIS_SECTIONS, anamnesisCorrectionSchema, AUTH_MESSAGES, validate } from '@favo/shared'
 import type { Anamnesis } from '@favo/shared'
@@ -17,13 +17,14 @@ interface AnamnesisCorrectionProps {
 /** Every answer of a finished anamnesis in one page, saved at once as the next version (SPEC-010, AC-1). */
 export function AnamnesisCorrection({ patientId, anamnesis, onCorrected }: Readonly<AnamnesisCorrectionProps>) {
   const correct = useCorrectAnamnesis(patientId)
+  const form = useRef<HTMLFormElement>(null)
   const [refusals, setRefusals] = useState(0)
-  const { form, answers, change, errors, formError, submit } = useAnamnesisAnswers(anamnesis, () => setRefusals((count) => count + 1))
+  const { answers, change, errors, formError, submit } = useAnamnesisAnswers(anamnesis, () => setRefusals((count) => count + 1))
 
   // The page is long: the first answer refused may be far from the button
   useEffect(() => {
     if (refusals > 0) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
-  }, [refusals, form])
+  }, [refusals])
 
   const save = async () => {
     if (await submit((sent) => validate(anamnesisCorrectionSchema, sent), correct.mutateAsync)) onCorrected()

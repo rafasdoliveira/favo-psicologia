@@ -3,9 +3,10 @@ import { AUTH_MESSAGES, feeChangeSchema, parseFee, paymentSchema, todayInSaoPaul
 import type { Appointment, FeeChangeData } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Button } from '@/components/ui/index'
 import { useChangeFee, usePay } from '@/hooks/mutations/useAppointmentMutations'
-import { type Fields, isConflict, readFailure, ScopeQuestion } from './form-parts'
+import { ChoiceField, type Fields, isConflict, readFailure, ScopeQuestion } from './form-parts'
 
 interface PaymentFormProps {
   appointment: Appointment
@@ -96,14 +97,9 @@ export function PaymentForm({ appointment, onSaved, onRefused, onClose }: Readon
       onSubmit={handleSubmit}
       onClose={onClose}
     >
-      <TextField
-        label="Data do pagamento"
-        type="date"
-        value={paidOn}
-        disabled={pay.isPending}
-        onChange={(event) => setPaidOn(event.target.value)}
-        error={fields.paidOn}
-      />
+      <ChoiceField label="Data do pagamento" error={fields.paidOn}>
+        {(props) => <DatePicker {...props} label="Data do pagamento" value={paidOn} max={todayInSaoPaulo()} disabled={pay.isPending} onChange={setPaidOn} />}
+      </ChoiceField>
     </InlineForm>
   )
 }

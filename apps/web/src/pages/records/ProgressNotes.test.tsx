@@ -86,7 +86,7 @@ describe('progress notes', () => {
     it('AC-1 · saves and opens the notes with the message', async () => {
       // Arrange
       const { user } = await openForm()
-      type('Data', '2026-12-14')
+      type('Data', '14/12/2026')
       type('Horário', '09:30')
       type('Evolução', TEXT)
 
@@ -111,7 +111,7 @@ describe('progress notes', () => {
       await openForm()
 
       // Assert
-      expect(screen.getByLabelText('Data')).toHaveValue('2026-12-15')
+      expect(screen.getByLabelText('Data')).toHaveValue('15/12/2026')
       expect(screen.getByLabelText('Horário')).toHaveValue('23:30')
       expect(screen.getByLabelText('Atendimento')).toHaveTextContent('Sem atendimento')
     })
@@ -124,7 +124,7 @@ describe('progress notes', () => {
       await choose(user, 'Atendimento', '09/12/2026, 14:00 · Orientação parental')
 
       // Assert
-      expect(screen.getByLabelText('Data')).toHaveValue('2026-12-09')
+      expect(screen.getByLabelText('Data')).toHaveValue('09/12/2026')
       expect(screen.getByLabelText('Horário')).toHaveValue('14:00')
     })
 
@@ -158,7 +158,7 @@ describe('progress notes', () => {
 
       // Assert
       expect(screen.getByLabelText('Atendimento')).toHaveTextContent('07/01/2026, 09:00 · Atendimento')
-      expect(screen.getByLabelText('Data')).toHaveValue('2026-01-07')
+      expect(screen.getByLabelText('Data')).toHaveValue('07/01/2026')
       expect(screen.getByLabelText('Horário')).toHaveValue('09:00')
     })
 
@@ -231,7 +231,7 @@ describe('progress notes', () => {
     it('AC-8 · shows the message of each field without sending', async () => {
       // Arrange
       const { user } = await openForm()
-      type('Data', '2026-12-16')
+      type('Data', '16/12/2026')
 
       // Act
       await user.click(save())

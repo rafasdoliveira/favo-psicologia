@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { APPOINTMENT_MESSAGES, APPOINTMENT_TYPE_LABELS, APPOINTMENT_TYPES, AUTH_MESSAGES, formatDateBr, saoPauloParts } from '@favo/shared'
 import type { AppointmentConflict, AppointmentType, ChangeScope } from '@favo/shared'
 import { TextField } from '@/components/auth/TextField'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Button, Label, Textarea } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
 import { ApiRequestError } from '@/lib/api'
@@ -72,7 +73,9 @@ export function SessionFields({ form, fields, onChange, children, last }: Readon
         <ChoiceField label="Tipo" error={fields.type}>
           {(props) => <Select {...props} value={form.type} options={TYPE_OPTIONS} onChange={(type) => onChange({ type })} />}
         </ChoiceField>
-        <TextField label="Data" type="date" value={form.date} onChange={(event) => onChange({ date: event.target.value })} error={fields.date} />
+        <ChoiceField label="Data" error={fields.date}>
+          {(props) => <DatePicker {...props} label="Data" value={form.date} onChange={(date) => onChange({ date })} />}
+        </ChoiceField>
         <TextField
           label="Horário"
           type="time"

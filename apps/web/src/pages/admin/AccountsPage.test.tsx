@@ -411,7 +411,7 @@ describe('AccountsPage', () => {
       await screen.findByText('Ana Souza')
 
       // Act
-      fireEvent.change(screen.getByLabelText('Criada de'), { target: { value: '2026-03-01' } })
+      fireEvent.change(screen.getByLabelText('Criada de'), { target: { value: '01/03/2026' } })
 
       // Assert
       await waitFor(() => expect(called()).toEqual({ search: '', from: '2026-03-01', page: 1, size: 10 }))
@@ -426,8 +426,8 @@ describe('AccountsPage', () => {
       await waitFor(() => expect(called()).toEqual({ search: 'lima', status: 'active', from: '2026-03-01', to: '2026-03-31', page: 2, size: 10 }))
       expect(screen.getByLabelText('Buscar por nome ou e-mail')).toHaveValue('lima')
       expect(screen.getByLabelText('Situação')).toHaveTextContent('Ativas')
-      expect(screen.getByLabelText('Criada de')).toHaveValue('2026-03-01')
-      expect(screen.getByLabelText('até')).toHaveValue('2026-03-31')
+      expect(screen.getByLabelText('Criada de')).toHaveValue('01/03/2026')
+      expect(screen.getByLabelText('até')).toHaveValue('31/03/2026')
     })
 
     it('AC-9 · filters that match no account say so, and "Limpar filtros" shows every account again', async () => {
@@ -504,7 +504,7 @@ describe('AccountsPage', () => {
       await screen.findByText('Ana Souza')
 
       // Act
-      fireEvent.change(screen.getByLabelText('Criada de'), { target: { value: '2026-04-01' } })
+      fireEvent.change(screen.getByLabelText('Criada de'), { target: { value: '01/04/2026' } })
 
       // Assert
       expect(await screen.findByText('A data inicial deve ser antes da final.')).toBeInTheDocument()
@@ -513,13 +513,76 @@ describe('AccountsPage', () => {
       expect(called()).toEqual({ search: '', to: '2026-03-31', page: 1, size: 10 })
     })
 
+    it.each(['01/03', '31/02/2026'])('AC-11 · %s left in the field is refused next to the dates, keeping the accounts', async (typed) => {
+      // Arrange
+      const { user } = open()
+      await screen.findByText('Ana Souza')
+      await user.type(screen.getByLabelText('Criada de'), typed)
+
+      // Act
+      await user.tab()
+
+      // Assert
+      expect(await screen.findByText('Informe uma data válida.')).toBeInTheDocument()
+      expect(screen.getByLabelText('Criada de')).toHaveValue(typed)
+      expect(screen.getByText('Ana Souza')).toBeInTheDocument()
+      expect(called()).toEqual({ search: '', page: 1, size: 10 })
+    })
+
+    it('AC-7 · a date without the zeros is completed when the field is left, and applied', async () => {
+      // Arrange
+      const { user } = open()
+      await screen.findByText('Ana Souza')
+      await user.click(screen.getByLabelText('Criada de'))
+      await user.paste('1/3/2026')
+
+      // Act
+      await user.tab()
+
+      // Assert
+      await waitFor(() => expect(called()).toEqual({ search: '', from: '2026-03-01', page: 1, size: 10 }))
+      expect(screen.getByLabelText('Criada de')).toHaveValue('01/03/2026')
+      expect(screen.queryByText('Informe uma data válida.')).not.toBeInTheDocument()
+    })
+
+    it('AC-11 · a search does not erase a date typed by halves, nor its error', async () => {
+      // Arrange
+      const { user } = open()
+      await screen.findByText('Ana Souza')
+      await user.type(screen.getByLabelText('Criada de'), '01/03')
+
+      // Act
+      await user.type(screen.getByLabelText('Buscar por nome ou e-mail'), 'lima')
+
+      // Assert
+      await waitFor(() => expect(called()).toEqual({ search: 'lima', page: 1, size: 10 }))
+      expect(screen.getByLabelText('Criada de')).toHaveValue('01/03')
+      expect(screen.getByText('Informe uma data válida.')).toBeInTheDocument()
+    })
+
+    it('AC-9 · "Limpar filtros" also takes a date typed by halves', async () => {
+      // Arrange
+      vi.mocked(platformAccountsApi.list).mockImplementation(async (query) => accountList(query.status ? [] : [ANA]))
+      const { user } = open('/admin/accounts?status=deactivated')
+      const clear = await screen.findByRole('button', { name: 'Limpar filtros' })
+      await user.type(screen.getByLabelText('Criada de'), '01/03')
+
+      // Act
+      await user.click(clear)
+
+      // Assert
+      await screen.findByText('Ana Souza')
+      expect(screen.getByLabelText('Criada de')).toHaveValue('')
+      expect(screen.queryByText('Informe uma data válida.')).not.toBeInTheDocument()
+    })
+
     it('AC-11 · a year still being typed keeps the accounts, without asking with it', async () => {
       // Arrange
       open()
       await screen.findByText('Ana Souza')
 
       // Act
-      fireEvent.change(screen.getByLabelText('Criada de'), { target: { value: '0202-03-01' } })
+      fireEvent.change(screen.getByLabelText('Criada de'), { target: { value: '01/03/0202' } })
 
       // Assert
       await new Promise((resolve) => setTimeout(resolve, 400))

@@ -5,6 +5,7 @@ import type { AccountListFilters, AccountSummary } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { dismissNotices, notifySuccess } from '@/components/ui/sonner'
 import { columnsOf, DataTable } from '@/components/ui/data-table'
+import { DateRangePicker } from '@/components/ui/date-picker'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -90,7 +91,9 @@ export function AccountsPage() {
 
   const filtered = FILTERS.some((key) => typed[key])
   const list = accounts.data
+  const [cleared, setCleared] = useState(0)
   const clearFilters = () => {
+    setCleared(cleared + 1)
     filterBy({ search: '', status: '', from: '', to: '' })
     // The button goes away with the empty list: the focus goes to where the next search starts
     searchField.current?.focus()
@@ -109,7 +112,7 @@ export function AccountsPage() {
         idOf={(account) => account.id}
         // With a filter that is not valid nothing is asked
         query={{ isPending: checked.success && accounts.isPending, isError: accounts.isError, refetch: accounts.refetch }}
-        filters={<AccountFilters current={typed} invalid={checked.success ? {} : checked.fields} onChange={filterBy} searchField={searchField} />}
+        filters={<AccountFilters current={typed} cleared={cleared} invalid={checked.success ? {} : checked.fields} onChange={filterBy} searchField={searchField} />}
         empty={PLATFORM_ADMIN_MESSAGES.noAccounts}
         noMatch={filtered ? { message: PLATFORM_ADMIN_MESSAGES.noMatch, onClear: clearFilters } : undefined}
         action={{ title: 'Ação', of: (account) => <AccountAction account={account} disabled={setActive.isPending} onChange={change} /> }}
@@ -131,23 +134,30 @@ function withoutPage({ page: _page, size: _size, ...filters }: AccountListFilter
 
 interface AccountFiltersProps {
   current: Record<Filter, string>
+  /** How many times "Limpar filtros" was chosen: it also takes what is typed and was not applied. */
+  cleared: number
   invalid: Partial<Record<string, string>>
   onChange: (changes: Partial<Record<Filter, string>>, replace?: boolean) => void
   searchField: React.RefObject<HTMLInputElement>
 }
 
-function AccountFilters({ current, invalid, onChange, searchField }: Readonly<AccountFiltersProps>) {
+function AccountFilters({ current, cleared, invalid, onChange, searchField }: Readonly<AccountFiltersProps>) {
   const [search, setSearch] = useState(current.search)
   const [period, setPeriod] = useState({ from: current.from, to: current.to })
   const [periodError, setPeriodError] = useState('')
-  const [seen, setSeen] = useState(current)
+  const [seen, setSeen] = useState({ ...current, cleared })
 
   // "Limpar filtros" and the back button change the address under the fields: they follow it in the same render
-  if (seen.search !== current.search || seen.from !== current.from || seen.to !== current.to) {
-    setSeen(current)
+  // Each only when it is the one that changed, not to erase what is still being typed in the other
+  if (seen.search !== current.search || seen.cleared !== cleared) {
     if (search.trim() !== current.search) setSearch(current.search)
+  }
+  if (seen.from !== current.from || seen.to !== current.to || seen.cleared !== cleared) {
     setPeriod({ from: current.from, to: current.to })
     setPeriodError('')
+  }
+  if (seen.search !== current.search || seen.from !== current.from || seen.to !== current.to || seen.cleared !== cleared) {
+    setSeen({ ...current, cleared })
   }
 
   useEffect(() => {
@@ -209,25 +219,23 @@ function AccountFilters({ current, invalid, onChange, searchField }: Readonly<Ac
         />
         {message('accounts-status-error', invalid.status)}
       </div>
-      <fieldset>
-        <legend className="sr-only">Data de criação</legend>
-        <div className="flex flex-wrap gap-3">
-          {(['from', 'to'] as const).map((field) => (
-            <div key={field} className="space-y-1.5">
-              <Label htmlFor={`accounts-${field}`}>{field === 'from' ? 'Criada de' : 'até'}</Label>
-              <Input
-                id={`accounts-${field}`}
-                type="date"
-                value={period[field]}
-                aria-invalid={Boolean(dateError)}
-                aria-describedby={dateError ? 'accounts-period-error' : undefined}
-                onChange={(event) => setPeriod({ ...period, [field]: event.target.value })}
-              />
-            </div>
-          ))}
-        </div>
+      <div className="w-full sm:w-80">
+        <DateRangePicker
+          name="Data de criação"
+          labels={{ from: 'Criada de', to: 'até' }}
+          value={period}
+          onChange={(next) => {
+            setPeriod(next)
+            setPeriodError('')
+          }}
+          // Left by halves, a date would wait forever without a word
+          onLeave={(left) => {
+            if (!isWhole(left.from) || !isWhole(left.to)) setPeriodError(PLATFORM_ADMIN_MESSAGES.date)
+          }}
+          errorId={dateError ? 'accounts-period-error' : undefined}
+        />
         {dateError ? <div className="mt-1.5">{message('accounts-period-error', dateError)}</div> : null}
-      </fieldset>
+      </div>
     </div>
   )
 }

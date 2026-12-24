@@ -124,7 +124,7 @@ describe('AppointmentPage fee and payment', () => {
     await click(user, 'Marcar como pago')
 
     // Assert
-    expect(screen.getByLabelText('Data do pagamento')).toHaveValue('2026-12-15')
+    expect(screen.getByLabelText('Data do pagamento')).toHaveValue('15/12/2026')
     expect(pay).not.toHaveBeenCalled()
   })
 
@@ -210,7 +210,7 @@ describe('AppointmentPage fee and payment', () => {
     await click(user, 'Marcar como pago')
 
     // Assert
-    expect(screen.getByLabelText('Data do pagamento')).toHaveValue('2026-12-15')
+    expect(screen.getByLabelText('Data do pagamento')).toHaveValue('15/12/2026')
   })
 
   it.each(FAILURES)('AC-22 · %s while saving the fee keeps what was typed', async (_, failure) => {
@@ -257,7 +257,7 @@ describe('AppointmentPage fee and payment', () => {
 
     // Assert
     expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
-    expect(screen.getByLabelText('Data do pagamento')).toHaveValue('2026-12-14')
+    expect(screen.getByLabelText('Data do pagamento')).toHaveValue('14/12/2026')
     expect(screen.getByText('Pendente')).toBeInTheDocument()
   })
 

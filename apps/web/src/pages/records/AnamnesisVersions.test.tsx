@@ -353,20 +353,16 @@ describe('anamnesis versions', () => {
       expect(button('Imprimir ou salvar em PDF')).toBeDisabled()
     })
 
-    it('AC-13 · with a date typed by halves, shows the error instead of printing', async () => {
+    it.each(['01/12', '31/02/2026'])('AC-13 · with the date %s typed, which is not saved, the button is disabled', async (typed) => {
       // Arrange
       vi.spyOn(anamnesesApi, 'get').mockResolvedValue(incomplete())
-      const { user } = await open('')
-      const date = screen.getByLabelText(/Data da entrevista/)
-      // jsdom does not have this state, which a browser sets for 31/02 or a missing year
-      Object.defineProperty(date, 'validity', { value: { badInput: true } })
+      await open('')
 
       // Act
-      await user.click(button('Imprimir ou salvar em PDF'))
+      type(/^Data da entrevista/, typed)
 
       // Assert
-      expect(date).toHaveAccessibleDescription(ANAMNESIS_MESSAGES.date)
-      expect(window.print).not.toHaveBeenCalled()
+      expect(button('Imprimir ou salvar em PDF')).toBeDisabled()
     })
 
     it('AC-13 · one not started has nothing to print', async () => {

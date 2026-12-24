@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AUTH_MESSAGES, PROGRESS_NOTE_MESSAGES, saoPauloParts } from '@favo/shared'
+import { AUTH_MESSAGES, PROGRESS_NOTE_MESSAGES, saoPauloParts, todayInSaoPaulo } from '@favo/shared'
 import type { LinkableAppointment, ProgressNote, ValidationResult } from '@favo/shared'
 import type { UseMutationResult } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Button, Textarea } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
 import { notifySuccess } from '@/components/ui/sonner'
@@ -96,7 +97,9 @@ export function ProgressNoteForm<Data>(props: Readonly<ProgressNoteFormProps<Dat
               />
             )}
           </ChoiceField>
-          <TextField label="Data" type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} error={fields.date} />
+          <ChoiceField label="Data" error={fields.date}>
+            {(props) => <DatePicker {...props} label="Data" value={form.date} max={todayInSaoPaulo()} onChange={(date) => setForm({ ...form, date })} />}
+          </ChoiceField>
           <TextField
             label="Horário"
             type="time"

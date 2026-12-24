@@ -80,7 +80,7 @@ describe('progress note correction', () => {
 
       // Assert
       expect(await screen.findByLabelText('Evolução')).toHaveValue('Brincou com os bonecos.')
-      expect(screen.getByLabelText('Data')).toHaveValue('2026-12-09')
+      expect(screen.getByLabelText('Data')).toHaveValue('09/12/2026')
       expect(screen.getByLabelText('Horário')).toHaveValue('14:00')
       expect(screen.getByLabelText('Atendimento')).toHaveTextContent('Sem atendimento')
       expect(path()).toBe('/patients/p2/notes/n9/edit')
@@ -148,7 +148,7 @@ describe('progress note correction', () => {
     it('AC-6 · shows the message of each field without sending', async () => {
       // Arrange
       const { user } = await openForm()
-      type('Data', '2026-12-18')
+      type('Data', '18/12/2026')
       type('Evolução', ' ')
 
       // Act
@@ -178,7 +178,7 @@ describe('progress note correction', () => {
 
         // Assert
         expect(screen.getByLabelText('Atendimento')).toHaveTextContent('08/12/2026, 14:00 · Atendimento')
-        expect(screen.getByLabelText('Data')).toHaveValue('2026-12-09')
+        expect(screen.getByLabelText('Data')).toHaveValue('09/12/2026')
       })
 
       it('AC-6 · keeps it in the correction', async () => {
