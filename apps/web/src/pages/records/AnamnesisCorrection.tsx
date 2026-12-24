@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ANAMNESIS_SECTIONS, anamnesisCorrectionSchema, AUTH_MESSAGES, validate } from '@favo/shared'
-import type { Anamnesis } from '@favo/shared'
+import { ANAMNESIS_MODELS, anamnesisCorrectionSchema, AUTH_MESSAGES, validate } from '@favo/shared'
+import type { Anamnesis, AnamnesisModelId } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/index'
 import { useCorrectAnamnesis } from '@/hooks/mutations/useSaveAnamnesis'
@@ -10,16 +10,17 @@ import { useAnamnesisAnswers } from './useAnamnesisAnswers'
 
 interface AnamnesisCorrectionProps {
   patientId: string
+  model: AnamnesisModelId
   anamnesis: Anamnesis
   onCorrected: () => void
 }
 
 /** Every answer of a finished anamnesis in one page, saved at once as the next version (SPEC-010, AC-1). */
-export function AnamnesisCorrection({ patientId, anamnesis, onCorrected }: Readonly<AnamnesisCorrectionProps>) {
+export function AnamnesisCorrection({ patientId, model, anamnesis, onCorrected }: Readonly<AnamnesisCorrectionProps>) {
   const correct = useCorrectAnamnesis(patientId)
   const form = useRef<HTMLFormElement>(null)
   const [refusals, setRefusals] = useState(0)
-  const { answers, change, errors, formError, attempt, submit } = useAnamnesisAnswers(anamnesis, () => setRefusals((count) => count + 1))
+  const { answers, change, errors, formError, attempt, submit } = useAnamnesisAnswers(model, anamnesis, () => setRefusals((count) => count + 1))
 
   // The page is long: the first answer refused may be far from the button
   useEffect(() => {
@@ -33,7 +34,7 @@ export function AnamnesisCorrection({ patientId, anamnesis, onCorrected }: Reado
   const alert = formError || (Object.keys(errors).length > 0 && AUTH_MESSAGES.invalidData)
   return (
     <form ref={form} noValidate onSubmit={(event) => event.preventDefault()} className="space-y-5 print:hidden">
-      {ANAMNESIS_SECTIONS.map((section) => (
+      {ANAMNESIS_MODELS[model].sections.map((section) => (
         <fieldset
           key={section.title}
           disabled={correct.isPending}

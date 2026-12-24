@@ -4,11 +4,12 @@ import type { Patient } from '@favo/shared'
 
 interface AnamnesisLayoutProps {
   patient: Patient
+  title: string
   titleRef?: Ref<HTMLHeadingElement>
   children: ReactNode
 }
 
-export function AnamnesisLayout({ patient, titleRef, children }: Readonly<AnamnesisLayoutProps>) {
+export function AnamnesisLayout({ patient, title, titleRef, children }: Readonly<AnamnesisLayoutProps>) {
   // The browser suggests the title as the name of the PDF: never the patient's name (SPEC-010, AC-16)
   useEffect(() => {
     const previous = document.title
@@ -25,7 +26,7 @@ export function AnamnesisLayout({ patient, titleRef, children }: Readonly<Anamne
       </Link>
       <div>
         <h1 ref={titleRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
-          Anamnese infantojuvenil
+          {title}
         </h1>
         <p className="text-sm text-muted print:hidden">{patient.displayName}</p>
       </div>

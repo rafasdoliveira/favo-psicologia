@@ -36,7 +36,7 @@ The contract with the psychologist (terms of use) has to say this split before p
 
 | Table | Personal fields | Sensitive? | Purpose | Legal basis of the controller (proposal) |
 | ----- | --------------- | ---------- | ------- | ---------------------------------------- |
-| `anamneses`, `anamnesis_versions` | `answers` (the whole intake form) | Yes, health data (art. 11) | The psychologist's record (Resolution CFP 001/2009) | Regulatory obligation (art. 11, II, a) and health protection (art. 11, II, f) |
+| `anamneses`, `anamnesis_versions` | `answers` (the whole intake form; the adult one also asks about sexuality, religion, violence, substances and suicide, all optional), `model` | Yes, health data (art. 11) | The psychologist's record (Resolution CFP 001/2009) | Regulatory obligation (art. 11, II, a) and health protection (art. 11, II, f) |
 | `progress_notes`, `progress_note_versions` | `text` of each session | Yes, health data (art. 11) | Same | Same |
 
 Corrections keep every version: the record is not deleted (CFP retention); the periods and what happens when an account closes come with the retention policy (#98).
