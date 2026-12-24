@@ -1,5 +1,5 @@
-import { ANAMNESIS_MESSAGES, ANAMNESIS_SECTIONS, formatDateBr, formatPhone, YES_NO_LABELS } from '@favo/shared'
-import type { AnamnesisAnswers, AnamnesisPsychologist, AnamnesisQuestion, Patient } from '@favo/shared'
+import { ANAMNESIS_MESSAGES, ANAMNESIS_MODELS, formatDateBr, formatPhone, YES_NO_LABELS } from '@favo/shared'
+import type { AnamnesisAnswers, AnamnesisModelId, AnamnesisPsychologist, AnamnesisQuestion, Patient } from '@favo/shared'
 import { cn } from '@/lib/utils'
 import { PatientIdentification } from './PatientIdentification'
 
@@ -11,12 +11,13 @@ function answerText({ kind }: AnamnesisQuestion, answer: string) {
 
 interface AnamnesisRecordProps {
   patient: Patient
+  model: AnamnesisModelId
   content: { answers: AnamnesisAnswers; psychologist: AnamnesisPsychologist | null }
   status: string
 }
 
 /** The answers to read, on the screen (SPEC-009, AC-10) and on paper (SPEC-010, AC-14). */
-export function AnamnesisRecord({ patient, content, status }: Readonly<AnamnesisRecordProps>) {
+export function AnamnesisRecord({ patient, model, content, status }: Readonly<AnamnesisRecordProps>) {
   const { answers, psychologist } = content
   return (
     <div className="space-y-5">
@@ -29,7 +30,7 @@ export function AnamnesisRecord({ patient, content, status }: Readonly<Anamnesis
         )}
       </div>
       <PatientIdentification patient={patient} />
-      {ANAMNESIS_SECTIONS.map((section) => (
+      {ANAMNESIS_MODELS[model].sections.map((section) => (
         <section key={section.title} aria-label={section.title} className="space-y-3 rounded-xl border border-line bg-surface p-4 print:border-0 print:p-0">
           <h2 className="text-base font-semibold text-ink print:break-after-avoid">{section.title}</h2>
           <dl className="grid gap-x-8 gap-y-3 text-sm lg:grid-cols-2 print:block print:space-y-3">

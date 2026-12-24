@@ -1,4 +1,4 @@
-import { ANAMNESIS_MESSAGES, ANAMNESIS_QUESTIONS, ANAMNESIS_SECTIONS, AUTH_MESSAGES, PATIENT_MESSAGES } from '@favo/shared'
+import { ANAMNESIS_MESSAGES, ANAMNESIS_MODELS, anamnesisQuestions, AUTH_MESSAGES, PATIENT_MESSAGES } from '@favo/shared'
 import type { Anamnesis, AnamnesisAnswers } from '@favo/shared'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +10,8 @@ import { renderAt } from '@/test/render'
 import { findToast } from '@/test/toast'
 import { corrected, finished, incomplete, NOT_STARTED, REQUIRED_ANSWERS, version } from './fixtures'
 
+const { sections: ANAMNESIS_SECTIONS } = ANAMNESIS_MODELS.child_adolescent
+const ANAMNESIS_QUESTIONS = anamnesisQuestions('child_adolescent')
 const COMPLAINT = /Qual é a queixa/
 const SCHOOL = 'Qual o nome da escola que estuda?'
 
@@ -84,7 +86,7 @@ describe('anamnesis versions', () => {
       expect(await findToast('Correção salva. A versão anterior continua no histórico.')).toBeInTheDocument()
       await waitFor(() => expect(path()).toBe('/patients/p2/anamnesis'))
       expect(answerTo(SCHOOL)).toHaveTextContent('Escola Azul')
-      expect(anamnesesApi.correct).toHaveBeenCalledWith('p2', { revision: 2, answers: { ...REQUIRED_ANSWERS, school: 'Escola Azul' } })
+      expect(anamnesesApi.correct).toHaveBeenCalledWith('p2', { model: 'child_adolescent', revision: 2, answers: { ...REQUIRED_ANSWERS, school: 'Escola Azul' } })
     })
 
     it('AC-4 · an erased required answer shows its message and keeps what was typed', async () => {
@@ -142,7 +144,7 @@ describe('anamnesis versions', () => {
       vi.spyOn(anamnesesApi, 'get').mockResolvedValue(anamnesis)
 
       // Act
-      await open('?edit=1')
+      await open('?edit=1&model=child_adolescent')
 
       // Assert
       expect(button('Próxima')).toBeInTheDocument()
@@ -385,7 +387,7 @@ describe('anamnesis versions', () => {
       vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
 
       // Act
-      await open('')
+      await open('?model=child_adolescent')
 
       // Assert
       expect(screen.queryByRole('button', { name: 'Imprimir ou salvar em PDF' })).not.toBeInTheDocument()

@@ -1,4 +1,4 @@
-import { ANAMNESIS_MESSAGES, ANAMNESIS_SECTIONS, AUTH_MESSAGES, PATIENT_MESSAGES } from '@favo/shared'
+import { ANAMNESIS_MESSAGES, ANAMNESIS_MODELS, AUTH_MESSAGES, PATIENT_MESSAGES } from '@favo/shared'
 import type { Anamnesis, AnamnesisSaveInput } from '@favo/shared'
 import { onlineManager } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -14,15 +14,18 @@ import { renderAt } from '@/test/render'
 import { findToast, pageRegions } from '@/test/toast'
 import { finished, incomplete, NOT_STARTED, progressNoteList, REQUIRED_ANSWERS } from './fixtures'
 
+const { sections: ANAMNESIS_SECTIONS } = ANAMNESIS_MODELS.child_adolescent
 const LAST = ANAMNESIS_SECTIONS.length
+const CHOSEN = 'model=child_adolescent'
 
 function refused(status: number, message: string, fields?: Record<string, string>) {
   return new ApiRequestError(status, message, { message, ...(fields ? { fields } : {}) })
 }
 
+/** With the model already chosen, which only counts while the anamnesis is not started (SPEC-019). */
 async function openPage(query = '') {
   const view = renderAt(
-    `/patients/p2/anamnesis${query}`,
+    `/patients/p2/anamnesis?${CHOSEN}${query.replace('?', '&')}`,
     '*',
     <UnsavedChangesProvider>
       <PatientRoutes />
@@ -60,14 +63,15 @@ describe('AnamnesisPage', () => {
     it('AC-1 · opens from the page of the patient, in the first section', async () => {
       // Arrange
       const { user } = renderAt('/patients/p2', '*', <PatientRoutes />)
-
-      // Act
       const section = within(await screen.findByRole('region', { name: 'Anamnese' }))
       await user.click(await section.findByRole('link', { name: 'Preencher anamnese' }))
 
+      // Act
+      await user.click(await screen.findByRole('button', { name: 'Começar' }))
+
       // Assert
       expect(await screen.findByRole('heading', { name: 'Identificação' })).toBeInTheDocument()
-      expect(path()).toBe('/patients/p2/anamnesis')
+      expect(path()).toBe(`/patients/p2/anamnesis?${CHOSEN}`)
       expect(screen.getByText('Lucas Lima', { selector: 'p' })).toBeInTheDocument()
     })
 
@@ -115,8 +119,8 @@ describe('AnamnesisPage', () => {
 
       // Assert
       await waitFor(() => expect(screen.getByRole('heading', { name: ANAMNESIS_SECTIONS[to - 1].title })).toHaveFocus())
-      expect(path()).toBe(`/patients/p2/anamnesis?section=${to}`)
-      expect(anamnesesApi.save).toHaveBeenCalledWith('p2', { revision: 0, answers: { sleepNotes: 'Acorda cedo' }, finish: false })
+      expect(path()).toBe(`/patients/p2/anamnesis?${CHOSEN}&section=${to}`)
+      expect(anamnesesApi.save).toHaveBeenCalledWith('p2', { model: 'child_adolescent', revision: 0, answers: { sleepNotes: 'Acorda cedo' }, finish: false })
     })
 
     it('AC-3 · the next save goes over the revision of the one before', async () => {
@@ -133,6 +137,7 @@ describe('AnamnesisPage', () => {
       // Assert
       await waitFor(() =>
         expect(anamnesesApi.save).toHaveBeenLastCalledWith('p2', {
+          model: 'child_adolescent',
           revision: 1,
           answers: { sleepNotes: 'Acorda cedo', eatingHabits: 'Variada' },
           finish: false,
@@ -239,7 +244,7 @@ describe('AnamnesisPage', () => {
       await user.click(button('Próxima'))
 
       // Assert
-      await waitFor(() => expect(anamnesesApi.save).toHaveBeenCalledWith('p2', { revision: 1, answers: {}, finish: false }))
+      await waitFor(() => expect(anamnesesApi.save).toHaveBeenCalledWith('p2', { model: 'child_adolescent', revision: 1, answers: {}, finish: false }))
     })
 
     it.each(['0', '11', 'abc', ''])('AC-17 · the section "%s" opens the first one', async (section) => {
@@ -262,7 +267,7 @@ describe('AnamnesisPage', () => {
 
       // Assert
       expect(await findToast(ANAMNESIS_MESSAGES.finished)).toBeInTheDocument()
-      expect(anamnesesApi.save).toHaveBeenCalledWith('p2', { revision: 1, answers: REQUIRED_ANSWERS, finish: true })
+      expect(anamnesesApi.save).toHaveBeenCalledWith('p2', { model: 'child_adolescent', revision: 1, answers: REQUIRED_ANSWERS, finish: true })
       await waitFor(() => expect(pageRegions()).toHaveLength(LAST))
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     })
@@ -366,8 +371,8 @@ describe('AnamnesisPage', () => {
 
     it.each([
       [NOT_STARTED, 'Não iniciada', 'Preencher anamnese'],
-      [incomplete(), 'Incompleta', 'Continuar anamnese'],
-      [finished(), 'Finalizada', 'Ver anamnese'],
+      [incomplete(), 'Incompleta · Infantojuvenil', 'Continuar anamnese'],
+      [finished(), 'Finalizada · Infantojuvenil', 'Ver anamnese'],
     ])('AC-12 · the page of the patient shows where it stands (%#)', async (anamnesis, status, action) => {
       // Arrange
       vi.spyOn(anamnesesApi, 'get').mockResolvedValue(anamnesis)
@@ -445,7 +450,7 @@ describe('AnamnesisPage', () => {
       // Assert
       expect(await screen.findByRole('alert')).toHaveTextContent(message)
       expect(screen.getByLabelText('Qual o nome da escola que estuda?')).toHaveValue('Escola Azul')
-      expect(path()).toBe('/patients/p2/anamnesis')
+      expect(path()).toBe(`/patients/p2/anamnesis?${CHOSEN}`)
     })
   })
 
@@ -461,11 +466,11 @@ describe('AnamnesisPage', () => {
       // Assert
       const dialog = screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })
       expect(dialog).toHaveAccessibleDescription(ANAMNESIS_MESSAGES.leave)
-      expect(path()).toBe('/patients/p2/anamnesis')
+      expect(path()).toBe(`/patients/p2/anamnesis?${CHOSEN}`)
     })
 
     it.each([
-      ['Continuar preenchendo', '/patients/p2/anamnesis'],
+      ['Continuar preenchendo', `/patients/p2/anamnesis?${CHOSEN}`],
       ['Sair sem salvar', '/patients/p2/edit'],
     ])('AC-16 · "%s" ends in %s', async (choice, target) => {
       // Arrange

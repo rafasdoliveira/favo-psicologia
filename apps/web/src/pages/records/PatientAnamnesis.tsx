@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import { ANAMNESIS_STATUS_LABELS } from '@favo/shared'
-import type { AnamnesisStatus } from '@favo/shared'
+import { ANAMNESIS_MODELS, ANAMNESIS_STATUS_LABELS } from '@favo/shared'
+import type { Anamnesis, AnamnesisStatus } from '@favo/shared'
 import { useAnamnesisQuery } from '@/hooks/queries/useAnamnesis'
 import { SectionFailure } from './SectionFailure'
 
@@ -8,6 +8,11 @@ const ACTIONS: Record<AnamnesisStatus, string> = {
   not_started: 'Preencher anamnese',
   incomplete: 'Continuar anamnese',
   finished: 'Ver anamnese',
+}
+
+function statusText({ status, model }: Anamnesis) {
+  const label = ANAMNESIS_STATUS_LABELS[status]
+  return model ? `${label} · ${ANAMNESIS_MODELS[model].name}` : label
 }
 
 /** "Anamnese" in the page of the patient: where it stands and the way to it (SPEC-009, AC-12). */
@@ -23,7 +28,7 @@ export function PatientAnamnesis({ patientId }: Readonly<{ patientId: string }>)
       <SectionFailure query={query} />
       {data && (
         <p className="flex flex-wrap items-center gap-3 text-sm text-body">
-          {ANAMNESIS_STATUS_LABELS[data.status]}
+          {statusText(data)}
           <Link to={`/patients/${patientId}/anamnesis`} className="font-medium text-primary hover:underline">
             {ACTIONS[data.status]}
           </Link>

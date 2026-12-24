@@ -1,7 +1,8 @@
-import type { Anamnesis, AnamnesisVersion, ProgressNote, ProgressNoteList } from '@favo/shared'
+import type { Anamnesis, AnamnesisModelId, AnamnesisVersion, ProgressNote, ProgressNoteList } from '@favo/shared'
 
 export const NOT_STARTED: Anamnesis = {
   status: 'not_started',
+  model: null,
   revision: 0,
   answers: {},
   startedAt: null,
@@ -16,7 +17,7 @@ const PSYCHOLOGIST = { name: 'Ana Souza', crp: '06/12345' }
 
 export function incomplete(answers: Anamnesis['answers'] = {}, revision = 1): Anamnesis {
   const time = '2026-12-16T15:00:00.000Z'
-  return { ...NOT_STARTED, status: 'incomplete', revision, answers, startedAt: time, updatedAt: time, psychologist: PSYCHOLOGIST }
+  return { ...NOT_STARTED, status: 'incomplete', model: 'child_adolescent', revision, answers, startedAt: time, updatedAt: time, psychologist: PSYCHOLOGIST }
 }
 
 export const REQUIRED_ANSWERS = { interviewDate: '2026-12-01', mainComplaint: 'Medo de dormir no escuro.\nDesde março.' }
@@ -34,11 +35,17 @@ export function corrected(number: number, answers: Anamnesis['answers'] = REQUIR
 export function version(number: number): AnamnesisVersion {
   return {
     number,
+    model: 'child_adolescent',
     savedAt: '2026-12-16T01:30:00.000Z',
     replacedAt: '2026-12-16T15:40:00.000Z',
     answers: REQUIRED_ANSWERS,
     psychologist: PSYCHOLOGIST,
   }
+}
+
+/** The same anamnesis or version, of this model. */
+export function ofModel<T extends Anamnesis | AnamnesisVersion>(content: T, model: AnamnesisModelId): T {
+  return { ...content, model }
 }
 
 /** A session on this day of December 2026, at 14:00 in Brasília. */

@@ -233,22 +233,24 @@ model Appointment {
 /// The intake form of a patient, one per patient (SPEC-009). Clinical content: read only by the psychologist
 /// who filled it in, never logged and never deleted.
 model Anamnesis {
-  id             String    @id @default(uuid()) @db.Uuid
-  accountId      String    @map("account_id") @db.Uuid
-  patientId      String    @unique @map("patient_id") @db.Uuid
-  psychologistId String    @map("psychologist_id") @db.Uuid
+  id             String         @id @default(uuid()) @db.Uuid
+  accountId      String         @map("account_id") @db.Uuid
+  patientId      String         @unique @map("patient_id") @db.Uuid
+  psychologistId String         @map("psychologist_id") @db.Uuid
+  /// The questions it answers, fixed by the first save, in its versions too (SPEC-019)
+  model          AnamnesisModel @default(child_adolescent)
   /// Goes up at each save, so an outdated screen never erases a newer one
-  revision       Int       @default(1)
+  revision       Int            @default(1)
   /// The text of each answer by the id of its question, in packages/shared
   answers        Json
-  startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz
-  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  startedAt      DateTime       @default(now()) @map("started_at") @db.Timestamptz
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz
   /// Null while incomplete
-  finishedAt     DateTime? @map("finished_at") @db.Timestamptz
+  finishedAt     DateTime?      @map("finished_at") @db.Timestamptz
   /// The number of the version in `answers`; the ones before are in AnamnesisVersion (SPEC-010)
-  version        Int       @default(1)
+  version        Int            @default(1)
   /// When the current version was saved, if it is a correction
-  correctedAt    DateTime? @map("corrected_at") @db.Timestamptz
+  correctedAt    DateTime?      @map("corrected_at") @db.Timestamptz
 
   account      Account            @relation(fields: [accountId], references: [id], onDelete: Restrict)
   patient      Patient            @relation(fields: [patientId], references: [id], onDelete: Restrict)
@@ -258,6 +260,14 @@ model Anamnesis {
   @@index([accountId])
   @@index([psychologistId])
   @@map("anamneses")
+}
+
+/// The ids of ANAMNESIS_MODELS, in packages/shared
+enum AnamnesisModel {
+  child_adolescent
+  adult
+
+  @@map("anamnesis_model")
 }
 
 /// What a finished anamnesis said before a correction (SPEC-010). Clinical content, never changed or deleted.
