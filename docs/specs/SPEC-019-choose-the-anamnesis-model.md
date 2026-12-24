@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-24
 - **Date:** 2026-12-24
 - **User story:** US-010 (#132)
-- **Issue:** —
+- **Issue:** #176
 - **Type:** feat
 - **Area:** `packages/shared` (the models), `apps/api` (`records`), `apps/web` (`/patients/:id/anamnesis` and the patient's page)
 - **Source:** US-010 (#132), from the owner's review of 2026-12-18; the owner's decision of 2026-12-24 (models made by the platform, starting with an adult one); references of the adult model below
