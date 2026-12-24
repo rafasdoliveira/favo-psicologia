@@ -31,15 +31,17 @@ export function crpKey(crp: string) {
   return `${region}/${number.replace(/^0+(?=\d)/, '')}`
 }
 
+/** What a password needs (SPEC-001, AC-11), each rule as the person reads it while typing. */
+export const PASSWORD_RULES = [
+  { label: 'De 8 a 128 caracteres', isMet: (password: string) => password.length >= 8 && password.length <= 128 },
+  { label: 'Letra maiúscula', isMet: (password: string) => /\p{Lu}/u.test(password) },
+  { label: 'Letra minúscula', isMet: (password: string) => /\p{Ll}/u.test(password) },
+  { label: 'Número', isMet: (password: string) => /\d/.test(password) },
+  { label: 'Caractere especial', isMet: (password: string) => /[^\p{L}\d\s]/u.test(password) },
+] as const
+
 export function isStrongPassword(password: string) {
-  return (
-    password.length >= 8 &&
-    password.length <= 128 &&
-    /\p{Lu}/u.test(password) &&
-    /\p{Ll}/u.test(password) &&
-    /\d/.test(password) &&
-    /[^\p{L}\d\s]/u.test(password)
-  )
+  return PASSWORD_RULES.every((rule) => rule.isMet(password))
 }
 
 const email = z

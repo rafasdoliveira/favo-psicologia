@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { crpKey, fieldErrors, normalizeEmail, signUpSchema, SIGN_UP_MESSAGES } from './auth.js'
+import { crpKey, fieldErrors, isStrongPassword, normalizeEmail, PASSWORD_RULES, signUpSchema, SIGN_UP_MESSAGES } from './auth.js'
 
 const valid = {
   name: 'Ana Souza',
@@ -152,5 +152,27 @@ describe('signUpSchema', () => {
       password: SIGN_UP_MESSAGES.password,
       acceptedTerms: SIGN_UP_MESSAGES.acceptedTerms,
     })
+  })
+})
+
+describe('PASSWORD_RULES', () => {
+  const unmet = (password: string) => PASSWORD_RULES.filter((rule) => !rule.isMet(password)).map((rule) => rule.label)
+
+  it.each([
+    ['Curta#1', ['De 8 a 128 caracteres']],
+    [`Longa#1${'a'.repeat(122)}`, ['De 8 a 128 caracteres']],
+    ['segura#2026', ['Letra maiúscula']],
+    ['SEGURA#2026', ['Letra minúscula']],
+    ['Segura#Senha', ['Número']],
+    ['Segura2026', ['Caractere especial']],
+    ['', ['De 8 a 128 caracteres', 'Letra maiúscula', 'Letra minúscula', 'Número', 'Caractere especial']],
+    ['Segura#2026', []],
+  ])('#131 · %j misses %j, and is strong only when it misses nothing', (password, missing) => {
+    // Act
+    const result = unmet(password)
+
+    // Assert
+    expect(result).toEqual(missing)
+    expect(isStrongPassword(password)).toBe(missing.length === 0)
   })
 })

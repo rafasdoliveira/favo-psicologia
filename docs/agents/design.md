@@ -66,6 +66,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Choice among a few fixed options (type, situation, items per page) | `Select`, in `apps/web/src/components/ui/select.tsx` (Radix Select, ADR-028). The list opens over the page; a value that is not among the options shows the placeholder ("Escolha"). Never a native `<select>` |
 | Choice in a long list, with a search by part of the name | `Combobox`, in `apps/web/src/components/ui/combobox.tsx` (Radix Popover and cmdk); the patients are always `PatientPicker` or `PatientFilter`, in `apps/web/src/components/PatientPicker.tsx`, which search in the API when there are more than 100 |
 | Surface | `Card`, in the same file |
+| Field where a password is created | `NewPasswordField`, in `apps/web/src/components/auth/NewPasswordField.tsx`: the rules of `PASSWORD_RULES` as a checklist while typing |
 | Date field | `DatePicker`, in `apps/web/src/components/ui/date-picker.tsx`, inside a `ChoiceField`: typed as `dd/mm/aaaa` or chosen in the calendar; the form keeps `YYYY-MM-DD`, or what is typed until it is whole, for the schema to refuse. `max` and `firstYear` only limit the calendar |
 | Period of a filter | `DateRangePicker`, in the same file: start and end in one field, with one calendar |
 | Phone or CPF field | `TextField` with `mask`, or `MaskedInput` in `apps/web/src/components/ui/masked-input.tsx` |

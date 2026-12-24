@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { AUTH_MESSAGES, signUpSchema, validate } from '@favo/shared'
 import { AuthLayout, FormAlert, Notice } from '@/components/auth/AuthLayout'
+import { NewPasswordField } from '@/components/auth/NewPasswordField'
 import { TextField } from '@/components/auth/TextField'
 import { Button, Checkbox } from '@/components/ui/index'
 import { useSignUp } from '@/hooks/mutations/useSignUp'
@@ -76,15 +77,7 @@ export function SignUpPage() {
           error={errors.email}
           autoComplete="email"
         />
-        <TextField
-          label="Senha"
-          type="password"
-          value={values.password}
-          onChange={change('password')}
-          error={errors.password}
-          hint="De 8 a 128 caracteres, com letra maiúscula, letra minúscula, número e caractere especial."
-          autoComplete="new-password"
-        />
+        <NewPasswordField label="Senha" value={values.password} onChange={change('password')} error={errors.password} />
 
         <div className="space-y-1.5">
           <div className="flex items-start gap-2">

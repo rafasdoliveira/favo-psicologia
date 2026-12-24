@@ -129,4 +129,16 @@ describe('ResetPasswordPage', () => {
     expect(await screen.findByLabelText('Nova senha')).toHaveAccessibleDescription(SIGN_UP_MESSAGES.password)
     expect(screen.getByLabelText('Nova senha')).toHaveValue('')
   })
+
+  it('#131 · shows what the password still needs while she types', async () => {
+    // Arrange
+    const { user } = renderPage()
+
+    // Act
+    await user.type(screen.getByLabelText('Nova senha'), 'Segura2026')
+
+    // Assert
+    expect(screen.getByText('Número')).toHaveTextContent('Número: atendido.')
+    expect(screen.getByText('Caractere especial')).toHaveTextContent('Caractere especial: falta.')
+  })
 })

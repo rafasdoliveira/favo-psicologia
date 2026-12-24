@@ -126,4 +126,16 @@ describe('SignUpPage', () => {
     // Assert
     expect(await screen.findByRole('alert')).toHaveTextContent(TOO_MANY_ATTEMPTS)
   })
+
+  it('#131 · shows what the password still needs while she types', async () => {
+    // Arrange
+    const { user } = renderPage()
+
+    // Act
+    await user.type(screen.getByLabelText('Senha'), 'Segura2026')
+
+    // Assert
+    expect(screen.getByText('Número')).toHaveTextContent('Número: atendido.')
+    expect(screen.getByText('Caractere especial')).toHaveTextContent('Caractere especial: falta.')
+  })
 })
