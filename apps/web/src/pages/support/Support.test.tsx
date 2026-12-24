@@ -207,6 +207,39 @@ describe('support tickets', () => {
       expect(path()).toBe('/support')
     })
 
+    it.each([
+      ['a ticket', /Agenda não abre/],
+      ['a new ticket', 'Abrir chamado'],
+    ])('#144 · from %s, the link back opens the page and the size she was on', async (_, link) => {
+      // Arrange
+      vi.mocked(supportTicketsApi.list).mockImplementation(async ({ page, size }) => ticketList([summary('t1')], { total: 45, page, size }))
+      const { user } = open('/support?page=2&size=20')
+      await screen.findByRole('link', { name: /Agenda não abre/ })
+      await user.click(screen.getByRole('link', { name: link }))
+
+      // Act
+      await user.click(await screen.findByRole('link', { name: 'Voltar para os chamados' }))
+
+      // Assert
+      expect(path()).toBe('/support?page=2&size=20')
+      expect(await screen.findByText('21–40 de 45')).toBeInTheDocument()
+    })
+
+    it('#144 · from a ticket just sent, the link back keeps the size and opens the first page, where it is', async () => {
+      // Arrange
+      const { user } = open('/support/new?page=2&size=20')
+      type('Assunto', 'Agenda não abre')
+      type('Mensagem', QUESTION.text)
+      await user.click(button('Enviar chamado'))
+      await screen.findByRole('heading', { name: 'Agenda não abre' })
+
+      // Act
+      await user.click(screen.getByRole('link', { name: 'Voltar para os chamados' }))
+
+      // Assert
+      expect(path()).toBe('/support?size=20')
+    })
+
     it('AC-6 · a page past the end shows the last one', async () => {
       // Arrange
       vi.mocked(supportTicketsApi.list).mockImplementation(async ({ page }) => ticketList(page <= 2 ? [summary('t1')] : [], { total: 11, page }))

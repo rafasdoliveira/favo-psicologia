@@ -7,6 +7,7 @@ import { dismissNotices } from '@/components/ui/sonner'
 import { Paged } from '@/components/Paged'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { useProgressNotePagesQuery, useProgressNotesQuery } from '@/hooks/queries/useProgressNotes'
+import { useKeepFocus } from '@/hooks/useKeepFocus'
 import { useListPosition } from '@/hooks/useListPosition'
 import { positionQuery, type ListPosition } from '@/lib/page-param'
 import { cn } from '@/lib/utils'
@@ -28,11 +29,13 @@ export function ProgressNotesPage() {
   const patient = usePatientQuery(id)
   const notes = useProgressNotePagesQuery(id, position)
 
+  useKeepFocus({ loaded: notes.data !== undefined, failed: notes.isError }, title)
+
   if (!patient.data) return <RecordLoading patientId={id} queries={[patient]} />
   return (
     <ProgressNotesLayout patient={patient.data} title="Evoluções" titleRef={title}>
       {notes.isPending && <p className="text-sm text-muted">Carregando...</p>}
-      <SectionFailure query={notes} />
+      <SectionFailure query={notes} onRetry={() => !notes.data && title.current?.focus()} />
       {notes.data && (
         <>
           <Link to={`/patients/${id}/notes/new`} className={cn(buttonLink, 'w-auto')}>

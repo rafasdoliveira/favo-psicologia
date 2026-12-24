@@ -12,6 +12,7 @@ import {
 } from '@favo/shared'
 import type { Patient } from '@favo/shared'
 import { ChoiceField } from '@/pages/schedule/form-parts'
+import { BackToPatients } from './BackToPatients'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { FIRST_YEAR } from '@/components/ui/calendar'
@@ -22,6 +23,8 @@ import { notifySuccess } from '@/components/ui/sonner'
 import { useCreatePatient, useUpdatePatient } from '@/hooks/mutations/usePatientMutations'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { ApiRequestError } from '@/lib/api'
+
+const CANCEL = 'self-center text-sm text-muted hover:underline'
 
 interface GuardianForm {
   name: string
@@ -223,9 +226,13 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
         <Button type="submit" disabled={pending}>
           {pending ? 'Salvando...' : 'Salvar'}
         </Button>
-        <Link to={id ? `/patients/${id}` : '/patients'} className="self-center text-sm text-muted hover:underline">
-          Cancelar
-        </Link>
+        {id ? (
+          <Link to={`/patients/${id}`} className={CANCEL}>
+            Cancelar
+          </Link>
+        ) : (
+          <BackToPatients className={CANCEL}>Cancelar</BackToPatients>
+        )}
       </div>
     </form>
   )

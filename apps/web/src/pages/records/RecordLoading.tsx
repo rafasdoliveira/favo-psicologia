@@ -4,17 +4,20 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/index'
 import { ApiRequestError } from '@/lib/api'
+import { BackToPatients } from '@/pages/patients/BackToPatients'
 
 interface RecordLoadingProps {
   patientId: string
   queries: UseQueryResult<unknown>[]
 }
 
-/** The address and the text of the link, to the closest page that exists. */
+const BACK = 'block text-sm text-primary hover:underline'
+
+/** The address and the text of the link, to the closest page of the patient that exists; none when it is the list. */
 function wayBack(refusal: string | undefined, patientPath: string) {
   if (refusal === ANAMNESIS_MESSAGES.versionNotFound) return [`${patientPath}/anamnesis`, 'Ver versão atual']
   if (refusal === PROGRESS_NOTE_MESSAGES.notFound) return [`${patientPath}/notes`, 'Ver evoluções']
-  return ['/patients', 'Voltar para pacientes']
+  return []
 }
 
 /** While what a page needs is not read, or why it could not be. */
@@ -31,9 +34,13 @@ export function RecordLoading({ patientId, queries }: Readonly<RecordLoadingProp
           Tentar novamente
         </Button>
       )}
-      <Link to={back} className="block text-sm text-primary hover:underline">
-        {label}
-      </Link>
+      {back ? (
+        <Link to={back} className={BACK}>
+          {label}
+        </Link>
+      ) : (
+        <BackToPatients className={BACK} />
+      )}
     </div>
   )
 }

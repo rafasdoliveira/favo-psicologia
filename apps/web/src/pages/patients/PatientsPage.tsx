@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { PatientSummary } from '@favo/shared'
@@ -6,6 +6,7 @@ import { buttonLink } from '@/components/auth/AuthLayout'
 import { columnsOf, DataTable } from '@/components/ui/data-table'
 import { Input, Label } from '@/components/ui/index'
 import { useHasPatientsQuery, usePatientsQuery } from '@/hooks/queries/usePatients'
+import { useRememberedSearch } from '@/hooks/useListMemory'
 import { useListPosition } from '@/hooks/useListPosition'
 import { withPosition } from '@/lib/page-param'
 import { cn } from '@/lib/utils'
@@ -18,8 +19,7 @@ export function PatientsPage() {
   const { position, openPage, openSize } = useListPosition()
   const showInactive = params.get('status') === 'all'
   // Not in the address, as the other filters are: it is the name of a patient, which would stay in the browser's history
-  const [typed, setTyped] = useState('')
-  const [search, setSearch] = useState('')
+  const { search, setSearch, typed, setTyped } = useRememberedSearch()
   const searchField = useRef<HTMLInputElement>(null)
 
   // The router changes the address in a transition: outside of one, the new search would first ask for the old page
@@ -29,7 +29,7 @@ export function PatientsPage() {
         setSearch(text)
         openPage(1, true)
       }),
-    [openPage],
+    [openPage, setSearch],
   )
 
   useEffect(() => {

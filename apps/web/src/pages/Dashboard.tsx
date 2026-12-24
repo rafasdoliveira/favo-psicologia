@@ -9,6 +9,8 @@ import { BarChart3, Brain, CalendarDays, Inbox, Users, MessageCircle, Wallet } f
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/AppSidebar'
 import { SignOutButton, SignOutFailure, useSignOut } from '@/components/SignOut'
+import { ListMemoryProvider } from '@/components/ListMemoryProvider'
+import { FROM_START } from '@/hooks/useListMemory'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLeave } from '@/hooks/useUnsavedChanges'
@@ -42,7 +44,9 @@ function isUnder(pathname: string, path: string) {
 export function Dashboard() {
   return (
     <UnsavedChangesProvider>
-      <DashboardLayout />
+      <ListMemoryProvider>
+        <DashboardLayout />
+      </ListMemoryProvider>
     </UnsavedChangesProvider>
   )
 }
@@ -63,7 +67,7 @@ function DashboardLayout() {
 
   const open = (id: string) => {
     const target = tabs.find((tab) => tab.id === id)
-    if (target) leave(() => navigate(target.path))
+    if (target) leave(() => navigate(target.path, { state: FROM_START }))
   }
 
   return (

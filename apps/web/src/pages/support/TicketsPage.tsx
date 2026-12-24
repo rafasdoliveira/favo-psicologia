@@ -3,7 +3,8 @@ import type { SupportTicketSummary } from '@favo/shared'
 import { columnsOf, DataTable } from '@/components/ui/data-table'
 import { useSupportTicketsQuery } from '@/hooks/queries/useSupportTickets'
 import { useListPosition } from '@/hooks/useListPosition'
-import { lastMessage, openTicketLink, TicketStatusLabel } from './parts'
+import { positionQuery } from '@/lib/page-param'
+import { lastMessage, OpenTicketLink, TicketStatusLabel } from './parts'
 
 /** `/support`: her tickets, the one with the most recent message first (SPEC-013). */
 export function TicketsPage() {
@@ -14,7 +15,7 @@ export function TicketsPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-ink">Suporte</h1>
-        {openTicketLink}
+        <OpenTicketLink />
       </div>
       <DataTable
         label="Chamados"
@@ -22,7 +23,7 @@ export function TicketsPage() {
         items={tickets.data?.tickets}
         idOf={(ticket) => ticket.id}
         query={tickets}
-        linkTo={(ticket) => `/support/${ticket.id}`}
+        linkTo={(ticket) => `/support/${ticket.id}${positionQuery(position)}`}
         linkName={(ticket) => `${ticket.subject}, ${TICKET_STATUS_LABELS[ticket.status]}, ${lastMessage(ticket)}`}
         empty={SUPPORT_MESSAGES.none}
         paging={{ list: tickets.data, position, loading: tickets.isPlaceholderData, onPage: openPage, onSize: openSize }}

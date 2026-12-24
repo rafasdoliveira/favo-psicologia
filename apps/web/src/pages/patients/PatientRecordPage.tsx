@@ -24,16 +24,11 @@ import { ApiRequestError } from '@/lib/api'
 import { PatientFinances } from '@/pages/finances/PatientFinances'
 import { PatientAnamnesis } from '@/pages/records/PatientAnamnesis'
 import { PatientProgressNotes } from '@/pages/records/PatientProgressNotes'
+import { BackToPatients } from './BackToPatients'
 import { formatDate, phoneOrDash, years } from './format'
 
 const OUTLINE = buttonStyles({ variant: 'outline' })
 const PRIMARY = buttonStyles()
-
-const backLink = (
-  <Link to="/patients" className="text-sm text-primary hover:underline">
-    Voltar para pacientes
-  </Link>
-)
 
 /** `/patients/:id`: the record of one patient (SPEC-004). */
 export function PatientRecordPage() {
@@ -48,7 +43,7 @@ export function PatientRecordPage() {
     return (
       <div className="space-y-3">
         {notFound ? <FormAlert>{PATIENT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void patient.refetch()} />}
-        {backLink}
+        <BackToPatients />
       </div>
     )
   }
@@ -74,7 +69,7 @@ interface RecordProps {
 function PatientRecord({ patient, error, pending, onChangeStatus }: Readonly<RecordProps>) {
   return (
     <div className="space-y-5">
-      {backLink}
+      <BackToPatients />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="min-w-0 break-words text-xl font-semibold text-ink">{patient.displayName}</h1>
         {!patient.active && (
