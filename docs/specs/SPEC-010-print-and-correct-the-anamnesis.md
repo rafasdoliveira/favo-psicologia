@@ -61,7 +61,7 @@ Interface texts in pt-BR, as they must appear.
 **Printing**
 
 - **AC-13** · Given an anamnesis started, finished or a previous version, when "Imprimir ou salvar em PDF" is chosen, then the browser's print dialog opens, where it can also be saved as PDF; with answers typed and not saved, the button is disabled.
-- **AC-14** · Given the printed page, then it has the title "Anamnese infantojuvenil", the patient's full name, date of birth and guardians, the psychologist's name and CRP, the status or the number and date of the version, and all the sections with the questions and answers ("Sem resposta" for the ones not answered); and it does not have the menu, the buttons or the history.
+- **AC-14** · Given the printed page, then it has the title "Anamnese infantojuvenil", the patient's full name, date of birth and guardians (as in SPEC-009, AC-2), the psychologist's name and CRP, the status or the number and date of the version, and all the sections with the questions and answers ("Sem resposta" for the ones not answered); and it does not have the menu, the buttons or the history.
 - **AC-15** · Given an incomplete anamnesis or a version that was replaced, when it is printed, then under the title it says "Incompleta" or "Versão 1, substituída em <DD/MM/AAAA>".
 - **AC-16** · Given the dialog, when it opens, then the title of the document, which the browser suggests as the name of the PDF, is "Anamnese", without the patient's name.
 
