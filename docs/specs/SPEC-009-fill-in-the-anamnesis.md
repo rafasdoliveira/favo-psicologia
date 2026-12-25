@@ -170,7 +170,7 @@ Interface texts in pt-BR, as they must appear.
 **Filling in**
 
 - **AC-1** · Given a patient without an anamnesis, when the psychologist chooses "Preencher anamnese" in the patient's page, then `/patients/<id>/anamnesis` opens with the patient's name shown and section 1, "Identificação", with the questions of the table in that order.
-- **AC-2** · Given section 1, when it is shown, then it has, only to read, the full name, the date of birth with the age, the CPF and the guardians of the patient's record, with the link "Editar dados do paciente" to `/patients/<id>/edit`.
+- **AC-2** · Given section 1, when it is shown, then it has, only to read, the full name, the date of birth with the age, the CPF and the guardians of the patient's record, with the link "Editar dados do paciente" to `/patients/<id>/edit`. For a patient of 18 or older without a guardian, "Responsáveis" is not shown, here, in the finished anamnesis or on paper.
 - **AC-3** · Given any section, when she chooses "Próxima" or "Anterior" or another section in the list of sections, then the answers are saved, that section opens and the URL has its number, so a reload shows the same section with the answers saved.
 - **AC-4** · Given answers typed, when she chooses "Salvar e continuar depois", then they are saved, the patient's page opens with "Anamnese salva.", and its "Anamnese" section shows "Incompleta" with "Continuar anamnese".
 - **AC-5** · Given an anamnesis saved, when it is opened again, even from another device, then every answer is as it was saved, line breaks included, and a question without an answer is empty (for yes/no, neither is chosen).
@@ -218,6 +218,7 @@ Proposed by the agent and kept by the owner at the approval (2026-12-16); none b
 - **Only who filled it in (AC-19):** today each account has one person. If a clinic gains more than one psychologist, sharing or handing over a record will need its own story.
 - **Two more sections than the story says:** "Escolar" and "Antecedentes Familiares" are in the prototype's model and are kept.
 - **Back button of the browser (AC-16):** inside the app it leaves without asking, and loses what was typed since the last save, at most one section. Asking there too needs a change of the router of the whole app, left for its own issue if it proves necessary.
+- Decided by the owner on 2026-12-24 (#179): the anamnesis of an adult without a guardian does not show "Responsáveis"; until then it said "Nenhum responsável cadastrado.", as if something were missing (AC-2).
 - The answers are stored as text in the database, protected by the access rules; encrypting the database and its backups is for the deploy ADR, and the retention period for the retention policy, both before production.
 
 ---
@@ -238,7 +239,7 @@ Branch `54-fill-in-the-anamnesis` (#54). API in `apps/api/test/anamneses.e2e-spe
 | Criterion | Test | Status |
 | --------- | ---- | ------ |
 | AC-1 | shared · AC-1 (2); web · AC-1 (11) | ✅ |
-| AC-2 | web · AC-2 | ✅ |
+| AC-2 | web · AC-2; `PatientIdentification.test.tsx` · AC-2 (4) | ✅ |
 | AC-3 | web · AC-3 (4) | ✅ |
 | AC-4 | e2e · AC-4; web · AC-4 | ✅ |
 | AC-5 | e2e · AC-5 (2); shared · AC-5 (2); web · AC-5 (2) | ✅ |
