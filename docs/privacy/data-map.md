@@ -22,15 +22,21 @@ The contract with the psychologist (terms of use) has to say this split before p
 | `users` | `name`, `email`, `crp` (and `crp_key`), `password_hash`, `email_confirmed_at`, `terms_accepted_at`, `terms_version` | Create and keep the account, check that the person is a registered psychologist, sign in | Contract (art. 7, V); the terms accepted, as proof of consent to the terms |
 | `accounts`, `memberships` | `name` of the account (may be the psychologist's name) and its `search_key` (the same name lowercase and without accents, SPEC-017), role in the account | Isolate the data of each account (ADR-022) | Contract (art. 7, V) |
 | `sessions`, `refresh_tokens` | Who signed in, when, last use, end | Keep the session and detect a reused refresh token (SPEC-002, ADR-024) | Contract (art. 7, V); security (art. 6, VII). No IP or browser is kept today. Removed 30 days after the session ends or expires, except the last session of each account, kept without its tokens for the last access (SPEC-017) |
+| `fiscal_data` | `cpf`, `tax_regime` | Prepare the receipts for Receita Saúde (SPEC-029); erased for who attends through a company | Contract (art. 7, V) |
 | `email_confirmation_tokens`, `password_reset_tokens` | Only the hash of the token, linked to the user | Confirm the e-mail, reset the password | Contract (art. 7, V) |
 
 ### 2. Patients and guardians (favo is the operator)
 
 | Table | Personal fields | Sensitive? | Purpose | Legal basis of the controller (proposal) |
 | ----- | --------------- | ---------- | ------- | ---------------------------------------- |
-| `patients` | `name`, `social_name`, `sort_key`, `name_key` (both derived from the names), `birth_date`, `phone`, `email`, `cpf` | Data of minors when under 18 (art. 14) | Identify the patient and contact them | Health protection by a health professional (art. 11, II, f); best interest of the child or adolescent (art. 14) |
+| `patients` | `name`, `social_name`, `sort_key`, `name_key` (both derived from the names), `birth_date`, `phone`, `email`, `cpf`, `reminders_accepted_at` (when the reminders were accepted, SPEC-031) | Data of minors when under 18 (art. 14) | Identify the patient and contact them | Health protection by a health professional (art. 11, II, f); best interest of the child or adolescent (art. 14) |
 | `guardians` | `name`, `relationship`, `phone`, `email` | No | Contact the adult responsible for a minor | Same as the patient |
 | `appointments` | Patient, date and time, type, `notes`, `fee`, `paid_on` | The session itself reveals health care; `notes` may carry clinical content | Schedule and finances of the care | Health protection (art. 11, II, f); contract between psychologist and patient (art. 7, V) |
+
+| `receipt_payers`, `receipts` | Name, relationship and `cpf` of who pays, when the receipt was issued | The CPFs and the payment together show who pays for the care of whom | Prepare the receipts for Receita Saúde (SPEC-029) | Legal obligation of the psychologist (art. 11, II, a) |
+| `receipt_files`, `receipt_file_items` | CPF of the professional, of who pays and of the patient, name and relationship of who pays, date and amount of each payment, `description` | Same | Give the same file again; kept with no period yet (#98) | Same |
+| `schedule_blocks`, `schedule_settings` | `reason` of a block (one of a list, only for the psychologist), working hours | No | Schedule of the psychologist (SPEC-030) | Contract with the psychologist (art. 7, V) |
+| `reminders` | The session reminded, when it was sent, `answer`, only the hash of the token of the links | The session itself reveals health care | Remind of the session and receive the answer (SPEC-031) | Consent, recorded by the psychologist and taken back by the link (art. 7, I, and art. 11, I) |
 
 ### 3. Clinical record (favo is the operator)
 
@@ -54,7 +60,7 @@ The text is free: a user may write patient data in it, against the guidance of t
 | Group | Psychologist of the account | Platform admin | Operators |
 | ----- | --------------------------- | -------------- | --------- |
 | 1. Users and accounts | Their own | Account name, owner's e-mail, status, dates (SPEC-014), last access (SPEC-017) | Resend: name and e-mail in the sign-up and password e-mails |
-| 2. Patients and guardians | Those of the account | Never; only platform-wide totals of appointments (SPEC-016) and, by account, how many patients and appointments of the month it has, without any attribute of them (SPEC-017, ADR-027) | None |
+| 2. Patients and guardians | Those of the account | Never; only platform-wide totals of appointments (SPEC-016) and, by account, how many patients and appointments of the month it has, without any attribute of them (SPEC-017, ADR-027) | Resend: e-mail and first name of who receives a reminder or the notice of a cancelled session, with the name of the professional and the day and time (SPEC-030, SPEC-031, ADR-030 proposed). The file for Receita Saúde is downloaded and sent by the psychologist, never by favo |
 | 3. Clinical record | Only who wrote it (SPEC-009, SPEC-011) | Never (ADR-023) | None |
 | 4. Support | Their own tickets | Every ticket (SPEC-015) | None |
 
@@ -64,12 +70,12 @@ Every access rule above is checked in the API, never only in the screen, and pro
 
 | Operator | Data it receives | Where | Decision |
 | -------- | ---------------- | ----- | -------- |
-| Resend | Name and e-mail of the user, link of confirmation or reset | Outside Brazil (international transfer, art. 33) | ADR-025 |
+| Resend | Name and e-mail of the user, link of confirmation or reset; first name and e-mail of the patient, or of the guardian of a minor, with the day and time of the session and the name of the professional | Outside Brazil (international transfer, art. 33) | ADR-025, ADR-030 (proposed) |
 | AWS (planned) | Everything, encrypted at rest | Brazil (São Paulo) | ADR-029 (proposed) |
 | Google Calendar (planned) | Date and time of the appointments, without clinical data or patient names | Outside Brazil | After the MVP |
 
 ## Not kept on purpose
 
-- Patient names and clinical content in logs, error messages, analytics or e-mails (`AGENTS.md`, "Sensitive data and security"); the API logs only ids and error names
+- Patient names and clinical content in logs, error messages, analytics or e-mails (`AGENTS.md`, "Sensitive data and security"), except the first name that greets who receives a reminder or the notice of a cancelled session, never the one of a minor (ADR-030, proposed); the API logs only ids and error names
 - IP address and browser of the sessions
 - Fonts and scripts from third parties: the web app serves its own font (`@fontsource-variable/instrument-sans`), so the browser calls no external host

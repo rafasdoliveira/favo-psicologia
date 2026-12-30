@@ -136,6 +136,8 @@ Implemented while in review, by the owner's order of 2026-12-30. Decided by the 
 - "Corrigir CPF" is offered for a payment that is ready too, since a valid CPF may be the one of another person.
 - The CPF of a guardian is kept with the choice of who pays, not in the registration, where the prototype has no field for it.
 - An appointment paid and then cancelled leaves the list, as it leaves the totals of SPEC-007 (AC-14), even with a receipt issued: hence the warning (AC-23).
+- Undoing a payment erases the payer chosen only for it and its mark of issued: paid again, it starts over.
+- The notice of AC-21 looks only at the last file of who is signed in: a newer one takes the place of one never confirmed.
 
 ---
 
@@ -147,3 +149,36 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `205-receipts-hours-and-reminders`. Tests: `apps/api/test/receipts.e2e-spec.ts` (e2e), `packages/shared/src/receipts.test.ts` (shared), `apps/web/src/pages/finances/Receipts.test.tsx` (web), `apps/web/src/pages/account/FiscalDataForm.test.tsx` (account), `apps/web/src/pages/schedule/AppointmentPayment.test.tsx` (appointment).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | e2e · AC-1; shared · AC-1; account · AC-1 | ✅ |
+| AC-2 | e2e · AC-2; shared · AC-2; account · AC-2 | ✅ |
+| AC-3 | e2e · AC-3; web · AC-3 | ✅ |
+| AC-4 | e2e · AC-4; web · AC-4 | ✅ |
+| AC-5 | e2e · AC-5; web · AC-5 | ✅ |
+| AC-6 | e2e · AC-6 | ✅ |
+| AC-7 | e2e · AC-7; shared · AC-7; web · AC-7 | ✅ |
+| AC-8 | shared · AC-8; web · AC-8 | ✅ |
+| AC-9 | web · AC-9 | ✅ |
+| AC-10 | e2e · AC-10 | ✅ |
+| AC-11 | e2e · AC-11; shared · AC-11; web · AC-11 | ✅ |
+| AC-12 | e2e · AC-12 | ✅ |
+| AC-13 | e2e · AC-13; shared · AC-13; web · AC-13 | ✅ |
+| AC-14 | e2e · AC-14 | ✅ |
+| AC-15 | e2e · AC-15; shared · AC-15; web · AC-15 | ✅ |
+| AC-16 | e2e · AC-16; web · AC-16 | ✅ |
+| AC-17 | e2e · AC-17; shared · AC-17; web · AC-17 | ✅ |
+| AC-18 | e2e · AC-18; web · AC-18 | ✅ |
+| AC-19 | e2e · AC-19; web · AC-19 | ✅ |
+| AC-20 | e2e · AC-20; web · AC-20 | ✅ |
+| AC-21 | e2e · AC-21; web · AC-21 | ✅ |
+| AC-22 | e2e · AC-22; web · AC-22 | ✅ |
+| AC-23 | e2e · AC-23; appointment · AC-23 | ✅ |
+| AC-24 | e2e · AC-24; web · AC-24 | ✅ |
+| AC-25 | e2e · AC-25 | ✅ |
+| AC-26 | e2e · AC-26 | ✅ |

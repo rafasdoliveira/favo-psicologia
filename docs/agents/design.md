@@ -70,6 +70,8 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Choice in a long list, with a search by part of the name | `Combobox`, in `apps/web/src/components/ui/combobox.tsx` (Radix Popover and cmdk); the patients are always `PatientPicker` or `PatientFilter`, in `apps/web/src/components/PatientPicker.tsx`, which search in the API when there are more than 100 |
 | Surface | `Card`, in the same file |
 | Field where a password is created | `NewPasswordField`, in `apps/web/src/components/auth/NewPasswordField.tsx`: the rules of `PASSWORD_RULES` as a checklist while typing |
+| Checkbox with its text | `CheckField`, in `apps/web/src/components/ui/check-field.tsx`, with the error under it |
+| Warning that stays on the page, next to what it is about (outside of the working hours, sessions in a block) | A box with `border-warning/40 bg-warning-soft text-warning`, as in `apps/web/src/pages/schedule/OutsideHours.tsx`; never a toast, which goes away before she decides |
 | Date field | `DatePicker`, in `apps/web/src/components/ui/date-picker.tsx`, inside a `ChoiceField`: typed as `dd/mm/aaaa` or chosen in the calendar; the form keeps `YYYY-MM-DD`, or what is typed until it is whole, for the schema to refuse. `max` and `firstYear` only limit the calendar |
 | Period of a filter | `DateRangePicker`, in the same file: start and end in one field, with one calendar |
 | Phone or CPF field | `TextField` with `mask`, or `MaskedInput` in `apps/web/src/components/ui/masked-input.tsx` |

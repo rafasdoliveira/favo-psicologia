@@ -14,7 +14,7 @@ The reminders of SPEC-031 are the first thing the system does at a given time in
 ## Decision
 
 - The API looks for the sessions to remind when it starts and every 5 minutes, with a timer of its own (`ReminderSender`), without a queue, a cron of the server or another service.
-- Before sending, it inserts a row in `reminders`, unique by appointment and time of the session. Only who inserted it sends, whatever the number of instances. A send refused by the provider is marked and tried again by the same kind of claim, up to 3 times; one interrupted in the middle is not, since nobody knows if it went out.
+- Before sending, it inserts a row in `reminders`, unique by appointment and time of the session. Only who inserted it sends, whatever the number of instances. A send refused by the provider is marked and tried again by the same kind of claim, half an hour later or more, 3 times in all; one interrupted in the middle is not, since nobody knows if it went out.
 - The reminders, and the notice of a session cancelled by a block (SPEC-030), carry the first name of who receives them (the patient, or the guardian of a minor), the name of the professional, the day and the time. It is an exception to the rule of ADR-025 only for that first name: no other name, never the one of a minor, and nothing that says it is about psychology.
 - The links carry a random token, stored only as a hash, and do nothing when opened: who answers or stops presses a button.
 

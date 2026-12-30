@@ -136,13 +136,21 @@ export function SchedulePage() {
 function Day({ day, appointments, blocks }: Readonly<{ day: string; appointments: AppointmentSummary[]; blocks: ScheduleBlock[] }>) {
   const label = dayLabel(day)
   const title = useRef<HTMLHeadingElement>(null)
+  // The block that opened the window leaves with it, and the focus would be lost. The window holds the focus until it
+  // is gone, which may be after the list loads again
+  const [unblocked, setUnblocked] = useState(false)
+  useEffect(() => {
+    if (!unblocked) return
+    title.current?.focus()
+    if (document.activeElement === title.current) setUnblocked(false)
+  }, [unblocked, blocks.length])
   return (
     <section aria-label={label} className="min-h-[4rem] rounded-xl border border-line bg-surface p-2">
       <h2 ref={title} tabIndex={-1} className="mb-2 text-xs font-semibold capitalize text-muted focus:outline-none">{label}</h2>
       <ul className="space-y-1">
         {blocks.map((block) => (
           <li key={block.id}>
-            <BlockInDay block={block} onRemoved={() => title.current?.focus()} />
+            <BlockInDay block={block} onRemoved={() => setUnblocked(true)} />
           </li>
         ))}
         {appointments.map((appointment) => (

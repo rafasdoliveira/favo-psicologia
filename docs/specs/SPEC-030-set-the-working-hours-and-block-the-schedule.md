@@ -91,6 +91,7 @@ Implemented while in review, by the owner's order of 2026-12-30. Decided by the 
 - The prototype has no way to unblock (AC-18), nor to schedule a series over a vacation (AC-15): without them a block would be a trap.
 - The working hours and the blocks belong to the account, as the schedule does. An account with more than one psychologist, which cannot be made yet, will need them by person.
 - Two requests at the same instant, one that blocks and one that schedules, may both pass, as in the clash of SPEC-005 (AC-8): the session then appears inside the block.
+- When the working hours do not load, the forms that schedule say nothing about them: they only warn, and saving does not depend on them. The schedule itself shows no day while the blocks do not load.
 
 ---
 
@@ -102,3 +103,32 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `205-receipts-hours-and-reminders`. Tests: `apps/api/test/schedule-blocks.e2e-spec.ts` (e2e), `packages/shared/src/schedule-blocks.test.ts` (shared), `packages/shared/src/schedule-settings.test.ts` (settings), `apps/web/src/pages/schedule/ScheduleBlocks.test.tsx` (web), `apps/web/src/pages/schedule/ScheduleSettingsPage.test.tsx` (page).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | e2e · AC-1; settings · AC-1; page · AC-1 | ✅ |
+| AC-2 | e2e · AC-2; settings · AC-2; page · AC-2 | ✅ |
+| AC-3 | e2e · AC-3; settings · AC-3; page · AC-3 | ✅ |
+| AC-4 | page · AC-4 | ✅ |
+| AC-5 | e2e · AC-5; settings · AC-5 | ✅ |
+| AC-6 | web · AC-6 | ✅ |
+| AC-7 | e2e · AC-7; web · AC-7 | ✅ |
+| AC-8 | e2e · AC-8; web · AC-8 | ✅ |
+| AC-9 | e2e · AC-9; web · AC-9 | ✅ |
+| AC-10 | e2e · AC-10; web · AC-10 | ✅ |
+| AC-11 | e2e · AC-11; shared · AC-11; web · AC-11 | ✅ |
+| AC-12 | e2e · AC-12 | ✅ |
+| AC-13 | e2e · AC-13; shared · AC-13; web · AC-13 | ✅ |
+| AC-14 | e2e · AC-14; shared · AC-14; web · AC-14 | ✅ |
+| AC-15 | e2e · AC-15; web · AC-15 | ✅ |
+| AC-16 | e2e · AC-16 | ✅ |
+| AC-17 | e2e · AC-17; shared · AC-17; web · AC-17 | ✅ |
+| AC-18 | e2e · AC-18; web · AC-18 | ✅ |
+| AC-19 | e2e · AC-19 | ✅ |
+| AC-20 | e2e · AC-20 | ✅ |
+| AC-21 | e2e · AC-21 | ✅ |
+| AC-22 | web · AC-22; page · AC-22 | ✅ |

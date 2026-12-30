@@ -57,7 +57,7 @@ The e-mail goes out through the `mail` module (ADR-025), at most once for each t
 - **AC-7** · Given a patient under 18, then the e-mail goes to the first guardian with an e-mail, greets the guardian, and never says the name of the patient.
 - **AC-8** · Given the reminders off, a patient who did not accept or has no e-mail, a session cancelled, or an account deactivated, then nothing is sent.
 - **AC-9** · Given two instances of the API, or the check running again, when both look at the same session, then only one e-mail goes out; a session moved to another time gets a new one for that time.
-- **AC-10** · Given the mail provider refusing, then it is tried again up to 3 times, and the failure of one does not stop the others.
+- **AC-10** · Given the mail provider refusing, then it is tried 3 times in all, at least 30 minutes apart, and the failure of one does not stop the others.
 - **AC-11** · Given the time between 21:00 and 08:00, or the day of the session itself, then nothing is sent.
 - **AC-12** · Given any reminder, then it never has the words psychology, therapy, session, appointment type, fee or the name of the account, and a name with symbols of HTML is shown as text.
 
@@ -108,3 +108,31 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `205-receipts-hours-and-reminders`. Tests: `apps/api/test/reminders.e2e-spec.ts` (e2e), `apps/api/src/reminders/reminder-email.spec.ts` (unit), `packages/shared/src/reminders.test.ts` (shared), `apps/web/src/pages/schedule/ReminderAnswers.test.tsx` (schedule), `apps/web/src/pages/ReminderPages.test.tsx` (pages), `apps/web/src/pages/patients/PatientFormPage.test.tsx` (form), `apps/web/src/pages/patients/PatientRecordPage.test.tsx` (record), `apps/web/src/pages/schedule/ScheduleSettingsPage.test.tsx` (settings).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | e2e · AC-1; settings · AC-1 | ✅ |
+| AC-2 | e2e · AC-2; shared · AC-2; form · AC-2; record · AC-2 | ✅ |
+| AC-3 | e2e · AC-3; shared · AC-3; form · AC-3 | ✅ |
+| AC-4 | e2e · AC-4; shared · AC-4; form · AC-4 | ✅ |
+| AC-5 | e2e · AC-5; unit · AC-5 | ✅ |
+| AC-6 | e2e · AC-6; unit · AC-6 | ✅ |
+| AC-7 | e2e · AC-7 | ✅ |
+| AC-8 | e2e · AC-8 | ✅ |
+| AC-9 | e2e · AC-9 | ✅ |
+| AC-10 | e2e · AC-10 | ✅ |
+| AC-11 | e2e · AC-11 | ✅ |
+| AC-12 | e2e · AC-12 | ✅ |
+| AC-13 | e2e · AC-13; pages · AC-13 | ✅ |
+| AC-14 | e2e · AC-14; shared · AC-14; pages · AC-14 | ✅ |
+| AC-15 | e2e · AC-15; pages · AC-15 | ✅ |
+| AC-16 | e2e · AC-16; schedule · AC-16 | ✅ |
+| AC-17 | e2e · AC-17; shared · AC-17; schedule · AC-17 | ✅ |
+| AC-18 | e2e · AC-18; pages · AC-18 | ✅ |
+| AC-19 | e2e · AC-19 | ✅ |
+| AC-20 | e2e · AC-20 | ✅ |
+| AC-21 | e2e · AC-21 | ✅ |

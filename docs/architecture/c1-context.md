@@ -2,7 +2,7 @@
 
 - **Level:** 1 context
 - **Scope:** the whole system
-- **Updated on:** 2026-12-17
+- **Updated on:** 2026-12-30
 - **Related:** ADR-022, ADR-023, ADR-025; [C2 · Containers](c2-containers.md)
 
 ## Purpose
@@ -29,7 +29,7 @@ C4Context
   Rel(renter, favo, "books rooms in", "HTTPS")
   Rel(admin, favo, "administers", "HTTPS")
   Rel(favo, calendar, "syncs appointments without clinical data", "REST/JSON")
-  Rel(favo, resend, "sends sign-up and password e-mails", "HTTPS/JSON")
+  Rel(favo, resend, "sends sign-up and password e-mails, reminders and notices of cancelled sessions", "HTTPS/JSON")
 ```
 
 ## Elements
@@ -41,7 +41,7 @@ C4Context
 | Renter (planned) | Person | — | Rents a room; a renter without an account is only a record kept by the owner and does not use the system | Glossary in `AGENTS.md` |
 | Platform admin | Person | — | Runs the SaaS; never reads patient or clinical data | ADR-023 |
 | favo-psicologia | System | NestJS, React, PostgreSQL | The whole product: today patients, schedule, records, finances, support and the platform admin | This repository |
-| Resend | External system | Resend e-mail API | Delivers the e-mails of the system (confirmation, password reset), without clinical data | ADR-025, SPEC-001 |
+| Resend | External system | Resend e-mail API | Delivers the e-mails of the system (confirmation, password reset, reminders, cancelled sessions), without clinical data | ADR-025, SPEC-001 |
 | Google Calendar (planned) | External system | Google Calendar API | Optional calendar of each psychologist | After the MVP; the prototype used a single shared account, which is not carried over |
 
 ## Relationships worth a note
