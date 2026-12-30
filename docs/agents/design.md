@@ -155,5 +155,4 @@ Decided by the owner on 2026-12-17 and drawn in the prototype approved on 2026-1
 | Page of the patient | A summary always visible beside the tabs Visão geral, Anamnese, Evoluções and Financeiro |
 | Schedule | A time grid, with blocks as long as the session; one day at a time on the phone |
 | Forms | Short tasks (schedule, reschedule, payment) in a side panel, long ones in a page (the toasts are done, #89) |
-| Start page | "Início": the next session, the sessions of the day, notes to write and pending payments; it becomes the first item of the menus (US-016) |
 | Portal for parents and patients | The same brand, more welcoming: warmer background, larger texts, more space and rounder corners, by redefining the tokens |

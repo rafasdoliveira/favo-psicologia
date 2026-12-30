@@ -1,14 +1,16 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Navigate, useLocation, useNavigationType } from 'react-router-dom'
-import { ACCOUNT, ADMIN_PLACES, BottomMenu, MORE, PSYCHOLOGIST_PLACES, SideMenu, SUPPORT } from '@/components/AppMenu'
+import { ACCOUNT, ADMIN_PLACES, BottomMenu, HOME, MORE, PSYCHOLOGIST_PLACES, SideMenu, SUPPORT } from '@/components/AppMenu'
 import { ListMemoryProvider } from '@/components/ListMemoryProvider'
 import { SignOutFailure, useSignOut } from '@/components/SignOut'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { useAuth } from '@/contexts/AuthContext'
+import { useHomeQuery } from '@/hooks/queries/useHome'
 import { useWideScreen } from '@/hooks/useMediaQuery'
 import { AccountPage } from '@/pages/account/AccountPage'
 import { AdminRoutes } from '@/pages/admin/AdminRoutes'
 import { FinancesPage } from '@/pages/finances/FinancesPage'
+import { HomePage } from '@/pages/home/HomePage'
 import { MorePage } from '@/pages/MorePage'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { ScheduleRoutes } from '@/pages/schedule/ScheduleRoutes'
@@ -32,6 +34,8 @@ function DashboardLayout() {
   const { isAdmin } = useAuth()
   const { pathname } = useLocation()
   const wide = useWideScreen()
+  // Only the menu of the computer shows it; the start page asks for its own
+  const home = useHomeQuery({ enabled: wide && !isAdmin })
   const signOut = useSignOut()
   const { clear } = signOut
   // The failure talks about the page where she tried: another page does not keep it
@@ -53,7 +57,7 @@ function DashboardLayout() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface lg:flex-row print:block print:h-auto print:overflow-visible print:bg-white">
-      {wide && <SideMenu current={current} onSignOut={signOut.confirm} />}
+      {wide && <SideMenu current={current} onSignOut={signOut.confirm} home={home.data} />}
       {/* The key keeps the page, with what was typed, when the screen changes width and the menus change place */}
       <main key="page" ref={page} className="relative min-h-0 min-w-0 flex-1 overflow-auto print:overflow-visible">
         {signOut.failed && (
@@ -62,6 +66,7 @@ function DashboardLayout() {
           </div>
         )}
         <div className="px-5 py-6 lg:px-10 lg:py-10 print:!p-0">
+          {current === HOME.path && <HomePage />}
           {current === '/schedule' && <ScheduleRoutes />}
           {current === '/finances' && <FinancesPage />}
           {current === '/patients' && <PatientRoutes />}
