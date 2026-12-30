@@ -245,6 +245,30 @@ describe('Dashboard', () => {
       expect(within(next).getByRole('link', { name: 'Abrir ficha' })).toHaveAttribute('href', '/patients/p3')
     })
 
+    it('SPEC-021 AC-21 · without a next session the menu has nothing in its place', async () => {
+      // Arrange
+      vi.mocked(homeApi.get).mockResolvedValue({ ...BUSY, next: null })
+
+      // Act
+      renderDashboard('/schedule')
+
+      // Assert
+      expect(await menu().findByText('2')).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Próximo atendimento' })).not.toBeInTheDocument()
+    })
+
+    it('SPEC-021 AC-20 · while it is not known the menu has no number', async () => {
+      // Arrange
+      vi.mocked(homeApi.get).mockReturnValue(new Promise(() => {}))
+
+      // Act
+      renderDashboard('/home')
+
+      // Assert
+      expect(await screen.findByText('Carregando...')).toBeInTheDocument()
+      expect(menuItems().slice(0, 4)).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro'])
+    })
+
     it('SPEC-021 AC-21 · the start page has the next session only once', async () => {
       // Arrange
       vi.mocked(homeApi.get).mockResolvedValue(BUSY)
@@ -253,7 +277,8 @@ describe('Dashboard', () => {
       renderDashboard('/home')
 
       // Assert
-      expect(await screen.findAllByRole('region', { name: 'Próximo atendimento' })).toHaveLength(1)
+      expect(await screen.findByRole('heading', { name: 'Seu próximo atendimento, às 14:00' })).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Próximo atendimento' })).not.toBeInTheDocument()
     })
 
     it('AC-13 · "/more" leads to the first page of the menu', async () => {
