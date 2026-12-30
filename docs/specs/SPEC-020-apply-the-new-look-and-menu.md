@@ -6,7 +6,7 @@
 - **Approved by:** @rafasdoliveira, 2026-12-30
 - **Date:** 2026-12-30
 - **User story:** US-016 (#184)
-- **Issue:** —
+- **Issue:** #186
 - **Type:** feat
 - **Area:** `apps/web` (tokens, font, `components/ui`, frame of the app, screens before signing in), `docs/agents/design.md`
 - **Source:** US-016 (#184); prototype in Figma, approved by the owner on 2026-12-30 (pages "Design System" and "App"); code of `apps/web` (checked on 2026-12-30)
