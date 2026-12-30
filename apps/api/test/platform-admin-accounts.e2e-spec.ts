@@ -402,8 +402,9 @@ describe('platform admin and accounts', () => {
     it('AC-12 · refuses to an admin every route that is not theirs or of the session', async () => {
       // Arrange
       const owner = await psychologist()
-      // Read from the app itself, so a route added later is tried too
-      const routes = routesOf(t).filter(([, path]) => !/^\/(health|api\/(auth|platform-admin))\b/.test(path))
+      // Read from the app itself, so a route added later is tried too. The links of a reminder answer to who has the
+      // token, signed in or not (SPEC-031, AC-13)
+      const routes = routesOf(t).filter(([, path]) => !/^\/(health|api\/(auth|platform-admin|reminder-links))\b/.test(path))
 
       // Act
       const answers: unknown[] = []

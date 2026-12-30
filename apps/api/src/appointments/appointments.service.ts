@@ -27,12 +27,15 @@ import type { AuthContext } from '../auth/access-token.guard'
 import { isUuid } from '../common/uuid'
 import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
+import { type Session, ScheduleBlocksService } from './schedule-blocks.service'
 
-const WITH_PATIENT = { patient: { select: { name: true, socialName: true } } } as const
-/** Whose the progress note is, to tell only her about it (SPEC-011, AC-20). */
-const WITH_NOTE = { ...WITH_PATIENT, progressNote: { select: { id: true, psychologistId: true } } } as const
+const PATIENT_NAMES = { patient: { select: { name: true, socialName: true } } } as const
+/** With the answers to its reminders, one for each time it had (SPEC-031). */
+const WITH_PATIENT = { ...PATIENT_NAMES, reminders: { select: { startsAt: true, answer: true }, where: { answer: { not: null } } } } as const
+/** Whose the progress note is, to tell only her about it (SPEC-011, AC-20), and if the receipt was issued (SPEC-029). */
+const WITH_NOTE = { ...WITH_PATIENT, progressNote: { select: { id: true, psychologistId: true } }, receipt: { select: { issuedAt: true } } } as const
 /** What the clash warning needs; the notes, clinical content, are not loaded for it. */
-const CLASH_FIELDS = { id: true, startsAt: true, endsAt: true, ...WITH_PATIENT } as const
+const CLASH_FIELDS = { id: true, startsAt: true, endsAt: true, ...PATIENT_NAMES } as const
 
 type StoredAppointment = Prisma.AppointmentGetPayload<{ include: typeof WITH_PATIENT }>
 type AppointmentWithNote = Prisma.AppointmentGetPayload<{ include: typeof WITH_NOTE }>
@@ -45,15 +48,13 @@ const CHANGE_ATTEMPTS = 3
 /** Rolls a change of a series back, to read it again. */
 class FollowingChanged extends Error {}
 
-interface Session {
-  start: Date
-  end: Date
-}
-
 /** SPEC-005 and SPEC-006: the schedule of an account. Every query is filtered by the account. */
 @Injectable()
 export class AppointmentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly blocks: ScheduleBlocksService,
+  ) {}
 
   /** The appointments that start on the days `from` to `to` in Brasília (AC-12, AC-16). */
   async list(accountId: string, query: AppointmentListQuery): Promise<AppointmentList> {
@@ -73,10 +74,11 @@ export class AppointmentsService {
   async create(accountId: string, data: AppointmentData): Promise<AppointmentsCreated> {
     await this.requireActivePatient(accountId, data.patientId)
     const dates = data.repeat ? seriesDates(data.date, data.repeat) : [data.date]
-    const sessions = dates.map((date) => {
+    const asked = dates.map((date) => {
       const start = saoPauloInstant(date, data.time)
       return { start, end: new Date(start.getTime() + data.durationMinutes * 60_000) }
     })
+    const sessions = await this.blocks.allowed(accountId, asked, { skipBlocked: Boolean(data.repeat && data.skipBlocked) })
     // The check and the insert are not one transaction: two requests at the same moment may both pass, which
     // only skips a warning the psychologist could have dismissed (AC-8); nothing she did not choose is lost
     if (!data.allowOverlap) await this.rejectClashes(accountId, sessions)
@@ -137,12 +139,16 @@ export class AppointmentsService {
       const durationMinutes = resized ? data.durationMinutes : appointment.durationMinutes
       return { id: appointment.id, revision: appointment.revision, startsAt, endsAt: new Date(startsAt.getTime() + durationMinutes * 60_000), durationMinutes, ...details }
     })
-    if (!data.allowOverlap && (moved || resized)) {
-      await this.rejectClashes(
-        accountId,
-        changes.map((change) => ({ start: change.startsAt, end: change.endsAt })),
-        changes.map((change) => change.id),
-      )
+    if (moved || resized) {
+      const sessions = changes.map((change) => ({ start: change.startsAt, end: change.endsAt }))
+      await this.blocks.allowed(accountId, sessions)
+      if (!data.allowOverlap) {
+        await this.rejectClashes(
+          accountId,
+          sessions,
+          changes.map((change) => change.id),
+        )
+      }
     }
 
     return this.prisma.$transaction(
@@ -262,8 +268,14 @@ function outdated() {
 }
 
 function toResponse(appointment: AppointmentWithNote, userId: string): AppointmentResponse {
-  const { notes, revision, progressNote } = appointment
-  return { ...toSummary(appointment), notes, revision, progressNoteId: progressNote?.psychologistId === userId ? progressNote.id : null }
+  const { notes, revision, progressNote, receipt } = appointment
+  return {
+    ...toSummary(appointment),
+    notes,
+    revision,
+    progressNoteId: progressNote?.psychologistId === userId ? progressNote.id : null,
+    receiptIssued: Boolean(receipt?.issuedAt),
+  }
 }
 
 function shownName(appointment: Pick<StoredAppointment, 'patient'>) {
@@ -284,6 +296,8 @@ function toSummary(appointment: StoredAppointment): AppointmentSummary {
     fee: appointment.fee?.toFixed(2) ?? null,
     paymentStatus: paymentStatus(appointment),
     paidOn: appointment.paidOn?.toISOString().slice(0, 10) ?? null,
+    // The answer was about a time: a session moved has none (SPEC-031, AC-16)
+    reminderAnswer: appointment.reminders.find(({ startsAt }) => startsAt.getTime() === appointment.startsAt.getTime())?.answer ?? null,
   }
 }
 

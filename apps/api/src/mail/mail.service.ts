@@ -1,5 +1,7 @@
 export interface MailMessage {
   to: string
+  /** Who the inbox says it is from; "Favo" when left out. */
+  fromName?: string
   subject: string
   text: string
   html: string

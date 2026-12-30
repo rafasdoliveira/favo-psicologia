@@ -148,6 +148,7 @@ describe('progress notes', () => {
       notes: null,
       revision: 1,
       progressNoteId: null,
+      receiptIssued: false,
     }
 
     it('AC-4 · opens with the appointment of the address, even out of the list', async () => {

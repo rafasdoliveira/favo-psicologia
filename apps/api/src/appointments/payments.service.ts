@@ -50,14 +50,14 @@ export class PaymentsService {
     return this.appointments.get(auth, id)
   }
 
-  /** Undoes the payment (AC-10); one not paid stays as it is. */
+  /** Undoes the payment (AC-10); one not paid stays as it is. What was said of its receipt goes along (SPEC-029, AC-23). */
   async undo(auth: AuthContext, id: string): Promise<Appointment> {
     const { accountId } = auth
     const target = await this.appointments.findScheduled(accountId, id)
-    const { count } = await this.prisma.appointment.updateMany({
-      where: { id: target.id, accountId, status: 'scheduled' },
-      data: { paidOn: null },
-    })
+    const [{ count }] = await this.prisma.$transaction([
+      this.prisma.appointment.updateMany({ where: { id: target.id, accountId, status: 'scheduled' }, data: { paidOn: null } }),
+      this.prisma.receipt.deleteMany({ where: { appointmentId: target.id, accountId, appointment: { paidOn: null } } }),
+    ])
     if (count === 0) await this.appointments.findScheduled(accountId, id)
     return this.appointments.get(auth, id)
   }

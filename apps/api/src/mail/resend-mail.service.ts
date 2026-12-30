@@ -1,3 +1,4 @@
+import { senderName } from './html'
 import { MailMessage, MailService } from './mail.service'
 
 const RESEND_URL = 'https://api.resend.com/emails'
@@ -16,7 +17,8 @@ export class ResendMailService extends MailService {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: `Favo <${this.from}>`,
+        // Quoted: a comma in the name would split the address
+        from: `${message.fromName ? `"${senderName(message.fromName)}"` : senderName()} <${this.from}>`,
         to: [message.to],
         subject: message.subject,
         text: message.text,

@@ -12,6 +12,7 @@ export const PATIENT_MESSAGES = {
   cpfTaken: 'Já existe um paciente com este CPF.',
   guardianName: 'Informe o nome do responsável.',
   relationship: 'Informe o parentesco.',
+  remindersEmail: 'Informe o e-mail de quem vai receber os lembretes.',
   guardianRequired: 'Cadastre ao menos um responsável para paciente menor de 18 anos.',
   tooManyGuardians: 'Informe até 4 responsáveis.',
   socialName: 'Informe um nome social de até 200 caracteres.',
@@ -146,6 +147,8 @@ export const patientSchema = z
       .transform((value) => (value ? digitsOf(value) : null) || null)
       .refine((value) => value === null || isValidCpf(value), { error: PATIENT_MESSAGES.cpf }),
     guardians: z.array(guardianSchema).max(MAX_GUARDIANS, { error: PATIENT_MESSAGES.tooManyGuardians }).default([]),
+    /** Left out of a change, the choice stays as it is: who receives may have stopped the reminders meanwhile (SPEC-031, AC-4). */
+    acceptsReminders: z.boolean().optional(),
   })
   .superRefine((patient, context) => {
     // The age only matters once the date itself is valid
@@ -156,6 +159,10 @@ export const patientSchema = z
     }
     if (underage && patient.guardians.length === 0) {
       context.addIssue({ code: 'custom', path: ['guardians'], message: PATIENT_MESSAGES.guardianRequired })
+    }
+    const receives = underage ? patient.guardians.some((guardian) => guardian.email) : patient.email
+    if (patient.acceptsReminders && !receives) {
+      context.addIssue({ code: 'custom', path: ['acceptsReminders'], message: PATIENT_MESSAGES.remindersEmail })
     }
   })
 
@@ -232,6 +239,8 @@ export interface Patient extends PatientSummary {
   email: string | null
   cpf: string | null
   createdAt: string
+  /** When the reminders by e-mail were accepted; null when they are not (SPEC-031). */
+  remindersAcceptedAt: string | null
   guardians: Guardian[]
 }
 

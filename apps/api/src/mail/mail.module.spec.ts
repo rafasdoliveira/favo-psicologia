@@ -57,6 +57,21 @@ describe('createMailService', () => {
     })
   })
 
+  it.each([
+    ['Favo, em nome de Helena Prado', '"Favo, em nome de Helena Prado" <oi@favo.test>'],
+    ['Favo "<x@y>\r\nBcc: z', '"Favo x@yBcc: z" <oi@favo.test>'],
+  ])('SPEC-031 AC-5 · says who the e-mail is from: %j', async (fromName, from) => {
+    // Arrange
+    const mail = createMailService(config({ MAIL_DRIVER: 'resend', RESEND_API_KEY: 'chave-falsa', MAIL_FROM: 'oi@favo.test' }))
+
+    // Act
+    await mail.send({ ...message, fromName })
+
+    // Assert
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect((JSON.parse(init.body as string) as { from: string }).from).toBe(from)
+  })
+
   it('sends through the Mailpit API at MAILPIT_URL', async () => {
     // Arrange
     const mail = createMailService(config({ MAILPIT_URL: 'http://mailpit:8025', MAIL_FROM: 'oi@favo.test' }))

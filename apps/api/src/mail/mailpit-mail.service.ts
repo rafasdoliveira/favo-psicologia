@@ -1,3 +1,4 @@
+import { senderName } from './html'
 import { MailMessage, MailService } from './mail.service'
 
 /** Local development: Mailpit captures every e-mail and shows it at its web interface (ADR-025). */
@@ -14,7 +15,7 @@ export class MailpitMailService extends MailService {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        From: { Email: this.from, Name: 'Favo' },
+        From: { Email: this.from, Name: senderName(message.fromName) },
         To: [{ Email: message.to }],
         Subject: message.subject,
         Text: message.text,
