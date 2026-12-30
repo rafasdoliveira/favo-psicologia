@@ -55,6 +55,7 @@ import type {
   ProgressNoteListQuery,
   ProgressNoteVersionList,
   PsychologicalDocument,
+  RecordCopyInput,
   Referral,
   ReferralInput,
   ResetPasswordInput,
@@ -314,13 +315,14 @@ export const careApi = {
   resume: (patientId: string) => authorizedJson<Care>(`${careUrl(patientId)}/resumption`, 'POST'),
 }
 
-// ── Psychological documents (SPEC-026) ──────────────────────────────────────
+// ── Psychological documents (SPEC-026, SPEC-027) ──────────────────────────────────────
 
 const documentsUrl = (patientId: string, id?: string) => `/api/patients/${encodeURIComponent(patientId)}/documents${id ? `/${encodeURIComponent(id)}` : ''}`
 
 export const documentsApi = {
   list: (patientId: string) => authorizedJson<DocumentList>(documentsUrl(patientId), 'GET'),
   defaults: (patientId: string) => authorizedJson<DocumentDefaults>(`${documentsUrl(patientId)}/defaults`, 'GET'),
+  prepareRecord: (patientId: string, input: RecordCopyInput) => authorizedJson<PsychologicalDocument>(`${documentsUrl(patientId)}/record`, 'POST', input),
   get: (patientId: string, id: string) => authorizedJson<PsychologicalDocument>(documentsUrl(patientId, id), 'GET'),
   create: (patientId: string, input: DocumentCreateInput) => authorizedJson<PsychologicalDocument>(documentsUrl(patientId), 'POST', input),
   save: (patientId: string, id: string, input: DocumentSaveInput) => authorizedJson<PsychologicalDocument>(documentsUrl(patientId, id), 'PUT', input),

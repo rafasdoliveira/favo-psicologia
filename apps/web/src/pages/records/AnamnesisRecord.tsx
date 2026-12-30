@@ -1,13 +1,7 @@
-import { ANAMNESIS_MESSAGES, ANAMNESIS_MODELS, formatDateBr, formatPhone, YES_NO_LABELS } from '@favo/shared'
-import type { AnamnesisAnswers, AnamnesisModelId, AnamnesisPsychologist, AnamnesisQuestion, Patient } from '@favo/shared'
+import { ANAMNESIS_MESSAGES, ANAMNESIS_MODELS, answerText } from '@favo/shared'
+import type { AnamnesisAnswers, AnamnesisModelId, AnamnesisPsychologist, Patient } from '@favo/shared'
 import { cn } from '@/lib/utils'
 import { PatientIdentification } from './PatientIdentification'
-
-function answerText({ kind }: AnamnesisQuestion, answer: string) {
-  if (kind === 'yesNo') return YES_NO_LABELS[answer]
-  if (kind === 'date') return formatDateBr(answer)
-  return kind === 'phone' ? formatPhone(answer) : answer
-}
 
 interface AnamnesisRecordProps {
   patient: Patient

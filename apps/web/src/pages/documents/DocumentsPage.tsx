@@ -7,6 +7,7 @@ import { PatientPageLayout } from '@/pages/patients/PatientPageLayout'
 import { RecordLoading } from '@/pages/records/RecordLoading'
 import { newDocumentPath } from './document-paths'
 import { DocumentList } from './DocumentList'
+import { RecordCopyBox } from './RecordCopyBox'
 
 const BOX = 'space-y-2 rounded-xl border border-line bg-surface p-4 text-sm text-body'
 
@@ -16,7 +17,7 @@ export function DocumentsPage() {
   const patient = usePatientQuery(id)
   const documents = useDocumentsQuery(id)
   if (!patient.data || !documents.data) return <RecordLoading patientId={id} queries={[patient, documents]} />
-  const { documents: list } = documents.data
+  const { documents: list, recordCopy } = documents.data
   return (
     <PatientPageLayout patient={patient.data} title="Documentos">
       <Link to={newDocumentPath(id)} className={buttonStyles()}>
@@ -27,6 +28,7 @@ export function DocumentsPage() {
           {list.length > 0 ? <DocumentList patientId={id} documents={list} /> : <p className="text-sm text-body">{DOCUMENT_MESSAGES.none}</p>}
         </section>
         <div className="space-y-4">
+          <RecordCopyBox patientId={id} recordCopy={recordCopy} />
           <section aria-labelledby="documents-keeping" className={BOX}>
             <h2 id="documents-keeping" className="text-sm font-semibold text-ink">
               Guarda dos documentos

@@ -169,9 +169,18 @@ export interface DocumentSummary {
   deliveredOn: string | null
 }
 
+/** What is said of the copies of the whole record (SPEC-027), which are not in the list. */
+export interface RecordCopySummary {
+  /** The last one made, delivered or not. */
+  latest: { id: string; issuedOn: string; deliveredOn: string | null } | null
+  /** When the last delivery of any of them was. */
+  deliveredOn: string | null
+}
+
 export interface DocumentList {
   /** The most recent first. */
   documents: DocumentSummary[]
+  recordCopy: RecordCopySummary
 }
 
 export interface PsychologicalDocument {
@@ -181,7 +190,7 @@ export interface PsychologicalDocument {
   /** Goes up at each save; sent back in the next one. */
   revision: number
   savedAt: string
-  /** What was typed; empty in a copy of the record. */
+  /** What was typed or, in a copy of the record, what was asked for. */
   content: DocumentContent
   issuedOn: string | null
   /** Exactly what was issued; null in a draft. */

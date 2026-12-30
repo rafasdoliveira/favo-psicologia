@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { anamnesesApi, appointmentsApi, billingApi, careApi, documentsApi, patientsApi, progressNotesApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
 import { NEW_CARE } from './care/fixtures'
+import { NO_DOCUMENTS } from './documents/fixtures'
 import { billingList, NO_TOTALS } from './finances/fixtures'
 import { adultSummary, child, page } from './patients/fixtures'
 import { PatientFormPage } from './patients/PatientFormPage'
@@ -54,7 +55,7 @@ describe('screens that did not load', () => {
     vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
     vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
     vi.spyOn(careApi, 'get').mockResolvedValue(NEW_CARE)
-    vi.spyOn(documentsApi, 'list').mockResolvedValue({ documents: [] })
+    vi.spyOn(documentsApi, 'list').mockResolvedValue(NO_DOCUMENTS)
     vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList())
   })
 

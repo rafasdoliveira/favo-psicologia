@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { DeliveryInput, DocumentCreateInput, PsychologicalDocument } from '@favo/shared'
+import type { DeliveryInput, DocumentCreateInput, PsychologicalDocument, RecordCopyInput } from '@favo/shared'
 import { documentKeys } from '@/hooks/queryKeys'
 import { documentsApi } from '@/lib/api'
 
@@ -25,6 +25,11 @@ export function useSaveDocument(patientId: string) {
 
 export function useIssueDocument(patientId: string) {
   return useDocumentMutation(patientId, ({ id, revision }: { id: string; revision: number }) => documentsApi.issue(patientId, id, revision))
+}
+
+/** A copy of the whole record, which is born issued (SPEC-027). */
+export function usePrepareRecord(patientId: string) {
+  return useDocumentMutation(patientId, (input: RecordCopyInput) => documentsApi.prepareRecord(patientId, input))
 }
 
 export function useDeliverDocument(patientId: string, id: string) {

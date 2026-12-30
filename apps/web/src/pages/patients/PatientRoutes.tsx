@@ -6,6 +6,7 @@ import { DocumentPage } from '@/pages/documents/DocumentPage'
 import { DocumentsPage } from '@/pages/documents/DocumentsPage'
 import { DocumentTypesPage } from '@/pages/documents/DocumentTypesPage'
 import { NewDocumentPage } from '@/pages/documents/NewDocumentPage'
+import { RecordCopyPage } from '@/pages/documents/RecordCopyPage'
 import { AnamnesisPage } from '@/pages/records/AnamnesisPage'
 import { AnamnesisVersionPage } from '@/pages/records/AnamnesisVersionPage'
 import { ProgressNoteEditPage } from '@/pages/records/ProgressNoteEditPage'
@@ -16,7 +17,7 @@ import { PatientFormPage } from './PatientFormPage'
 import { PatientRecordPage } from './PatientRecordPage'
 import { PatientsPage } from './PatientsPage'
 
-/** The screens of SPEC-004, the clinical record (SPEC-009 to SPEC-012), the care (SPEC-025) and the documents (SPEC-026), inside the app's layout. */
+/** The screens of SPEC-004, the clinical record (SPEC-009 to SPEC-012), the care (SPEC-025) and the documents (SPEC-026, SPEC-027), inside the app's layout. */
 export function PatientRoutes() {
   return (
     <Routes>
@@ -30,6 +31,7 @@ export function PatientRoutes() {
       <Route path="patients/:id/documents" element={<DocumentsPage />} />
       <Route path="patients/:id/documents/new" element={<DocumentTypesPage />} />
       <Route path="patients/:id/documents/new/:type" element={<NewDocumentPage />} />
+      <Route path="patients/:id/documents/record" element={<RecordCopyPage />} />
       <Route path="patients/:id/documents/:documentId" element={<DocumentPage />} />
       <Route path="patients/:id/documents/:documentId/delivery" element={<DeliveryPage />} />
       <Route path="patients/:id/anamnesis" element={<AnamnesisPage />} />

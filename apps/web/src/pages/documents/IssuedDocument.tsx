@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { formatDateBr, interviewOf, issuedText, RECIPIENT_LABELS } from '@favo/shared'
-import type { Delivery, DocumentPage, Patient, PsychologicalDocument, StoredDocumentType } from '@favo/shared'
+import type { Delivery, DocumentPage, DocumentType, Patient, PsychologicalDocument, StoredDocumentType } from '@favo/shared'
 import { buttonStyles } from '@/components/ui/index'
 import { usePrintTitle } from '@/hooks/usePrintTitle'
 import { PatientPageLayout } from '@/pages/patients/PatientPageLayout'
@@ -17,7 +17,7 @@ interface IssuedDocumentProps {
   issuedOn: string
 }
 
-/** What was issued, to print with its protocol and to say who received it (SPEC-026, AC-9, AC-14, AC-15). */
+/** What was issued, to print with its protocol and to say who received it (SPEC-026, AC-9, AC-14, AC-15; SPEC-027, AC-7). */
 export function IssuedDocument({ patient, document, page, issuedOn }: Readonly<IssuedDocumentProps>) {
   const { type, delivery } = document
   usePrintTitle(page.title)
@@ -28,11 +28,15 @@ export function IssuedDocument({ patient, document, page, issuedOn }: Readonly<I
     if (moved) title.current?.focus()
   }, [moved])
 
+  const heading = () => {
+    if (type === 'record') return 'Contém dados sigilosos'
+    return delivery ? 'Entregue' : 'Falta entregar'
+  }
   return (
     <PatientPageLayout
       patient={patient}
-      title={page.title}
-      subtitle={type === 'record' ? undefined : issuedText(type, issuedOn)}
+      title={type === 'record' ? `Prontuário de ${patient.displayName}` : page.title}
+      subtitle={type === 'record' ? page.subtitle : issuedText(type, issuedOn)}
       back={backToDocuments(patient.id)}
       titleRef={title}
     >
@@ -40,9 +44,11 @@ export function IssuedDocument({ patient, document, page, issuedOn }: Readonly<I
         <DocumentSheet page={page} />
         <section aria-labelledby="document-delivery" className="space-y-3 rounded-xl border border-line bg-surface p-4 text-sm text-body print:hidden">
           <h2 id="document-delivery" className="text-base font-semibold text-ink">
-            {delivery ? 'Entregue' : 'Falta entregar'}
+            {heading()}
           </h2>
-          {delivery ? <Delivered type={type} delivery={delivery} /> : <p>{HOW_TO_DELIVER[howToDeliver(type)]}</p>}
+          {type === 'record' && <p>Entregue só ao paciente ou ao responsável legal.</p>}
+          {delivery && <Delivered type={type} delivery={delivery} />}
+          {!delivery && type !== 'record' && <p>{HOW_TO_DELIVER[howToDeliver(type)]}</p>}
           <div className="flex flex-wrap gap-3">
             <PrintButton label="Imprimir com protocolo" />
             {!delivery && (
@@ -64,7 +70,7 @@ const HOW_TO_DELIVER = {
   other: 'Imprima, assine e entregue. Quem recebe assina o protocolo.',
 }
 
-function howToDeliver(type: StoredDocumentType): keyof typeof HOW_TO_DELIVER {
+function howToDeliver(type: DocumentType): keyof typeof HOW_TO_DELIVER {
   const interview = interviewOf(type)
   if (interview === 'required') return 'interview'
   return interview === 'none' ? 'requester' : 'other'

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { ANAMNESIS_MODEL_IDS, anamnesisQuestions, type AnamnesisModelId, type AnamnesisQuestion, DEFAULT_ANAMNESIS_MODEL } from './anamnesis-model.js'
-import { isRealDate } from './appointments.js'
-import { digitsOf, isPhone, PATIENT_MESSAGES, todayInSaoPaulo } from './patients.js'
+import { formatDateBr, isRealDate } from './appointments.js'
+import { digitsOf, formatPhone, isPhone, PATIENT_MESSAGES, todayInSaoPaulo } from './patients.js'
 import { storableText } from './text.js'
 
 /** Texts of the anamnesis (SPEC-009, SPEC-010, SPEC-019), as the psychologist reads them. */
@@ -43,6 +43,13 @@ export const YES_NO_LABELS: Record<string, string> = { yes: 'Sim', no: 'Não' }
 
 /** The text of each answer by the id of its question; a question without an answer is not there. */
 export type AnamnesisAnswers = Record<string, string>
+
+/** A stored answer as it is read. */
+export function answerText({ kind }: AnamnesisQuestion, answer: string) {
+  if (kind === 'yesNo') return YES_NO_LABELS[answer]
+  if (kind === 'date') return formatDateBr(answer)
+  return kind === 'phone' ? formatPhone(answer) : answer
+}
 
 /** The answer as it is stored, or the message when it breaks the rule of its kind. */
 function readAnswer({ kind }: AnamnesisQuestion, text: string): { value: string } | { message: string } {

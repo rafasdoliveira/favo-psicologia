@@ -1,4 +1,4 @@
-import { documentFields, todayInSaoPaulo } from '@favo/shared'
+import { documentFields, RECORD_PARTS, todayInSaoPaulo } from '@favo/shared'
 import type { DocumentType, PsychologicalDocument } from '@favo/shared'
 import { randomUUID } from 'node:crypto'
 import type { Psychologist } from './psychologist'
@@ -17,6 +17,7 @@ export function documentsOf(owner: Psychologist, patientId = owner.patientId) {
     save: (id: string, revision: number, content: object) => owner.as('put', `${url}/${id}`).send({ revision, content }),
     issue,
     deliver: (id: string, changes: object = {}) => owner.as('post', `${url}/${id}/delivery`).send(delivery(changes)),
+    prepareRecord: (changes: object = {}) => owner.as('post', `${url}/record`).send(recordCopy(changes)),
     /** Written and issued, complete. */
     issued: async (type: DocumentType, changes: object = {}) => {
       const { id } = (await create(type, completeContent(type, changes)).expect(201)).body as PsychologicalDocument
@@ -28,6 +29,10 @@ export function documentsOf(owner: Psychologist, patientId = owner.patientId) {
 export function completeContent(type: DocumentType, changes: object = {}): Record<string, string> {
   const typed: Record<string, string> = { name: 'Maria Oliveira', since: '2026-03-09', until: '', place: 'São Paulo', validity: '30 dias', cid: '' }
   return { ...Object.fromEntries(documentFields(type).map(({ id }) => [id, typed[id] ?? `Exemplo de ${id}`])), ...changes }
+}
+
+export function recordCopy(changes: object = {}) {
+  return { id: randomUUID(), requestedBy: 'patient', from: null, to: null, parts: [...RECORD_PARTS], ...changes }
 }
 
 export function delivery(changes: object = {}) {

@@ -1,5 +1,5 @@
 import { documentPage, startContent } from '@favo/shared'
-import type { DocumentContent, DocumentDefaults, DocumentSummary, DocumentType, MyAccount, PsychologicalDocument } from '@favo/shared'
+import type { DocumentContent, DocumentDefaults, DocumentList, DocumentSummary, DocumentType, MyAccount, PsychologicalDocument } from '@favo/shared'
 
 export const ACCOUNT: MyAccount = {
   name: 'Helena Prado',
@@ -23,6 +23,8 @@ export const DEFAULTS: DocumentDefaults = {
   duration: '50 minutos',
   demand: 'Medo de dirigir.',
 }
+
+export const NO_DOCUMENTS: DocumentList = { documents: [], recordCopy: { latest: null, deliveredOn: null } }
 
 /** Saved at 10:42 in Brasília. */
 export function draftOf(type: DocumentType, content: DocumentContent = {}, revision = 1): PsychologicalDocument {

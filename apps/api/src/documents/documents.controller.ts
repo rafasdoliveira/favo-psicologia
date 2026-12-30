@@ -1,11 +1,12 @@
 import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, Post, Put, Res } from '@nestjs/common'
-import { deliverySchema, documentCreateSchema, documentIssueSchema, documentSaveSchema, validate } from '@favo/shared'
-import type { DeliveryData, DocumentCreateData, DocumentIssueData, DocumentSaveData } from '@favo/shared'
+import { deliverySchema, documentCreateSchema, documentIssueSchema, documentSaveSchema, recordCopySchema, validate } from '@favo/shared'
+import type { DeliveryData, DocumentCreateData, DocumentIssueData, DocumentSaveData, RecordCopyData } from '@favo/shared'
 import type { Response } from 'express'
 import { Auth, type AuthContext } from '../auth/access-token.guard'
 import { SchemaValidationPipe } from '../common/schema-validation.pipe'
 import { DocumentDefaultsService } from './document-defaults.service'
 import { DocumentsService } from './documents.service'
+import { RecordCopyService } from './record-copy.service'
 
 /** Clinical content: no browser or proxy keeps a copy of it. */
 @Controller('patients/:id/documents')
@@ -13,6 +14,7 @@ export class DocumentsController {
   constructor(
     private readonly documents: DocumentsService,
     private readonly defaults: DocumentDefaultsService,
+    private readonly copies: RecordCopyService,
   ) {}
 
   @Get()
@@ -38,6 +40,20 @@ export class DocumentsController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const { document, created } = await this.documents.create(auth, id, body)
+    response.status(created ? HttpStatus.CREATED : HttpStatus.OK)
+    return document
+  }
+
+  /** The whole record to hand over (SPEC-027); 200 when this very copy was already made (AC-9). */
+  @Post('record')
+  @Header('Cache-Control', 'no-store')
+  async prepareRecord(
+    @Auth() auth: AuthContext,
+    @Param('id') id: string,
+    @Body(new SchemaValidationPipe((body) => validate(recordCopySchema, body ?? {}))) body: RecordCopyData,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const { document, created } = await this.copies.prepare(auth, id, body)
     response.status(created ? HttpStatus.CREATED : HttpStatus.OK)
     return document
   }

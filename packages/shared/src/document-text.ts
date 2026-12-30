@@ -14,6 +14,8 @@ export interface DocumentSection {
 /** A document as it is read and printed: stored when it is issued, and never made again. */
 export interface DocumentPage {
   title: string
+  /** Under the title, in a copy of the record (SPEC-027): its period and when it was made. */
+  subtitle?: string
   sections: DocumentSection[]
   place: string | null
   /** YYYY-MM-DD, in Brasília */

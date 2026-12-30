@@ -10,7 +10,7 @@ import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { choose } from '@/test/choose'
 import { renderAt } from '@/test/render'
 import { findToast } from '@/test/toast'
-import { ACCOUNT, DEFAULTS, draftOf, issuedOf, summary } from './fixtures'
+import { ACCOUNT, DEFAULTS, draftOf, issuedOf, NO_DOCUMENTS, summary } from './fixtures'
 
 const BASE = '/patients/p1/documents'
 const refusal = (status: number, message: string, fields = {}) => new ApiRequestError(status, message, { message, fields })
@@ -58,7 +58,7 @@ describe('SPEC-026 · documents', () => {
     vi.spyOn(patientsApi, 'get').mockResolvedValue(adult)
     vi.spyOn(myAccountApi, 'get').mockResolvedValue(ACCOUNT)
     vi.spyOn(documentsApi, 'defaults').mockResolvedValue(DEFAULTS)
-    vi.spyOn(documentsApi, 'list').mockResolvedValue({ documents: [] })
+    vi.spyOn(documentsApi, 'list').mockResolvedValue(NO_DOCUMENTS)
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -69,6 +69,7 @@ describe('SPEC-026 · documents', () => {
     it('AC-18 · shows how each document stands', async () => {
       // Arrange
       vi.mocked(documentsApi.list).mockResolvedValue({
+        ...NO_DOCUMENTS,
         documents: [
           summary(),
           summary({ id: 'd2', type: 'certificate', status: 'issued', purpose: 'Justificar falta', issuedOn: '2026-12-30' }),

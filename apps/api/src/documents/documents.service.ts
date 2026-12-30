@@ -13,6 +13,7 @@ import type {
   DocumentType,
   PsychologicalDocument,
   Recipient,
+  RecordCopySummary,
   StoredDocumentType,
 } from '@favo/shared'
 import type { AuthContext } from '../auth/access-token.guard'
@@ -21,7 +22,7 @@ import { isUuid } from '../common/uuid'
 import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 
-const WITH_DELIVERY = { delivery: true } as const
+export const WITH_DELIVERY = { delivery: true } as const
 type Stored = Prisma.PsychologicalDocumentGetPayload<{ include: typeof WITH_DELIVERY }>
 
 /** SPEC-026: the documents of a patient, written, issued and delivered by who follows them. One issued never changes. */
@@ -34,14 +35,17 @@ export class DocumentsService {
 
   async list(auth: AuthContext, id: string): Promise<DocumentList> {
     const { careRecordId } = await this.access.authorize(auth, id, DOCUMENT_MESSAGES.notYours)
-    if (!careRecordId) return { documents: [] }
-    const documents = await this.prisma.psychologicalDocument.findMany({
-      where: { careRecordId, type: { not: 'record' } },
+    if (!careRecordId) return { documents: [], recordCopy: { latest: null, deliveredOn: null } }
+    const stored = await this.prisma.psychologicalDocument.findMany({
+      where: { careRecordId },
       include: WITH_DELIVERY,
       omit: { page: true },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     })
-    return { documents: documents.map(toSummary) }
+    const summaries = stored.map(toSummary)
+    const copies = summaries.filter(({ type }) => type === 'record')
+    const documents = summaries.filter(({ type }) => type !== 'record') as DocumentSummary[]
+    return { documents, recordCopy: copySummary(copies) }
   }
 
   async get(auth: AuthContext, id: string, documentId: string): Promise<PsychologicalDocument> {
@@ -145,12 +149,12 @@ export function asJson(page: DocumentPage) {
   return page as unknown as Prisma.InputJsonObject
 }
 
-function sameContent({ content }: Pick<Stored, 'content'>, sent: DocumentContent) {
+export function sameContent({ content }: Pick<Stored, 'content'>, sent: DocumentContent) {
   const stored = content as DocumentContent
   return Object.entries(sent).every(([id, text]) => stored[id] === text)
 }
 
-function outdated() {
+export function outdated() {
   return new ConflictException({ message: DOCUMENT_MESSAGES.outdated })
 }
 
@@ -165,11 +169,23 @@ function statusOf({ issuedAt, delivery }: Pick<Stored, 'issuedAt' | 'delivery'>)
   return issuedAt ? 'issued' : 'draft'
 }
 
-function toSummary(stored: Omit<Stored, 'page'>): DocumentSummary {
+type StoredSummary = Omit<DocumentSummary, 'type'> & { type: StoredDocumentType }
+
+/** Of the copies of the record, the most recent first. */
+function copySummary(copies: StoredSummary[]): RecordCopySummary {
+  const [latest] = copies
+  const deliveries = copies.flatMap(({ deliveredOn }) => deliveredOn ?? []).sort((a, b) => a.localeCompare(b))
+  return {
+    latest: latest?.issuedOn ? { id: latest.id, issuedOn: latest.issuedOn, deliveredOn: latest.deliveredOn } : null,
+    deliveredOn: deliveries.at(-1) ?? null,
+  }
+}
+
+function toSummary(stored: Omit<Stored, 'page'>): StoredSummary {
   const { purpose = '', requestedBy = '' } = stored.content as DocumentContent
   return {
     id: stored.id,
-    type: stored.type as DocumentType,
+    type: stored.type as StoredDocumentType,
     status: statusOf(stored),
     purpose,
     requestedBy,
@@ -187,7 +203,7 @@ export function toDocument(stored: Stored): PsychologicalDocument {
     status: statusOf(stored),
     revision: stored.revision,
     savedAt: stored.savedAt.toISOString(),
-    content: stored.type === 'record' ? {} : (stored.content as DocumentContent),
+    content: stored.content as DocumentContent,
     issuedOn: stored.issuedAt && dayOf(stored.issuedAt),
     page: stored.page as unknown as DocumentPage | null,
     delivery: delivery && {
