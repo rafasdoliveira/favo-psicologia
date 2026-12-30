@@ -1,4 +1,6 @@
-import { BarChart3, CalendarDays, CircleHelp, CircleUserRound, Ellipsis, Inbox, LogOut, Users, Wallet } from 'lucide-react'
+import { HOME_MESSAGES, saoPauloParts } from '@favo/shared'
+import type { Home, HomeNext } from '@favo/shared'
+import { BarChart3, CalendarDays, CircleHelp, CircleUserRound, Ellipsis, House, Inbox, LogOut, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { SignOutButton } from '@/components/SignOut'
@@ -12,6 +14,8 @@ export interface Place {
   icon: LucideIcon
 }
 
+export const HOME: Place = { path: '/home', label: 'Início', icon: House }
+const FINANCES: Place = { path: '/finances', label: 'Financeiro', icon: Wallet }
 export const SUPPORT: Place = { path: '/support', label: 'Suporte', icon: CircleHelp }
 export const ACCOUNT: Place = { path: '/account', label: 'Minha conta', icon: CircleUserRound }
 /** On the phone, the page with what does not fit in the menu at the bottom. */
@@ -19,9 +23,10 @@ export const MORE: Place = { path: '/more', label: 'Mais', icon: Ellipsis }
 
 // Who signs in starts at the first one
 export const PSYCHOLOGIST_PLACES: Place[] = [
+  HOME,
   { path: '/schedule', label: 'Agenda', icon: CalendarDays },
   { path: '/patients', label: 'Pacientes', icon: Users },
-  { path: '/finances', label: 'Financeiro', icon: Wallet },
+  FINANCES,
 ]
 export const ADMIN_PLACES: Place[] = [
   { path: '/admin/accounts', label: 'Contas', icon: Users },
@@ -44,8 +49,22 @@ function initials(name: string) {
   return (words[0].charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : '')).toUpperCase()
 }
 
-/** The menu of the computer, always in sight (SPEC-020). */
-export function SideMenu({ current, onSignOut }: Readonly<MenuProps>) {
+interface Waiting {
+  count: number
+  label: string
+}
+
+/** What waits for her in each place (SPEC-021, AC-20). */
+function waitingIn(place: Place, home: Home | undefined): Waiting | null {
+  const waiting = {
+    [HOME.path]: home && { count: home.notes.total, label: HOME_MESSAGES.notesInMenu(home.notes.total) },
+    [FINANCES.path]: home && { count: home.due.patients, label: HOME_MESSAGES.dueInMenu(home.due.patients) },
+  }[place.path]
+  return waiting?.count ? waiting : null
+}
+
+/** The menu of the computer, always in sight (SPEC-020); `home` is what waits for her, once it is known. */
+export function SideMenu({ current, onSignOut, home }: Readonly<MenuProps & { home?: Home }>) {
   const { user, isAdmin } = useAuth()
   const name = user?.name ?? ''
   const person = (
@@ -64,10 +83,11 @@ export function SideMenu({ current, onSignOut }: Readonly<MenuProps>) {
       <nav aria-label="Menu" className="mt-6 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-1">
         <ul className="space-y-1">
           {(isAdmin ? ADMIN_PLACES : PSYCHOLOGIST_PLACES).map((place) => (
-            <SideItem key={place.path} place={place} current={current} />
+            <SideItem key={place.path} place={place} current={current} waiting={waitingIn(place, home)} />
           ))}
         </ul>
-        <ul className="mt-auto space-y-1">
+        {home?.next && current !== HOME.path && <NextSession next={home.next} />}
+        <ul className={cn('space-y-1', !(home?.next && current !== HOME.path) && 'mt-auto')}>
           {!isAdmin && <SideItem place={SUPPORT} current={current} />}
           <li className="flex items-center gap-1">
             {isAdmin ? (
@@ -92,6 +112,21 @@ export function SideMenu({ current, onSignOut }: Readonly<MenuProps>) {
   )
 }
 
+/** The next session of today, on the pages that do not show it (SPEC-021, AC-21). */
+function NextSession({ next }: Readonly<{ next: HomeNext }>) {
+  return (
+    <section aria-label="Próximo atendimento" className="mt-auto rounded-xl bg-brand-on/10 p-4">
+      <p className="text-sm">Próximo, às {saoPauloParts(next.start).time}</p>
+      <p className="mt-0.5 truncate text-base font-semibold" title={next.patientName}>
+        {next.patientName}
+      </p>
+      <Link to={`/patients/${next.patientId}`} className={cn('mt-2 inline-block rounded-sm text-sm font-semibold underline underline-offset-4', ON_BRAND_FOCUS)}>
+        Abrir ficha
+      </Link>
+    </section>
+  )
+}
+
 function sideItem(isCurrent: boolean, className: string) {
   return cn(
     'flex items-center gap-3 rounded-lg text-base transition-colors',
@@ -101,13 +136,19 @@ function sideItem(isCurrent: boolean, className: string) {
   )
 }
 
-function SideItem({ place, current }: Readonly<{ place: Place; current: string }>) {
+function SideItem({ place, current, waiting = null }: Readonly<{ place: Place; current: string; waiting?: Waiting | null }>) {
   const isCurrent = place.path === current
   return (
     <li>
       <Link to={place.path} state={FROM_START} aria-current={isCurrent ? 'page' : undefined} className={sideItem(isCurrent, 'px-3 py-2.5')}>
         <place.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
         {place.label}
+        {waiting && (
+          <span className="ml-auto rounded-full bg-scheduled px-2 py-0.5 text-xs font-semibold text-brand tabular-nums">
+            <span aria-hidden="true">{waiting.count}</span>
+            <span className="sr-only">, {waiting.label}</span>
+          </span>
+        )}
       </Link>
     </li>
   )

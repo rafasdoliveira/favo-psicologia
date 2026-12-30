@@ -22,13 +22,13 @@ The LGPD (art. 38) lets the ANPD ask the controller for this report when the pro
 | Risk | Measure today | Pending |
 | ---- | ------------- | ------- |
 | Another account reads a patient or a record | Every query filtered by the account of the token (ADR-022), with e2e tests of the forbidden access | — |
-| The platform admin reads clinical data | No route of the admin reaches it (ADR-023) | Access to the database in production, by the deploy (#96) |
+| The platform admin reads clinical data | No route of the admin reaches it (ADR-023) | Access to the database in production only by the owner, through the instance (ADR-029, planned) |
 | Stolen session | Access token of 15 minutes, refresh in an `httpOnly` cookie with reuse detection (ADR-024); finished sessions removed after 30 days, except the last of each account, kept without its tokens | — |
 | Password guessing | Attempt limits per IP and per e-mail | Shared counters with more than one instance (#103) |
 | Leak through logs or e-mails | No names or clinical content in logs and e-mails | — |
-| Loss of the record | — | Backups and restore, by the deploy (#96) |
+| Loss of the record | — | Automatic backups of 7 days, snapshots and a tested restore (ADR-029, planned) |
 | Data kept longer than needed | Record never deleted (CFP) | Retention periods and account closing (#98) |
-| International transfer | Resend receives only name and e-mail | Hosting region, by the deploy (#96) |
+| International transfer | Resend receives only name and e-mail | Database and backups in São Paulo (ADR-029, planned) |
 
 ## 4. Data subjects' rights
 

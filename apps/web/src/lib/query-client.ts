@@ -1,4 +1,5 @@
-import { onlineManager, QueryClient, type DefaultOptions } from '@tanstack/react-query'
+import { MutationCache, onlineManager, QueryClient, type DefaultOptions } from '@tanstack/react-query'
+import { homeKeys } from '@/hooks/queryKeys'
 
 const isOnline = () => onlineManager.isOnline()
 
@@ -8,8 +9,10 @@ const isOnline = () => onlineManager.isOnline()
  *
  * The client of the app; the tests use the same rules, without the retries.
  */
-export function createQueryClient({ queries, mutations }: DefaultOptions = {}) {
-  return new QueryClient({
+export function createQueryClient({ queries, mutations }: DefaultOptions = {}): QueryClient {
+  const client = new QueryClient({
+    // Not awaited: a save does not wait for the start page (SPEC-021, AC-14). A refused one too: it may be what is old
+    mutationCache: new MutationCache({ onSettled: () => void client.invalidateQueries({ queryKey: homeKeys.all }) }),
     defaultOptions: {
       queries: {
         staleTime: 1000 * 60,
@@ -25,4 +28,5 @@ export function createQueryClient({ queries, mutations }: DefaultOptions = {}) {
       mutations: { networkMode: 'always', ...mutations },
     },
   })
+  return client
 }

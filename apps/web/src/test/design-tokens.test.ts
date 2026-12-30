@@ -66,6 +66,12 @@ describe('design tokens', () => {
     ['muted', 'primary-soft'],
     ['primary-strong', 'primary-soft'],
     ['danger', 'danger-soft'],
+    // The highlight and the figures of the start page (SPEC-021)
+    ['link', 'scheduled'],
+    ['ink', 'scheduled'],
+    ['body', 'scheduled'],
+    ['ink', 'warning-soft'],
+    ['body', 'warning-soft'],
     ['warning', 'warning-soft'],
     // The icon of a warning toast
     ['warning', 'surface'],
