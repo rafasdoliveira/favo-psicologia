@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AUTH_MESSAGES, formatCpf, formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { Patient } from '@favo/shared'
@@ -12,7 +12,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
   Button,
   buttonStyles,
 } from '@/components/ui/index'
@@ -59,7 +58,7 @@ function Registration({ patient }: Readonly<{ patient: Patient }>) {
     [name, relationship, formatPhone(phone), email].filter(Boolean).join(' · '),
   )
   const items: [string, string[]][] = [
-    ['Nome completo', [patient.name]],
+    [patient.socialName ? 'Nome civil' : 'Nome completo', [patient.name]],
     ...(patient.socialName ? ([['Nome social', [patient.socialName]]] as [string, string[]][]) : []),
     ['Data de nascimento', [`${formatDate(patient.birthDate)} (${years(patient.age)})`]],
     ['Telefone', [phoneOrDash(patient.phone)]],
@@ -91,22 +90,19 @@ interface StatusButtonProps {
 
 function StatusButton({ patient, pending, onChange }: Readonly<StatusButtonProps>) {
   const [asking, setAsking] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
   return (
     <AlertDialog open={asking} onOpenChange={setAsking}>
-      <AlertDialogTrigger asChild>
-        <Button
-          variant="outline"
-          disabled={pending}
-          onClick={(event) => {
-            if (patient.active) return
-            event.preventDefault()
-            onChange(true)
-          }}
-        >
-          {patient.active ? 'Marcar como inativo' : 'Reativar'}
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
+      {/* Not a trigger: reactivating asks nothing, and a trigger is read as opening a dialog */}
+      <Button ref={button} variant="outline" disabled={pending} onClick={() => (patient.active ? setAsking(true) : onChange(true))}>
+        {patient.active ? 'Marcar como inativo' : 'Reativar'}
+      </Button>
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          button.current?.focus()
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Marcar como inativo</AlertDialogTitle>
           <AlertDialogDescription className="break-words">{PATIENT_MESSAGES.confirmDeactivate(patient.displayName)}</AlertDialogDescription>

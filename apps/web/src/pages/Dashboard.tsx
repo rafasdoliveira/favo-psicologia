@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { ACCOUNT, ADMIN_PLACES, BottomMenu, HOME, MORE, PSYCHOLOGIST_PLACES, SideMenu, SUPPORT } from '@/components/AppMenu'
 import { ListMemoryProvider } from '@/components/ListMemoryProvider'
+import { PageBehind } from '@/components/PageBehind'
 import { SignOutFailure, useSignOut } from '@/components/SignOut'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { useAuth } from '@/contexts/AuthContext'
@@ -75,9 +76,11 @@ function DashboardLayout() {
         <div className="px-5 py-6 lg:px-10 lg:py-10 print:!p-0">
           {/* Always with a location, or opening a drawer would build the page again */}
           <CameByContext.Provider value={cameBy}>
-            <Routes location={shown}>
-              <Route path="*" element={<Page current={current} onSignOut={signOut.confirm} />} />
-            </Routes>
+            <PageBehind covered={behind !== null} address={pathname + shown.search}>
+              <Routes location={shown}>
+                <Route path="*" element={<Page current={current} onSignOut={signOut.confirm} />} />
+              </Routes>
+            </PageBehind>
           </CameByContext.Provider>
         </div>
       </main>

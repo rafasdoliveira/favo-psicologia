@@ -114,27 +114,27 @@ Branch `34-register-patients-and-guardians` (#34).
 
 | Criterion | Test | Status |
 | --------- | ---- | ------ |
-| AC-1 | `apps/api/test/patients.e2e-spec.ts` · AC-1; `packages/shared/src/patients.test.ts` · AC-1; `apps/web/src/pages/patients/PatientFormPage.test.tsx` · AC-1 (the message as a toast, #89) | ✅ |
-| AC-2 | `patients.e2e-spec.ts` · AC-2; `patients.test.ts` · AC-2; `PatientFormPage.test.tsx` · AC-2; `PatientRecordPage.test.tsx` · AC-2 | ✅ |
-| AC-3 | `patients.e2e-spec.ts` · AC-3; `PatientRecordPage.test.tsx` · AC-3 | ✅ |
+| AC-1 | `apps/api/test/patients.e2e-spec.ts` · AC-1; `packages/shared/src/patients.test.ts` · AC-1; `apps/web/src/pages/patients/PatientDrawer.test.tsx` · AC-1 (the message as a toast, #89) | ✅ |
+| AC-2 | `patients.e2e-spec.ts` · AC-2; `patients.test.ts` · AC-2; `PatientDrawer.test.tsx` · AC-2; `PatientLayout.test.tsx` · AC-2 | ✅ |
+| AC-3 | `patients.e2e-spec.ts` · AC-3; `PatientLayout.test.tsx` · AC-3 | ✅ |
 | AC-4 | `patients.e2e-spec.ts` · AC-4 (2); `patients.test.ts` · AC-4; `apps/web/src/pages/patients/PatientsPage.test.tsx` · AC-4 (2) | ✅ |
 | AC-5 | `patients.e2e-spec.ts` · AC-5 (14 searches, with `%` and `_` and one across the two names); `patients.test.ts` · AC-5; `PatientsPage.test.tsx` · AC-5 (2) | ✅ |
-| AC-6 | `patients.e2e-spec.ts` · AC-6 (2, one with four edits at once); `PatientFormPage.test.tsx` · AC-6 (the message as a toast, #89) | ✅ |
-| AC-7 | `patients.e2e-spec.ts` · AC-7 (2); `PatientRecordPage.test.tsx` · AC-7 (2) | ✅ |
+| AC-6 | `patients.e2e-spec.ts` · AC-6 (2, one with four edits at once); `PatientDrawer.test.tsx` · AC-6 (the message as a toast, #89) | ✅ |
+| AC-7 | `patients.e2e-spec.ts` · AC-7 (2); `PatientLayout.test.tsx` · AC-7 (2) | ✅ |
 | AC-8 | `patients.e2e-spec.ts` · AC-8; `PatientsPage.test.tsx` · AC-8 | ✅ |
-| AC-9 | `patients.e2e-spec.ts` · AC-9 (2); `PatientRecordPage.test.tsx` · AC-9 | ✅ |
-| AC-10 | `patients.e2e-spec.ts` · AC-10; `patients.test.ts` · AC-10 (fields, guardians, the 120-year limit, the social name); `PatientFormPage.test.tsx` · AC-10 (4) | ✅ |
-| AC-11 | `patients.e2e-spec.ts` · AC-11; `patients.test.ts` · AC-11; `PatientFormPage.test.tsx` · AC-11 | ✅ |
-| AC-12 | `patients.e2e-spec.ts` · AC-12 (3); `apps/api/src/patients/patients.service.spec.ts` · AC-12 (2); `PatientFormPage.test.tsx` · AC-12 | ✅ |
+| AC-9 | `patients.e2e-spec.ts` · AC-9 (2); `PatientLayout.test.tsx` · AC-9 | ✅ |
+| AC-10 | `patients.e2e-spec.ts` · AC-10; `patients.test.ts` · AC-10 (fields, guardians, the 120-year limit, the social name); `PatientDrawer.test.tsx` · AC-10 (4) | ✅ |
+| AC-11 | `patients.e2e-spec.ts` · AC-11; `patients.test.ts` · AC-11; `PatientDrawer.test.tsx` · AC-11 | ✅ |
+| AC-12 | `patients.e2e-spec.ts` · AC-12 (3); `apps/api/src/patients/patients.service.spec.ts` · AC-12 (2); `PatientDrawer.test.tsx` · AC-12 | ✅ |
 | AC-13 | `patients.e2e-spec.ts` · AC-13 (2) | ✅ |
-| AC-14 | `patients.e2e-spec.ts` · AC-14 (the three routes on another account's patient, on a nonexistent and on an invalid id, and the list); `PatientRecordPage.test.tsx` · AC-14 | ✅ |
+| AC-14 | `patients.e2e-spec.ts` · AC-14 (the three routes on another account's patient, on a nonexistent and on an invalid id, and the list); `PatientLayout.test.tsx` · AC-14 | ✅ |
 | AC-15 | `patients.e2e-spec.ts` · AC-15 (2); `patients.test.ts` · AC-15 | ✅ |
 | AC-16 | `patients.e2e-spec.ts` · AC-16 (5 routes); `apps/web/src/App.test.tsx` · AC-16 | ✅ |
 | AC-17 | `PatientsPage.test.tsx` · AC-17, #151 (5) | ✅ |
 | AC-18 | `patients.e2e-spec.ts` · AC-18; `patients.test.ts` · AC-18; `PatientsPage.test.tsx` · AC-18 (2) | ✅ |
 | AC-19 | `patients.e2e-spec.ts` · AC-19 (3); `patients.test.ts` · AC-19 | ✅ |
 | AC-20 | `patients.test.ts` · AC-20 (3, one on the 18th birthday after midnight UTC) | ✅ |
-| AC-21 | `PatientFormPage.test.tsx` · AC-21 (API and network failure) | ✅ |
+| AC-21 | `PatientDrawer.test.tsx` · AC-21 (API and network failure) | ✅ |
 | AC-22 | `patients.e2e-spec.ts` · AC-22 (4 refused attempts) | ✅ |
 
 Notes:

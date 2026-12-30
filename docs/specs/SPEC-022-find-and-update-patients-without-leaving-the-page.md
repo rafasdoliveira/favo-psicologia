@@ -60,8 +60,9 @@ The anamnesis is chosen, filled in and corrected in a page of its own, without t
 | SPEC-004, AC-1 and AC-6: the form is a page | AC-1 to AC-9; what is stored, the rules and the messages stay |
 | SPEC-004, AC-7 and AC-9: "Marcar como inativo" and "Reativar" beside the name | AC-25, in the tab "Cadastro" |
 | SPEC-004, AC-18, and the foot of every list (#125): "Anterior", "Próxima", "1–10 de 57" | AC-10 to AC-12 |
-| SPEC-008, AC-13 to AC-15: "Financeiro" is a section of the page | AC-24, a tab; what it adds up and lists stays |
+| SPEC-008, AC-13 to AC-15: "Financeiro" is a section of the page, and says right below its title that nothing is owed (#85) | AC-24, a tab; what it adds up and lists stays, and that nothing is owed is said under "Pagamentos pendentes" |
 | SPEC-009, AC-1 and AC-12, and SPEC-019, AC-1 and AC-11: the section "Anamnese" of the page | AC-19 and AC-20 |
+| SPEC-009, AC-16: every link of the anamnesis asks before losing the answers typed | "Editar dados do paciente" no longer does: it opens over the page, which keeps them (AC-9) |
 | SPEC-009, AC-3: every section as a button above the form | AC-21 and AC-22 |
 | SPEC-011, AC-16: the section "Evoluções" of the page | AC-16, AC-17 and AC-23 |
 | SPEC-014, AC-7: "Desativar" and "Cancelar" | AC-27 |
@@ -80,8 +81,8 @@ Interface texts in pt-BR, as they must appear. In the examples it is Wednesday, 
 - **AC-5** · Given a drawer with something typed, when it is closed in any of the ways of AC-4 or by an item of the menu, then the app asks "Sair sem salvar?", with "O que você digitou será perdido.", "Sair sem salvar" and "Continuar preenchendo", and the second keeps everything typed and gives the focus back to where it was; closing or reloading the tab makes the browser ask.
 - **AC-6** · Given a drawer opened from another page of the app, when it closes without saving, then that page is as it was, with its filters and the page of its list; given its address opened directly, then `/patients/new` closes to `/patients`, and `/patients/<id>/edit` to the tab "Cadastro" of the patient.
 - **AC-7** · Given a drawer being saved, then its buttons are disabled, the first one says "Salvando...", and none of the ways of AC-4 closes it.
-- **AC-8** · Given a save that is refused or fails, then the drawer stays open with everything typed, the messages of SPEC-004 (AC-10 to AC-12 and AC-21) are inside it, and the focus goes to the first field with an error or, without one, the message is announced.
-- **AC-9** · Given the drawer of a new patient or of an edition, when it is saved, then it closes and the page of the patient opens, in "Visão geral" with "Paciente cadastrado.", or in "Cadastro" with "Dados do paciente atualizados.".
+- **AC-8** · Given a save that is refused or fails, then the drawer stays open with everything typed, the messages of SPEC-004 (AC-10 to AC-12 and AC-21) are inside it, what went wrong is beside the buttons, always in sight, and the focus goes to the first field with an error (to "Adicionar responsável" when a guardian is missing) or, without one, the message is announced.
+- **AC-9** · Given the drawer of a new patient or of an edition, when it is saved, then it closes; a new patient opens in "Visão geral" with "Paciente cadastrado.", and an edition goes back to the page it was opened from, "Cadastro" or the anamnesis being filled in, whose answers typed stay, with "Dados do paciente atualizados.".
 
 **Lists**
 
@@ -93,7 +94,7 @@ Interface texts in pt-BR, as they must appear. In the examples it is Wednesday, 
 
 **Page of the patient**
 
-- **AC-15** · Given Marina Duarte, 46 years old, whose first session was in March 2026, when any tab opens, then the top has the link "Pacientes", which goes back to the list as it was left, her initials "MD" on the computer, the title "Marina Duarte", "46 anos. (11) 91234-5670. Em atendimento desde março de 2026.", "Agendar" and "Escrever evolução"; the phone is left out for who has none, and the last sentence for who had no session yet or is inactive, who has "Inativo" beside the name.
+- **AC-15** · Given Marina Duarte, 46 years old, whose first session was in March 2026, when any tab opens, then the top has the link "Pacientes", which goes back to the list as it was left, her initials "MD" on the computer, the title "Marina Duarte", "46 anos. (11) 91234-5670. Em atendimento desde março de 2026.", "Agendar" and "Escrever evolução"; the phone is left out for who has none, and the last sentence for who had no session yet or is inactive, who has "Inativo" beside the name and no "Agendar", since only an active patient can be scheduled.
 - **AC-16** · Given a patient with three or more notes, when "Visão geral" opens, then "Últimas evoluções" has the three most recent sessions, each with its date ("Hoje, 30 de dezembro", "28 de dezembro", or "28 de dezembro de 2025" in another year) and up to three lines of the text, cut with an ellipsis, and "Ver todas as evoluções", which opens the tab "Evoluções".
 - **AC-17** · Given a patient without notes, then "Últimas evoluções" says "Nenhuma evolução ainda."; without an anamnesis, "Preencha a anamnese antes de escrever a evolução." with "Preencher anamnese", and "Escrever evolução" at the top opens the page that says the same (SPEC-011, AC-6).
 - **AC-18** · Given a next session on 04/01/2027 at 09:00 and two sessions not paid that add up to 360 reais, when "Visão geral" opens, then it has "Próximo atendimento" with "Segunda, 4 de janeiro, 09:00" ("Hoje, 14:00" for one of today), which opens that session, or "Nenhum atendimento marcado."; and "Pendente de pagamento" with "R$ 360,00", "2 atendimentos" and "Registrar pagamento", which opens the tab "Financeiro", and is not shown when nothing is owed.
@@ -149,3 +150,44 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `196-patients-without-leaving-the-page`. Tests: `apps/api/test/patient-sessions.e2e-spec.ts` and `apps/api/test/billing.e2e-spec.ts` (e2e), `packages/shared/src/progress-notes.test.ts` (shared) and, in `apps/web/src/`: `pages/patients/PatientDrawerOverPage.test.tsx` (drawer), `pages/patients/PatientLayout.test.tsx` (page), `pages/patients/PatientsPage.test.tsx` (patients), `pages/records/AnamnesisPage.test.tsx` (anamnesis), `pages/records/AnamnesisVersions.test.tsx` (versions), `pages/records/ProgressNotes.test.tsx` (notes), `pages/finances/PatientFinances.test.tsx` (finances), `components/Pagination.test.tsx` (pages), `components/ui/data-table.test.tsx` (table), `pages/admin/AccountsPage.test.tsx` and `pages/admin/UsagePage.test.tsx` (admin).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | drawer · AC-1 | ✅ 👁 |
+| AC-2 | drawer · AC-2 | ✅ 👁 |
+| AC-3 | drawer · AC-3 | ✅ |
+| AC-4 | drawer · AC-4 | ✅ |
+| AC-5 | drawer · AC-5 | ✅ |
+| AC-6 | drawer · AC-6 | ✅ |
+| AC-7 | drawer · AC-7 | ✅ |
+| AC-8 | drawer · AC-8 | ✅ |
+| AC-9 | drawer · AC-9 | ✅ |
+| AC-10 | pages · #125, AC-10 | ✅ |
+| AC-11 | pages · AC-11 | ✅ |
+| AC-12 | pages · AC-12 | ✅ |
+| AC-13 | table · AC-13 | ✅ 👁 |
+| AC-14 | patients · AC-4, AC-14 | ✅ |
+| AC-15 | e2e · AC-15; page · AC-15 | ✅ 👁 |
+| AC-16 | shared · AC-16; notes · AC-16 | ✅ 👁 |
+| AC-17 | notes · AC-17 | ✅ |
+| AC-18 | e2e · AC-18; page · AC-18 | ✅ |
+| AC-19 | anamnesis · AC-19; page · AC-19 | ✅ |
+| AC-20 | page · AC-20; anamnesis · SPEC-009 AC-10; versions · SPEC-010 | ✅ |
+| AC-21 | anamnesis · AC-21 | ✅ |
+| AC-22 | anamnesis · AC-22 | ✅ |
+| AC-23 | shared · AC-23; notes · AC-23, SPEC-011 AC-13 to AC-15 | ✅ 👁 |
+| AC-24 | e2e (billing) · AC-24; finances · AC-24 | ✅ |
+| AC-25 | page · AC-25 | ✅ |
+| AC-26 | admin · AC-26 | ✅ |
+| AC-27 | admin · AC-27 | ✅ |
+| AC-28 | page · AC-28 | ✅ |
+| AC-29 | e2e · AC-29; page · AC-29 | ✅ |
+| AC-30 | drawer · AC-30 | ✅ |
+| AC-31 | page · AC-31; versions · SPEC-010 AC-14 to AC-16 | ✅ |
+| AC-32 | page · AC-32 | ✅ 👁 |
+
+- **Checked by eye** in Chrome, over the production build, at 360, 768 and 1440 px, with the demonstration data and with a name of 200 characters: only the row of tabs scrolls sideways, and the open tab is always in sight.

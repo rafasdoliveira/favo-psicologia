@@ -112,8 +112,19 @@ export function DrawerBody({ className, ...props }: Readonly<React.HTMLAttribute
   return <div data-drawer-body className={cn('min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 lg:px-8 lg:py-6', className)} {...props} />
 }
 
-export function DrawerFooter({ className, ...props }: Readonly<React.HTMLAttributes<HTMLDivElement>>) {
-  return <div className={cn('flex shrink-0 flex-wrap gap-3 border-t border-line px-5 py-4 lg:px-8', className)} {...props} />
+interface DrawerFooterProps {
+  /** Why it was not saved: beside the buttons, since the end of the fields may be out of sight. */
+  alert?: React.ReactNode
+  children: React.ReactNode
+}
+
+export function DrawerFooter({ alert, children }: Readonly<DrawerFooterProps>) {
+  return (
+    <div className="shrink-0 space-y-3 border-t border-line px-5 py-4 lg:px-8">
+      {alert}
+      <div className="flex flex-wrap gap-3">{children}</div>
+    </div>
+  )
 }
 
 /** "Cancelar", beside the button that saves. */

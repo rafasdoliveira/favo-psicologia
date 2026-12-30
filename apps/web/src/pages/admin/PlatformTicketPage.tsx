@@ -188,7 +188,7 @@ function CloseTicket({ typed, disabled, closing, onConfirm }: Readonly<CloseTick
             </Button>
           </AlertDialogAction>
           <AlertDialogCancel asChild>
-            <Button variant="outline">Cancelar</Button>
+            <Button variant="outline">Voltar</Button>
           </AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>

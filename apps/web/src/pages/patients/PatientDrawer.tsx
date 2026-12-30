@@ -66,15 +66,17 @@ function fromPatient(patient: Patient): PatientForm {
 /** `/patients/new` and `/patients/:id/edit`, over the page they were opened from (SPEC-004, SPEC-022). */
 export function PatientDrawer() {
   const { id } = useParams()
-  const { close, leaveTo } = useDrawerExit(id ? `/patients/${id}/registration` : '/patients')
+  const registration = `/patients/${id}/registration`
+  const { close, leaveTo } = useDrawerExit(id ? registration : '/patients')
   return (
     <Drawer title={id ? 'Editar paciente' : 'Novo paciente'} onClose={close}>
-      {id ? <EditPatient id={id} onSaved={leaveTo} /> : <PatientEditor initial={EMPTY} onSaved={leaveTo} />}
+      {id ? <EditPatient id={id} onSaved={close} /> : <PatientEditor initial={EMPTY} onSaved={(saved) => leaveTo(`/patients/${saved}`)} />}
     </Drawer>
   )
 }
 
-function EditPatient({ id, onSaved }: Readonly<{ id: string; onSaved: (to: string) => void }>) {
+/** Saved, it closes to the page it was opened from, which may be an anamnesis being filled in. */
+function EditPatient({ id, onSaved }: Readonly<{ id: string; onSaved: () => void }>) {
   const patient = usePatientQuery(id)
   // A failure to read it again keeps the form, with what is being typed
   if (patient.data) return <PatientEditor id={id} initial={fromPatient(patient.data)} onSaved={onSaved} />
@@ -91,7 +93,7 @@ function EditPatient({ id, onSaved }: Readonly<{ id: string; onSaved: (to: strin
 interface PatientEditorProps {
   id?: string
   initial: PatientForm
-  onSaved: (to: string) => void
+  onSaved: (id: string) => void
 }
 
 function PatientEditor({ id, initial: read, onSaved }: Readonly<PatientEditorProps>) {
@@ -112,8 +114,18 @@ function PatientEditor({ id, initial: read, onSaved }: Readonly<PatientEditorPro
     if (element.current?.closest('[role="dialog"]') === document.activeElement) element.current?.querySelector('input')?.focus()
   }, [])
   useEffect(() => {
-    if (refusals > 0) element.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    if (refusals > 0) element.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-refused]')?.focus()
   }, [refusals])
+
+  // A guardian added is filled in next; one removed leaves the focus on the button that adds another
+  const addButton = useRef<HTMLButtonElement>(null)
+  const guardianCount = form.guardians.length
+  const countBefore = useRef(guardianCount)
+  useEffect(() => {
+    if (guardianCount > countBefore.current) element.current?.querySelector<HTMLElement>('fieldset:last-of-type input')?.focus()
+    else if (guardianCount < countBefore.current) addButton.current?.focus()
+    countBefore.current = guardianCount
+  }, [guardianCount])
 
   const set = (field: keyof Omit<PatientForm, 'guardians'>) => (event: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [field]: event.target.value })
@@ -145,7 +157,7 @@ function PatientEditor({ id, initial: read, onSaved }: Readonly<PatientEditorPro
     try {
       const saved = id ? await update.mutateAsync(result.data) : await create.mutateAsync(result.data)
       notifySuccess(id ? PATIENT_MESSAGES.updated : PATIENT_MESSAGES.created)
-      onSaved(id ? `/patients/${id}/registration` : `/patients/${saved.id}`)
+      onSaved(saved.id)
     } catch (error) {
       if (!(error instanceof ApiRequestError) || error.status === 0 || error.status >= 500) {
         return refuse({}, AUTH_MESSAGES.unexpected)
@@ -194,7 +206,7 @@ function PatientEditor({ id, initial: read, onSaved }: Readonly<PatientEditorPro
         </div>
 
         <section aria-label="Responsáveis" className="space-y-4">
-          {fields.guardians && <p className="text-sm text-danger">{fields.guardians}</p>}
+          {fields.guardians && <p id="guardians-error" className="text-sm text-danger">{fields.guardians}</p>}
           {form.guardians.map((guardian, index) => (
             <fieldset key={index} className="relative min-w-0 rounded-xl bg-canvas p-4 pt-14 lg:p-5 lg:pt-14">
               <legend className="absolute left-4 top-4 text-lg font-bold text-ink lg:left-5">Responsável {index + 1}</legend>
@@ -234,15 +246,21 @@ function PatientEditor({ id, initial: read, onSaved }: Readonly<PatientEditorPro
             </fieldset>
           ))}
           {form.guardians.length < MAX_GUARDIANS && (
-            <Button type="button" variant="soft" onClick={() => setForm({ ...form, guardians: [...form.guardians, NEW_GUARDIAN] })}>
+            <Button
+              ref={addButton}
+              type="button"
+              variant="soft"
+              data-refused={fields.guardians ? '' : undefined}
+              aria-describedby={fields.guardians ? 'guardians-error' : undefined}
+              onClick={() => setForm({ ...form, guardians: [...form.guardians, NEW_GUARDIAN] })}
+            >
               Adicionar responsável
             </Button>
           )}
         </section>
-        {/* The key makes each refusal a new text to read, even with the same words */}
-        {formError && <FormAlert key={refusals}>{formError}</FormAlert>}
       </DrawerBody>
-      <DrawerFooter>
+      {/* The key makes each refusal a new text to read, even with the same words */}
+      <DrawerFooter alert={formError && <FormAlert key={refusals}>{formError}</FormAlert>}>
         <Button type="submit" disabled={pending}>
           {pending ? 'Salvando...' : 'Salvar'}
         </Button>

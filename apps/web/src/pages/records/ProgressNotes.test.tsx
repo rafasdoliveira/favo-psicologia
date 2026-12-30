@@ -475,6 +475,33 @@ describe('progress notes', () => {
       expect(progressNotesApi.list).toHaveBeenCalledWith('p2', { page: 23, size: 1 })
     })
 
+    it('SPEC-022 AC-23 · without an anamnesis, the tab leads to it first', async () => {
+      // Arrange
+      vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
+
+      // Act
+      open('/patients/p2/notes')
+
+      // Assert
+      expect(await screen.findByText(PROGRESS_NOTE_MESSAGES.anamnesisFirst)).toBeInTheDocument()
+      expect(screen.queryByText('Nenhuma evolução ainda.')).not.toBeInTheDocument()
+    })
+
+    it('SPEC-022 AC-23 · a first session that does not load says so instead of waiting forever', async () => {
+      // Arrange
+      vi.spyOn(progressNotesApi, 'list').mockImplementation(async (_, { page, size }) => {
+        if (size === 1 && page > 1) throw OFFLINE
+        return progressNoteList([progressNote(9)], { total: 23, page, size })
+      })
+
+      // Act
+      open('/patients/p2/notes')
+
+      // Assert
+      expect(await screen.findByRole('button', { name: 'Tentar novamente' }, { timeout: 4000 })).toBeInTheDocument()
+      expect(screen.getByText('Sessão do dia 9.')).toBeInTheDocument()
+    })
+
     it('SPEC-022 AC-23 · a last session of today says so', async () => {
       // Arrange
       vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList([progressNote(15)]))

@@ -311,7 +311,7 @@ describe('support tickets of the platform', () => {
       const dialog = screen.getByRole('alertdialog', { name: 'Fechar este chamado?' })
       expect(dialog).toHaveAccessibleDescription('Quem abriu não poderá mais responder nele.')
       expect(within(dialog).getByRole('button', { name: 'Fechar chamado' })).toBeInTheDocument()
-      expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
+      expect(within(dialog).getByRole('button', { name: 'Voltar' })).toBeInTheDocument()
       expect(platformTicketsApi.close).not.toHaveBeenCalled()
     })
 
@@ -498,7 +498,7 @@ describe('support tickets of the platform', () => {
       await user.click(button('Fechar chamado'))
 
       // Act
-      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }))
+      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Voltar' }))
 
       // Assert
       await waitFor(() => expect(button('Fechar chamado')).toHaveFocus())

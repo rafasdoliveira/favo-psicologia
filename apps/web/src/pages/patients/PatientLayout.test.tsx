@@ -1,9 +1,9 @@
-import { AUTH_MESSAGES, PATIENT_MESSAGES } from '@favo/shared'
+import { ANAMNESIS_MESSAGES, AUTH_MESSAGES, PATIENT_MESSAGES, PROGRESS_NOTE_MESSAGES } from '@favo/shared'
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { anamnesesApi, ApiRequestError, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
-import { NOT_STARTED, progressNoteList } from '@/pages/records/fixtures'
+import { incomplete, NOT_STARTED, progressNoteList } from '@/pages/records/fixtures'
 import { renderAt } from '@/test/render'
 import { findToast } from '@/test/toast'
 import { wideScreen } from '@/test/wide-screen'
@@ -28,7 +28,7 @@ describe('page of the patient', () => {
     vi.restoreAllMocks()
   })
 
-  it('AC-2 · shows each guardian with name, relationship and phone', async () => {
+  it('AC-2, SPEC-022 AC-25 · shows each guardian with name, relationship and phone', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
 
@@ -43,7 +43,7 @@ describe('page of the patient', () => {
     ])
   })
 
-  it('AC-3 · shows the social name at the top and the full name in "Cadastro"', async () => {
+  it('AC-3 · shows the social name at the top and the full name under "Nome civil"', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue(adult)
 
@@ -52,10 +52,10 @@ describe('page of the patient', () => {
 
     // Assert
     expect(await screen.findByRole('heading', { name: 'Mari' })).toBeInTheDocument()
-    expect(screen.getByText('Nome completo').nextElementSibling).toHaveTextContent('Maria Oliveira')
+    expect(screen.getByText('Nome civil').nextElementSibling).toHaveTextContent('Maria Oliveira')
   })
 
-  it('AC-7 · asks to confirm, naming the patient', async () => {
+  it('AC-7, SPEC-022 AC-25 · asks to confirm, naming the patient', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
     const setActive = vi.spyOn(patientsApi, 'setActive')
@@ -88,7 +88,7 @@ describe('page of the patient', () => {
     expect(screen.getByRole('button', { name: 'Reativar' })).toBeInTheDocument()
   })
 
-  it('AC-9 · reactivates an inactive patient', async () => {
+  it('AC-9, SPEC-022 AC-25 · reactivates an inactive patient at once', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue({ ...child, active: false })
     const setActive = vi.spyOn(patientsApi, 'setActive').mockResolvedValue(child)
@@ -99,22 +99,25 @@ describe('page of the patient', () => {
 
     // Assert
     expect(setActive).toHaveBeenCalledWith('p2', true)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(await findToast(PATIENT_MESSAGES.reactivated)).toBeInTheDocument()
     expect(screen.queryByText('Inativo')).not.toBeInTheDocument()
   })
 
-  it('AC-14 · says the patient was not found, with the way back', async () => {
+  it.each(['', '/anamnesis', '/notes', '/finances', '/registration'])('AC-14, SPEC-022 AC-29 · at "%s", says the patient was not found, with the way back', async (path) => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockRejectedValue(
       new ApiRequestError(404, PATIENT_MESSAGES.notFound, { message: PATIENT_MESSAGES.notFound }),
     )
 
     // Act
-    open('/patients/outro')
+    open(`/patients/outro${path}`)
 
     // Assert
     expect(await screen.findByText(PATIENT_MESSAGES.notFound)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voltar para pacientes' })).toHaveAttribute('href', '/patients')
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Partes da ficha' })).not.toBeInTheDocument()
   })
 
   describe('SPEC-022 · the top and the tabs', () => {
@@ -154,6 +157,31 @@ describe('page of the patient', () => {
       expect(await screen.findByText(summary)).toBeInTheDocument()
     })
 
+    it('AC-15 · an inactive patient cannot be scheduled', async () => {
+      // Arrange
+      vi.spyOn(patientsApi, 'get').mockResolvedValue({ ...child, active: false })
+
+      // Act
+      open()
+
+      // Assert
+      expect(await screen.findByRole('link', { name: 'Escrever evolução' })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Agendar' })).not.toBeInTheDocument()
+    })
+
+    it('AC-32 · a link from a tab to another leaves the focus on the open tab', async () => {
+      // Arrange
+      vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+      vi.mocked(billingApi.summary).mockResolvedValue({ ...NO_TOTALS, due: '360.00', counts: { received: 0, due: 2, upcoming: 0 } })
+      const { user } = open()
+
+      // Act
+      await user.click(await screen.findByRole('link', { name: 'Registrar pagamento' }))
+
+      // Assert
+      await waitFor(() => expect(screen.getByRole('link', { name: 'Financeiro' })).toHaveFocus())
+    })
+
     it.each([
       ['', 'Visão geral'],
       ['/anamnesis', 'Anamnese'],
@@ -185,7 +213,36 @@ describe('page of the patient', () => {
       expect(screen.queryByRole('navigation', { name: 'Partes da ficha' })).not.toBeInTheDocument()
     })
 
-    it('AC-31 · the title of the document never has the name of the patient', async () => {
+    it.each([
+      [NOT_STARTED, 'Não iniciada.', 'Preencher anamnese', '/patients/p2/anamnesis?model=choose'],
+      [incomplete(), 'Incompleta.', 'Continuar anamnese', '/patients/p2/anamnesis?section=1'],
+    ])('AC-20 · the tab of an anamnesis not finished says so, with the way to fill it in (%#)', async (anamnesis, status, action, href) => {
+      // Arrange
+      vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+      vi.mocked(anamnesesApi.get).mockResolvedValue(anamnesis)
+
+      // Act
+      open('/patients/p2/anamnesis')
+
+      // Assert
+      expect(await screen.findByText(status)).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: action })).toHaveAttribute('href', href)
+      expect(screen.queryByRole('button', { name: 'Imprimir' })).not.toBeInTheDocument()
+    })
+
+    it.each(['', '/notes', '/finances', '/registration'])('AC-31 · at "%s", the title of the document does not have the name of the patient', async (path) => {
+      // Arrange
+      vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+
+      // Act
+      open(`/patients/p2${path}`)
+
+      // Assert
+      expect(await screen.findByRole('heading', { level: 1, name: 'Lucas Lima' })).toBeInTheDocument()
+      expect(document.title).not.toContain('Lucas')
+    })
+
+    it('AC-31 · the title of the document in the anamnesis, which is printed, is "Anamnese"', async () => {
       // Arrange
       vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
 
@@ -251,6 +308,54 @@ describe('page of the patient', () => {
 
       // Assert
       expect(await screen.findByRole('region', { name: 'Responsável' })).toHaveTextContent('ResponsávelPaula Lima, mãe(11) 3456-7890')
+    })
+
+    it('AC-28 · while its parts load, says so, without a zero nor that there is nothing', async () => {
+      // Arrange
+      const never = new Promise<never>(() => {})
+      vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+      vi.mocked(billingApi.summary).mockReturnValue(never)
+      vi.mocked(anamnesesApi.get).mockReturnValue(never)
+      vi.mocked(progressNotesApi.list).mockReturnValue(never)
+
+      // Act
+      open()
+
+      // Assert
+      await screen.findByRole('region', { name: 'Pendente de pagamento' })
+      expect(screen.getAllByText('Carregando...')).toHaveLength(3)
+      expect(screen.queryByText(/R\$ 0,00|Nenhuma evolução|Não iniciada/)).not.toBeInTheDocument()
+    })
+
+    it('AC-28 · trying again gives the focus to the title of the part', async () => {
+      // Arrange
+      vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+      vi.mocked(billingApi.summary).mockRejectedValue(FAILURE)
+      const { user } = open()
+      const retry = await screen.findByRole('button', { name: 'Tentar novamente' })
+
+      // Act
+      await user.click(retry)
+
+      // Assert
+      expect(screen.getByRole('heading', { name: 'Pendente de pagamento' })).toHaveFocus()
+    })
+
+    it('AC-29 · for another member of the account, says who can see the clinical record, and the rest stays', async () => {
+      // Arrange
+      const refusal = (message: string) => new ApiRequestError(403, message, { message })
+      vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+      vi.mocked(anamnesesApi.get).mockRejectedValue(refusal(ANAMNESIS_MESSAGES.notYours))
+      vi.mocked(progressNotesApi.list).mockRejectedValue(refusal(PROGRESS_NOTE_MESSAGES.notYours))
+
+      // Act
+      open()
+
+      // Assert
+      expect(await screen.findByText(ANAMNESIS_MESSAGES.notYours)).toBeInTheDocument()
+      expect(await screen.findByText(PROGRESS_NOTE_MESSAGES.notYours)).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Ver todas as evoluções' })).not.toBeInTheDocument()
+      expect(screen.getByText('Nenhum atendimento marcado.')).toBeInTheDocument()
     })
 
     it('AC-28 · a part that does not load says so, and the others stay', async () => {

@@ -123,12 +123,13 @@ describe('AccountsPage', () => {
     expect(await screen.findByText('Nenhuma conta ainda.')).toBeInTheDocument()
   })
 
-  it('AC-7 · asks before deactivating, saying what happens', async () => {
+  it('AC-7, SPEC-022 AC-27 · asks before deactivating, saying what happens', async () => {
     // Act
     const { dialog } = await askToDeactivate()
 
     // Assert
     expect(dialog).toHaveAccessibleDescription('Quem usa esta conta não conseguirá mais entrar. Nada do que foi registrado é apagado.')
+    expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['Desativar conta', 'Voltar'])
     expect(platformAccountsApi.setActive).not.toHaveBeenCalled()
   })
 
@@ -302,7 +303,7 @@ describe('AccountsPage', () => {
       return titles.map((title) => cells[columns.indexOf(title)])
     }
 
-    it('AC-1 · from 1024 px, the accounts are in a table with the columns of the spec', async () => {
+    it('AC-1, SPEC-022 AC-26 · from 1024 px, the accounts are in a table with the columns of the spec', async () => {
       // Arrange
       wideScreen()
 

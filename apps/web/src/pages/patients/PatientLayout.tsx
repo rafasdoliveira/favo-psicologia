@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
 import { formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { Patient } from '@favo/shared'
@@ -57,6 +57,11 @@ function summaryOf({ age, phone, active, firstAppointmentAt }: Patient) {
 function PatientTop({ patient, pathname }: Readonly<{ patient: Patient; pathname: string }>) {
   const wide = useWideScreen()
   const base = `/patients/${patient.id}`
+  const name = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    // The drawer that created the patient gave the focus to the page while it was still loading
+    if (document.activeElement === document.querySelector('main')) name.current?.focus()
+  }, [])
   return (
     <div className="mb-6 space-y-5 lg:mb-8 lg:space-y-6 print:hidden">
       <BackLink {...useWayBack('/patients')}>Pacientes</BackLink>
@@ -68,7 +73,7 @@ function PatientTop({ patient, pathname }: Readonly<{ patient: Patient; pathname
         )}
         <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 tabIndex={-1} className="page-title min-w-0 break-words">
+            <h1 ref={name} tabIndex={-1} className="page-title min-w-0 break-words focus:outline-none">
               {patient.displayName}
             </h1>
             {!patient.active && <span className="rounded-md bg-subtle px-2 py-0.5 text-sm font-medium text-muted">Inativo</span>}
@@ -76,9 +81,12 @@ function PatientTop({ patient, pathname }: Readonly<{ patient: Patient; pathname
           <p className="mt-1 text-base text-muted">{summaryOf(patient)}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link to={`/schedule/new?patientId=${patient.id}`} className={buttonStyles({ variant: 'outline' })}>
-            Agendar
-          </Link>
+          {/* The API only schedules an active patient */}
+          {patient.active && (
+            <Link to={`/schedule/new?patientId=${patient.id}`} className={buttonStyles({ variant: 'outline' })}>
+              Agendar
+            </Link>
+          )}
           <Link to={`${base}/notes/new`} className={buttonStyles()}>
             Escrever evolução
           </Link>
@@ -96,6 +104,12 @@ function Tabs({ base, pathname }: Readonly<{ base: string; pathname: string }>) 
   useLayoutEffect(() => {
     const row = open.current?.closest('nav')
     if (row && open.current) row.scrollLeft = open.current.offsetLeft - (row.clientWidth - open.current.offsetWidth) / 2
+  }, [pathname])
+  const before = useRef(pathname)
+  useEffect(() => {
+    // A link of a tab to another leaves the screen with its tab: the focus would be lost
+    if (before.current !== pathname && document.activeElement === document.body) open.current?.focus({ preventScroll: true })
+    before.current = pathname
   }, [pathname])
   return (
     <nav aria-label="Partes da ficha" className="relative -mx-5 overflow-x-auto px-5 lg:mx-0 lg:px-0">

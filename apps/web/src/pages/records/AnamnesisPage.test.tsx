@@ -507,7 +507,7 @@ describe('AnamnesisPage', () => {
       type('Qual o nome da escola que estuda?', 'Escola Azul')
 
       // Act
-      await user.click(screen.getByRole('link', { name: 'Editar dados do paciente' }))
+      await user.click(screen.getByRole('link', { name: 'Lucas Lima' }))
 
       // Assert
       const dialog = screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })
@@ -517,12 +517,12 @@ describe('AnamnesisPage', () => {
 
     it.each([
       ['Continuar preenchendo', `/patients/p2/anamnesis?${CHOSEN}`],
-      ['Sair sem salvar', '/patients/p2/edit'],
+      ['Sair sem salvar', '/patients/p2'],
     ])('AC-16 · "%s" ends in %s', async (choice, target) => {
       // Arrange
       const { user } = await openPage()
       type('Qual o nome da escola que estuda?', 'Escola Azul')
-      await user.click(screen.getByRole('link', { name: 'Editar dados do paciente' }))
+      await user.click(screen.getByRole('link', { name: 'Lucas Lima' }))
 
       // Act
       await user.click(button(choice))
@@ -555,16 +555,18 @@ describe('AnamnesisPage', () => {
       const { user, queryClient } = await openPage()
       type('Qual o nome da escola que estuda?', 'Escola Azul')
       await user.click(button('Próxima'))
-      await user.click(screen.getByRole('link', { name: 'Editar dados do paciente' }))
+      await user.click(screen.getByRole('link', { name: 'Lucas Lima' }))
       await user.click(button('Sair sem salvar'))
-      await waitFor(() => expect(path()).toBe('/patients/p2/edit'))
+      // A page that does not show the anamnesis
+      await user.click(await screen.findByRole('link', { name: 'Cadastro' }))
+      await waitFor(() => expect(path()).toBe('/patients/p2/registration'))
       await waitFor(() => expect(queryClient.getQueryState(anamnesisKeys.detail('p2'))).toBeUndefined())
 
       // Act
       await act(async () => finishSave(incomplete({ school: 'Escola Azul' })))
 
       // Assert
-      expect(path()).toBe('/patients/p2/edit')
+      expect(path()).toBe('/patients/p2/registration')
       expect(queryClient.getQueryState(anamnesisKeys.detail('p2'))).toBeUndefined()
     })
 
