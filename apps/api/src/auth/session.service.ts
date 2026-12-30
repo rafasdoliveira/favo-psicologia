@@ -12,8 +12,8 @@ import { hashToken, newToken } from './tokens'
 export const ACCESS_TOKEN_SECONDS = 15 * 60
 // The JWT secret may sign other tokens later (e.g. password reset): the guard accepts only this type
 export const ACCESS_TOKEN_TYPE = 'access'
-const IDLE_LIMIT_MS = 12 * 60 * 60 * 1000
-const SESSION_LIMIT_MS = 30 * 24 * 60 * 60 * 1000
+export const IDLE_LIMIT_MS = 12 * 60 * 60 * 1000
+export const SESSION_LIMIT_MS = 30 * 24 * 60 * 60 * 1000
 
 /** A session answer and the refresh token that goes only in the cookie. */
 export interface IssuedSession {

@@ -1,6 +1,6 @@
 # Map of the personal data
 
-- **Updated on:** 2026-12-17
+- **Updated on:** 2026-12-30
 - **Source:** `apps/api/prisma/schema.prisma`; access rules from ADR-022 and ADR-023
 - **Legal bases:** proposal, not yet confirmed by a legal review
 
@@ -21,7 +21,7 @@ The contract with the psychologist (terms of use) has to say this split before p
 | ----- | --------------- | ------- | ---------------------- |
 | `users` | `name`, `email`, `crp` (and `crp_key`), `password_hash`, `email_confirmed_at`, `terms_accepted_at`, `terms_version` | Create and keep the account, check that the person is a registered psychologist, sign in | Contract (art. 7, V); the terms accepted, as proof of consent to the terms |
 | `accounts`, `memberships` | `name` of the account (may be the psychologist's name) and its `search_key` (the same name lowercase and without accents, SPEC-017), role in the account | Isolate the data of each account (ADR-022) | Contract (art. 7, V) |
-| `sessions`, `refresh_tokens` | Who signed in, when, last use, end | Keep the session and detect a reused refresh token (SPEC-002, ADR-024) | Contract (art. 7, V); security (art. 6, VII). No IP or browser is kept today |
+| `sessions`, `refresh_tokens` | Who signed in, when, last use, end | Keep the session and detect a reused refresh token (SPEC-002, ADR-024) | Contract (art. 7, V); security (art. 6, VII). No IP or browser is kept today. Removed 30 days after the session ends or expires, except the last session of each account, kept without its tokens for the last access (SPEC-017) |
 | `email_confirmation_tokens`, `password_reset_tokens` | Only the hash of the token, linked to the user | Confirm the e-mail, reset the password | Contract (art. 7, V) |
 
 ### 2. Patients and guardians (favo is the operator)

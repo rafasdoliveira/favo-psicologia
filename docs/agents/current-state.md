@@ -25,7 +25,6 @@ Rules for this file:
 - A CRP or an e-mail typed wrong is corrected in the database by who answers the support ticket (SPEC-018, AC-2); a CRP is changed together with its `crp_key`.
 - The web app and the API must be on the same site in production (e.g. `app.<domain>` and `api.<domain>`, never two `*.vercel.app` hosts): the refresh cookie is `SameSite=Strict`. To be part of the deploy ADR.
 - Browsers without `navigator.locks` (Safari before 15.4) can refresh two tabs at once, which ends the session by the reuse rule (SPEC-002, AC-6); the person signs in again.
-- `sessions` and `refresh_tokens` are never cleaned up; a periodic removal of ended and expired sessions is pending.
 - After a sign-out, a password reset or a password change, the access token already issued keeps working until it expires (at most 15 minutes, ADR-024).
 - `Referrer-Policy: no-referrer` comes from the `<meta>` of `index.html` and the Vite dev and preview servers; in production the header comes with the deploy (SPEC-003, AC-10).
 - The API needs `JWT_SECRET` (see `.env.example`) and refuses to start when it is missing or blank; the e2e tests set a fake one in `apps/api/test/support/env.ts`.
