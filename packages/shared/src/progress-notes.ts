@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { APPOINTMENT_MESSAGES, formatDateBr, isRealDate, saoPauloInstant, scheduleDate, scheduleTime } from './appointments.js'
+import { APPOINTMENT_MESSAGES, isRealDate, saoPauloInstant, scheduleDate, scheduleTime } from './appointments.js'
 import type { AppointmentType } from './appointments.js'
 import { pageFields } from './patients.js'
 import { storableText } from './text.js'
@@ -28,9 +28,20 @@ export const PROGRESS_NOTE_MESSAGES = {
 
 export const MAX_NOTE_LENGTH = 20_000
 
-/** "3 evoluções · última em 16/12/2026" */
-export function progressNotesCount(count: number, lastDate: string) {
-  return `${count} ${count === 1 ? 'evolução' : 'evoluções'} · última em ${formatDateBr(lastDate)}`
+const dayAndMonth = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+/** "Hoje, 30 de dezembro", "28 de dezembro" or, of another year, "28 de dezembro de 2025", for YYYY-MM-DD dates. */
+export function sessionDayBr(date: string, today: string) {
+  const day = dayAndMonth.format(new Date(`${date}T00:00:00Z`))
+  if (date === today) return `Hoje, ${day}`
+  return date.slice(0, 4) === today.slice(0, 4) ? day : `${day} de ${date.slice(0, 4)}`
+}
+
+/** "em 10 meses": the months of the calendar from the first session to the last, both included. */
+export function monthsOfCare(first: string, last: string) {
+  const monthOf = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7))
+  const months = monthOf(last) - monthOf(first) + 1
+  return months === 1 ? 'em 1 mês' : `em ${months} meses`
 }
 
 const noteText = z
