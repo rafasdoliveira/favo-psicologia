@@ -16,7 +16,7 @@ import { RecordLoading } from './RecordLoading'
 
 /** Why the appointment of the address cannot have a note; empty when it can. */
 function refusalOf(appointment: Appointment | undefined, patientId: string) {
-  if (!appointment || appointment.patientId !== patientId || !hasStarted(appointment)) return PROGRESS_NOTE_MESSAGES.appointment
+  if (!appointment || appointment.patientId !== patientId || !hasStarted(appointment) || appointment.missed) return PROGRESS_NOTE_MESSAGES.appointment
   return appointment.progressNoteId ? PROGRESS_NOTE_MESSAGES.appointmentTaken : ''
 }
 

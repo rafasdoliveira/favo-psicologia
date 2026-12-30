@@ -30,6 +30,9 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-022](SPEC-022-find-and-update-patients-without-leaving-the-page.md) | Find and update patients without leaving the page | US-017 (#189) | in review | #196 |
 | [SPEC-023](SPEC-023-see-the-schedule-in-a-grid-and-the-finances-of-the-period.md) | See the schedule in a grid and the finances of the period | US-017 (#189) | in review | #197 |
 | [SPEC-024](SPEC-024-follow-support-tickets-as-a-history.md) | Follow support tickets as a history | US-017 (#189) | in review | #198 |
+| [SPEC-025](SPEC-025-follow-the-care-to-its-closing.md) | Follow the care from the contract to the closing | US-018 (#192) | in review | #193 |
+| [SPEC-026](SPEC-026-issue-psychological-documents.md) | Write, issue and deliver psychological documents | US-018 (#192) | in review | #194 |
+| [SPEC-027](SPEC-027-prepare-the-whole-record.md) | Prepare the whole record to hand over | US-018 (#192) | in review | #195 |
 | [SPEC-029](SPEC-029-prepare-the-receipts-for-receita-saude.md) | Prepare the receipts for Receita Saúde | US-019 (#199) | in review | #205 |
 | [SPEC-030](SPEC-030-set-the-working-hours-and-block-the-schedule.md) | Set the working hours and block the schedule | US-019 (#199) | in review | #206 |
 | [SPEC-031](SPEC-031-remind-the-patients-by-email.md) | Remind the patients by e-mail | US-019 (#199) | in review | #207 |

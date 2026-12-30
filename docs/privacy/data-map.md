@@ -31,7 +31,7 @@ The contract with the psychologist (terms of use) has to say this split before p
 | ----- | --------------- | ---------- | ------- | ---------------------------------------- |
 | `patients` | `name`, `social_name`, `sort_key`, `name_key` (both derived from the names), `birth_date`, `phone`, `email`, `cpf`, `reminders_accepted_at` (when the reminders were accepted, SPEC-031) | Data of minors when under 18 (art. 14) | Identify the patient and contact them | Health protection by a health professional (art. 11, II, f); best interest of the child or adolescent (art. 14) |
 | `guardians` | `name`, `relationship`, `phone`, `email` | No | Contact the adult responsible for a minor | Same as the patient |
-| `appointments` | Patient, date and time, type, `notes`, `fee`, `paid_on` | The session itself reveals health care; `notes` may carry clinical content | Schedule and finances of the care | Health protection (art. 11, II, f); contract between psychologist and patient (art. 7, V) |
+| `appointments` | Patient, date and time, type, `notes`, `fee`, `paid_on`, `missed` and `fee_before_missed` (SPEC-025) | The session itself reveals health care; `notes` may carry clinical content | Schedule and finances of the care | Health protection (art. 11, II, f); contract between psychologist and patient (art. 7, V) |
 
 | `receipt_payers`, `receipts` | Name, relationship and `cpf` of who pays, when the receipt was issued | The CPFs and the payment together show who pays for the care of whom | Prepare the receipts for Receita Saúde (SPEC-029) | Legal obligation of the psychologist (art. 11, II, a) |
 | `receipt_files`, `receipt_file_items` | CPF of the professional, of who pays and of the patient, name and relationship of who pays, date and amount of each payment, `description` | Same | Give the same file again; kept with no period yet (#98) | Same |
@@ -44,8 +44,11 @@ The contract with the psychologist (terms of use) has to say this split before p
 | ----- | --------------- | ---------- | ------- | ---------------------------------------- |
 | `anamneses`, `anamnesis_versions` | `answers` (the whole intake form; the adult one also asks about sexuality, religion, violence, substances and suicide, all optional), `model` | Yes, health data (art. 11) | The psychologist's record (Resolution CFP 001/2009) | Regulatory obligation (art. 11, II, a) and health protection (art. 11, II, f) |
 | `progress_notes`, `progress_note_versions` | `text` of each session | Yes, health data (art. 11) | Same | Same |
+| `care_records`, `care_contracts`, `care_goals`, `care_referrals`, `care_closings` | Who follows the patient; what was agreed (fee, frequency, notice, other terms); `demand` and `goals`; the area, professional and reason of a referral; the reason and the summary of a closing (SPEC-025) | Yes, health data (art. 11) | Same | Same; contract (art. 7, V) for what was agreed |
+| `psychological_documents` | `content` (what was typed) and `page` (the text as issued, with the name of the patient and of who signs); for a copy of the record, `page` repeats the identification, the goals, the anamnesis and the notes (SPEC-026, SPEC-027) | Yes, health data (art. 11) | Documents of Resolution CFP 6/2019, kept for at least 5 years; the patient's right of access (art. 18) | Same |
+| `document_deliveries` | `name` of who received, as whom, date, whether the protocol was signed, `interview_reason` | May reveal health care | Proof of the delivery | Same |
 
-Corrections keep every version: the record is not deleted (CFP retention); the periods and what happens when an account closes come with the retention policy (#98).
+Corrections keep every version, and a document issued never changes: the record is not deleted (CFP retention); the periods and what happens when an account closes come with the retention policy (#98).
 
 ### 4. Support (favo is the controller)
 
@@ -61,7 +64,7 @@ The text is free: a user may write patient data in it, against the guidance of t
 | ----- | --------------------------- | -------------- | --------- |
 | 1. Users and accounts | Their own | Account name, owner's e-mail, status, dates (SPEC-014), last access (SPEC-017) | Resend: name and e-mail in the sign-up and password e-mails |
 | 2. Patients and guardians | Those of the account | Never; only platform-wide totals of appointments (SPEC-016) and, by account, how many patients and appointments of the month it has, without any attribute of them (SPEC-017, ADR-027) | Resend: e-mail and first name of who receives a reminder or the notice of a cancelled session, with the name of the professional and the day and time (SPEC-030, SPEC-031, ADR-030 proposed). The file for Receita Saúde is downloaded and sent by the psychologist, never by favo |
-| 3. Clinical record | Only who wrote it (SPEC-009, SPEC-011) | Never (ADR-023) | None |
+| 3. Clinical record | Only who wrote it (SPEC-009, SPEC-011) and, in the care and the documents, who follows the patient (SPEC-025, SPEC-026) | Never (ADR-023) | None |
 | 4. Support | Their own tickets | Every ticket (SPEC-015) | None |
 
 Every access rule above is checked in the API, never only in the screen, and proven by an e2e test that tries the forbidden access (`AGENTS.md`, "Tests").

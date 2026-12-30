@@ -23,13 +23,9 @@ export const PATIENT_MESSAGES = {
   notFound: 'Paciente não encontrado.',
   created: 'Paciente cadastrado.',
   updated: 'Dados do paciente atualizados.',
-  deactivated: 'Paciente marcado como inativo.',
-  reactivated: 'Paciente reativado.',
   noPatients: 'Você ainda não cadastrou pacientes.',
   onlyInactive: 'Nenhum paciente ativo. Marque "Mostrar inativos" para ver os demais.',
   noMatch: (search: string) => `Nenhum paciente encontrado para "${search}".`,
-  confirmDeactivate: (name: string) =>
-    `Marcar ${name} como inativo? O cadastro continua guardado e você pode reativá-lo depois.`,
 } as const
 
 export const MAX_GUARDIANS = 4

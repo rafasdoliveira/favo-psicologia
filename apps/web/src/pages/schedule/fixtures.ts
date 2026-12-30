@@ -19,6 +19,7 @@ export function appointment(start: string, overrides: Partial<AppointmentSummary
     paymentStatus: 'pending',
     paidOn: null,
     reminderAnswer: null,
+    missed: null,
     ...overrides,
   }
 }

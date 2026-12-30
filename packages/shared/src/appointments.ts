@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { MissedKind } from './care.js'
 import { newFee } from './money.js'
 import type { PaymentStatus } from './payments.js'
 import type { ReminderAnswer } from './reminders.js'
@@ -314,6 +315,8 @@ export interface Appointment {
   paymentStatus: PaymentStatus
   /** The day it was paid (YYYY-MM-DD); kept when a paid appointment is cancelled. */
   paidOn: string | null
+  /** The patient did not come to the session, with or without notice (SPEC-025). */
+  missed: MissedKind | null
   notes: string | null
   /** Goes up at each change of the date, time, duration, type or notes; the fee and the payment leave it. */
   revision: number

@@ -5,11 +5,13 @@ import {
   AUTH_MESSAGES,
   formatDateBr,
   isCharged,
+  MISSED_LABELS,
+  MISSED_MESSAGES,
   PAYMENT_MESSAGES,
   PAYMENT_STATUS_LABELS,
   RECEIPT_MESSAGES,
 } from '@favo/shared'
-import type { Appointment, ChangeScope } from '@favo/shared'
+import type { Appointment, ChangeScope, MissedData } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { BackLink } from '@/components/BackLink'
 import { LoadFailure } from '@/components/LoadFailure'
@@ -26,20 +28,22 @@ import {
   Button,
   buttonStyles,
 } from '@/components/ui/index'
-import { useCancelAppointment, useUndoPayment } from '@/hooks/mutations/useAppointmentMutations'
+import { useCancelAppointment, useMiss, useUndoMiss, useUndoPayment } from '@/hooks/mutations/useAppointmentMutations'
 import { useAppointmentQuery } from '@/hooks/queries/useAppointments'
 import { ApiRequestError } from '@/lib/api'
 import { Item, readFailure, SessionItems } from './form-parts'
 import { answerText, feeText, hasStarted } from './format'
+import { MissedDialog } from './MissedDialog'
 import { FeeForm, PaymentForm } from './PaymentForms'
 import { RescheduleForm } from './RescheduleForm'
 
 const OUTLINE = buttonStyles({ variant: 'outline' })
+const LINK = 'inline-block text-sm font-medium text-link hover:underline'
 const DANGER = buttonStyles({ variant: 'destructive' })
 
 const backLink = <BackLink to="/schedule">Agenda</BackLink>
 
-/** `/schedule/:id`: one appointment (SPEC-005), to reschedule or cancel (SPEC-006), with its fee and payment (SPEC-007). */
+/** `/schedule/:id`: one appointment (SPEC-005), to reschedule or cancel (SPEC-006), with its fee and payment (SPEC-007) and a miss (SPEC-025). */
 export function AppointmentPage() {
   const { id = '' } = useParams()
   const query = useAppointmentQuery(id)
@@ -73,7 +77,9 @@ interface AppointmentDetailsProps {
 function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDetailsProps>) {
   const cancel = useCancelAppointment(appointment.id)
   const undo = useUndoPayment(appointment.id)
-  const busy = cancel.isPending || undo.isPending
+  const miss = useMiss(appointment.id)
+  const undoMiss = useUndoMiss(appointment.id)
+  const busy = [cancel, undo, miss, undoMiss].some(({ isPending }) => isPending)
   const [open, setOpen] = useState<'reschedule' | 'fee' | 'payment' | null>(null)
   const [error, setError] = useState('')
   // The form that had the focus closed with the refusal
@@ -123,6 +129,15 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
     })
   }
 
+  const missWith = (input: MissedData) => {
+    clearMessages()
+    miss.mutate(input, { onSuccess: () => saved(MISSED_MESSAGES.saved), onError: showFailure })
+  }
+  const undoMissed = () => {
+    clearMessages()
+    undoMiss.mutate(undefined, { onSuccess: () => saved(MISSED_MESSAGES.undone), onError: showFailure })
+  }
+
   return (
     <div className="space-y-4">
       {backLink}
@@ -142,13 +157,17 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
         <>
           <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-line bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <SessionItems appointment={appointment} />
-            <Item label="Situação" value={appointment.status === 'cancelled' ? 'Cancelado' : 'Agendado'} />
+            <Item label="Situação" value={situationText(appointment)} />
             {appointment.reminderAnswer && <Item label="Resposta ao lembrete" value={answerText(appointment.reminderAnswer)} />}
-            <Item label="Valor" value={feeText(appointment.fee)} />
+            {appointment.missed && appointment.fee && !isCharged(appointment.fee) ? (
+              <Item label="Pagamento" value={PAYMENT_MESSAGES.noCharge} />
+            ) : (
+              <Item label="Valor" value={feeText(appointment.fee)} />
+            )}
             {isCharged(appointment.fee) && <Item label="Pagamento" value={paymentText(appointment)} />}
             <Item label="Observações" value={appointment.notes ?? '—'} />
           </dl>
-          {hasStarted(appointment) && <ProgressNoteLink appointment={appointment} />}
+          {hasStarted(appointment) && (appointment.missed ? <MissedNote patientId={appointment.patientId} /> : <ProgressNoteLink appointment={appointment} />)}
           {open === 'fee' && (
             <FeeForm
               appointment={appointment}
@@ -178,10 +197,21 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
                 </Button>
               )}
               {appointment.paymentStatus === 'paid' && <UndoPaymentDialog appointment={appointment} pending={busy} onConfirm={undoPayment} />}
-              <Button variant="outline" disabled={busy} onClick={() => openForm('reschedule')}>
-                Remarcar
-              </Button>
-              <CancelDialog appointment={appointment} pending={busy} onConfirm={cancelWith} />
+              {hasStarted(appointment) && !appointment.missed && !appointment.progressNoteId && (
+                <MissedDialog appointment={appointment} pending={busy} onChoose={missWith} />
+              )}
+              {appointment.missed ? (
+                <Button variant="outline" disabled={busy} onClick={undoMissed}>
+                  Desfazer falta
+                </Button>
+              ) : (
+                <>
+                  <Button variant="outline" disabled={busy} onClick={() => openForm('reschedule')}>
+                    Remarcar
+                  </Button>
+                  <CancelDialog appointment={appointment} pending={busy} onConfirm={cancelWith} />
+                </>
+              )}
             </div>
           )}
         </>
@@ -195,10 +225,30 @@ function ProgressNoteLink({ appointment }: Readonly<{ appointment: Appointment }
   const notes = `/patients/${appointment.patientId}/notes`
   const [to, label] = appointment.progressNoteId ? [notes, 'Ver evoluções'] : [`${notes}/new?appointmentId=${appointment.id}`, 'Escrever evolução']
   return (
-    <Link to={to} className="inline-block text-sm font-medium text-link hover:underline">
-      {label}
-    </Link>
+    <div className="space-y-1 text-sm">
+      {!appointment.progressNoteId && <p className="text-body">Escreva a evolução ou registre a falta.</p>}
+      <Link to={to} className={LINK}>
+        {label}
+      </Link>
+    </div>
   )
+}
+
+/** A missed session has no note: the care of the patient says it (SPEC-025, AC-11). */
+function MissedNote({ patientId }: Readonly<{ patientId: string }>) {
+  return (
+    <div className="space-y-1 text-sm">
+      <p className="text-body">A falta já aparece na história do acompanhamento.</p>
+      <Link to={`/patients/${patientId}/care`} className={LINK}>
+        Ver acompanhamento
+      </Link>
+    </div>
+  )
+}
+
+function situationText({ status, missed }: Pick<Appointment, 'status' | 'missed'>) {
+  if (status === 'cancelled') return 'Cancelado'
+  return missed ? MISSED_LABELS[missed] : 'Agendado'
 }
 
 function paymentText(appointment: Pick<Appointment, 'paymentStatus' | 'paidOn'>) {

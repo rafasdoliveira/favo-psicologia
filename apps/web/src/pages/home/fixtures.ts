@@ -10,6 +10,7 @@ export const NOTHING: Home = {
   due: { amount: '0.00', appointments: 0, patients: 0, first: [] },
   patients: { active: 0, incompleteAnamneses: 0 },
   notes: { total: 0, first: [] },
+  reviews: { total: 0, first: [] },
 }
 
 export const BUSY: Home = {
@@ -44,4 +45,5 @@ export const BUSY: Home = {
       { appointmentId: 's9', patientId: 'p9', patientName: 'João Pedro Nunes', start: '2026-12-29T13:00:00.000Z' },
     ],
   },
+  reviews: { total: 1, first: [{ patientId: 'p5', patientName: 'Marina Duarte', reviewOn: '2026-12-28' }] },
 }
