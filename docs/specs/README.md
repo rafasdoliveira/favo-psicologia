@@ -25,4 +25,4 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-017](SPEC-017-find-and-follow-the-accounts.md) | Find the accounts and follow their use as the platform admin | US-009 (#117) | implemented | #119 |
 | [SPEC-018](SPEC-018-see-and-update-my-account.md) | See and update my account | US-011 (#133) | implemented | #172 |
 | [SPEC-019](SPEC-019-choose-the-anamnesis-model.md) | Choose the anamnesis model of each patient | US-010 (#132) | implemented | #176 |
-| [SPEC-020](SPEC-020-apply-the-new-look-and-menu.md) | Apply the new look and the new menu | US-016 (#184) | approved | #186 |
+| [SPEC-020](SPEC-020-apply-the-new-look-and-menu.md) | Apply the new look and the new menu | US-016 (#184) | implemented | #186 |
