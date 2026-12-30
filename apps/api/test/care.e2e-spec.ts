@@ -1,4 +1,4 @@
-import { addDays, APPOINTMENT_MESSAGES, AUTH_MESSAGES, CARE_MESSAGES, PATIENT_MESSAGES, SESSION_MESSAGES, todayInSaoPaulo } from '@favo/shared'
+import { addDays, APPOINTMENT_MESSAGES, AUTH_MESSAGES, CARE_MESSAGES, PATIENT_MESSAGES, PROGRESS_NOTE_MESSAGES, SESSION_MESSAGES, todayInSaoPaulo } from '@favo/shared'
 import type { Care } from '@favo/shared'
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
@@ -301,6 +301,26 @@ describe('care of a patient', () => {
       expect((await storedAppointments(t, [id]))[0].status).toBe('scheduled')
     })
 
+    it('AC-18 · when the sessions cannot be cancelled, nothing of the closing stays', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const id = await session(owner, -5)
+      const transaction = t.prisma.$transaction.bind(t.prisma) as (work: (tx: object) => Promise<unknown>) => Promise<unknown>
+      const failing = jest.spyOn(t.prisma, '$transaction').mockImplementationOnce(((work: (tx: object) => Promise<unknown>) =>
+        transaction((tx) =>
+          work(new Proxy(tx, { get: (target, key) => (key === 'appointment' ? { updateMany: () => Promise.reject(new Error('down')) } : Reflect.get(target, key)) })),
+        )) as never)
+
+      // Act
+      const response = await careOf(owner).close()
+
+      // Assert
+      failing.mockRestore()
+      expect(response.status).toBe(500)
+      expect(await read(owner)).toMatchObject({ active: true, closings: [] })
+      expect((await storedAppointments(t, [id]))[0].status).toBe('scheduled')
+    })
+
     it.each([
       ['a reason', { reason: '' }, { reason: CARE_MESSAGES.choice }],
       ['a summary', { summary: '' }, { summary: CARE_MESSAGES.summary }],
@@ -445,6 +465,45 @@ describe('care of a patient', () => {
 
       // Assert
       expect(response.status).toBe(403)
+    })
+
+    it('AC-23 · resuming writes nothing, so it does not make the record of who resumed', async () => {
+      // Arrange
+      const [owner, colleague] = [await psychologist(), await psychologist()]
+      await call(memberToken(t, owner, colleague), 'post', owner.patientId, '/resumption', {}).expect(200)
+
+      // Act
+      const response = await careOf(owner).goals()
+
+      // Assert
+      expect(response.status).toBe(201)
+    })
+
+    it('AC-23 · a colleague is refused in the progress notes by the care alone', async () => {
+      // Arrange
+      const [owner, colleague] = [await psychologist(), await psychologist()]
+      await careOf(owner).goals().expect(201)
+
+      // Act
+      const response = await request(t.app.getHttpServer())
+        .get(`/api/patients/${owner.patientId}/progress-notes`)
+        .set('Authorization', `Bearer ${memberToken(t, owner, colleague)}`)
+
+      // Assert
+      expect([response.status, response.body]).toEqual([403, { message: PROGRESS_NOTE_MESSAGES.notYours }])
+    })
+
+    it('AC-23 · a colleague is not asked for the notes of who has the care of another', async () => {
+      // Arrange
+      const [owner, colleague] = [await psychologist(), await psychologist()]
+      await session(owner, 2)
+      await careOf(owner).goals().expect(201)
+
+      // Act
+      const response = await request(t.app.getHttpServer()).get('/api/home').set('Authorization', `Bearer ${memberToken(t, owner, colleague)}`)
+
+      // Assert
+      expect(response.body.notes).toEqual({ total: 0, first: [] })
     })
 
     it('AC-23 · a colleague cannot start the anamnesis of who has the care of another', async () => {

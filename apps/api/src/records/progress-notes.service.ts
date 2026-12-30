@@ -1,5 +1,5 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
-import { AUTH_MESSAGES, PATIENT_MESSAGES, PROGRESS_NOTE_MESSAGES, saoPauloInstant, saoPauloParts } from '@favo/shared'
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import { AUTH_MESSAGES, PROGRESS_NOTE_MESSAGES, saoPauloInstant, saoPauloParts } from '@favo/shared'
 import type {
   AppointmentType,
   LinkableAppointments,
@@ -11,17 +11,22 @@ import type {
   ProgressNoteVersion,
   ProgressNoteVersionList,
 } from '@favo/shared'
+import { lockAppointment } from '../appointments/lock-appointment'
 import type { AuthContext } from '../auth/access-token.guard'
+import { RecordAccessService } from '../care/record-access.service'
 import { isUuid } from '../common/uuid'
 import { Prisma, type ProgressNote } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 
 const MAX_LINKABLE = 20
 
-/** SPEC-011 and SPEC-012: the notes of a patient, written and read only by the psychologist who started the anamnesis. */
+/** SPEC-011 and SPEC-012: the notes of a patient, written and read only by the psychologist whose the record is. */
 @Injectable()
 export class ProgressNotesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: RecordAccessService,
+  ) {}
 
   async list(auth: AuthContext, patientId: string, { page, size }: ProgressNoteListQuery): Promise<ProgressNoteList> {
     await this.authorize(auth, patientId)
@@ -39,31 +44,32 @@ export class ProgressNotesService {
   }
 
   async write(auth: AuthContext, id: string, data: ProgressNoteData): Promise<{ note: ProgressNoteResponse; created: boolean }> {
-    const { patientId, started } = await this.authorize(auth, id)
-    if (!started) throw new ConflictException({ message: PROGRESS_NOTE_MESSAGES.anamnesisFirst })
+    const { patientId, anamnesisStarted } = await this.authorize(auth, id)
+    if (!anamnesisStarted) throw new ConflictException({ message: PROGRESS_NOTE_MESSAGES.anamnesisFirst })
     // Before the appointment: the one of a note already stored is taken by the note itself, or was cancelled since
     const stored = await this.alreadyStored(auth, patientId, data)
     if (stored) return { note: toResponse(stored), created: false }
-    if (data.appointmentId) await this.requireLinkable(auth.accountId, patientId, data.appointmentId, data.id)
     try {
-      const note = await this.prisma.progressNote.create({
-        data: {
-          id: data.id,
-          accountId: auth.accountId,
-          patientId,
-          psychologistId: auth.userId,
-          appointmentId: data.appointmentId,
-          sessionAt: saoPauloInstant(data.date, data.time),
-          text: data.text,
-        },
+      const note = await this.prisma.$transaction(async (tx) => {
+        if (data.appointmentId) await this.requireLinkable(tx, auth.accountId, patientId, data.appointmentId, data.id)
+        return tx.progressNote.create({
+          data: {
+            id: data.id,
+            accountId: auth.accountId,
+            patientId,
+            psychologistId: auth.userId,
+            appointmentId: data.appointmentId,
+            sessionAt: saoPauloInstant(data.date, data.time),
+            text: data.text,
+          },
+        })
       })
       return { note: toResponse(note), created: true }
     } catch (error) {
       if (!isTaken(error)) throw error
-      // The id or the appointment was taken since it was checked, or the id is of another account: reading again tells which
+      // The id was taken since it was checked, or is of another account: reading again tells which
       const winner = await this.alreadyStored(auth, patientId, data)
       if (winner) return { note: toResponse(winner), created: false }
-      if (data.appointmentId) await this.requireLinkable(auth.accountId, patientId, data.appointmentId, data.id)
       throw alreadySaved()
     }
   }
@@ -77,13 +83,13 @@ export class ProgressNotesService {
     const stored = await this.find(auth, id, noteId)
     if (stored.version !== data.version) throw outdated()
     if (sameContent(stored, data)) throw new BadRequestException({ message: PROGRESS_NOTE_MESSAGES.unchanged })
-    // The one it already has stays accepted, even cancelled or moved to the future since (AC-6)
-    if (data.appointmentId && data.appointmentId !== stored.appointmentId) {
-      await this.requireLinkable(auth.accountId, stored.patientId, data.appointmentId, stored.id)
-    }
     const now = new Date()
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // The one it already has stays accepted, even cancelled or moved to the future since (AC-6)
+        if (data.appointmentId && data.appointmentId !== stored.appointmentId) {
+          await this.requireLinkable(tx, auth.accountId, stored.patientId, data.appointmentId, stored.id)
+        }
         // The version is checked again by the update itself: of two corrections at once, only one finds it
         const [updated] = await tx.progressNote.updateManyAndReturn({
           where: { id: stored.id, accountId: auth.accountId, version: stored.version },
@@ -140,18 +146,8 @@ export class ProgressNotesService {
   }
 
   /** Another account's patient answers as one that does not exist (AC-19); another member of the account is refused (AC-20). */
-  private async authorize({ accountId, userId }: AuthContext, patientId: string) {
-    const patient = isUuid(patientId)
-      ? await this.prisma.patient.findFirst({
-          where: { id: patientId, accountId },
-          select: { id: true, anamnesis: { select: { psychologistId: true } } },
-        })
-      : null
-    if (!patient) throw new NotFoundException({ message: PATIENT_MESSAGES.notFound })
-    if (patient.anamnesis && patient.anamnesis.psychologistId !== userId) {
-      throw new ForbiddenException({ message: PROGRESS_NOTE_MESSAGES.notYours })
-    }
-    return { patientId: patient.id, started: patient.anamnesis !== null }
+  private authorize(auth: AuthContext, patientId: string) {
+    return this.access.authorize(auth, patientId, PROGRESS_NOTE_MESSAGES.notYours)
   }
 
   private async find(auth: AuthContext, id: string, noteId: string) {
@@ -175,8 +171,9 @@ export class ProgressNotesService {
   }
 
   /** The same answer for an appointment of another patient or account, not started, cancelled or unknown (AC-9). */
-  private async requireLinkable(accountId: string, patientId: string, id: string, noteId: string) {
-    const appointment = await this.prisma.appointment.findFirst({
+  private async requireLinkable(tx: Prisma.TransactionClient, accountId: string, patientId: string, id: string, noteId: string) {
+    await lockAppointment(tx, accountId, id)
+    const appointment = await tx.appointment.findFirst({
       where: { id, ...startedSessions(accountId, patientId) },
       select: { progressNote: { select: { id: true } } },
     })

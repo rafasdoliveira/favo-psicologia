@@ -30,8 +30,8 @@ export class HomeService {
       startsAt: { gte: saoPauloInstant(addDays(today, -HOME_NOTE_DAYS), '00:00'), lte: now },
       progressNote: null,
       missed: null,
-      // The record of a patient belongs to who started the anamnesis: nobody else can write the note
-      patient: { OR: [{ anamnesis: null }, { anamnesis: { psychologistId: userId } }] },
+      // The record of a patient belongs to who started the anamnesis or the care: nobody else can write the note
+      patient: { AND: [{ OR: [{ anamnesis: null }, { anamnesis: { psychologistId: userId } }] }, { OR: [{ careRecord: null }, { careRecord: { psychologistId: userId } }] }] },
     } satisfies Prisma.AppointmentWhereInput
 
     return this.prisma.$transaction(

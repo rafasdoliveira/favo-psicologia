@@ -71,7 +71,7 @@ export class RecordCopyService {
     const issued = documents.map(({ type, issuedAt }) => ({ type: type as DocumentType, issuedOn: saoPauloParts(issuedAt!).date }))
     const days = [care.firstSession, anamnesis?.startedAt, notes[0]?.sessionAt, care.goals[0]?.savedAt]
       .flatMap((instant) => (instant ? saoPauloParts(instant).date : []))
-      .concat(issued.slice(0, 1).map(({ issuedOn }) => issuedOn))
+      .concat([...care.referrals, ...care.closings].map(({ date }) => date), issued.slice(0, 1).map(({ issuedOn }) => issuedOn))
       .sort((a, b) => a.localeCompare(b))
     return {
       start: days[0] ?? null,

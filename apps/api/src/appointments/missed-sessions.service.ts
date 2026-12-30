@@ -4,6 +4,7 @@ import type { Appointment, MissedData } from '@favo/shared'
 import type { AuthContext } from '../auth/access-token.guard'
 import { PrismaService } from '../prisma/prisma.service'
 import { AppointmentsService } from './appointments.service'
+import { lockAppointment } from './lock-appointment'
 
 /** SPEC-025: the sessions a patient missed, charged or not as she decides. Every write is filtered by the account. */
 @Injectable()
@@ -17,22 +18,25 @@ export class MissedSessionsService {
   async mark(auth: AuthContext, id: string, { notified, charge }: MissedData): Promise<Appointment> {
     const { accountId } = auth
     const target = await this.findMissable(accountId, id, charge)
-    const { count } = await this.prisma.appointment.updateMany({
-      where: {
-        id: target.id,
-        accountId,
-        status: 'scheduled',
-        missed: null,
-        progressNote: null,
-        fee: target.fee,
-        ...(charge ? {} : { paidOn: null }),
-      },
-      data: {
-        missed: notified ? 'notified' : 'unnotified',
-        feeBeforeMissed: target.fee,
-        ...(charge ? {} : { fee: 0 }),
-        revision: { increment: 1 },
-      },
+    const { count } = await this.prisma.$transaction(async (tx) => {
+      await lockAppointment(tx, accountId, target.id)
+      return tx.appointment.updateMany({
+        where: {
+          id: target.id,
+          accountId,
+          status: 'scheduled',
+          missed: null,
+          progressNote: null,
+          fee: target.fee,
+          ...(charge ? {} : { paidOn: null }),
+        },
+        data: {
+          missed: notified ? 'notified' : 'unnotified',
+          feeBeforeMissed: target.fee,
+          ...(charge ? {} : { fee: 0 }),
+          revision: { increment: 1 },
+        },
+      })
     })
     if (count === 0) {
       // Changed since it was read: reading again answers with the reason

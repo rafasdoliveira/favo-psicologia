@@ -98,22 +98,32 @@ describe('copy of the whole record', () => {
     expect(response.body.page.subtitle).toMatch(new RegExp(`^De ${formatDateBr(daysAgo(20))} a ${formatDateBr(daysAgo(15))}\\.`))
   })
 
-  it('AC-3, AC-4 · refuses without a part or with a period that is not valid, and makes no copy', async () => {
+  it('AC-4 · the whole record starts on the day of a referral or a closing older than the rest', async () => {
+    // Arrange
+    const owner = await signedInPsychologist(t, created, 'Nome Sigiloso')
+    await careOf(owner).refer({ date: daysAgo(30) }).expect(201)
+    await careOf(owner).close({ date: daysAgo(45) }).expect(201)
+
+    // Act
+    const response = await documentsOf(owner).prepareRecord()
+
+    // Assert
+    expect(response.body.page.subtitle).toMatch(new RegExp(`^De ${formatDateBr(daysAgo(45))} a ${formatDateBr(TODAY)}\\.`))
+  })
+
+  it.each([
+    ['AC-3 · refuses without a part', { parts: [] }, { parts: RECORD_COPY_MESSAGES.parts }],
+    ['AC-4 · refuses a period that ends before it starts', { from: TODAY, to: daysAgo(1) }, { to: RECORD_COPY_MESSAGES.period }],
+    ['AC-4 · refuses a period that ends after today', { from: TODAY, to: daysAgo(-1) }, { to: RECORD_COPY_MESSAGES.period }],
+  ])('%s, and makes no copy', async (_, changes, fields) => {
     // Arrange
     const { documents } = await withRecord()
 
     // Act
-    const responses = [
-      await documents.prepareRecord({ parts: [] }),
-      await documents.prepareRecord({ from: TODAY, to: daysAgo(1) }),
-      await documents.prepareRecord({ from: TODAY, to: daysAgo(-1) }),
-    ]
+    const response = await documents.prepareRecord(changes)
 
     // Assert
-    const period = { to: RECORD_COPY_MESSAGES.period }
-    expect(responses.map(({ status, body }) => [status, body])).toEqual(
-      [{ parts: RECORD_COPY_MESSAGES.parts }, period, period].map((fields) => [400, { message: AUTH_MESSAGES.invalidData, fields }]),
-    )
+    expect([response.status, response.body]).toEqual([400, { message: AUTH_MESSAGES.invalidData, fields }])
     expect((await documents.list()).body.recordCopy).toEqual({ latest: null, deliveredOn: null })
   })
 
@@ -132,21 +142,29 @@ describe('copy of the whole record', () => {
     expect(response.body).toEqual(copy)
   })
 
-  it('AC-7, AC-8 · is delivered only to who has the right to it, and stays out of the list', async () => {
+  it.each(['requester', 'other'])('AC-7 · is not delivered to who has no right to it: %s', async (to) => {
     // Arrange
     const { documents } = await withRecord()
     const { id } = (await documents.prepareRecord().expect(201)).body as PsychologicalDocument
-    const before = (await documents.list()).body as DocumentList
 
     // Act
-    const refused = [await documents.deliver(id, { to: 'requester' }), await documents.deliver(id, { to: 'other' })]
-    const accepted = await documents.deliver(id, { to: 'guardian', interview: false })
+    const response = await documents.deliver(id, { to })
 
     // Assert
-    expect(refused.map(({ status, body }) => [status, body.fields])).toEqual(Array(2).fill([400, { to: DOCUMENT_MESSAGES.recipient }]))
-    expect(accepted.status).toBe(201)
-    expect(before.recordCopy).toEqual({ latest: { id, issuedOn: TODAY, deliveredOn: null }, deliveredOn: null })
+    expect([response.status, response.body.fields]).toEqual([400, { to: DOCUMENT_MESSAGES.recipient }])
+    expect(((await documents.list()).body as DocumentList).recordCopy).toEqual({ latest: { id, issuedOn: TODAY, deliveredOn: null }, deliveredOn: null })
+  })
+
+  it('AC-8 · delivered to a guardian, it stays out of the list of documents', async () => {
+    // Arrange
+    const { documents } = await withRecord()
+    const { id } = (await documents.prepareRecord().expect(201)).body as PsychologicalDocument
+    await documents.deliver(id, { to: 'guardian', interview: false }).expect(201)
+
+    // Act
     const after = (await documents.list()).body as DocumentList
+
+    // Assert
     expect(after.recordCopy).toEqual({ latest: { id, issuedOn: TODAY, deliveredOn: TODAY }, deliveredOn: TODAY })
     expect(after.documents.map(({ type }) => type)).toEqual(['declaration'])
   })

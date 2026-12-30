@@ -1,9 +1,10 @@
-import { addDays, APPOINTMENT_MESSAGES, MISSED_MESSAGES, PAYMENT_MESSAGES, PROGRESS_NOTE_MESSAGES, todayInSaoPaulo } from '@favo/shared'
+import { addDays, APPOINTMENT_MESSAGES, MISSED_MESSAGES, PAYMENT_MESSAGES, PROGRESS_NOTE_MESSAGES, saoPauloParts, todayInSaoPaulo } from '@favo/shared'
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
+import type { Prisma } from '../src/generated/prisma/client'
 import { careOf, missed, undoMissed } from './support/care'
 import { platformAdmin } from './support/platform-admin'
-import { type Psychologist, scheduledIds, signedInPsychologist, storedAppointments } from './support/psychologist'
+import { memberToken, type Psychologist, scheduledIds, signedInPsychologist, storedAppointments } from './support/psychologist'
 import { createTestApp, deleteUsers, TestApp } from './support/test-app'
 
 const TODAY = todayInSaoPaulo()
@@ -188,6 +189,87 @@ describe('missed sessions', () => {
     expect((await storedAppointments(t, ids)).map(({ status }) => status)).toEqual(['cancelled', 'scheduled', 'cancelled'])
   })
 
+  it('AC-15 · rescheduling the series leaves the missed ones as they are', async () => {
+    // Arrange
+    const owner = await psychologist()
+    const ids = await scheduledIds(owner, { date: daysAgo(3), time: '09:00', repeat: { frequency: 'daily', count: 3 } })
+    await missed(owner, ids[1]).expect(200)
+    const [first, second] = await storedAppointments(t, ids)
+    const change = { date: daysAgo(3), time: '11:00', durationMinutes: 50, type: 'session', notes: null, scope: 'following', revision: first.revision }
+
+    // Act
+    const response = await owner.change(ids[0], change)
+
+    // Assert
+    expect([response.status, response.body.changed]).toEqual([200, 2])
+    const stored = await storedAppointments(t, ids)
+    expect(stored[1].startsAt).toEqual(second.startsAt)
+    expect(stored.map(({ startsAt }) => saoPauloParts(startsAt).time)).toEqual(['11:00', '09:00', '11:00'])
+  })
+
+  /** Sends the request while the change is written but not yet committed, and answers what it got after that. */
+  async function duringChange(change: (tx: Prisma.TransactionClient) => Promise<unknown>, send: () => request.Test) {
+    let answer: Promise<request.Response> | undefined
+    await t.prisma.$transaction(async (tx) => {
+      await change(tx)
+      answer = Promise.resolve(send())
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    })
+    return (await answer)!
+  }
+
+  const NOTE = { date: daysAgo(2), time: '09:00', text: 'Sessão.' }
+
+  it('AC-14 · refuses the miss of a session whose note is being saved', async () => {
+    // Arrange
+    const owner = await psychologist()
+    await owner.saveAnamnesis({ revision: 0, answers: {} }).expect(200)
+    const id = await session(owner)
+    const { accountId, patientId, userId: psychologistId } = owner
+    const note = { id: randomUUID(), accountId, patientId, psychologistId, appointmentId: id, sessionAt: new Date(), text: 'Sessão.' }
+
+    // Act
+    const response = await duringChange((tx) => tx.progressNote.create({ data: note }), () => missed(owner, id, NOT_CHARGED))
+
+    // Assert
+    expect([response.status, response.body.message]).toEqual([409, PROGRESS_NOTE_MESSAGES.appointmentTaken])
+    expect((await storedAppointments(t, [id]))[0].missed).toBeNull()
+  })
+
+  it.each(['new', 'corrected'])('AC-15 · refuses a %s note of a session whose miss is being saved', async (kind) => {
+    // Arrange
+    const owner = await psychologist()
+    await owner.saveAnamnesis({ revision: 0, answers: {} }).expect(200)
+    const [id, noteId] = [await session(owner), randomUUID()]
+    if (kind === 'corrected') await owner.writeNote({ id: noteId, ...NOTE, appointmentId: null }).expect(201)
+    const linked = { ...NOTE, appointmentId: id }
+
+    // Act
+    const response = await duringChange(
+      (tx) => tx.appointment.update({ where: { id }, data: { missed: 'unnotified' } }),
+      () => (kind === 'new' ? owner.writeNote({ id: noteId, ...linked }) : owner.correctNote(noteId, { ...linked, version: 1 })),
+    )
+
+    // Assert
+    expect([response.status, response.body.fields]).toEqual([400, { appointmentId: PROGRESS_NOTE_MESSAGES.appointment }])
+    expect(await t.prisma.progressNote.count({ where: { appointmentId: id } })).toBe(0)
+  })
+
+  it('AC-23 · a colleague of the account, who can cancel the session, can also say it was missed', async () => {
+    // Arrange
+    const [owner, colleague] = [await psychologist(), await psychologist()]
+    const id = await session(owner)
+
+    // Act
+    const response = await request(t.app.getHttpServer())
+      .put(`/api/appointments/${id}/missed`)
+      .set('Authorization', `Bearer ${memberToken(t, owner, colleague)}`)
+      .send(NOT_CHARGED)
+
+    // Assert
+    expect([response.status, response.body.missed]).toEqual([200, 'notified'])
+  })
+
   it('AC-15 · is not offered to a progress note nor waited for in the start page', async () => {
     // Arrange
     const owner = await psychologist()
@@ -215,17 +297,16 @@ describe('missed sessions', () => {
     const path = `/api/appointments/${id}/missed`
 
     // Act
+    const unknown = [await missed(stranger, id), await undoMissed(stranger, id), await missed(stranger, 'abc')]
     const statuses = [
-      (await missed(stranger, id)).status,
-      (await undoMissed(stranger, id)).status,
-      (await missed(stranger, 'abc')).status,
       (await admin.as('put', path).send({ notified: false, charge: true })).status,
       (await admin.as('delete', path)).status,
       (await request(t.app.getHttpServer()).put(path)).status,
     ]
 
     // Assert
-    expect(statuses).toEqual([404, 404, 404, 403, 403, 401])
+    expect(unknown.map(({ status, body }) => [status, body])).toEqual(Array(3).fill([404, { message: APPOINTMENT_MESSAGES.notFound }]))
+    expect(statuses).toEqual([403, 403, 401])
     expect((await storedAppointments(t, [id]))[0].missed).toBeNull()
   })
 })

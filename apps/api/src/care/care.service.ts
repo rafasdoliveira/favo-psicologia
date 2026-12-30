@@ -134,8 +134,8 @@ export class CareService {
 
   /** Also for a patient made inactive before there was a closing; an active one stays as it is (AC-20). */
   async resume(auth: AuthContext, id: string): Promise<Care> {
-    await this.access.change(auth, id, CARE_MESSAGES.notYours, async (tx, { careRecordId, patientId }) => {
-      await tx.careClosing.updateMany({ where: { careRecordId, resumedAt: null }, data: { resumedAt: new Date() } })
+    await this.access.inTurn(auth, id, CARE_MESSAGES.notYours, async (tx, { careRecordId, patientId }) => {
+      if (careRecordId) await tx.careClosing.updateMany({ where: { careRecordId, resumedAt: null }, data: { resumedAt: new Date() } })
       await tx.patient.update({ where: { id: patientId, accountId: auth.accountId }, data: { active: true } })
     })
     return this.get(auth, id)

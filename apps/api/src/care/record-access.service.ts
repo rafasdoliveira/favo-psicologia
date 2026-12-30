@@ -17,6 +17,7 @@ interface PatientRecord {
   active: boolean
   /** Null while nothing of the care or of the documents was written. */
   careRecordId: string | null
+  anamnesisStarted: boolean
 }
 
 /**
@@ -31,20 +32,31 @@ export class RecordAccessService {
     return this.find(this.prisma, auth, patientId, refusal)
   }
 
-  /** Runs one change of the record at a time, all or nothing; the first one makes the record hers. */
-  async change<T>(
+  /** A change that writes in the record; the first one makes the record hers. */
+  change<T>(
     auth: AuthContext,
     patientId: string,
     refusal: string,
     work: (tx: Prisma.TransactionClient, record: PatientRecord & { careRecordId: string }) => Promise<T>,
   ): Promise<T> {
+    return this.inTurn(auth, patientId, refusal, async (tx, record) => {
+      const careRecordId = record.careRecordId ?? (await this.start(tx, auth, record.patientId))
+      return work(tx, { ...record, careRecordId })
+    })
+  }
+
+  /** Runs one change of the patient's care at a time, all or nothing, without making the record of anyone. */
+  async inTurn<T>(
+    auth: AuthContext,
+    patientId: string,
+    refusal: string,
+    work: (tx: Prisma.TransactionClient, record: PatientRecord) => Promise<T>,
+  ): Promise<T> {
     // Refused before waiting for the lock
     await this.authorize(auth, patientId, refusal)
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM patients WHERE id = ${patientId}::uuid AND account_id = ${auth.accountId}::uuid FOR UPDATE`
-      const record = await this.find(tx, auth, patientId, refusal)
-      const careRecordId = record.careRecordId ?? (await this.start(tx, auth, record.patientId))
-      return work(tx, { ...record, careRecordId })
+      return work(tx, await this.find(tx, auth, patientId, refusal))
     })
   }
 
@@ -58,6 +70,6 @@ export class RecordAccessService {
     if (!patient) throw new NotFoundException({ message: PATIENT_MESSAGES.notFound })
     const { anamnesis, careRecord } = patient
     if ([anamnesis, careRecord].some((part) => part && part.psychologistId !== userId)) throw new ForbiddenException({ message: refusal })
-    return { patientId: patient.id, active: patient.active, careRecordId: careRecord?.id ?? null }
+    return { patientId: patient.id, active: patient.active, careRecordId: careRecord?.id ?? null, anamnesisStarted: anamnesis !== null }
   }
 }

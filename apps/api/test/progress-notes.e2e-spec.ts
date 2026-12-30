@@ -582,7 +582,7 @@ describe('progress notes', () => {
       // Arrange
       const owner = await ready()
       t.logger.lines.length = 0
-      const create = jest.spyOn(t.prisma.progressNote, 'create').mockRejectedValue(new Error('Failed with "Relato sigiloso"'))
+      const create = jest.spyOn(t.prisma, '$transaction').mockRejectedValue(new Error('Failed with "Relato sigiloso"'))
 
       // Act
       const response = await owner.writeNote(note({ text: 'Relato sigiloso' }))
