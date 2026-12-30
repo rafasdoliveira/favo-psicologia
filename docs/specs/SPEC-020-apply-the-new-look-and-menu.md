@@ -1,9 +1,9 @@
 # SPEC-020 · Apply the new look and the new menu
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
-- **Approved by:** —
+- **Approved by:** @rafasdoliveira, 2026-12-30
 - **Date:** 2026-12-30
 - **User story:** US-016 (#184)
 - **Issue:** —
