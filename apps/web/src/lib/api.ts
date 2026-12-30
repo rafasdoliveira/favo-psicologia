@@ -28,6 +28,7 @@ import type {
   AppointmentsCreated,
   BillingList,
   BillingSummary,
+  Home,
   ChangeScope,
   FeeChangeData,
   LinkableAppointments,
@@ -260,6 +261,12 @@ function billingUrl(path: string, filters: object) {
 export const billingApi = {
   summary: (filters: BillingFilters) => authorizedJson<BillingSummary>(billingUrl('summary', filters), 'GET'),
   list: (filters: BillingListFilters) => authorizedJson<BillingList>(billingUrl('appointments', filters), 'GET'),
+}
+
+// ── Start page (SPEC-021) ───────────────────────────────────────────────────
+
+export const homeApi = {
+  get: () => authorizedJson<Home>('/api/home', 'GET'),
 }
 
 // ── Anamnesis (SPEC-009) ────────────────────────────────────────────────────

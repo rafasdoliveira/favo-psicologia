@@ -26,6 +26,11 @@ export const billingKeys = {
   list: (filters: object) => [...billingKeys.all, 'list', filters] as const,
 }
 
+/** What needs attention: any save of the app may change it, so `createQueryClient` makes it load again after each one. */
+export const homeKeys = {
+  all: ['home'] as const,
+}
+
 export const anamnesisKeys = {
   all: ['anamneses'] as const,
   detail: (patientId: string) => [...anamnesisKeys.all, patientId] as const,

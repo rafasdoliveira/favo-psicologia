@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config'
 import { AccountsModule } from './accounts/accounts.module'
 import { AuthModule } from './auth/auth.module'
 import { BillingModule } from './billing/billing.module'
+import { HomeModule } from './home/home.module'
 import { CommonModule } from './common/common.module'
 import { HealthModule } from './health/health.module'
 import { MailModule } from './mail/mail.module'
@@ -25,6 +26,7 @@ import { SupportModule } from './support/support.module'
     PatientsModule,
     AppointmentsModule,
     BillingModule,
+    HomeModule,
     RecordsModule,
     SupportModule,
     PlatformAdminModule,
