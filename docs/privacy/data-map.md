@@ -65,7 +65,7 @@ Every access rule above is checked in the API, never only in the screen, and pro
 | Operator | Data it receives | Where | Decision |
 | -------- | ---------------- | ----- | -------- |
 | Resend | Name and e-mail of the user, link of confirmation or reset | Outside Brazil (international transfer, art. 33) | ADR-025 |
-| Hosting (to be decided) | Everything, encrypted at rest | To be decided | Deploy ADR (#96) |
+| AWS (planned) | Everything, encrypted at rest | Brazil (São Paulo) | ADR-029 (proposed) |
 | Google Calendar (planned) | Date and time of the appointments, without clinical data or patient names | Outside Brazil | After the MVP |
 
 ## Not kept on purpose

@@ -2,7 +2,7 @@
 
 - **Level:** 2 containers
 - **Scope:** the whole system
-- **Updated on:** 2026-12-17
+- **Updated on:** 2026-12-30
 - **Related:** ADR-020, ADR-021, ADR-024, ADR-025; [C1 · Context](c1-context.md), [C3 · API components](c3-api-components.md)
 
 ## Purpose
@@ -51,6 +51,6 @@ C4Container
 
 ## Relationships worth a note
 
-- In development the web dev server (port 5173) proxies `/api` to the API (port 3001); in production they may be on different domains, with `VITE_API_URL` and `CORS_ORIGIN`.
+- In development the web dev server (port 5173) proxies `/api` to the API (port 3001); in production both answer on the same address (planned, ADR-029).
 - `packages/shared` is not a container: it is a library of contract types compiled into the web app and the API.
-- Where each container runs in production is not decided yet (AWS, probably); `deployment.md` comes with that ADR.
+- Where each container runs in production is in [deployment.md](deployment.md) (planned, ADR-029).

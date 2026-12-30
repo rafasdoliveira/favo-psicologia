@@ -1,8 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { anamnesesApi, appointmentsApi, billingApi, myAccountApi, patientsApi, platformAccountsApi, platformTicketsApi, platformUsageApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
+import { anamnesesApi, appointmentsApi, billingApi, homeApi, myAccountApi, patientsApi, platformAccountsApi, platformTicketsApi, platformUsageApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
 import { account, accountList, adminTicketList, OPEN_TICKET, USAGE } from '@/pages/admin/fixtures'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
+import { BUSY, NOTHING } from '@/pages/home/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { incomplete, NOT_STARTED } from '@/pages/records/fixtures'
 import { ticketList } from '@/pages/support/fixtures'
@@ -38,6 +39,7 @@ function renderDashboard(path: string) {
 describe('Dashboard', () => {
   beforeEach(() => {
     vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+    vi.spyOn(homeApi, 'get').mockResolvedValue(NOTHING)
     vi.spyOn(patientsApi, 'list').mockResolvedValue({ patients: [], total: 0, page: 1, size: 100 })
     vi.spyOn(billingApi, 'summary').mockResolvedValue(NO_TOTALS)
     vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
@@ -51,13 +53,13 @@ describe('Dashboard', () => {
     vi.restoreAllMocks()
   })
 
-  it('opens the schedule for a psychologist who arrives at the start page', async () => {
+  it('SPEC-021 AC-1 · opens the start page for a psychologist who arrives at /', async () => {
     // Act
     renderDashboard('/')
 
     // Assert
-    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/schedule$/))
-    expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/home$/))
+    expect(await screen.findByRole('heading', { name: /, Ana$/ })).toBeInTheDocument()
   })
 
   it('"Pacientes" in the menu leads to the patients, and "Agenda" back to the schedule', async () => {
@@ -130,7 +132,7 @@ describe('Dashboard', () => {
 
       // Assert
       await screen.findByRole('heading', { name: 'Agenda', level: 1 })
-      expect(menuItems()).toEqual(['Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza'])
+      expect(menuItems()).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza'])
       // No group to open and close: the only button is the one that signs out
       expect(menu().getAllByRole('button').map((button) => button.title)).toEqual(['Sair'])
       expect(container.querySelector('header')).toBeNull()
@@ -159,6 +161,7 @@ describe('Dashboard', () => {
       await screen.findByRole('heading', { name: 'Agenda', level: 1 })
       await user.tab()
       await user.tab()
+      await user.tab()
 
       // Act
       await user.keyboard('{Enter}')
@@ -174,13 +177,13 @@ describe('Dashboard', () => {
       const reached: Element[] = []
 
       // Act
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 7; i++) {
         await user.tab()
         reached.push(document.activeElement!)
       }
 
       // Assert
-      expect(reached.map((item) => item.textContent || item.getAttribute('aria-label'))).toEqual(['Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza', 'Sair'])
+      expect(reached.map((item) => item.textContent || item.getAttribute('aria-label'))).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza', 'Sair'])
       for (const item of reached) expect(item).toHaveClass('focus-visible:ring-brand-on', 'focus-visible:ring-offset-brand')
     })
 
@@ -196,12 +199,94 @@ describe('Dashboard', () => {
       expect(menu().getByRole('link', { name: `${role.name}: minha conta` })).toHaveClass('min-w-0')
     })
 
+    it('SPEC-021 AC-19 · "Início" opens the start page and is marked there', async () => {
+      // Arrange
+      const { user } = renderDashboard('/schedule')
+
+      // Act
+      await user.click(menu().getByRole('link', { name: 'Início' }))
+
+      // Assert
+      await waitFor(() => expect(marked()).toEqual(['Início']))
+      expect(screen.getByTestId('path')).toHaveTextContent(/^\/home$/)
+    })
+
+    it('SPEC-021 AC-20 · the menu counts the notes to write and the patients who owe', async () => {
+      // Arrange
+      vi.mocked(homeApi.get).mockResolvedValue(BUSY)
+
+      // Act
+      renderDashboard('/schedule')
+
+      // Assert
+      expect(await menu().findByRole('link', { name: /^Início ?, 2 evoluções a escrever$/ })).toHaveTextContent(/^Início2/)
+      expect(menu().getByRole('link', { name: /^Financeiro ?, 3 pacientes com pagamento pendente$/ })).toHaveTextContent(/^Financeiro3/)
+    })
+
+    it('SPEC-021 AC-20 · with nothing to do the menu has no number', async () => {
+      // Act
+      renderDashboard('/home')
+
+      // Assert
+      expect(await screen.findByText('Nenhuma evolução a escrever.')).toBeInTheDocument()
+      expect(menuItems()).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza'])
+    })
+
+    it('SPEC-021 AC-21 · the menu shows the next session on the other pages', async () => {
+      // Arrange
+      vi.mocked(homeApi.get).mockResolvedValue(BUSY)
+
+      // Act
+      renderDashboard('/schedule')
+
+      // Assert
+      const next = await screen.findByRole('region', { name: 'Próximo atendimento' })
+      expect(next).toHaveTextContent('Próximo, às 14:00Lívia BarretoAbrir ficha')
+      expect(within(next).getByRole('link', { name: 'Abrir ficha' })).toHaveAttribute('href', '/patients/p3')
+    })
+
+    it('SPEC-021 AC-21 · without a next session the menu has nothing in its place', async () => {
+      // Arrange
+      vi.mocked(homeApi.get).mockResolvedValue({ ...BUSY, next: null })
+
+      // Act
+      renderDashboard('/schedule')
+
+      // Assert
+      expect(await menu().findByText('2')).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Próximo atendimento' })).not.toBeInTheDocument()
+    })
+
+    it('SPEC-021 AC-20 · while it is not known the menu has no number', async () => {
+      // Arrange
+      vi.mocked(homeApi.get).mockReturnValue(new Promise(() => {}))
+
+      // Act
+      renderDashboard('/home')
+
+      // Assert
+      expect(await screen.findByText('Carregando...')).toBeInTheDocument()
+      expect(menuItems().slice(0, 4)).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro'])
+    })
+
+    it('SPEC-021 AC-21 · the start page has the next session only once', async () => {
+      // Arrange
+      vi.mocked(homeApi.get).mockResolvedValue(BUSY)
+
+      // Act
+      renderDashboard('/home')
+
+      // Assert
+      expect(await screen.findByRole('heading', { name: 'Seu próximo atendimento, às 14:00' })).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Próximo atendimento' })).not.toBeInTheDocument()
+    })
+
     it('AC-13 · "/more" leads to the first page of the menu', async () => {
       // Act
       renderDashboard('/more')
 
       // Assert
-      await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/schedule$/))
+      await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/home$/))
     })
   })
 
@@ -212,7 +297,7 @@ describe('Dashboard', () => {
 
       // Assert
       await screen.findByRole('heading', { name: 'Agenda', level: 1 })
-      expect(menuItems()).toEqual(['Agenda', 'Pacientes', 'Financeiro', 'Mais'])
+      expect(menuItems()).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Mais'])
       expect(marked()).toEqual(['Agenda'])
       expect(container.querySelector('header, aside')).toBeNull()
     })
@@ -480,7 +565,7 @@ describe('Dashboard', () => {
       expect(signOut).not.toHaveBeenCalled()
     })
 
-    it.each(['/admin', '/schedule', '/patients', '/patients/p2/anamnesis', '/finances', '/support', '/more'])('SPEC-014 AC-12 · takes %s to the accounts', async (path) => {
+    it.each(['/admin', '/home', '/schedule', '/patients', '/patients/p2/anamnesis', '/finances', '/support', '/more'])('SPEC-014 AC-12 · takes %s to the accounts', async (path) => {
       // Act
       renderDashboard(path)
 
@@ -489,7 +574,7 @@ describe('Dashboard', () => {
     })
   })
 
-  it.each(['/admin', '/admin/accounts'])('SPEC-014 AC-11 · takes a psychologist from %s to the schedule', async (path) => {
+  it.each(['/admin', '/admin/accounts'])('SPEC-014 AC-11 · takes a psychologist from %s to the start page', async (path) => {
     // Arrange
     const list = vi.spyOn(platformAccountsApi, 'list')
 
@@ -497,7 +582,7 @@ describe('Dashboard', () => {
     renderDashboard(path)
 
     // Assert
-    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/schedule$/))
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/home$/))
     expect(list).not.toHaveBeenCalled()
   })
 

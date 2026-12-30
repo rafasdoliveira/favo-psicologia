@@ -87,6 +87,8 @@ Interface texts in pt-BR, as they must appear. In the examples it is Wednesday, 
 
 - The owner ordered the development of the six parts of the approved prototype without stops (2026-12-30), so this spec is implemented while it is in review: its approval comes with the pull request that brings it (blocks no AC).
 - "Pendente" here is of any date, and in `/finances` it is of the period chosen: the two numbers differ when something is owed from another month. The card says how many sessions and patients it counts (blocks no AC).
+- The page loads again when the next session starts, when the window gets the focus back and after a save, never at a fixed interval: that would keep a tab left open signed in past the limit without use (SPEC-002, AC-7) (blocks no AC).
+- The number of "Financeiro" in the menu counts who owes from any month, and `/finances` opens in the present one: she may have to change the period to find them (blocks no AC).
 - The notes look at the last 30 days, so who starts using the app with old sessions does not get a list that never ends. A session older than that is still found in the page of the patient (blocks no AC).
 - A family orientation or a school visit counts as a session without a note, as in SPEC-011, which accepts a note for any type (blocks no AC).
 - The side menu shows the name of a patient on every page (AC-21), as in the prototype approved by the owner: someone beside the screen can read it. It is the same name the schedule shows (blocks no AC).
@@ -101,3 +103,34 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `188-start-page`. Tests: `apps/api/test/home.e2e-spec.ts` (e2e), `packages/shared/src/home.test.ts` (shared), `apps/web/src/pages/home/HomePage.test.tsx` (web) and `apps/web/src/pages/Dashboard.test.tsx` (menus).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | shared · AC-1; web · AC-1; menus · AC-1 | ✅ |
+| AC-2 | e2e · AC-2; web · AC-2 | ✅ 👁 |
+| AC-3 | e2e · AC-3; web · AC-3 | ✅ 👁 |
+| AC-4 | e2e · AC-4; shared · AC-4; web · AC-4 | ✅ |
+| AC-5 | e2e · AC-5; web · AC-5 | ✅ |
+| AC-6 | e2e · AC-6; web · AC-6 | ✅ |
+| AC-7 | e2e · AC-7; web · AC-7 | ✅ |
+| AC-8 | e2e · AC-8; web · AC-8 | ✅ |
+| AC-9 | e2e · AC-9; shared · AC-9; web · AC-9 | ✅ |
+| AC-10 | e2e · AC-10; web · AC-10 | ✅ |
+| AC-11 | e2e · AC-11; web · AC-11 | ✅ |
+| AC-12 | web · AC-12 | ✅ 👁 |
+| AC-13 | web · AC-13 | ✅ 👁 |
+| AC-14 | web · AC-14 | ✅ |
+| AC-15 | e2e · AC-15 | ✅ |
+| AC-16 | e2e · AC-16; menus · SPEC-014 AC-12 | ✅ |
+| AC-17 | e2e · AC-17 | ✅ |
+| AC-18 | e2e · AC-18, AC-4 | ✅ |
+| AC-19 | menus · AC-19 | ✅ |
+| AC-20 | menus · AC-20 | ✅ |
+| AC-21 | menus · AC-21 | ✅ 👁 |
+| AC-22 | web · AC-22; menus · SPEC-020 AC-10 | ✅ 👁 |
+
+- **Checked by eye** in Chrome, over the production build, at 360, 768, 1024, 1200 and 1440 px: nothing past the side, no amount in two lines, and the page without a next session, with nothing to do and with a failure.
