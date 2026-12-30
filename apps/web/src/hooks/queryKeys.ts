@@ -26,6 +26,35 @@ export const billingKeys = {
   list: (filters: object) => [...billingKeys.all, 'list', filters] as const,
 }
 
+/** Under the appointments too: a payment made or undone changes them (SPEC-029). */
+export const receiptKeys = {
+  all: [...appointmentKeys.all, 'receipts'] as const,
+  list: (filters: object) => [...receiptKeys.all, 'list', filters] as const,
+  payer: (appointmentId: string) => [...receiptKeys.all, 'payer', appointmentId] as const,
+  preview: (period: object) => [...receiptKeys.all, 'preview', period] as const,
+  file: (id: string) => [...receiptKeys.all, 'file', id] as const,
+}
+
+export const fiscalDataKeys = {
+  all: ['fiscal-data'] as const,
+}
+
+export const scheduleSettingsKeys = {
+  all: ['schedule-settings'] as const,
+}
+
+/** The blocks and the sessions inside one: under the appointments, which a block may cancel (SPEC-030). */
+export const scheduleBlockKeys = {
+  all: [...appointmentKeys.all, 'blocks'] as const,
+  list: (query: { from: string; to: string }) => [...scheduleBlockKeys.all, 'list', query] as const,
+  preview: (block: object) => [...scheduleBlockKeys.all, 'preview', block] as const,
+}
+
+export const reminderKeys = {
+  declined: ['reminders', 'declined'] as const,
+  link: (token: string) => ['reminders', 'link', token] as const,
+}
+
 /** What needs attention: any save of the app may change it, so `createQueryClient` makes it load again after each one. */
 export const homeKeys = {
   all: ['home'] as const,

@@ -1,7 +1,7 @@
-import { AUTH_MESSAGES, PAYMENT_MESSAGES } from '@favo/shared'
+import { AUTH_MESSAGES, PAYMENT_MESSAGES, RECEIPT_MESSAGES } from '@favo/shared'
 import type { Appointment } from '@favo/shared'
 import { onlineManager } from '@tanstack/react-query'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi } from '@/lib/api'
 import { findToast } from '@/test/toast'
@@ -88,6 +88,37 @@ describe('AppointmentPage fee and payment', () => {
     // Assert
     expect(await screen.findByText('Valor atualizado em 7 atendimentos.')).toBeInTheDocument()
     expect(changeFee).toHaveBeenCalledWith('a1', { fee: '200.00', scope: 'following' })
+  })
+
+  it('SPEC-029, AC-23 · undoing a payment with an issued receipt says that the receipt stays', async () => {
+    // Arrange
+    const undo = vi.spyOn(appointmentsApi, 'undoPayment').mockResolvedValue(PENDING)
+    const { user } = await openAppointment({ ...PAID, receiptIssued: true })
+    await click(user, 'Desfazer pagamento')
+    const question = within(await screen.findByRole('alertdialog', { name: `Desfazer o pagamento de ${PAID.patientName}?` }))
+    // Fails here without the warning
+    question.getByText(RECEIPT_MESSAGES.undoIssued)
+
+    // Act
+    await user.click(question.getByRole('button', { name: 'Desfazer pagamento' }))
+
+    // Assert
+    await waitFor(() => expect(undo).toHaveBeenCalledWith('a1'))
+  })
+
+  it.each([
+    ['with an issued receipt warns that it stays', true],
+    ['without one says nothing about it', false],
+  ])('SPEC-029, AC-23 · cancelling an appointment %s', async (_, receiptIssued) => {
+    // Arrange
+    const { user } = await openAppointment({ ...PAID, receiptIssued })
+
+    // Act
+    await click(user, 'Cancelar atendimento')
+
+    // Assert
+    const question = await screen.findByRole('alertdialog')
+    expect(question.textContent?.includes(RECEIPT_MESSAGES.cancelIssued)).toBe(receiptIssued)
   })
 
   it('AC-7 · a paid appointment does not offer to change the fee', async () => {

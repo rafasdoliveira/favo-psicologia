@@ -4,6 +4,7 @@ import { Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { billingKeys } from '@/hooks/queryKeys'
 import { ApiRequestError, appointmentsApi, billingApi, patientsApi } from '@/lib/api'
+import { fiscalDataApi } from '@/lib/receipts-api'
 import { AppointmentPage } from '@/pages/schedule/AppointmentPage'
 import { appointment, PATIENTS, PEDRO_ID } from '@/pages/schedule/fixtures'
 import { renderAt } from '@/test/render'
@@ -39,6 +40,7 @@ const FAILURES = [
 describe('FinancesPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-16T15:00:00Z'), shouldAdvanceTime: true })
+    vi.spyOn(fiscalDataApi, 'get').mockResolvedValue({ taxRegime: null, cpf: null })
     vi.spyOn(patientsApi, 'list').mockResolvedValue(PATIENTS)
     vi.spyOn(billingApi, 'summary').mockResolvedValue(DECEMBER)
     vi.spyOn(billingApi, 'list').mockResolvedValue(billingList([billed('2026-12-10T17:00:00.000Z')]))

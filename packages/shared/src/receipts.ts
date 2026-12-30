@@ -29,6 +29,8 @@ export const RECEIPT_MESSAGES = {
   receipts: (count: number) => (count === 1 ? '1 recibo' : `${count} recibos`),
   leftOut: (count: number) => (count === 1 ? '1 pagamento fica de fora' : `${count} pagamentos ficam de fora`),
   imported: (count: number) => (count === 1 ? 'Já importei o recibo' : `Já importei os ${count} recibos`),
+  alreadyConfirmed: 'Você já confirmou a importação deste arquivo.',
+  waitingFile: (count: number) => (count === 1 ? '1 recibo no último arquivo que você baixou.' : `${count} recibos no último arquivo que você baixou.`),
   confirmed: (count: number) => (count === 1 ? '1 recibo marcado como emitido.' : `${count} recibos marcados como emitidos.`),
 } as const
 
@@ -192,6 +194,9 @@ export interface ReceiptFilePreview {
 
 export interface ReceiptFile {
   id: string
+  /** The period asked for, YYYY-MM-DD. */
+  from: string
+  to: string
   fileName: string
   receipts: number
   amount: string

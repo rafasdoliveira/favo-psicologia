@@ -134,6 +134,8 @@ function refused(message: string) {
 function toFile({ id, from, to, confirmedAt, items }: StoredFile): ReceiptFile {
   return {
     id,
+    from: dayOf(from),
+    to: dayOf(to),
     fileName: receiptFileName(dayOf(from), dayOf(to)),
     receipts: items.length,
     amount: items.reduce((sum, { amount }) => sum.plus(amount), new Prisma.Decimal(0)).toFixed(2),

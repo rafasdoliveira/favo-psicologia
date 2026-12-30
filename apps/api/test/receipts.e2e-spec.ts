@@ -396,7 +396,7 @@ describe('receipts', () => {
       const response = await content(owner, file.id)
 
       // Assert
-      expect(file).toEqual({ id: file.id, fileName: `recibos-dezembro-${YEAR}.csv`, receipts: 2, amount: '1430.50', confirmed: false })
+      expect(file).toEqual({ id: file.id, ...DECEMBER, fileName: `recibos-dezembro-${YEAR}.csv`, receipts: 2, amount: '1430.50', confirmed: false })
       expect(response.headers['content-disposition']).toBe(`attachment; filename="recibos-dezembro-${YEAR}.csv"`)
       expect((response.body as Buffer).toString('latin1')).toBe(
         [

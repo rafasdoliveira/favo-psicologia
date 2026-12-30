@@ -7,6 +7,7 @@ import {
   isCharged,
   PAYMENT_MESSAGES,
   PAYMENT_STATUS_LABELS,
+  RECEIPT_MESSAGES,
 } from '@favo/shared'
 import type { Appointment, ChangeScope } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
@@ -178,11 +179,11 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
                   Alterar valor
                 </Button>
               )}
-              {appointment.paymentStatus === 'paid' && <UndoPaymentDialog pending={busy} onConfirm={undoPayment} />}
+              {appointment.paymentStatus === 'paid' && <UndoPaymentDialog appointment={appointment} pending={busy} onConfirm={undoPayment} />}
               <Button variant="outline" disabled={busy} onClick={() => openForm('reschedule')}>
                 Remarcar
               </Button>
-              <CancelDialog series={appointment.seriesId !== null} pending={busy} onConfirm={cancelWith} />
+              <CancelDialog appointment={appointment} pending={busy} onConfirm={cancelWith} />
             </div>
           )}
         </>
@@ -207,7 +208,19 @@ function paymentText(appointment: Pick<Appointment, 'paymentStatus' | 'paidOn'>)
   return appointment.paymentStatus === 'paid' && appointment.paidOn ? `${label} em ${formatDateBr(appointment.paidOn)}` : label
 }
 
-function UndoPaymentDialog({ pending, onConfirm }: Readonly<{ pending: boolean; onConfirm: () => void }>) {
+function UndoPaymentDialog({ appointment, pending, onConfirm }: Readonly<{ appointment: Appointment; pending: boolean; onConfirm: () => void }>) {
+  // Receita does not know of what is undone here (SPEC-029, AC-23)
+  if (appointment.receiptIssued) {
+    return (
+      <ConfirmDialog
+        title="Desfazer pagamento"
+        question={`Desfazer o pagamento de ${appointment.patientName}?`}
+        description={RECEIPT_MESSAGES.undoIssued}
+        pending={pending}
+        actions={[{ label: 'Desfazer pagamento', onConfirm }]}
+      />
+    )
+  }
   return (
     <ConfirmDialog
       title="Desfazer pagamento"
@@ -219,20 +232,20 @@ function UndoPaymentDialog({ pending, onConfirm }: Readonly<{ pending: boolean; 
 }
 
 interface CancelDialogProps {
-  series: boolean
+  appointment: Appointment
   pending: boolean
   onConfirm: (scope: ChangeScope) => void
 }
 
-function CancelDialog({ series, pending, onConfirm }: Readonly<CancelDialogProps>) {
+function CancelDialog({ appointment, pending, onConfirm }: Readonly<CancelDialogProps>) {
   return (
     <ConfirmDialog
       title="Cancelar atendimento"
-      description="O que for cancelado continua na agenda como cancelado e não pode ser reativado."
+      description={`O que for cancelado continua na agenda como cancelado e não pode ser reativado.${appointment.receiptIssued ? ` ${RECEIPT_MESSAGES.cancelIssued}` : ''}`}
       pending={pending}
       actions={[
         { label: 'Cancelar somente este', onConfirm: () => onConfirm('this') },
-        ...(series ? [{ label: 'Cancelar este e os seguintes', onConfirm: () => onConfirm('following') }] : []),
+        ...(appointment.seriesId !== null ? [{ label: 'Cancelar este e os seguintes', onConfirm: () => onConfirm('following') }] : []),
       ]}
     />
   )
@@ -241,12 +254,14 @@ function CancelDialog({ series, pending, onConfirm }: Readonly<CancelDialogProps
 interface ConfirmDialogProps {
   /** Also the text of the button that opens it. */
   title: string
+  /** The title of the window, when it is not the same. */
+  question?: string
   description: string
   pending: boolean
   actions: { label: string; onConfirm: () => void }[]
 }
 
-function ConfirmDialog({ title, description, pending, actions }: Readonly<ConfirmDialogProps>) {
+function ConfirmDialog({ title, question = title, description, pending, actions }: Readonly<ConfirmDialogProps>) {
   return (
     <AlertDialog>
       <AlertDialogTrigger className={OUTLINE} disabled={pending}>
@@ -254,7 +269,7 @@ function ConfirmDialog({ title, description, pending, actions }: Readonly<Confir
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogTitle>{question}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <div className="flex flex-col gap-2">

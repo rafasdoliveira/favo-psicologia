@@ -1,56 +1,64 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import {
-  addMonths,
-  BILLING_MESSAGES,
-  billingSummaryQuerySchema,
-  formatPeriod,
-  monthPeriod,
-  SITUATION_LABELS,
-  SITUATIONS,
-  todayInSaoPaulo,
-  validate,
-} from '@favo/shared'
+import { BILLING_MESSAGES, SITUATION_LABELS, SITUATIONS } from '@favo/shared'
 import type { Situation } from '@favo/shared'
 import { LoadFailure } from '@/components/LoadFailure'
 import { PatientFilter } from '@/components/PatientPicker'
-import { DateRangePicker } from '@/components/ui/date-picker'
-import { Button, Label } from '@/components/ui/index'
+import { Label } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useBilledAppointmentsQuery, useBillingSummaryQuery } from '@/hooks/queries/useBilling'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
+import { useFiscalDataQuery } from '@/hooks/queries/useReceipts'
 import { useListPosition } from '@/hooks/useListPosition'
+import { useTabParam } from '@/hooks/useTabParam'
 import { BilledAppointments, Totals } from './parts'
-
-const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-
-interface Period {
-  from: string
-  to: string
-}
-
-function isPeriod(period: Period) {
-  return validate(billingSummaryQuerySchema, period).success
-}
-
-/** The period of the URL; what is not valid there falls back to the current month, in Brasília time (AC-2). */
-function readPeriod(params: URLSearchParams) {
-  const custom = { from: params.get('from') ?? '', to: params.get('to') ?? '' }
-  if (isPeriod(custom)) return { ...custom, month: custom.from.slice(0, 7), custom: true }
-  const asked = params.get('month') ?? ''
-  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) && isPeriod(monthPeriod(asked)) ? asked : todayInSaoPaulo().slice(0, 7)
-  return { ...monthPeriod(month), month, custom: false }
-}
+import { PeriodPicker, readPeriod } from './period'
+import { ReceiptsTab } from './ReceiptsTab'
 
 const SITUATION_OPTIONS = [
   { value: '' as const, label: 'Todas' },
   ...SITUATIONS.map((value: Situation) => ({ value, label: SITUATION_LABELS[value] })),
 ]
 
-/** `/finances`: what was received, what is owed and what is still to come in a period (SPEC-008). */
+const TABS = ['appointments', 'receipts'] as const
+
+/** `/finances`: the appointments (SPEC-008) and, for who attends as an individual, the receipts (SPEC-029). */
 export function FinancesPage() {
+  const [tab, setTab] = useTabParam(TABS)
+  const fiscalData = useFiscalDataQuery()
+  // Not known, for a failure or because she did not say it yet: the receipts stay, and the API checks it again
+  const hasReceipts = !fiscalData.isPending && fiscalData.data?.taxRegime !== 'company'
+  if (tab === 'receipts' && fiscalData.isPending) return <p className="text-sm text-muted">Carregando...</p>
+  return (
+    <div className="space-y-4">
+      <h1 id="finances-title" className="page-title">
+        Financeiro
+      </h1>
+      {/* The list stays in its place when the tabs appear, so what she is doing in it is not lost */}
+      <Tabs value={hasReceipts ? tab : 'appointments'} onValueChange={(next) => setTab(next as (typeof TABS)[number])}>
+        {hasReceipts && (
+          <TabsList aria-label="Financeiro">
+            <TabsTrigger value="appointments">Atendimentos</TabsTrigger>
+            <TabsTrigger value="receipts">Recibos</TabsTrigger>
+          </TabsList>
+        )}
+        <TabsContent value="appointments" {...(!hasReceipts && { 'aria-labelledby': 'finances-title' })}>
+          <Appointments />
+        </TabsContent>
+        <TabsContent value="receipts">
+          <ReceiptsTab />
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
+
+/** What was received, what is owed and what is still to come in a period (SPEC-008). */
+function Appointments() {
   const [params, setParams] = useSearchParams()
-  const { from, to, month, custom } = readPeriod(params)
+  const period = readPeriod(params)
+  const { from, to } = period
   const patientId = params.get('patientId') || null
   const situation = SITUATIONS.find((option) => option === params.get('situation'))
   const { position, openPage, openSize } = useListPosition()
@@ -77,25 +85,10 @@ export function FinancesPage() {
     // The button goes away with the empty list
     situationField.current?.focus()
   }
-  const goToMonth = (step: number) => go({ month: addMonths(`${month}-01`, step).slice(0, 7), from: null, to: null })
 
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Financeiro</h1>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" onClick={() => goToMonth(-1)}>
-          Mês anterior
-        </Button>
-        <h2 aria-live="polite" className="order-first w-full text-sm font-medium text-body sm:order-none sm:w-auto sm:min-w-[10rem] sm:text-center">
-          {custom ? formatPeriod({ from, to }) : monthName.format(new Date(`${from}T00:00:00Z`))}
-        </h2>
-        <Button variant="outline" onClick={() => goToMonth(1)}>
-          Próximo mês
-        </Button>
-      </div>
-
-      <CustomPeriod current={{ from, to }} startOpen={custom} onApply={(period) => go({ month: null, ...period })} />
+      <PeriodPicker period={period} onChange={go} />
 
       <div className="space-y-1.5 sm:max-w-xs">
         <PatientFilter patients={patients} patientId={patientId} onChange={(chosen) => go({ patientId: chosen })} />
@@ -137,59 +130,6 @@ export function FinancesPage() {
         onPage={openPage}
         onSize={openSize}
       />
-    </div>
-  )
-}
-
-interface CustomPeriodProps {
-  current: Period
-  startOpen: boolean
-  onApply: (period: Period) => void
-}
-
-function CustomPeriod({ current, startOpen, onApply }: Readonly<CustomPeriodProps>) {
-  const [open, setOpen] = useState(startOpen)
-  const [period, setPeriod] = useState(current)
-  const [error, setError] = useState('')
-  // The period changed by another way: the fields follow it. A key would do, but takes the focus away from "Aplicar"
-  const [shown, setShown] = useState(current)
-  if (shown.from !== current.from || shown.to !== current.to) {
-    setShown(current)
-    setPeriod(current)
-    setError('')
-  }
-
-  const apply = () => {
-    const result = validate(billingSummaryQuerySchema, period)
-    setError(result.success ? '' : (Object.values(result.fields)[0] ?? ''))
-    if (result.success) onApply(period)
-  }
-
-  return (
-    <div className="space-y-2">
-      <Button variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Período personalizado
-      </Button>
-      {open && (
-        <form
-          noValidate
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            apply()
-          }}
-        >
-          <div className="w-full sm:w-80">
-            <DateRangePicker name="Período" labels={{ from: 'De', to: 'até' }} value={period} onChange={setPeriod} errorId={error ? 'finances-period-error' : undefined} />
-          </div>
-          <Button type="submit">Aplicar</Button>
-          {error && (
-            <p id="finances-period-error" role="alert" className="w-full text-xs text-danger">
-              {error}
-            </p>
-          )}
-        </form>
-      )}
     </div>
   )
 }

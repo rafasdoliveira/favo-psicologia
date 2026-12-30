@@ -76,7 +76,8 @@ export class ApiRequestError extends Error {
   }
 }
 
-async function request<T>(url: string, body: unknown): Promise<T> {
+/** A POST without the access token, for who has not signed in. */
+export async function request<T>(url: string, body: unknown): Promise<T> {
   let response: Response
   try {
     response = await fetch(`${API_BASE_URL}${url}`, {
@@ -174,7 +175,7 @@ export async function authorizedFetch(url: string, init: RequestInit = {}) {
 }
 
 /** A JSON request with the access token, failing with ApiRequestError like `request`. */
-async function authorizedJson<T>(url: string, method: string, body?: unknown): Promise<T> {
+export async function authorizedJson<T>(url: string, method: string, body?: unknown): Promise<T> {
   let response: Response
   try {
     response = await authorizedFetch(url, {
@@ -253,9 +254,14 @@ export interface BillingListFilters extends BillingFilters {
   size: number
 }
 
-function billingUrl(path: string, filters: object) {
+/** The filters in a query string, without the ones not chosen. */
+export function searchOf(filters: object) {
   const sent = Object.entries(filters).filter(([, value]) => Boolean(value))
-  return `/api/billing/${path}?${new URLSearchParams(sent.map(([key, value]) => [key, String(value)]))}`
+  return `?${new URLSearchParams(sent.map(([key, value]) => [key, String(value)]))}`
+}
+
+function billingUrl(path: string, filters: object) {
+  return `/api/billing/${path}${searchOf(filters)}`
 }
 
 export const billingApi = {

@@ -5,6 +5,7 @@ import type { MyAccount } from '@favo/shared'
 import { LoadFailure } from '@/components/LoadFailure'
 import { useMyAccountQuery } from '@/hooks/queries/useMyAccount'
 import { dateAtTime } from '@/pages/schedule/format'
+import { FiscalDataForm } from './FiscalDataForm'
 import { NamesForm } from './NamesForm'
 import { PasswordForm } from './PasswordForm'
 
@@ -34,6 +35,9 @@ function Content({ account, failed, onRetry }: Readonly<ContentProps>) {
     <>
       <Section title="Seus dados">
         <NamesForm account={account} />
+      </Section>
+      <Section title="Dados fiscais">
+        <FiscalDataForm />
       </Section>
       <Section title="Senha">
         <PasswordForm />

@@ -9,7 +9,7 @@ import { useHomeQuery } from '@/hooks/queries/useHome'
 import { useWideScreen } from '@/hooks/useMediaQuery'
 import { AccountPage } from '@/pages/account/AccountPage'
 import { AdminRoutes } from '@/pages/admin/AdminRoutes'
-import { FinancesPage } from '@/pages/finances/FinancesPage'
+import { FinancesRoutes } from '@/pages/finances/FinancesRoutes'
 import { HomePage } from '@/pages/home/HomePage'
 import { MorePage } from '@/pages/MorePage'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
@@ -68,7 +68,7 @@ function DashboardLayout() {
         <div className="px-5 py-6 lg:px-10 lg:py-10 print:!p-0">
           {current === HOME.path && <HomePage />}
           {current === '/schedule' && <ScheduleRoutes />}
-          {current === '/finances' && <FinancesPage />}
+          {current === '/finances' && <FinancesRoutes />}
           {current === '/patients' && <PatientRoutes />}
           {current === SUPPORT.path && <SupportRoutes />}
           {current === ACCOUNT.path && <AccountPage />}
