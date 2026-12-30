@@ -338,5 +338,18 @@ describe('home', () => {
       expect(response.status).toBe(200)
       expect(response.text).not.toContain(secret)
     })
+
+    it('AC-17 · writes the name of no patient in the log', async () => {
+      // Arrange
+      const owner = await psychologist('Lucas Sigiloso')
+      await sessions(owner, { date: todayInSaoPaulo(), time: '23:59', fee: '100.00' })
+      t.logger.lines.length = 0
+
+      // Act
+      await owner.as('get', '/api/home').expect(200)
+
+      // Assert
+      expect(t.logger.lines.join('\n')).not.toContain('Lucas Sigiloso')
+    })
   })
 })

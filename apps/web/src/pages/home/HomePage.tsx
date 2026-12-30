@@ -6,13 +6,15 @@ import { LoadFailure } from '@/components/LoadFailure'
 import { buttonStyles } from '@/components/ui/index'
 import { useAuth } from '@/contexts/AuthContext'
 import { useHomeQuery } from '@/hooks/queries/useHome'
+import { nowInSaoPaulo } from '@/lib/now'
 import { cn } from '@/lib/utils'
+import { years } from '@/pages/patients/format'
 
 /** `/home`: the first page of the psychologist, with what needs attention now (SPEC-021). */
 export function HomePage() {
   const { user } = useAuth()
   const query = useHomeQuery()
-  const now = saoPauloParts(new Date())
+  const now = nowInSaoPaulo()
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -26,13 +28,11 @@ export function HomePage() {
           Novo atendimento
         </Link>
       </div>
-      {query.data ? <Attention home={query.data} today={now.date} /> : <Waiting failed={query.isError} onRetry={() => void query.refetch()} />}
+      {query.isError && <LoadFailure onRetry={() => void query.refetch()} />}
+      {query.isPending && <p className="text-sm text-muted">Carregando...</p>}
+      {query.data && <Attention home={query.data} today={now.date} />}
     </div>
   )
-}
-
-function Waiting({ failed, onRetry }: Readonly<{ failed: boolean; onRetry: () => void }>) {
-  return failed ? <LoadFailure onRetry={onRetry} /> : <p className="text-sm text-muted">Carregando...</p>
 }
 
 function Attention({ home, today }: Readonly<{ home: Home; today: string }>) {
@@ -41,7 +41,7 @@ function Attention({ home, today }: Readonly<{ home: Home; today: string }>) {
   return (
     <>
       <Highlight next={home.next} />
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <dl className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
         <Figure label={`Atendimentos em ${thisMonth}`} value={month.appointments.toLocaleString('pt-BR')} detail={HOME_MESSAGES.progress(month.done, month.upcoming)} />
         <Figure label={`Recebido em ${thisMonth}`} value={formatAmount(month.received)} detail={HOME_MESSAGES.paid(month.paid)} />
         <Figure label="Pendente" value={formatAmount(due.amount)} detail={HOME_MESSAGES.due(due.appointments, due.patients)} warns={due.patients > 0} />
@@ -90,33 +90,35 @@ function Attention({ home, today }: Readonly<{ home: Home; today: string }>) {
 
 const ON_PINK = 'relative overflow-hidden rounded-xl bg-scheduled p-5 lg:px-10 lg:py-9'
 
+/** One structure for both cases, so the focus stays on the link when the last session of the day starts. */
 function Highlight({ next }: Readonly<{ next: HomeNext | null }>) {
-  if (!next) {
-    return (
-      <section aria-label="Próximo atendimento" className={ON_PINK}>
-        <p className="text-lg font-semibold text-ink">{HOME_MESSAGES.noNext}</p>
-        <Link to="/schedule" className={cn(buttonStyles(), 'mt-4 w-auto')}>
-          Ver agenda
-        </Link>
-      </section>
-    )
-  }
-  const { patientId, patientName, start, age, guardian } = next
   return (
-    <section aria-label="Próximo atendimento" className={ON_PINK}>
-      <Hexagons />
+    <section aria-labelledby="home-next" className={ON_PINK}>
+      {next && <Hexagons />}
       <div className="relative lg:max-w-[62%]">
-        <p className="text-base font-semibold text-link">{HOME_MESSAGES.next(saoPauloParts(start).time)}</p>
-        <p className="mt-1 break-words text-2xl font-bold tracking-[-0.02em] text-ink lg:text-5xl lg:leading-tight">{patientName}</p>
-        <p className="mt-1 break-words text-base text-body">
-          {age === 1 ? '1 ano' : `${age} anos`}
-          {guardian && `. Responsável: ${guardian.name}, ${guardian.relationship.toLowerCase()}`}
-        </p>
-        <Link to={`/patients/${patientId}`} className={cn(buttonStyles(), 'mt-4 w-auto')}>
-          Abrir ficha
+        <h2 id="home-next" className={next ? 'text-base font-semibold text-link' : 'text-lg font-semibold text-ink'}>
+          {next ? HOME_MESSAGES.next(saoPauloParts(next.start).time) : HOME_MESSAGES.noNext}
+        </h2>
+        {next && <NextPatient next={next} />}
+        <Link to={next ? `/patients/${next.patientId}` : '/schedule'} className={cn(buttonStyles(), 'mt-4 w-auto')}>
+          {next ? 'Abrir ficha' : 'Ver agenda'}
         </Link>
       </div>
     </section>
+  )
+}
+
+function NextPatient({ next: { patientName, age, guardian } }: Readonly<{ next: HomeNext }>) {
+  return (
+    <>
+      <p className="mt-1 line-clamp-3 break-words text-2xl font-bold tracking-[-0.02em] text-ink lg:text-5xl lg:leading-tight" title={patientName}>
+        {patientName}
+      </p>
+      <p className="mt-1 break-words text-base text-body">
+        {years(age)}
+        {guardian && `. Responsável: ${guardian.name}, ${guardian.relationship.toLowerCase()}`}
+      </p>
+    </>
   )
 }
 
@@ -135,10 +137,10 @@ function Hexagons() {
 
 function Figure({ label, value, detail, warns = false }: Readonly<{ label: string; value: string; detail: string; warns?: boolean }>) {
   return (
-    <div className={cn('min-w-0 rounded-xl p-4 lg:p-5', warns ? 'bg-warning-soft' : 'bg-canvas')}>
+    <div className={cn('min-w-0 rounded-xl p-3 sm:p-4 lg:p-5', warns ? 'bg-warning-soft' : 'bg-canvas')}>
       <dt className={cn('text-sm font-medium', warns ? 'text-warning' : 'text-muted')}>{label}</dt>
       <dd>
-        <span className="block break-words text-xl font-bold tracking-[-0.02em] text-ink tabular-nums lg:text-3xl">{value}</span>
+        <span className="block whitespace-nowrap text-xl font-bold tracking-[-0.02em] text-ink tabular-nums max-sm:text-[clamp(1rem,5vw,1.25rem)] lg:text-3xl">{value}</span>
         <span className="mt-1 block text-sm text-body">{detail}</span>
       </dd>
     </div>

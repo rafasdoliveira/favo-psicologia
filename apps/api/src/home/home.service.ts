@@ -9,6 +9,9 @@ const NAMES = { name: true, socialName: true } as const
 /** The notes of a session, clinical content, are not loaded (AC-17). */
 const SESSION = { id: true, patientId: true, startsAt: true, patient: { select: NAMES } } as const
 
+/** Eleven reads one after the other: more than Prisma's 5 seconds on a slow database. */
+const READ_TIMEOUT_MS = 15_000
+
 type Session = Prisma.AppointmentGetPayload<{ select: typeof SESSION }>
 
 /** SPEC-021: what needs attention now. Every query is filtered by the account. */
@@ -52,7 +55,7 @@ export class HomeService {
         const first = debtors.slice(0, HOME_LIST_SIZE)
         const names = await tx.patient.findMany({ where: { accountId, id: { in: first.map((debtor) => debtor.patientId) } }, select: { id: true, ...NAMES } })
         return {
-          next: next ? await toNext(tx, next, today) : null,
+          next: next ? await toNext(tx, accountId, next, today) : null,
           today: sessions.map((session) => ({ id: session.id, patientName: shown(session.patient), start: session.startsAt.toISOString() })),
           month: { appointments, done: appointments - upcoming, upcoming, received: amount(received._sum.fee), paid: received._count },
           due: {
@@ -89,7 +92,7 @@ export class HomeService {
         }
       },
       // One picture for all: a payment made in between would be received and due at once
-      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, timeout: READ_TIMEOUT_MS },
     )
   }
 }
@@ -123,9 +126,9 @@ async function goalsToReview(tx: Prisma.TransactionClient, { accountId, userId }
   return { total: due.length, first: due.slice(0, HOME_LIST_SIZE) }
 }
 
-async function toNext(tx: Prisma.TransactionClient, session: Session, today: string): Promise<HomeNext> {
+async function toNext(tx: Prisma.TransactionClient, accountId: string, session: Session, today: string): Promise<HomeNext> {
   const { birthDate, guardians } = await tx.patient.findUniqueOrThrow({
-    where: { id: session.patientId },
+    where: { id: session.patientId, accountId },
     select: { birthDate: true, guardians: { select: { name: true, relationship: true }, orderBy: { position: 'asc' }, take: 1 } },
   })
   const age = ageOn(birthDate.toISOString().slice(0, 10), today)
