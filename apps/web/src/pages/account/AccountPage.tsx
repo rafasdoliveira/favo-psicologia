@@ -1,5 +1,5 @@
-import { useId, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { formatDateBr } from '@favo/shared'
 import type { MyAccount } from '@favo/shared'
 import { LoadFailure } from '@/components/LoadFailure'
@@ -7,6 +7,7 @@ import { useMyAccountQuery } from '@/hooks/queries/useMyAccount'
 import { dateAtTime } from '@/pages/schedule/format'
 import { FiscalDataForm } from './FiscalDataForm'
 import { NamesForm } from './NamesForm'
+import { FISCAL_DATA_ID } from './paths'
 import { PasswordForm } from './PasswordForm'
 
 const LINK = 'text-link underline'
@@ -36,7 +37,7 @@ function Content({ account, failed, onRetry }: Readonly<ContentProps>) {
       <Section title="Seus dados">
         <NamesForm account={account} />
       </Section>
-      <Section title="Dados fiscais">
+      <Section title="Dados fiscais" id={FISCAL_DATA_ID}>
         <FiscalDataForm />
       </Section>
       <Section title="Senha">
@@ -59,11 +60,18 @@ function Content({ account, failed, onRetry }: Readonly<ContentProps>) {
   )
 }
 
-function Section({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
+/** `id` is what an address like `/account#fiscal-data` leads to: the title takes the focus, and the page scrolls to it. */
+function Section({ title, id, children }: Readonly<{ title: string; id?: string; children: ReactNode }>) {
   const titleId = useId()
+  const heading = useRef<HTMLHeadingElement>(null)
+  const { hash } = useLocation()
+  const wanted = id !== undefined && hash === `#${id}`
+  useEffect(() => {
+    if (wanted) heading.current?.focus()
+  }, [wanted])
   return (
     <section aria-labelledby={titleId} className="space-y-4 rounded-xl border border-line bg-surface p-4">
-      <h2 id={titleId} className="text-sm font-semibold text-ink">
+      <h2 ref={heading} id={titleId} tabIndex={wanted ? -1 : undefined} className="text-sm font-semibold text-ink focus:outline-none">
         {title}
       </h2>
       {children}

@@ -133,7 +133,7 @@ describe('Receipts', () => {
 
       // Assert
       expect(await screen.findByText(/Os de 2026 ainda são aceitos até 28\/02\/2027\./)).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Dados fiscais' })).toHaveAttribute('href', '/account')
+      expect(screen.getByRole('link', { name: 'Dados fiscais' })).toHaveAttribute('href', '/account#fiscal-data')
     })
 
     it('AC-9 · says that the period has no payment, without the button of the file', async () => {
@@ -193,6 +193,17 @@ describe('Receipts', () => {
       expect(await findToast(RECEIPT_MESSAGES.payerSaved)).toBeInTheDocument()
       expect(save).toHaveBeenCalledWith('r2', { payerId: 'g1', payerCpf: '52998224725', patientCpf: '11144477735', useForNext: true })
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('AC-11 · closing gives the focus back to the payment it was opened from', async () => {
+      // Arrange
+      const { user } = await openDialog('Completar CPF de João Pedro Nunes, 23/12/2026')
+
+      // Act
+      await user.keyboard('{Escape}')
+
+      // Assert
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Completar CPF de João Pedro Nunes, 23/12/2026' })).toHaveFocus())
     })
 
     it('AC-11 · when the patient pays, only their CPF is asked', async () => {
@@ -270,6 +281,32 @@ describe('Receipts', () => {
       expect(dialog.getByText('Sua responsabilidade')).toBeInTheDocument()
     })
 
+    it('AC-15 · of many payments that stay out, shows five and how many more', async () => {
+      // Arrange
+      const leftOut = Array.from({ length: 8 }, () => PREVIEW.leftOut[0])
+      vi.spyOn(receiptsApi, 'preview').mockResolvedValue({ ...PREVIEW, leftOut })
+
+      // Act
+      const { dialog } = await openDialog('Gerar arquivo')
+
+      // Assert
+      await dialog.findByText('8 pagamentos ficam de fora')
+      expect(dialog.getAllByText(/^João Pedro Nunes, /)).toHaveLength(5)
+      expect(dialog.getByText('E mais 3.')).toBeInTheDocument()
+    })
+
+    it('AC-15 · a failure to load does not say that it is still loading', async () => {
+      // Arrange
+      vi.spyOn(receiptsApi, 'preview').mockRejectedValue(OFFLINE)
+
+      // Act
+      const { dialog } = await openDialog('Gerar arquivo')
+
+      // Assert
+      expect(await dialog.findByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
+      expect(dialog.queryByText('Carregando...')).not.toBeInTheDocument()
+    })
+
     it('AC-16 · saves the file and opens the page with the five steps', async () => {
       // Arrange
       const content = new Blob(['x'])
@@ -327,7 +364,7 @@ describe('Receipts', () => {
 
       // Assert
       expect(await dialog.findByText(RECEIPT_MESSAGES.ownCpf)).toBeInTheDocument()
-      expect(dialog.getByRole('link', { name: 'Minha conta' })).toHaveAttribute('href', '/account')
+      expect(dialog.getByRole('link', { name: 'Dados fiscais' })).toHaveAttribute('href', '/account#fiscal-data')
       expect(dialog.queryByRole('button', { name: 'Baixar arquivo' })).not.toBeInTheDocument()
     })
 
@@ -363,14 +400,42 @@ describe('Receipts', () => {
       // Arrange
       const confirm = vi.spyOn(receiptsApi, 'confirm').mockResolvedValue({ issued: 7 })
       const { user } = open('/finances/receipts/f1')
+      await user.click(await screen.findByRole('button', { name: 'Já importei os 7 recibos' }))
 
       // Act
-      await user.click(await screen.findByRole('button', { name: 'Já importei os 7 recibos' }))
+      await user.click(await screen.findByRole('button', { name: 'Já importei' }))
 
       // Assert
       expect(await findToast('7 recibos marcados como emitidos.')).toBeInTheDocument()
       expect(confirm).toHaveBeenCalledWith('f1')
       expect(screen.getByTestId('path')).toHaveTextContent(RECEIPTS)
+    })
+
+    it('AC-22 · asks before marking the payments, and "Voltar" marks none', async () => {
+      // Arrange
+      const confirm = vi.spyOn(receiptsApi, 'confirm')
+      const { user } = open('/finances/receipts/f1')
+      await user.click(await screen.findByRole('button', { name: 'Já importei os 7 recibos' }))
+      const question = within(await screen.findByRole('alertdialog', { name: 'Confirmar importação' }))
+      // Fails here without the warning
+      question.getByText('Os 7 pagamentos passam a constar como emitidos e não entram em outro arquivo.')
+
+      // Act
+      await user.click(question.getByRole('button', { name: 'Voltar' }))
+
+      // Assert
+      expect(confirm).not.toHaveBeenCalled()
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
+
+    it('AC-16 · says what to do when Receita refuses the file, with the way there', async () => {
+      // Act
+      open('/finances/receipts/f1')
+
+      // Assert
+      const step = (await screen.findByText('Clique em Analisar Arquivo')).parentElement!
+      expect(step).toHaveTextContent('Se houver erro, a Receita mostra a linha e o campo. Corrija o CPF em Recibos e gere outro arquivo.')
+      expect(within(step).getByRole('link', { name: 'Recibos' })).toHaveAttribute('href', RECEIPTS)
     })
 
     it('AC-22 · a file already confirmed is not confirmed again', async () => {
@@ -382,6 +447,7 @@ describe('Receipts', () => {
 
       // Assert
       expect(await screen.findByText(RECEIPT_MESSAGES.alreadyConfirmed)).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Importação confirmada' })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /Já importei/ })).not.toBeInTheDocument()
     })
 
@@ -389,9 +455,10 @@ describe('Receipts', () => {
       // Arrange
       vi.spyOn(receiptsApi, 'confirm').mockRejectedValue(OFFLINE)
       const { user } = open('/finances/receipts/f1')
+      await user.click(await screen.findByRole('button', { name: 'Já importei os 7 recibos' }))
 
       // Act
-      await user.click(await screen.findByRole('button', { name: 'Já importei os 7 recibos' }))
+      await user.click(await screen.findByRole('button', { name: 'Já importei' }))
 
       // Assert
       expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)

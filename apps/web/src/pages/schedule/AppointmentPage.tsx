@@ -11,6 +11,7 @@ import {
 } from '@favo/shared'
 import type { Appointment, ChangeScope } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
+import { BackLink } from '@/components/BackLink'
 import { LoadFailure } from '@/components/LoadFailure'
 import { dismissNotices, notifySuccess } from '@/components/ui/sonner'
 import {
@@ -36,11 +37,7 @@ import { RescheduleForm } from './RescheduleForm'
 const OUTLINE = buttonStyles({ variant: 'outline' })
 const DANGER = buttonStyles({ variant: 'destructive' })
 
-const backLink = (
-  <Link to="/schedule" className="text-sm text-link hover:underline">
-    Voltar para a agenda
-  </Link>
-)
+const backLink = <BackLink to="/schedule">Agenda</BackLink>
 
 /** `/schedule/:id`: one appointment (SPEC-005), to reschedule or cancel (SPEC-006), with its fee and payment (SPEC-007). */
 export function AppointmentPage() {
@@ -238,11 +235,17 @@ interface CancelDialogProps {
   onConfirm: (scope: ChangeScope) => void
 }
 
+/** Receita does not know of what is cancelled here, in this one or in the following ones (SPEC-029, AC-23). */
+function issuedReceipts({ receiptIssued, followingReceiptsIssued }: Appointment) {
+  if (followingReceiptsIssued > 0) return ` ${RECEIPT_MESSAGES.cancelIssuedFollowing(receiptIssued, followingReceiptsIssued)}`
+  return receiptIssued ? ` ${RECEIPT_MESSAGES.cancelIssued}` : ''
+}
+
 function CancelDialog({ appointment, pending, onConfirm }: Readonly<CancelDialogProps>) {
   return (
     <ConfirmDialog
       title="Cancelar atendimento"
-      description={`O que for cancelado continua na agenda como cancelado e não pode ser reativado.${appointment.receiptIssued ? ` ${RECEIPT_MESSAGES.cancelIssued}` : ''}`}
+      description={`O que for cancelado continua na agenda como cancelado e não pode ser reativado.${issuedReceipts(appointment)}`}
       pending={pending}
       actions={[
         { label: 'Cancelar somente este', onConfirm: () => onConfirm('this') },

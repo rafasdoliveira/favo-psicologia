@@ -3,8 +3,22 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AUTH_MESSAGES, RECEIPT_MESSAGES } from '@favo/shared'
 import type { ReceiptFile } from '@favo/shared'
 import { FormAlert, Notice } from '@/components/auth/AuthLayout'
+import { BackLink } from '@/components/BackLink'
 import { LoadFailure } from '@/components/LoadFailure'
-import { Button, Card } from '@/components/ui/index'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  Button,
+  buttonStyles,
+  Card,
+} from '@/components/ui/index'
 import { dismissNotices, notifySuccess } from '@/components/ui/sonner'
 import { useConfirmReceipts, useDownloadReceipts } from '@/hooks/mutations/useReceiptMutations'
 import { useReceiptFileQuery } from '@/hooks/queries/useReceipts'
@@ -12,21 +26,13 @@ import { ApiRequestError } from '@/lib/api'
 import { failureOf } from '@/pages/account/failure'
 import { receiptsPath } from './receipt-format'
 
-const steps = (fileName: string) => [
+const steps = (fileName: string, refused: ReactNode): [title: string, detail: ReactNode][] => [
   ['Entre no e-CAC e abra o Carnê-Leão', 'Use a sua conta gov.br.'],
   ['Em Escrituração, clique em Importar Escrituração', `Escolha o arquivo baixado: ${fileName}.`],
-  ['Clique em Analisar Arquivo', 'Se houver erro, a Receita mostra a linha e o campo.'],
+  ['Clique em Analisar Arquivo', refused],
   ['Clique em Importar', 'A Receita emite os recibos e numera cada um.'],
   ['Volte aqui e confirme', 'O Favo marca os pagamentos como emitidos.'],
 ]
-
-function BackLink({ to }: Readonly<{ to: string }>) {
-  return (
-    <Link to={to} className="text-sm text-link hover:underline">
-      Recibos
-    </Link>
-  )
-}
 
 /** `/finances/receipts/:id`: what is left to do with a file, outside the Favo (SPEC-029, AC-16, AC-20 and AC-22). */
 export function ReceiptFilePage() {
@@ -38,7 +44,7 @@ export function ReceiptFilePage() {
   return (
     <div className="space-y-3">
       {notFound ? <FormAlert>{RECEIPT_MESSAGES.fileNotFound}</FormAlert> : <LoadFailure onRetry={() => void file.refetch()} />}
-      <BackLink to="/finances?tab=receipts" />
+      <BackLink to="/finances?tab=receipts">Recibos</BackLink>
     </div>
   )
 }
@@ -50,6 +56,16 @@ function ImportSteps({ file }: Readonly<{ file: ReceiptFile }>) {
   const pending = confirm.isPending || download.isPending
   const failure = confirm.error ?? download.error
   const back = receiptsPath(file)
+
+  const refused = (
+    <>
+      Se houver erro, a Receita mostra a linha e o campo. Corrija o CPF em{' '}
+      <Link to={back} className="text-link underline">
+        Recibos
+      </Link>{' '}
+      e gere outro arquivo.
+    </>
+  )
 
   const start = () => {
     dismissNotices()
@@ -68,8 +84,8 @@ function ImportSteps({ file }: Readonly<{ file: ReceiptFile }>) {
 
   return (
     <div className="space-y-4">
-      <BackLink to={back} />
-      <h1 className="page-title">Falta importar na Receita</h1>
+      <BackLink to={back}>Recibos</BackLink>
+      <h1 className="page-title">{file.confirmed ? 'Importação confirmada' : 'Falta importar na Receita'}</h1>
       {file.confirmed ? (
         <Notice>{RECEIPT_MESSAGES.alreadyConfirmed}</Notice>
       ) : (
@@ -78,7 +94,7 @@ function ImportSteps({ file }: Readonly<{ file: ReceiptFile }>) {
       <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
         <Card className="space-y-6 p-4">
           <ol aria-label="Como importar" className="space-y-4">
-            {steps(file.fileName).map(([title, detail], index) => (
+            {steps(file.fileName, refused).map(([title, detail], index) => (
               <li key={title} className="flex gap-3 text-sm">
                 <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-subtle text-xs font-semibold text-ink">
                   {index + 1}
@@ -93,9 +109,23 @@ function ImportSteps({ file }: Readonly<{ file: ReceiptFile }>) {
           {failure && <FormAlert>{failureOf(failure).message || AUTH_MESSAGES.unexpected}</FormAlert>}
           <div className="flex flex-wrap gap-3">
             {!file.confirmed && (
-              <Button disabled={pending} onClick={confirmImport}>
-                {confirm.isPending ? 'Salvando...' : RECEIPT_MESSAGES.imported(file.receipts)}
-              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger className={buttonStyles()} disabled={pending}>
+                  {confirm.isPending ? 'Salvando...' : RECEIPT_MESSAGES.imported(file.receipts)}
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Confirmar importação</AlertDialogTitle>
+                    <AlertDialogDescription>{RECEIPT_MESSAGES.confirmImport(file.receipts)}</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogAction className={buttonStyles()} onClick={confirmImport}>
+                      Já importei
+                    </AlertDialogAction>
+                    <AlertDialogCancel className={buttonStyles({ variant: 'outline' })}>Voltar</AlertDialogCancel>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             )}
             <Button
               variant="outline"

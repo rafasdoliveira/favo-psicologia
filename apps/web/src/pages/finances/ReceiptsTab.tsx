@@ -18,6 +18,7 @@ import { Select } from '@/components/ui/select'
 import { useReceiptsQuery } from '@/hooks/queries/useReceipts'
 import { useListPosition } from '@/hooks/useListPosition'
 import { cn } from '@/lib/utils'
+import { FISCAL_DATA } from '@/pages/account/paths'
 import { PeriodPicker, readPeriod } from './period'
 import { payerText } from './receipt-format'
 import { ReceiptFileDialog } from './ReceiptFileDialog'
@@ -58,7 +59,7 @@ export function ReceiptsTab() {
     <div className="space-y-4">
       <p className="text-sm text-body">
         {issuingNotice(Number(from.slice(0, 4)), todayInSaoPaulo())}{' '}
-        <Link to="/account" className="text-link underline">
+        <Link to={FISCAL_DATA} className="text-link underline">
           Dados fiscais
         </Link>
       </p>

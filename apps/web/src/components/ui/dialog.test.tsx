@@ -55,7 +55,52 @@ async function askToLeave() {
   return user
 }
 
+/** Opened by state, as the ones that serve a whole list, without a `DialogTrigger`. */
+function ListWithDialog({ removes = false }: Readonly<{ removes?: boolean }>) {
+  const [open, setOpen] = useState(false)
+  const [items, setItems] = useState(['Ana'])
+  return (
+    <main>
+      <h1>Pagamentos</h1>
+      {items.map((item) => (
+        <Button key={item} onClick={() => setOpen(true)}>
+          Completar {item}
+        </Button>
+      ))}
+      {open && (
+        <Dialog
+          open
+          onOpenChange={() => {
+            setOpen(false)
+            if (removes) setItems([])
+          }}
+        >
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Completar</DialogTitle>
+          </DialogContent>
+        </Dialog>
+      )}
+    </main>
+  )
+}
+
 describe('Dialog', () => {
+  it.each([
+    ['to what opened it', false, 'button', 'Completar Ana'],
+    ['to the title of the page, when what opened it is gone', true, 'heading', 'Pagamentos'],
+  ] as const)('#205 · opened by state, closing gives the focus back %s', async (_, removes, role, name) => {
+    // Arrange
+    const user = userEvent.setup()
+    render(<ListWithDialog removes={removes} />)
+    await user.click(screen.getByRole('button', { name: 'Completar Ana' }))
+
+    // Act
+    await user.keyboard('{Escape}')
+
+    // Assert
+    await waitFor(() => expect(screen.getByRole(role, { name })).toHaveFocus())
+  })
+
   it('#128 · opens with its title as its name and the focus inside', async () => {
     // Arrange
     const user = renderDialog()

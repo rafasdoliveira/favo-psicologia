@@ -20,8 +20,11 @@ import { dismissNotices } from '@/components/ui/sonner'
 import { useDownloadReceipts, usePrepareReceipts } from '@/hooks/mutations/useReceiptMutations'
 import { useReceiptPreviewQuery } from '@/hooks/queries/useReceipts'
 import { failureOf } from '@/pages/account/failure'
+import { FISCAL_DATA } from '@/pages/account/paths'
 import { useFocusAfterSaving } from '@/pages/account/useFocusAfterSaving'
 
+/** Beyond these, the list only says how many more: it would push the button out of sight. */
+const LISTED = 5
 const TITLE = 'Gerar arquivo para a Receita'
 
 /** "Gerar arquivo": what goes in the file of the period, before saving it (SPEC-029, AC-15 to AC-19). */
@@ -43,7 +46,8 @@ function Preview({ period }: Readonly<{ period: ReceiptPeriod }>) {
     <>
       <DialogHeader>
         <DialogTitle>{TITLE}</DialogTitle>
-        <DialogDescription>{data ? `${RECEIPT_MESSAGES.receipts(data.receipts)}, ${formatAmount(data.amount)}` : 'Carregando...'}</DialogDescription>
+        {data && <DialogDescription>{`${RECEIPT_MESSAGES.receipts(data.receipts)}, ${formatAmount(data.amount)}`}</DialogDescription>}
+        {preview.isPending && <DialogDescription>Carregando...</DialogDescription>}
       </DialogHeader>
       {data && <FileForm period={period} preview={data} />}
       {!data && preview.isError && <LoadFailure onRetry={() => void preview.refetch()} />}
@@ -101,10 +105,11 @@ function FileForm({ period, preview }: Readonly<{ period: ReceiptPeriod; preview
         <div className="space-y-1 rounded-lg border border-warning/40 bg-warning-soft p-4 text-warning">
           <p className="font-medium">{RECEIPT_MESSAGES.leftOut(leftOut.length)}</p>
           <ul className="space-y-1">
-            {leftOut.map((payment, index) => (
+            {leftOut.slice(0, LISTED).map((payment, index) => (
               // Two payments of one patient may be of the same day
               <li key={`${index}-${payment.paidOn}`}>{missingCpfText(payment)}</li>
             ))}
+            {leftOut.length > LISTED && <li>E mais {leftOut.length - LISTED}.</li>}
           </ul>
         </div>
       )}
@@ -138,8 +143,8 @@ function FileForm({ period, preview }: Readonly<{ period: ReceiptPeriod; preview
       {!professional.hasCpf && (
         <p className="rounded-lg border border-warning/40 bg-warning-soft p-4 text-warning">
           {RECEIPT_MESSAGES.ownCpf}{' '}
-          <Link to="/account" className="font-medium underline">
-            Minha conta
+          <Link to={FISCAL_DATA} className="font-medium underline">
+            Dados fiscais
           </Link>
         </p>
       )}

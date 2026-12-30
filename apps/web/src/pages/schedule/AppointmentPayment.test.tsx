@@ -8,7 +8,7 @@ import { findToast } from '@/test/toast'
 import { appointment } from './fixtures'
 import { click, FAILURES, fill, OFFLINE, openAppointment } from './test-support'
 
-const PENDING: Appointment = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1', fee: '180.00' }), notes: null, revision: 1, progressNoteId: null, receiptIssued: false }
+const PENDING: Appointment = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1', fee: '180.00' }), notes: null, revision: 1, progressNoteId: null, receiptIssued: false, followingReceiptsIssued: 0 }
 const PAID: Appointment = { ...PENDING, paymentStatus: 'paid', paidOn: '2026-12-14' }
 
 // SPEC-007 · Set the fee and record the payment of an appointment
@@ -119,6 +119,21 @@ describe('AppointmentPage fee and payment', () => {
     // Assert
     const question = await screen.findByRole('alertdialog')
     expect(question.textContent?.includes(RECEIPT_MESSAGES.cancelIssued)).toBe(receiptIssued)
+  })
+
+  it.each([
+    ['only in the following ones', false, 2, 'Dos atendimentos seguintes, 2 já têm recibo emitido.'],
+    ['in one of the following ones', false, 1, 'Dos atendimentos seguintes, 1 já tem recibo emitido.'],
+    ['in this one and in the following ones', true, 1, 'Este atendimento e 1 dos seguintes já têm recibo emitido.'],
+  ])('SPEC-029, AC-23 · cancelling one of a series warns of the receipts issued %s', async (_, receiptIssued, followingReceiptsIssued, message) => {
+    // Arrange
+    const { user } = await openAppointment({ ...PAID, seriesId: 's1', receiptIssued, followingReceiptsIssued })
+
+    // Act
+    await click(user, 'Cancelar atendimento')
+
+    // Assert
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(message)
   })
 
   it('AC-7 · a paid appointment does not offer to change the fee', async () => {

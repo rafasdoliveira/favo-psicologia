@@ -3,6 +3,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import { useUnsavedChanges, type LeaveTexts } from '@/hooks/useUnsavedChanges'
+import { giveFocusBack } from '@/lib/give-focus-back'
 import { cn } from '@/lib/utils'
 import { Button, buttonStyles, overlayStyles } from './index'
 import { LeaveQuestion } from './leave-question'
@@ -34,15 +35,6 @@ export function useDrawerState({ unsaved, busy }: DrawerState) {
     setState({ unsaved, busy })
     return () => setState(IDLE)
   }, [setState, unsaved, busy])
-}
-
-/** To what opened the drawer or, when it is no longer there, to the title of the page. */
-function giveFocusBack(opener: Element | null) {
-  if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) return opener.focus()
-  const target = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main')
-  if (!target) return
-  target.tabIndex = -1
-  target.focus()
 }
 
 const FIELDS = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])'

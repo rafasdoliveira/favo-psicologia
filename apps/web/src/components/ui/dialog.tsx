@@ -3,6 +3,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import type { LeaveTexts } from '@/hooks/useUnsavedChanges'
+import { giveFocusBack } from '@/lib/give-focus-back'
 import { cn } from '@/lib/utils'
 import { buttonStyles, overlayStyles, popupStyles } from './index'
 import { LeaveQuestion } from './leave-question'
@@ -63,9 +64,11 @@ interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof Dialo
   unsaved?: LeaveTexts | null
 }
 
-export function DialogContent({ className, children, unsaved, onEscapeKeyDown, onInteractOutside, ...props }: Readonly<DialogContentProps>) {
+export function DialogContent({ className, children, unsaved, onOpenAutoFocus, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside, ...props }: Readonly<DialogContentProps>) {
   const setOpen = React.useContext(SetOpen)
   const { requestClose, hold, question } = useLeaveGuard({ unsaved, close: () => setOpen(false) })
+  // Radix gives the focus back only to a `DialogTrigger`, and a dialog opened by state has none
+  const opener = React.useRef<Element | null>(null)
 
   return (
     <DialogPrimitive.Portal>
@@ -77,6 +80,17 @@ export function DialogContent({ className, children, unsaved, onEscapeKeyDown, o
           className,
         )}
         {...props}
+        onOpenAutoFocus={(event) => {
+          // Before the focus goes in
+          opener.current = document.activeElement
+          onOpenAutoFocus?.(event)
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event)
+          if (event.defaultPrevented) return
+          event.preventDefault()
+          giveFocusBack(opener.current)
+        }}
         onEscapeKeyDown={(event) => {
           onEscapeKeyDown?.(event)
           hold(event)

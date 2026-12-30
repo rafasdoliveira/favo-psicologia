@@ -74,6 +74,17 @@ describe('AccountPage', () => {
     session.clear()
   })
 
+  it('SPEC-029 AC-8 · the way to the fiscal data opens the page at them', async () => {
+    // Arrange
+    vi.spyOn(myAccountApi, 'get').mockResolvedValue(ACCOUNT)
+
+    // Act
+    renderApp('/account#fiscal-data')
+
+    // Assert
+    expect(await screen.findByRole('heading', { name: 'Dados fiscais' })).toHaveFocus()
+  })
+
   it('AC-1 · shows what was registered, with the day in Brasília', async () => {
     // Act
     await openAccount({ accountName: 'Consultório Girassol' })
