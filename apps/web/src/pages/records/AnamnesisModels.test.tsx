@@ -7,6 +7,7 @@ import { anamnesesApi, ApiRequestError, billingApi, patientsApi, progressNotesAp
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
+import { choose } from '@/test/choose'
 import { renderAt } from '@/test/render'
 import { corrected, finished, incomplete, NOT_STARTED, ofModel, progressNoteList, REQUIRED_ANSWERS, version } from './fixtures'
 
@@ -15,7 +16,7 @@ const CHOICE = 'Escolha o modelo da anamnese'
 const OCCUPATION = 'Profissão ou ocupação'
 const SCHOOL = 'Qual o nome da escola que estuda?'
 
-const render = (address = '/anamnesis') =>
+const render = (address = '/anamnesis?model=choose') =>
   renderAt(
     `/patients/p2${address}`,
     '*',
@@ -286,13 +287,14 @@ describe('anamnesis models', () => {
       // Arrange
       vi.mocked(anamnesesApi.get).mockResolvedValue(ofModel(incomplete(REQUIRED_ANSWERS), 'adult'))
       const { user } = render('/anamnesis?edit=1')
-      await user.click(await screen.findByRole('button', { name: '12. Fechamento' }))
+      await pageTitle('Anamnese de adulto')
+      await choose(user, 'Ir para a seção', '12. Fechamento')
 
       // Act
       await user.click(button('Finalizar anamnese'))
 
       // Assert
-      expect(await screen.findByText('Finalizada em 15/12/2026')).toBeInTheDocument()
+      expect(await screen.findByText(/^Finalizada em 15\/12\/2026\./)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeInTheDocument()
     })
 
@@ -320,7 +322,7 @@ describe('anamnesis models', () => {
       render('/anamnesis?model=child_adolescent')
 
       // Assert
-      expect(await pageTitle('Anamnese de adulto')).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'Anamnese de adulto' })).toBeInTheDocument()
       expect(screen.getAllByText(OCCUPATION)[0]).toBeInTheDocument()
       expect(screen.queryByText(SCHOOL)).not.toBeInTheDocument()
     })
@@ -338,10 +340,10 @@ describe('anamnesis models', () => {
     })
 
     it.each([
-      [ofModel(finished(), 'adult'), 'Finalizada · Adulto'],
-      [incomplete(), 'Incompleta · Infantojuvenil'],
-      [NOT_STARTED, 'Não iniciada'],
-    ])('AC-11 · the page of the patient names the model (%#)', async (anamnesis, status) => {
+      [ofModel(finished(), 'adult'), 'Anamnese de adulto'],
+      [incomplete(), 'Anamnese infantojuvenil'],
+      [NOT_STARTED, 'Anamnese'],
+    ])('AC-11 · the page of the patient names the model (%#)', async (anamnesis, title) => {
       // Arrange
       vi.mocked(anamnesesApi.get).mockResolvedValue(anamnesis)
 
@@ -349,8 +351,7 @@ describe('anamnesis models', () => {
       render('')
 
       // Assert
-      const section = within(await screen.findByRole('region', { name: 'Anamnese' }))
-      expect(await section.findByText(status)).toBeInTheDocument()
+      expect(await screen.findByRole('region', { name: title })).toBeInTheDocument()
     })
   })
 })

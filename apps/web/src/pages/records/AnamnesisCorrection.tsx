@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ANAMNESIS_MODELS, anamnesisCorrectionSchema, AUTH_MESSAGES, validate } from '@favo/shared'
 import type { Anamnesis, AnamnesisModelId } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
-import { Button } from '@/components/ui/index'
+import { Button, buttonStyles } from '@/components/ui/index'
 import { useCorrectAnamnesis } from '@/hooks/mutations/useSaveAnamnesis'
 import { QuestionField } from './QuestionField'
 import { useAnamnesisAnswers } from './useAnamnesisAnswers'
@@ -38,10 +38,10 @@ export function AnamnesisCorrection({ patientId, model, anamnesis, onCorrected }
         <fieldset
           key={section.title}
           disabled={correct.isPending}
-          className="space-y-5 rounded-xl border border-line bg-surface p-4"
+          className="min-w-0 space-y-5 border-t border-line pt-5"
         >
-          <legend className="px-1 text-sm font-semibold text-ink">{section.title}</legend>
-          <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-2">
+          <legend className="float-left mb-5 w-full text-lg font-bold text-ink">{section.title}</legend>
+          <div className="clear-both grid items-start gap-x-8 gap-y-5 lg:grid-cols-2">
             {section.questions.map((question) => (
               <QuestionField
                 key={question.id}
@@ -61,11 +61,11 @@ export function AnamnesisCorrection({ patientId, model, anamnesis, onCorrected }
         </Button>
         {correct.isPending ? (
           // The version being sent cannot be taken back
-          <Button type="button" variant="ghost" disabled>
+          <Button type="button" variant="outline" disabled>
             Cancelar
           </Button>
         ) : (
-          <Link to={`/patients/${patientId}/anamnesis`} className="text-sm text-muted hover:underline">
+          <Link to={`/patients/${patientId}/anamnesis`} className={buttonStyles({ variant: 'outline' })}>
             Cancelar
           </Link>
         )}

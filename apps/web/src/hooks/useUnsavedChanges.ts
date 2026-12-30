@@ -9,8 +9,8 @@ export interface LeaveTexts {
 }
 
 interface UnsavedChanges {
-  /** Null when that form has nothing to lose; a page may have several. */
-  setUnsaved: (form: string, texts: LeaveTexts | null) => void
+  /** By who would lose it, since a drawer opens over a page with its own; null when there is nothing to lose. */
+  setUnsaved: (owner: string, texts: LeaveTexts | null) => void
   /** Runs `go`, asking first when there is something to lose. */
   leave: (go: () => void) => void
 }
@@ -26,9 +26,9 @@ export function useLeave() {
 /** While `unsaved`, leaving the page asks for confirmation. `texts` is a constant of the page. */
 export function useUnsavedChanges(unsaved: boolean, texts: LeaveTexts) {
   const { setUnsaved } = useContext(UnsavedChangesContext)
-  const form = useId()
+  const owner = useId()
   useEffect(() => {
-    setUnsaved(form, unsaved ? texts : null)
-    return () => setUnsaved(form, null)
-  }, [form, unsaved, texts, setUnsaved])
+    setUnsaved(owner, unsaved ? texts : null)
+    return () => setUnsaved(owner, null)
+  }, [owner, unsaved, texts, setUnsaved])
 }

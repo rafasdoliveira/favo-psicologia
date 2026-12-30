@@ -8,8 +8,8 @@ import { scheduleBlocksApi, scheduleSettingsApi } from '@/lib/schedule-api'
 import { renderAt } from '@/test/render'
 import { billingList, NO_TOTALS } from './finances/fixtures'
 import { adultSummary, child, page } from './patients/fixtures'
-import { PatientFormPage } from './patients/PatientFormPage'
-import { PatientRecordPage } from './patients/PatientRecordPage'
+import { PatientDrawer } from './patients/PatientDrawer'
+import { PatientRoutes } from './patients/PatientRoutes'
 import { PatientsPage } from './patients/PatientsPage'
 import { NOT_STARTED, progressNoteList } from './records/fixtures'
 import { AppointmentFormPage } from './schedule/AppointmentFormPage'
@@ -65,8 +65,8 @@ describe('screens that did not load', () => {
 
   it.each([
     ['the patients', '/patients', '/patients', PatientsPage, patients, () => screen.findByRole('link', { name: /Maria Oliveira/ })],
-    ['the record', '/patients/p2', '/patients/:id', PatientRecordPage, patient, () => screen.findByRole('heading', { name: 'Lucas Lima' })],
-    ['the edit of a patient', '/patients/p2/edit', '/patients/:id/edit', PatientFormPage, patient, () => screen.findByDisplayValue('Lucas Lima')],
+    ['the record', '/patients/p2', '*', PatientRoutes, patient, () => screen.findByRole('heading', { name: 'Lucas Lima' })],
+    ['the edit of a patient', '/patients/p2/edit', '/patients/:id/edit', PatientDrawer, patient, () => screen.findByDisplayValue('Lucas Lima')],
     ['the schedule', '/schedule', '/schedule', SchedulePage, schedule, () => screen.findByRole('link', { name: 'Agendar atendimento' })],
     ['an appointment', '/schedule/a1', '/schedule/:id', AppointmentPage, session, () => screen.findByRole('heading', { name: SESSION.patientName })],
     ['the patients of a new appointment', '/schedule/new', '/schedule/new', AppointmentFormPage, patients, offersMaria],

@@ -8,7 +8,7 @@ const PAST = addDays(TODAY, -3)
 const FUTURE = addDays(TODAY, 3)
 /** Holds PAST and FUTURE, whatever the day the tests run. */
 const PERIOD = { from: addDays(TODAY, -10), to: addDays(TODAY, 10) }
-const NOTHING = { received: '0.00', due: '0.00', upcoming: '0.00', appointments: 0, withoutFee: 0 }
+const NOTHING = { received: '0.00', due: '0.00', upcoming: '0.00', counts: { received: 0, due: 0, upcoming: 0 }, appointments: 0, withoutFee: 0 }
 
 interface Session {
   date?: string
@@ -69,7 +69,7 @@ describe('billing', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      expect(response.body).toEqual({ received: '330.50', due: '200.00', upcoming: '200.00', appointments: 4, withoutFee: 0 })
+      expect(response.body).toEqual({ received: '330.50', due: '200.00', upcoming: '200.00', counts: { received: 2, due: 1, upcoming: 1 }, appointments: 4, withoutFee: 0 })
     })
 
     it('AC-3 · a cancelled appointment, paid or not, enters no total nor the count', async () => {
@@ -136,7 +136,13 @@ describe('billing', () => {
       const response = await owner.summary(PERIOD)
 
       // Assert
-      expect(response.body).toEqual({ ...NOTHING, due: '200.00', appointments: 3, withoutFee: 1 })
+      expect(response.body).toEqual({
+        ...NOTHING,
+        due: '200.00',
+        counts: { received: 0, due: 1, upcoming: 0 },
+        appointments: 3,
+        withoutFee: 1,
+      })
     })
 
     it('AC-10 · considers only the days of the period, both included', async () => {
@@ -167,7 +173,36 @@ describe('billing', () => {
       const response = await owner.summary({ patientId: owner.patientId })
 
       // Assert
-      expect(response.body).toEqual({ received: '100.00', due: '50.00', upcoming: '70.00', appointments: 3, withoutFee: 0 })
+      expect(response.body).toEqual({
+        received: '100.00',
+        due: '50.00',
+        upcoming: '70.00',
+        counts: { received: 1, due: 1, upcoming: 1 },
+        appointments: 3,
+        withoutFee: 0,
+      })
+    })
+
+    it('SPEC-022 AC-24 · counts what each total adds up, without the cancelled, the ones without a fee nor without charge', async () => {
+      // Arrange
+      const owner = await psychologist()
+      await sessions(
+        owner,
+        { paidOn: TODAY },
+        { paidOn: TODAY },
+        { paidOn: TODAY, cancelled: true },
+        {},
+        { fee: undefined },
+        { fee: '0.00' },
+        { date: FUTURE },
+        { date: FUTURE, cancelled: true },
+      )
+
+      // Act
+      const response = await owner.summary({ patientId: owner.patientId })
+
+      // Assert
+      expect(response.body.counts).toEqual({ received: 2, due: 1, upcoming: 1 })
     })
 
     it('AC-16 · an inactive patient still owes', async () => {

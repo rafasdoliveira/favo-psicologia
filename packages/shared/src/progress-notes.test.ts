@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PROGRESS_NOTE_MESSAGES, progressNoteCorrectionSchema, progressNoteSchema, progressNotesCount } from './progress-notes.js'
+import { monthsOfCare, PROGRESS_NOTE_MESSAGES, progressNoteCorrectionSchema, progressNoteSchema, sessionDayBr } from './progress-notes.js'
 import { validate } from './auth.js'
 
 const NOTE = {
@@ -110,13 +110,31 @@ describe('progressNoteCorrectionSchema', () => {
   })
 })
 
-describe('progressNotesCount', () => {
+// SPEC-022 · Follow a patient without leaving the page
+describe('sessionDayBr', () => {
   it.each([
-    [1, '1 evolução · última em 16/12/2026'],
-    [3, '3 evoluções · última em 16/12/2026'],
-  ])('AC-16 · says how many there are (%i)', (count, text) => {
+    ['2026-12-30', 'Hoje, 30 de dezembro'],
+    ['2026-12-28', '28 de dezembro'],
+    ['2025-12-28', '28 de dezembro de 2025'],
+    ['2026-01-01', '1 de janeiro'],
+  ])('AC-16 · says the day of the session of %s', (date, text) => {
     // Act
-    const shown = progressNotesCount(count, '2026-12-16')
+    const shown = sessionDayBr(date, '2026-12-30')
+
+    // Assert
+    expect(shown).toBe(text)
+  })
+})
+
+describe('monthsOfCare', () => {
+  it.each([
+    ['2026-03-09', '2026-12-30', 'em 10 meses'],
+    ['2026-12-01', '2026-12-30', 'em 1 mês'],
+    ['2026-11-30', '2026-12-01', 'em 2 meses'],
+    ['2025-12-30', '2026-01-02', 'em 2 meses'],
+  ])('AC-23 · counts the months of the calendar from %s to %s, both included', (first, last, text) => {
+    // Act
+    const shown = monthsOfCare(first, last)
 
     // Assert
     expect(shown).toBe(text)

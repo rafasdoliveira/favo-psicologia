@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/index'
 export function PrintButton({ disabled, onPrint = () => window.print() }: Readonly<{ disabled?: boolean; onPrint?: () => void }>) {
   return (
     <Button type="button" variant="outline" disabled={disabled} onClick={onPrint} className="print:hidden">
-      Imprimir ou salvar em PDF
+      Imprimir
     </Button>
   )
 }

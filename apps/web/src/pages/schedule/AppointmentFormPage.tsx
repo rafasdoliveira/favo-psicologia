@@ -75,7 +75,7 @@ export function AppointmentFormPage() {
   const patients = usePatientOptions('active')
   const requested = params.get('date')
   const [form, setForm] = useState<Form>({
-    patientId: '',
+    patientId: params.get('patientId') ?? '',
     date: isRealDate(requested) ? requested : todayInSaoPaulo(),
     time: '',
     duration: String(DEFAULT_DURATION_MINUTES),

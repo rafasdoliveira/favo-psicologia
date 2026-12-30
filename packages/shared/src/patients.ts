@@ -242,6 +242,10 @@ export interface Patient extends PatientSummary {
   /** When the reminders by e-mail were accepted; null when they are not (SPEC-031). */
   remindersAcceptedAt: string | null
   guardians: Guardian[]
+  /** The start of the first session held, the cancelled ones left out (SPEC-022, AC-15). */
+  firstAppointmentAt: string | null
+  /** The next scheduled session, which has not started (SPEC-022, AC-18). */
+  nextAppointment: { id: string; start: string } | null
 }
 
 export interface PatientCreated {
