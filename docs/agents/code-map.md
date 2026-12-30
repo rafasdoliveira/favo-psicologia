@@ -81,7 +81,7 @@ One row per relevant file or folder, saying what it does in a few words. Test fi
 | Path                              | What it is                                                             |
 | --------------------------------- | ---------------------------------------------------------------------- |
 | `apps/web/src/main.tsx`, `App.tsx` | Providers (TanStack Query, router, auth) and the routes                 |
-| `apps/web/src/pages/`             | Sign-in, sign-up, e-mail confirmation and resend, forgot and reset password, terms and privacy (provisional) the dashboard, which frames the pages of each module with its menu, and `MorePage`, the "Mais" of the phone |
+| `apps/web/src/pages/`             | Sign-in, sign-up, e-mail confirmation and resend, forgot and reset password, terms and privacy (provisional), the dashboard, which frames the pages of each module with its menu, and `MorePage`, the "Mais" of the phone |
 | `apps/web/src/pages/account/`     | "Minha conta", at `/account` (SPEC-018): `AccountPage` with `NamesForm` and `PasswordForm`; opened by her name in the side menu and by "Mais" on the phone |
 | `apps/web/src/pages/patients/`    | Patient list, record and form (SPEC-004), routed by `PatientRoutes` inside the dashboard under `/patients`; `BackToPatients` is the link back to the list as it was left; `format.ts` and the test `fixtures.ts` |
 | `apps/web/src/pages/schedule/`    | Week and day schedule, appointment form and appointment page (SPEC-005) with `RescheduleForm` and the cancellation (SPEC-006), `PaymentForms.tsx` (fee and payment, SPEC-007), routed by `ScheduleRoutes` under `/schedule`; `form-parts.tsx` (fields and clash warning both forms use), `format.ts` and the test `fixtures.ts` |

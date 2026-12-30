@@ -91,13 +91,13 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
   return (
     <div ref={turn.root} className="overflow-hidden rounded-xl border border-line bg-surface">
       {filters && <div className="border-b border-line p-4">{filters}</div>}
-      {/* Always there, so the focus of who opened a page that then failed stays in the list. The margin is the header's height */}
+      {/* Always there, so the focus of who opened a page that then failed stays in the list. */}
       <section
         ref={turn.items}
         // A region only where the focus goes to, when the page changes
         aria-label={paging && 'Itens da lista'}
         tabIndex={paging && -1}
-        className="scroll-mt-16 focus:outline-none"
+        className="scroll-mt-4 focus:outline-none"
       >
         {query.isError && (
           <div className="p-4">

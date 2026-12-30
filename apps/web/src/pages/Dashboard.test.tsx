@@ -11,11 +11,11 @@ import { wideScreen } from '@/test/wide-screen'
 import { Dashboard } from './Dashboard'
 
 const signOut = vi.hoisted(() => vi.fn<() => Promise<void>>())
-const role = vi.hoisted(() => ({ isAdmin: false }))
+const role = vi.hoisted(() => ({ isAdmin: false, name: 'Ana Souza' }))
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    user: { id: 'u1', name: 'Ana Souza' },
+    user: { id: 'u1', name: role.name },
     isAdmin: role.isAdmin,
     isLoading: false,
     sessionEnded: false,
@@ -45,6 +45,7 @@ describe('Dashboard', () => {
 
   afterEach(() => {
     role.isAdmin = false
+    role.name = 'Ana Souza'
     signOut.mockReset()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -149,21 +150,50 @@ describe('Dashboard', () => {
 
       // Assert
       await waitFor(() => expect(marked()).toEqual([item]))
+      expect(menu().getAllByRole('link').filter((link) => link.classList.contains('bg-surface')).map((link) => link.textContent)).toEqual([item])
     })
 
-    it('AC-9 · Tab goes through the menu in the order of the screen, and Enter opens the item', async () => {
+    it('AC-9 · Enter opens the item that has the focus', async () => {
       // Arrange
       const { user } = renderDashboard('/schedule')
       await screen.findByRole('heading', { name: 'Agenda', level: 1 })
       await user.tab()
       await user.tab()
-      expect(menu().getByRole('link', { name: 'Pacientes' })).toHaveFocus()
 
       // Act
       await user.keyboard('{Enter}')
 
       // Assert
       await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/patients$/))
+    })
+
+    it('AC-9 · Tab goes through the whole menu in the order of the screen, each item with its outline', async () => {
+      // Arrange
+      const { user } = renderDashboard('/schedule')
+      await screen.findByRole('heading', { name: 'Agenda', level: 1 })
+      const reached: Element[] = []
+
+      // Act
+      for (let i = 0; i < 6; i++) {
+        await user.tab()
+        reached.push(document.activeElement!)
+      }
+
+      // Assert
+      expect(reached.map((item) => item.textContent || item.getAttribute('aria-label'))).toEqual(['Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza', 'Sair'])
+      for (const item of reached) expect(item).toHaveClass('focus-visible:ring-brand-on', 'focus-visible:ring-offset-brand')
+    })
+
+    it('AC-18 · a name of 200 characters is cut in the menu', async () => {
+      // Arrange
+      role.name = 'a'.repeat(200)
+
+      // Act
+      renderDashboard('/schedule')
+
+      // Assert
+      expect(await menu().findByText(role.name)).toHaveClass('min-w-0', 'truncate')
+      expect(menu().getByRole('link', { name: `${role.name}: minha conta` })).toHaveClass('min-w-0')
     })
 
     it('AC-13 · "/more" leads to the first page of the menu', async () => {
@@ -213,6 +243,31 @@ describe('Dashboard', () => {
 
       // Assert
       await waitFor(() => expect(marked()).toEqual(['Mais']))
+    })
+
+    it('AC-18 · a name of 200 characters is cut in "Mais"', async () => {
+      // Arrange
+      role.name = 'a'.repeat(200)
+
+      // Act
+      renderDashboard('/more')
+
+      // Assert
+      expect(await screen.findByText(role.name)).toHaveClass('truncate')
+    })
+
+    it('another page opens at its top', async () => {
+      // Arrange
+      const { user } = renderDashboard('/schedule')
+      await screen.findByRole('heading', { name: 'Agenda' })
+      screen.getByRole('main').scrollTop = 300
+
+      // Act
+      await user.click(menu().getByRole('link', { name: 'Pacientes' }))
+
+      // Assert
+      expect(await screen.findByRole('heading', { name: 'Pacientes' })).toBeInTheDocument()
+      expect(screen.getByRole('main').scrollTop).toBe(0)
     })
 
     it('AC-14 · "Sair" asks before ending the session', async () => {
@@ -449,7 +504,7 @@ describe('Dashboard', () => {
   it.each([
     ['computer', 'aside'],
     ['phone', 'nav'],
-  ])('SPEC-010 AC-14 · the menu of the %s stays out of the paper', (screenSize, element) => {
+  ])('SPEC-020 AC-5 · the menu of the %s stays out of the paper', (screenSize, element) => {
     // Arrange
     if (screenSize === 'computer') wideScreen()
 
@@ -458,5 +513,15 @@ describe('Dashboard', () => {
 
     // Assert
     expect(container.querySelector(element)).toHaveClass('print:!hidden')
+  })
+
+  it('SPEC-020 AC-5 · on paper the page is white and goes on for as many sheets as it needs', () => {
+    // Act
+    renderDashboard('/patients/p2/anamnesis')
+
+    // Assert
+    const page = screen.getByRole('main')
+    expect(page).toHaveClass('print:overflow-visible')
+    expect(page.parentElement).toHaveClass('print:bg-white', 'print:h-auto', 'print:overflow-visible')
   })
 })

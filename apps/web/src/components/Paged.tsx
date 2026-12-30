@@ -24,8 +24,7 @@ export function Paged({ list, position, loading, onPage, onSize, children }: Rea
 
   return (
     <div ref={root} className="space-y-3">
-      {/* The margin is the height of the header, which stays over the page */}
-      <section ref={items} aria-label="Itens da lista" tabIndex={-1} aria-busy={loading} className="scroll-mt-16 focus:outline-none">
+      <section ref={items} aria-label="Itens da lista" tabIndex={-1} aria-busy={loading} className="scroll-mt-4 focus:outline-none">
         {children}
       </section>
       <Pagination total={list.total} position={position} loading={loading} onPage={openPage} onSize={onSize} />

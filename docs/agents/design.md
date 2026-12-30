@@ -14,7 +14,7 @@ Psychologists and clinic managers; later, in a portal of their own, parents and 
 
 The identity says **trust, security and clarity, with welcome**: plum for the frame, pink for what she can do and white pages, with the hexagons of a honeycomb ("favo") before signing in. Calm screens, without decoration that competes with the content.
 
-The screens under `/admin` are for the platform admin, on a computer and now and then; they follow the same rules, and none shows patient data (ADR-023).
+The screens under `/admin` are for the platform admin, now and then, on a computer or a phone; they follow the same rules, and none shows patient data (ADR-023).
 
 ## Layout
 
@@ -41,13 +41,13 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | ----- | ----- | --- |
 | `brand`, `brand-on` | `#4A1D3F`, `#FFFFFF` | Plum: the side menu and the brand panel before signing in; what is written on them |
 | `primary`, `primary-strong` | `#C2375F`, `#9C2448` | Main action and the open item of the menu of the phone; hover, and text on `primary-soft` or `subtle` |
-| `primary-soft` | `#F7E3EA` | What is selected, and the background of a notice of the screens before signing in (`Notice`) |
+| `primary-soft` | `#F7E3EA` | What is selected, as the open tab or a chosen card |
 | `link` | `#7A2E62` | Links and the text of an outline button |
 | `scheduled` | `#F3CFDB` | Details over `brand`: initials, slogan, hexagons |
 | `canvas`, `surface`, `subtle` | `#FBF3F6`, `#FFFFFF`, `#F4EAF0` | Hover of a row and head of a table; page and card; label and hover of a menu |
 | `ink`, `body`, `muted` | `#2E1428`, `#4A3044`, `#6A4A62` | Title and value; text; support and placeholder |
 | `line`, `field` | `#EFDCE5`, `#96788C` | Division and border of a card; border of a field or of an outline button |
-| `danger`, `danger-strong`, `danger-soft` | `#B42318`, `#8F1B12`, `#FEF3F2` | Error (`FormAlert`) and destructive action. Close to `primary`: the text of the action always says what it does |
+| `danger`, `danger-strong`, `danger-soft` | `#B42318`, `#8F1B12`, `#FEF3F2` | Error (`FormAlert`) and destructive action. Close to `primary`: the text of the action always says what it does, and a success never uses the pinks alone (its icon is `link`) |
 | `warning`, `warning-soft` | `#7A4B0A`, `#FCEFD2` | Warning: she can go on, but should know |
 
 - Color never says something alone: a status always has its text, and a link in the middle of a sentence is underlined
@@ -56,7 +56,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 ## Typography
 
 - Instrument Sans in everything, served by the app itself (`@fontsource-variable/instrument-sans`): no font or other resource comes from another site (SPEC-003, AC-10)
-- `text-base` (16 px) in fields, buttons and texts to read (notes, answers, messages); on the iPhone a smaller field makes the page zoom. `text-sm` (14 px) in lists, labels and small buttons. `text-xs` (12 px) only for hints, dates and statuses; nothing below it
+- `text-base` (16 px) in fields, buttons and texts to read (notes, answers, messages); on the iPhone a smaller field makes the page zoom. `text-sm` (14 px) in lists, labels and small buttons. `text-xs` (12 px) only for hints, dates, statuses and the names in the menu of the phone; nothing below it
 - Weights: 400 in the text, 600 in labels, buttons and section titles, 700 in the title of a page or of a dialog
 
 ## Components to reuse
@@ -131,7 +131,7 @@ Every screen that reads data handles all of them:
 
 ## Accessibility
 
-- Everything works with the keyboard, in the order of the screen, with the focus visible (`focus-visible:ring-2 ring-primary`)
+- Everything works with the keyboard, in the order of the screen, with the focus visible (`focus-visible:ring-2 ring-primary`, with `ring-offset-2` on what is filled with a color, as `buttonStyles` does)
 - A field error goes in `aria-describedby` with `aria-invalid` (`TextField` and `ChoiceField` do it); `FormAlert` has `role="alert"`, announced again at each refusal of its form (outside of it, with its id in `form`; where a button saves without submitting, with a new `key` at each attempt), `Notice` is an `output` and the toasts are in the region "Avisos", with `aria-live`, so all are announced. The toasts sit above the menu at the bottom of the phone (`--toast-bottom`, in `index.css`) and stay out of the printed page
 - When the part of the screen that had the focus disappears (a step of a form, a removed item), the focus goes to the title or to the closest field; a `Notice` or `FormAlert` that takes the place of a form takes the focus too (`takesFocus`)
 - Sections have a name (`aria-labelledby`), and a toggle has `aria-pressed` or `aria-expanded`

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { CircleCheck } from 'lucide-react'
 import { buttonStyles } from '@/components/ui/index'
 import { useWideScreen } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
@@ -85,7 +86,9 @@ export function Notice({ children, takesFocus = false }: Readonly<ResultProps>) 
   const notice = useRef<HTMLOutputElement>(null)
   useTakeFocus(notice, takesFocus)
   return (
-    <output ref={notice} tabIndex={takesFocus ? -1 : undefined} className="focus:outline-none block text-sm text-body bg-primary-soft/60 border border-primary/30 rounded-lg px-3 py-3">
+    <output ref={notice} tabIndex={takesFocus ? -1 : undefined} className="relative block rounded-lg border border-line bg-canvas py-3 pl-11 pr-3 text-sm text-body focus:outline-none">
+      {/* Its colors are close to the ones of an error: the icon tells them apart at a glance */}
+      <CircleCheck className="absolute left-3 top-3 h-5 w-5 text-link" aria-hidden="true" />
       {children}
     </output>
   )

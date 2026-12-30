@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { Navigate, useLocation, useNavigationType } from 'react-router-dom'
 import { ACCOUNT, ADMIN_PLACES, BottomMenu, MORE, PSYCHOLOGIST_PLACES, SideMenu, SUPPORT } from '@/components/AppMenu'
 import { ListMemoryProvider } from '@/components/ListMemoryProvider'
 import { SignOutFailure, useSignOut } from '@/components/SignOut'
@@ -36,6 +36,14 @@ function DashboardLayout() {
   const { clear } = signOut
   // The failure talks about the page where she tried: another page does not keep it
   useEffect(() => clear(), [pathname, clear])
+  const page = useRef<HTMLElement>(null)
+  const cameBy = useNavigationType()
+  // Another page opens at its top, where its title is; the back button leaves the scroll as it is, and so does a filter
+  useLayoutEffect(() => {
+    if (cameBy !== 'POP' && page.current) page.current.scrollTop = 0
+    // Only when the page changes
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the way she came belongs to that same change
+  }, [pathname])
   const menu = isAdmin ? ADMIN_PLACES : PSYCHOLOGIST_PLACES
   // On the computer the side menu has everything of "Mais" (SPEC-020, AC-13)
   const others = wide ? [SUPPORT, ACCOUNT] : [SUPPORT, ACCOUNT, MORE]
@@ -47,7 +55,7 @@ function DashboardLayout() {
     <div className="flex h-dvh flex-col overflow-hidden bg-surface lg:flex-row print:block print:h-auto print:overflow-visible print:bg-white">
       {wide && <SideMenu current={current} onSignOut={signOut.confirm} />}
       {/* The key keeps the page, with what was typed, when the screen changes width and the menus change place */}
-      <main key="page" className="relative min-h-0 min-w-0 flex-1 overflow-auto print:overflow-visible">
+      <main key="page" ref={page} className="relative min-h-0 min-w-0 flex-1 overflow-auto print:overflow-visible">
         {signOut.failed && (
           <div className="sticky top-0 z-10 border-b border-line bg-surface px-5 py-3 lg:px-10 print:hidden">
             <SignOutFailure />
