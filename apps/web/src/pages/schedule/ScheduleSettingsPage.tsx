@@ -171,7 +171,7 @@ function DayHours({ label, hours, error, onChange }: Readonly<DayHoursProps>) {
         onChange={(event) => onChange({ start: hours.start, end: hours.end, [side]: event.target.value })}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className="w-28"
+        className="w-32 px-2"
       />
     )
   return (
@@ -181,7 +181,7 @@ function DayHours({ label, hours, error, onChange }: Readonly<DayHoursProps>) {
           <CheckField label={label} checked={hours !== undefined} onChange={(checked) => onChange(checked ? FIRST_HOURS : null)} />
         </div>
         {hours ? (
-          <div className="flex items-center gap-2 text-sm text-muted">
+          <div className="flex items-center gap-1.5 text-sm text-muted">
             {time('start', 'início')}
             <span aria-hidden="true">às</span>
             {time('end', 'fim')}

@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { anamnesesApi, appointmentsApi, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
+import { scheduleBlocksApi, scheduleSettingsApi } from '@/lib/schedule-api'
 import { renderAt } from '@/test/render'
 import { billingList, NO_TOTALS } from './finances/fixtures'
 import { adultSummary, child, page } from './patients/fixtures'
@@ -13,6 +14,7 @@ import { PatientsPage } from './patients/PatientsPage'
 import { NOT_STARTED, progressNoteList } from './records/fixtures'
 import { AppointmentFormPage } from './schedule/AppointmentFormPage'
 import { AppointmentPage } from './schedule/AppointmentPage'
+import { NO_SETTINGS } from './schedule/block-fixtures'
 import { appointment } from './schedule/fixtures'
 import { SchedulePage } from './schedule/SchedulePage'
 import { OFFLINE } from './schedule/test-support'
@@ -53,6 +55,8 @@ describe('screens that did not load', () => {
     vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
     vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
     vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList())
+    vi.spyOn(scheduleBlocksApi, 'list').mockResolvedValue({ blocks: [] })
+    vi.spyOn(scheduleSettingsApi, 'get').mockResolvedValue(NO_SETTINGS)
   })
 
   afterEach(() => {
