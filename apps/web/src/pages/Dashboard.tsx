@@ -1,14 +1,17 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { Navigate, useLocation, useNavigationType } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { ACCOUNT, ADMIN_PLACES, BottomMenu, HOME, MORE, PSYCHOLOGIST_PLACES, SideMenu, SUPPORT } from '@/components/AppMenu'
 import { ListMemoryProvider } from '@/components/ListMemoryProvider'
 import { SignOutFailure, useSignOut } from '@/components/SignOut'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { useAuth } from '@/contexts/AuthContext'
 import { useHomeQuery } from '@/hooks/queries/useHome'
+import { pageBehind } from '@/hooks/useDrawerRoute'
+import { CameByContext } from '@/hooks/useListMemory'
 import { useWideScreen } from '@/hooks/useMediaQuery'
 import { AccountPage } from '@/pages/account/AccountPage'
 import { AdminRoutes } from '@/pages/admin/AdminRoutes'
+import { behindDrawerAt, DrawerRoutes } from '@/pages/drawers'
 import { FinancesPage } from '@/pages/finances/FinancesPage'
 import { HomePage } from '@/pages/home/HomePage'
 import { MorePage } from '@/pages/MorePage'
@@ -32,7 +35,11 @@ export function Dashboard() {
 
 function DashboardLayout() {
   const { isAdmin } = useAuth()
-  const { pathname } = useLocation()
+  const address = useLocation()
+  const behind = behindDrawerAt(address.pathname)
+  // A drawer does not take the place of the page: the one behind it stays as it was (SPEC-022)
+  const shown = behind === null ? address : pageBehind(address, behind)
+  const { pathname } = shown
   const wide = useWideScreen()
   // Only the menu of the computer shows it; the start page asks for its own
   const home = useHomeQuery({ enabled: wide && !isAdmin })
@@ -66,17 +73,32 @@ function DashboardLayout() {
           </div>
         )}
         <div className="px-5 py-6 lg:px-10 lg:py-10 print:!p-0">
-          {current === HOME.path && <HomePage />}
-          {current === '/schedule' && <ScheduleRoutes />}
-          {current === '/finances' && <FinancesPage />}
-          {current === '/patients' && <PatientRoutes />}
-          {current === SUPPORT.path && <SupportRoutes />}
-          {current === ACCOUNT.path && <AccountPage />}
-          {current === MORE.path && <MorePage onSignOut={signOut.confirm} />}
-          {isAdmin && <AdminRoutes />}
+          {/* Always with a location, or opening a drawer would build the page again */}
+          <CameByContext.Provider value={cameBy}>
+            <Routes location={shown}>
+              <Route path="*" element={<Page current={current} onSignOut={signOut.confirm} />} />
+            </Routes>
+          </CameByContext.Provider>
         </div>
       </main>
       {!wide && <BottomMenu current={current} onSignOut={signOut.confirm} />}
+      {behind !== null && <DrawerRoutes />}
     </div>
+  )
+}
+
+function Page({ current, onSignOut }: Readonly<{ current: string; onSignOut: () => void }>) {
+  const { isAdmin } = useAuth()
+  return (
+    <>
+      {current === HOME.path && <HomePage />}
+      {current === '/schedule' && <ScheduleRoutes />}
+      {current === '/finances' && <FinancesPage />}
+      {current === '/patients' && <PatientRoutes />}
+      {current === SUPPORT.path && <SupportRoutes />}
+      {current === ACCOUNT.path && <AccountPage />}
+      {current === MORE.path && <MorePage onSignOut={onSignOut} />}
+      {isAdmin && <AdminRoutes />}
+    </>
   )
 }

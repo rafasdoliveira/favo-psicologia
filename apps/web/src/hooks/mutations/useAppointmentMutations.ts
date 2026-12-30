@@ -1,13 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { Appointment, AppointmentChanged, AppointmentChangeInput, AppointmentInput, ChangeScope, FeeChangeData } from '@favo/shared'
-import { appointmentKeys } from '@/hooks/queryKeys'
+import { appointmentKeys, patientKeys } from '@/hooks/queryKeys'
 import { ApiRequestError, appointmentsApi } from '@/lib/api'
 
 export function useCreateAppointments() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: AppointmentInput) => appointmentsApi.create(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: appointmentKeys.all }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: patientKeys.details() })
+      return queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
+    },
   })
 }
 
@@ -18,6 +21,8 @@ function useSaveAppointment<T>(id: string, save: (value: T) => Promise<Appointme
     mutationFn: save,
     onSuccess: ({ appointment }) => {
       queryClient.setQueryData(appointmentKeys.detail(id), appointment)
+      // The page of the patient has the first and the next sessions (SPEC-022, AC-30)
+      void queryClient.invalidateQueries({ queryKey: patientKeys.details() })
       return queryClient.invalidateQueries({ queryKey: appointmentKeys.all, predicate: (query) => query.queryKey[2] !== id })
     },
     onError: (error) => {

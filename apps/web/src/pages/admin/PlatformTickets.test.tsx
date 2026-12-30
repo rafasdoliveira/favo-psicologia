@@ -134,10 +134,10 @@ describe('support tickets of the platform', () => {
       const { user } = open('/admin/tickets?status=answered')
 
       // Act
-      await user.click(await screen.findByRole('button', { name: 'Próxima' }))
+      await user.click(await screen.findByRole('button', { name: 'Próxima página' }))
 
       // Assert
-      expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+      expect(await screen.findByText('2 de 2')).toBeInTheDocument()
       expect(path()).toBe('/admin/tickets?status=answered&page=2')
       expect(platformTicketsApi.list).toHaveBeenLastCalledWith({ status: 'answered', page: 2, size: 10 })
     })
@@ -150,7 +150,7 @@ describe('support tickets of the platform', () => {
       open('/admin/tickets?page=9')
 
       // Assert
-      expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+      expect(await screen.findByText('2 de 2')).toBeInTheDocument()
       expect(path()).toBe('/admin/tickets?page=2')
     })
 
@@ -158,13 +158,13 @@ describe('support tickets of the platform', () => {
       // Arrange
       vi.mocked(platformTicketsApi.list).mockImplementation(async ({ page }) => adminTicketList([adminTicket('t1')], { total: 11, page }))
       const { user } = open('/admin/tickets?page=2')
-      await screen.findByText('Página 2 de 2')
+      await screen.findByText('2 de 2')
 
       // Act
       await user.click(button('Fechados'))
 
       // Assert
-      expect(await screen.findByText('Página 1 de 2')).toBeInTheDocument()
+      expect(await screen.findByText('1 de 2')).toBeInTheDocument()
       expect(path()).toBe('/admin/tickets?status=closed')
     })
 

@@ -12,6 +12,7 @@ import { appointment } from '@/pages/schedule/fixtures'
 import { FAILURES, OFFLINE } from '@/pages/schedule/test-support'
 import { renderAt } from '@/test/render'
 import { findToast } from '@/test/toast'
+import { wideScreen } from '@/test/wide-screen'
 import { incomplete, NOT_STARTED, progressNote, progressNoteList } from './fixtures'
 import { choose } from '@/test/choose'
 
@@ -212,7 +213,7 @@ describe('progress notes', () => {
     })
 
     it.each([
-      ['page', '/patients/p2', 'Evoluções'],
+      ['page', '/patients/p2', 'Últimas evoluções'],
       ['form', '/patients/p2/notes/new', null],
     ])('AC-6 · without an anamnesis, the %s leads to it first', async (_, address, region) => {
       // Arrange
@@ -224,8 +225,7 @@ describe('progress notes', () => {
       // Assert
       const message = await screen.findByText(PROGRESS_NOTE_MESSAGES.anamnesisFirst)
       const scope = within(region ? screen.getByRole('region', { name: region }) : message.parentElement!.parentElement!)
-      expect(scope.getByRole('link', { name: 'Preencher anamnese' })).toHaveAttribute('href', '/patients/p2/anamnesis')
-      expect(screen.queryByRole('link', { name: 'Escrever evolução' })).not.toBeInTheDocument()
+      expect(scope.getByRole('link', { name: 'Preencher anamnese' })).toHaveAttribute('href', '/patients/p2/anamnesis?model=choose')
       expect(screen.queryByLabelText('Evolução')).not.toBeInTheDocument()
     })
 
@@ -341,12 +341,12 @@ describe('progress notes', () => {
       type('Evolução', TEXT)
 
       // Act
-      await user.click(screen.getByRole('link', { name: 'Voltar para o paciente' }))
+      await user.click(screen.getByRole('link', { name: 'Lucas Lima' }))
 
       // Assert
       const dialog = screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })
       expect(dialog).toHaveAccessibleDescription('O texto digitado será perdido.')
-      expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['Continuar escrevendo', 'Sair sem salvar'])
+      expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['Sair sem salvar', 'Continuar escrevendo'])
       expect(path()).toBe('/patients/p2/notes/new')
     })
 
@@ -357,7 +357,7 @@ describe('progress notes', () => {
       // Arrange
       const { user } = await openForm()
       type('Evolução', TEXT)
-      await user.click(screen.getByRole('link', { name: 'Voltar para o paciente' }))
+      await user.click(screen.getByRole('link', { name: 'Lucas Lima' }))
 
       // Act
       await user.click(screen.getByRole('button', { name: choice }))
@@ -390,7 +390,7 @@ describe('progress notes', () => {
       const { user } = await openForm()
       type('Evolução', TEXT)
       await user.click(save())
-      await user.click(screen.getByRole('link', { name: 'Voltar para o paciente' }))
+      await user.click(screen.getByRole('link', { name: 'Lucas Lima' }))
       await user.click(screen.getByRole('button', { name: 'Sair sem salvar' }))
       await waitFor(() => expect(path()).toBe('/patients/p2'))
 
@@ -435,9 +435,9 @@ describe('progress notes', () => {
       // Assert
       const [december, november] = await screen.findAllByRole('region', { name: /de 2026$/ })
       expect(december).toHaveAccessibleName('dezembro de 2026')
-      expect(within(december).getAllByRole('heading', { level: 3 }).map((item) => item.textContent)).toEqual(['09/12/2026, 14:00', '02/12/2026, 14:00'])
+      expect(within(december).getAllByRole('heading', { level: 4 }).map((item) => item.textContent)).toEqual(['09/12/2026, 14:00', '02/12/2026, 14:00'])
       expect(november).toHaveAccessibleName('novembro de 2026')
-      expect(within(november).getByRole('heading', { level: 3 })).toHaveTextContent('25/11/2026, 14:00')
+      expect(within(november).getByRole('heading', { level: 4 })).toHaveTextContent('25/11/2026, 14:00')
       expect(within(within(december).getAllByRole('article')[0]).getByText('quarta-feira')).toBeInTheDocument()
     })
 
@@ -451,7 +451,7 @@ describe('progress notes', () => {
       // Assert
       const [month] = await screen.findAllByRole('region', { name: /de 2026$/ })
       expect(month).toHaveAccessibleName('novembro de 2026')
-      expect(within(month).getByRole('heading', { level: 3 })).toHaveTextContent('30/11/2026, 22:30')
+      expect(within(month).getByRole('heading', { level: 4 })).toHaveTextContent('30/11/2026, 22:30')
     })
 
     it('#94 · the summary shows how many notes there are and the first and last sessions, without any text', async () => {
@@ -468,11 +468,27 @@ describe('progress notes', () => {
       const summary = await screen.findByRole('list', { name: 'Resumo das evoluções' })
       await waitFor(() => expect(within(summary).getByText('03/03/2026')).toBeInTheDocument())
       expect(within(summary).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-        'Evoluções23',
-        'Primeira sessão03/03/2026',
-        'Última sessão16/12/2026',
+        'Evoluções23em 10 meses',
+        'Primeira sessão03/03/2026terça-feira',
+        'Última sessão16/12/2026quarta-feira',
       ])
       expect(progressNotesApi.list).toHaveBeenCalledWith('p2', { page: 23, size: 1 })
+    })
+
+    it('SPEC-022 AC-23 · a last session of today says so', async () => {
+      // Arrange
+      vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList([progressNote(15)]))
+
+      // Act
+      open('/patients/p2/notes')
+
+      // Assert
+      const summary = await screen.findByRole('list', { name: 'Resumo das evoluções' })
+      expect(within(summary).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'Evoluções1em 1 mês',
+        'Primeira sessão15/12/2026hoje',
+        'Última sessão15/12/2026hoje',
+      ])
     })
 
     it('AC-14 · shows 10 and goes to the next ones', async () => {
@@ -481,15 +497,15 @@ describe('progress notes', () => {
         progressNoteList([progressNote(page === 1 ? 9 : 2)], { total: 11, page }),
       )
       const { user } = open('/patients/p2/notes')
-      await screen.findByText('Página 1 de 2')
+      await screen.findByText('1 de 2')
 
       // Act
-      await user.click(screen.getByRole('button', { name: 'Próxima' }))
+      await user.click(screen.getByRole('button', { name: 'Próxima página' }))
 
       // Assert
       expect(await screen.findByText('Sessão do dia 2.')).toBeInTheDocument()
       expect(path()).toBe('/patients/p2/notes?page=2')
-      expect(screen.getByRole('button', { name: 'Anterior' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Página anterior' })).toBeEnabled()
       // The summary asks for its own pages, of one note each
       expect(progressNotesApi.list).toHaveBeenCalledWith('p2', { page: 2, size: 10 })
     })
@@ -516,34 +532,45 @@ describe('progress notes', () => {
       expect(await screen.findByText('Nenhuma evolução ainda.')).toBeInTheDocument()
     })
 
-    it.each([
-      [progressNoteList([progressNote(16)], { total: 3 }), '3 evoluções · última em 16/12/2026'],
-      [progressNoteList(), 'Nenhuma evolução ainda.'],
-    ])('AC-16 · the page of the patient sums them up (%#)', async (list, text) => {
+    it('SPEC-022 AC-16 · the page of the patient has the latest notes and the way to all of them', async () => {
       // Arrange
-      vi.spyOn(progressNotesApi, 'list').mockResolvedValue(list)
+      vi.spyOn(progressNotesApi, 'list').mockResolvedValue(
+        progressNoteList([progressNote(15), progressNote(9), progressNote(2, { sessionAt: '2025-12-28T17:00:00.000Z' })], { total: 23 }),
+      )
 
       // Act
       open('/patients/p2')
 
       // Assert
-      const section = within(await screen.findByRole('region', { name: 'Evoluções' }))
-      expect(await section.findByText(text)).toBeInTheDocument()
-      expect(section.getByRole('link', { name: 'Ver evoluções' })).toHaveAttribute('href', '/patients/p2/notes')
-      expect(section.getByRole('link', { name: 'Escrever evolução' })).toHaveAttribute('href', '/patients/p2/notes/new')
+      const section = within(await screen.findByRole('region', { name: 'Últimas evoluções' }))
+      const days = await section.findAllByRole('heading', { level: 3 })
+      expect(days.map((day) => day.textContent)).toEqual(['Hoje, 15 de dezembro', '9 de dezembro', '28 de dezembro de 2025'])
+      expect(section.getByText('Sessão do dia 9.')).toHaveClass('line-clamp-3')
+      expect(section.getByRole('link', { name: 'Ver todas as evoluções' })).toHaveAttribute('href', '/patients/p2/notes')
+      expect(progressNotesApi.list).toHaveBeenCalledWith('p2', { page: 1, size: 3 })
+    })
+
+    it('SPEC-022 AC-17 · without notes, the page of the patient says so', async () => {
+      // Act
+      open('/patients/p2')
+
+      // Assert
+      const section = within(await screen.findByRole('region', { name: 'Últimas evoluções' }))
+      expect(await section.findByText('Nenhuma evolução ainda.')).toBeInTheDocument()
     })
   })
 
   describe('errors and access', () => {
     it('#144 · another size that does not load puts the focus on the title, also when trying again', async () => {
       // Arrange
+      wideScreen()
       let failing = false
       vi.mocked(progressNotesApi.list).mockImplementation(async (_, query) => {
         if (failing) throw OFFLINE
         return progressNoteList([progressNote(1)], { total: 45, page: query.page, size: query.size })
       })
       const { user } = open('/patients/p2/notes')
-      await screen.findByText('1–10 de 45')
+      await screen.findByText('1 a 10 de 45')
       failing = true
       await choose(user, 'Itens por página', '20')
       const retry = await screen.findByRole('button', { name: 'Tentar novamente' }, { timeout: 4000 })
@@ -555,7 +582,7 @@ describe('progress notes', () => {
       await user.click(retry)
 
       // Assert
-      expect(await screen.findByText('1–20 de 45')).toBeInTheDocument()
+      expect(await screen.findByText('1 a 20 de 45')).toBeInTheDocument()
       expect(title).toHaveFocus()
     })
 
@@ -603,7 +630,6 @@ describe('progress notes', () => {
 
       // Assert
       expect(await screen.findByText(PROGRESS_NOTE_MESSAGES.notYours)).toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: 'Escrever evolução' })).not.toBeInTheDocument()
       expect(screen.queryByLabelText('Evolução')).not.toBeInTheDocument()
     })
 

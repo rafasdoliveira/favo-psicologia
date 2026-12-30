@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from 'react'
+import { createContext, useContext, useEffect, useId } from 'react'
 
 /** What the question says, in the words of the page that would lose something. */
 export interface LeaveTexts {
@@ -9,8 +9,8 @@ export interface LeaveTexts {
 }
 
 interface UnsavedChanges {
-  /** Null when there is nothing to lose. */
-  setUnsaved: (texts: LeaveTexts | null) => void
+  /** By who would lose it, since a drawer opens over a page with its own; null when there is nothing to lose. */
+  setUnsaved: (owner: string, texts: LeaveTexts | null) => void
   /** Runs `go`, asking first when there is something to lose. */
   leave: (go: () => void) => void
 }
@@ -26,8 +26,9 @@ export function useLeave() {
 /** While `unsaved`, leaving the page asks for confirmation. `texts` is a constant of the page. */
 export function useUnsavedChanges(unsaved: boolean, texts: LeaveTexts) {
   const { setUnsaved } = useContext(UnsavedChangesContext)
+  const owner = useId()
   useEffect(() => {
-    setUnsaved(unsaved ? texts : null)
-    return () => setUnsaved(null)
-  }, [unsaved, texts, setUnsaved])
+    setUnsaved(owner, unsaved ? texts : null)
+    return () => setUnsaved(owner, null)
+  }, [owner, unsaved, texts, setUnsaved])
 }

@@ -48,8 +48,8 @@ describe('AccountsPage', () => {
     await screen.findByText('Ana Souza')
     // SPEC-017 (AC-12) added the counts and the last access to each account
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Bia Limabia.lima@exemplo.comCriada em16/12/2026SituaçãoDesativadaPacientes12Atendimentos no mês30Último acesso31/12/2026Reativar',
-      'Ana Souzaana.souza@exemplo.comCriada em16/12/2026SituaçãoAtivaPacientes12Atendimentos no mês30Último acesso31/12/2026Desativar',
+      'Bia Limabia.lima@exemplo.comCriada em: 16/12/2026DesativadaPacientes: 12Atend. no mês: 30Último acesso: 31/12/2026Reativar',
+      'Ana Souzaana.souza@exemplo.comCriada em: 16/12/2026AtivaPacientes: 12Atend. no mês: 30Último acesso: 31/12/2026Desativar',
     ])
   })
 
@@ -59,10 +59,10 @@ describe('AccountsPage', () => {
     const { user } = open()
 
     // Act
-    await user.click(await screen.findByRole('button', { name: 'Próxima' }))
+    await user.click(await screen.findByRole('button', { name: 'Próxima página' }))
 
     // Assert
-    expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+    expect(await screen.findByText('2 de 2')).toBeInTheDocument()
     expect(screen.getByTestId('path')).toHaveTextContent('/admin/accounts?page=2')
     // SPEC-017 (AC-8): the filters go with the page
     expect(platformAccountsApi.list).toHaveBeenLastCalledWith({ search: '', page: 2, size: 10 })
@@ -76,10 +76,10 @@ describe('AccountsPage', () => {
     await findToast('Conta reativada.')
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Próxima' }))
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
 
     // Assert
-    expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+    expect(await screen.findByText('2 de 2')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByText('Conta reativada.')).not.toBeInTheDocument())
   })
 
@@ -92,7 +92,7 @@ describe('AccountsPage', () => {
     const { user } = open()
 
     // Act
-    await user.click(await screen.findByRole('button', { name: 'Próxima' }))
+    await user.click(await screen.findByRole('button', { name: 'Próxima página' }))
 
     // Assert
     const retry = await screen.findByRole('button', { name: 'Tentar novamente' })
@@ -109,7 +109,7 @@ describe('AccountsPage', () => {
     open('/admin/accounts?page=9')
 
     // Assert
-    expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+    expect(await screen.findByText('2 de 2')).toBeInTheDocument()
   })
 
   it('AC-6 · without accounts, says so', async () => {
@@ -132,12 +132,12 @@ describe('AccountsPage', () => {
     expect(platformAccountsApi.setActive).not.toHaveBeenCalled()
   })
 
-  it('AC-7 · "Cancelar" leaves the account active', async () => {
+  it('AC-7 · "Voltar" leaves the account active', async () => {
     // Arrange
     const { user, dialog } = await askToDeactivate()
 
     // Act
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Voltar' }))
 
     // Assert
     expect(platformAccountsApi.setActive).not.toHaveBeenCalled()
@@ -149,7 +149,7 @@ describe('AccountsPage', () => {
     const { user, dialog } = await askToDeactivate()
 
     // Act
-    await user.click(within(dialog).getByRole('button', { name: 'Desativar' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Desativar conta' }))
 
     // Assert
     expect(await findToast('Conta desativada.')).toBeInTheDocument()
@@ -162,7 +162,7 @@ describe('AccountsPage', () => {
     const { user, dialog } = await askToDeactivate()
 
     // Act
-    await user.click(within(dialog).getByRole('button', { name: 'Desativar' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Desativar conta' }))
 
     // Assert
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Contas' })).toHaveFocus())
@@ -174,7 +174,7 @@ describe('AccountsPage', () => {
     const { user, dialog } = await askToDeactivate()
 
     // Act
-    await user.click(within(dialog).getByRole('button', { name: 'Desativar' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Desativar conta' }))
 
     // Assert
     await screen.findByRole('alert')
@@ -186,7 +186,7 @@ describe('AccountsPage', () => {
     const { user, dialog } = await askToDeactivate()
 
     // Act
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Voltar' }))
 
     // Assert
     await waitFor(() => expect(screen.getByRole('button', { name: 'Desativar Ana Souza' })).toHaveFocus())
@@ -201,7 +201,7 @@ describe('AccountsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Desativar Ana Souza' }))
 
     // Act
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Desativar' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Desativar conta' }))
 
     // Assert
     expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
@@ -240,7 +240,7 @@ describe('AccountsPage', () => {
     const { user, dialog } = await askToDeactivate()
 
     // Act
-    await user.click(within(dialog).getByRole('button', { name: 'Desativar' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Desativar conta' }))
 
     // Assert
     expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
@@ -259,13 +259,13 @@ describe('AccountsPage', () => {
     )
     const { user } = open()
     await user.click(await screen.findByRole('button', { name: 'Reativar Bia Lima' }))
-    await user.click(screen.getByRole('button', { name: 'Próxima' }))
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
 
     // Act
     await act(async () => finishChange({ ...BIA, active: true }))
 
     // Assert
-    expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+    expect(await screen.findByText('2 de 2')).toBeInTheDocument()
   })
 
   it('AC-16 · without a connection, reactivating fails at once', async () => {
@@ -314,15 +314,13 @@ describe('AccountsPage', () => {
       const columns = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
       expect(columns.filter((title) => ['Conta', 'E-mail', 'Criada em', 'Situação', 'Último acesso', 'Ação'].includes(title!))).toEqual([
         'Conta',
-        'E-mail',
         'Criada em',
         'Situação',
         'Último acesso',
         'Ação',
       ])
-      expect(await firstRow('Conta', 'E-mail', 'Criada em', 'Situação', 'Ação')).toEqual([
-        'Bia Lima',
-        'bia.lima@exemplo.com',
+      expect(await firstRow('Conta', 'Criada em', 'Situação', 'Ação')).toEqual([
+        'Bia Limabia.lima@exemplo.com',
         '16/12/2026',
         'Desativada',
         'Reativar',
@@ -339,8 +337,8 @@ describe('AccountsPage', () => {
       // Assert
       const table = await screen.findByRole('table', { name: 'Contas' })
       const columns = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
-      expect(columns.slice(columns.indexOf('Situação') + 1, columns.indexOf('Situação') + 3)).toEqual(['Pacientes', 'Atendimentos no mês'])
-      expect(await firstRow('Pacientes', 'Atendimentos no mês')).toEqual(['12', '30'])
+      expect(columns.slice(columns.indexOf('Situação') + 1, columns.indexOf('Situação') + 3)).toEqual(['Pacientes', 'Atend. no mês'])
+      expect(await firstRow('Pacientes', 'Atend. no mês')).toEqual(['12', '30'])
     })
 
     it('AC-3 · a last access at 23:30 of 31/12 in Brasília shows 31/12, though already 2027 in UTC', async () => {
@@ -481,20 +479,20 @@ describe('AccountsPage', () => {
       // Assert
       const table = await screen.findByRole('table', { name: 'Contas' })
       expect(table).toBeInTheDocument()
-      expect(await firstRow('E-mail')).toEqual(['Sem e-mail'])
+      expect(await firstRow('Conta')).toEqual([expect.stringMatching(/Sem e-mail$/)])
     })
 
     it('AC-10 · a change of filter goes back to the first page', async () => {
       // Arrange
       vi.mocked(platformAccountsApi.list).mockImplementation(async ({ page }) => accountList([ANA], { total: 21, page }))
       const { user } = open('/admin/accounts?page=2')
-      await screen.findByText('Página 2 de 3')
+      await screen.findByText('2 de 3')
 
       // Act
       await choose(user, 'Situação', 'Ativas')
 
       // Assert
-      expect(await screen.findByText('Página 1 de 3')).toBeInTheDocument()
+      expect(await screen.findByText('1 de 3')).toBeInTheDocument()
       expect(screen.getByTestId('path')).toHaveTextContent('/admin/accounts?status=active')
     })
 
@@ -599,20 +597,14 @@ describe('AccountsPage', () => {
       expect(platformAccountsApi.list).not.toHaveBeenCalled()
     })
 
-    it('AC-12 · below 1024 px, each account is a card with the data in the order of the columns', async () => {
+    it('AC-12 · below 1024 px, each account is a row with the data in the order of the columns', async () => {
       // Act
       open()
 
       // Assert
       await screen.findByText('Ana Souza')
       expect(screen.queryByRole('table')).not.toBeInTheDocument()
-      expect(within(row('Ana Souza')).getAllByRole('term').map((term) => term.textContent)).toEqual([
-        'Criada em',
-        'Situação',
-        'Pacientes',
-        'Atendimentos no mês',
-        'Último acesso',
-      ])
+      expect(row('Ana Souza')).toHaveTextContent(/Criada em: .*Ativa.*Pacientes: .*Atend\. no mês: .*Último acesso: /)
     })
 
     it('AC-13 · a deactivated account stays in place under "Ativas", with its counts', async () => {
@@ -626,14 +618,13 @@ describe('AccountsPage', () => {
       await user.click(await screen.findByRole('button', { name: 'Desativar Ana Souza' }))
 
       // Act
-      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Desativar' }))
+      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Desativar conta' }))
 
       // Assert
       await findToast('Conta desativada.')
       const line = screen.getByRole('row', { name: /Ana Souza/ })
       expect(cellsOf(line)).toEqual([
-        'Ana Souza',
-        'ana.souza@exemplo.com',
+        'Ana Souzaana.souza@exemplo.com',
         '16/12/2026',
         'Desativada',
         '12',

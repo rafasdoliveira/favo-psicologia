@@ -1,9 +1,10 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ListPosition } from '@/lib/page-param'
 import { Pagination } from './Pagination'
 import { choose } from '@/test/choose'
+import { wideScreen } from '@/test/wide-screen'
 
 function renderPagination({ total, loading = false, ...position }: { total: number; loading?: boolean } & ListPosition) {
   const onPage = vi.fn<(page: number) => void>()
@@ -14,12 +15,17 @@ function renderPagination({ total, loading = false, ...position }: { total: numb
 }
 
 describe('Pagination', () => {
+  beforeEach(wideScreen)
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('#125 · tells which items of the total are on the screen', () => {
     // Act
     renderPagination({ total: 57, page: 2, size: 10 })
 
     // Assert
-    expect(screen.getByText('11–20 de 57')).toBeInTheDocument()
+    expect(screen.getByText('11 a 20 de 57')).toBeInTheDocument()
   })
 
   it('#125 · shows the first, the last and the pages around the current one, which is marked', () => {
@@ -54,13 +60,37 @@ describe('Pagination', () => {
     expect(onPage).toHaveBeenCalledWith(3)
   })
 
-  it('#125 · "Anterior" is off on the first page and "Próxima" on the last', () => {
+  it('#125 · SPEC-022 AC-10 · the arrow back is off on the first page', () => {
     // Act
     renderPagination({ total: 15, page: 1, size: 10 })
 
     // Assert
-    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Próxima' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Página anterior' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Próxima página' })).toBeEnabled()
+  })
+
+  it('SPEC-022 AC-12 · the arrow forward is off on the last page', () => {
+    // Act
+    renderPagination({ total: 15, page: 2, size: 10 })
+
+    // Assert
+    expect(screen.getByRole('button', { name: 'Página anterior' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Próxima página' })).toBeDisabled()
+  })
+
+  it('SPEC-022 AC-11 · on the phone, says the page between the arrows, without the numbers nor the size', () => {
+    // Arrange
+    vi.unstubAllGlobals()
+
+    // Act
+    renderPagination({ total: 24, page: 1, size: 10 })
+
+    // Assert
+    expect(screen.getByRole('status')).toHaveTextContent('1 a 10 de 24')
+    const pages = screen.getByRole('navigation', { name: 'Páginas' })
+    expect(pages).toHaveTextContent('1 de 3')
+    expect(within(pages).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Página anterior', 'Próxima página'])
+    expect(screen.queryByLabelText('Itens por página')).not.toBeInTheDocument()
   })
 
   it('#125 · changes the number of items per page among 10, 20 and 50', async () => {
@@ -91,7 +121,7 @@ describe('Pagination', () => {
 
     // Assert
     expect(screen.getByLabelText('Itens por página')).toHaveTextContent('20')
-    expect(screen.queryByRole('button', { name: 'Próxima' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Próxima página' })).not.toBeInTheDocument()
   })
 
   it('#125 · shows nothing when the list fits in the smallest page', () => {

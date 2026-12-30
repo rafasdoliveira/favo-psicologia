@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
 import { ADULT_AGE, formatCpf, formatPhone } from '@favo/shared'
 import type { Patient } from '@favo/shared'
+import { useDrawerLink } from '@/hooks/useDrawerRoute'
 import { formatDate, years } from '@/pages/patients/format'
 
 /** What the anamnesis takes from the patient's record instead of asking again (SPEC-009, AC-2). */
 export function PatientIdentification({ patient, editable = false }: Readonly<{ patient: Patient; editable?: boolean }>) {
+  const edit = useDrawerLink(`/patients/${patient.id}/edit`)
   const guardians = patient.guardians.map(({ name, relationship, phone }) => `${name} · ${relationship} · ${formatPhone(phone)}`)
   const showGuardians = guardians.length > 0 || patient.age < ADULT_AGE
   const items = [
@@ -25,7 +27,7 @@ export function PatientIdentification({ patient, editable = false }: Readonly<{ 
         ))}
       </dl>
       {editable && (
-        <Link to={`/patients/${patient.id}/edit`} className="text-link hover:underline">
+        <Link {...edit} className="text-link hover:underline">
           Editar dados do paciente
         </Link>
       )}

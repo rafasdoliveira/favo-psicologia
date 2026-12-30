@@ -14,8 +14,13 @@ import { cn } from '@/lib/utils'
 interface ColumnLook {
   /** Numbers go to the right, with digits of the same width. */
   align?: 'right'
-  /** On the card, the title and the line under it; the other columns are its label and value pairs. The title names the row. */
-  card?: 'title' | 'subtitle'
+  /**
+   * On the phone, where each item is a row without columns (SPEC-022, AC-13): the title, which names the row in the table too;
+   * a value that explains itself, under the title or beside it. The others go under it with their label, as "Pacientes: 24".
+   */
+  card?: 'title' | 'plain' | 'beside'
+  /** Of only one of the two looks. */
+  only?: 'table' | 'phone'
   /** Of the cells in the table. */
   className?: string
   /** Of the title of the column. */
@@ -71,7 +76,7 @@ interface DataTableProps<Item extends object> {
 const NONE: never[] = []
 const ignorePage = () => {}
 
-/** A list in one surface: the filters, a table from 1024 px or a card per item below, and the pages (ADR-028). */
+/** A list in one surface: the filters, a table from 1024 px or a row per item below, and the pages (ADR-028). */
 export function DataTable<Item extends object>(props: Readonly<DataTableProps<Item>>) {
   const { label, columns, items, idOf, query, empty, noMatch, filters, foot, paging } = props
   const wide = useWideScreen()
@@ -86,11 +91,11 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
   const rows = table.getRowModel().rows
   const hasRows = rows.length > 0 && !turn.pastTheEnd
   const isEmpty = items?.length === 0 && !turn.pastTheEnd
-  const View = wide || props.alwaysTable ? TableView : CardsView
+  const View = wide || props.alwaysTable ? TableView : RowsView
 
   return (
-    <div ref={turn.root} className="overflow-hidden rounded-xl border border-line bg-surface">
-      {filters && <div className="border-b border-line p-4">{filters}</div>}
+    <div ref={turn.root}>
+      {filters && <div className="pb-5 lg:pb-6">{filters}</div>}
       {/* Always there, so the focus of who opened a page that then failed stays in the list. */}
       <section
         ref={turn.items}
@@ -100,7 +105,7 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
         className="scroll-mt-4 focus:outline-none"
       >
         {query.isError && (
-          <div className="p-4">
+          <div className="border-t border-line py-4">
             <LoadFailure onRetry={retry} />
           </div>
         )}
@@ -108,8 +113,8 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
             read whole, not only the digit that changed */}
         <div aria-live="polite" aria-atomic="true">
           {/* A page past the end is giving place to the last one */}
-          {(query.isPending || turn.pastTheEnd) && <p className="p-4 text-sm text-muted">Carregando...</p>}
-          {isEmpty && (noMatch ? <p className="px-4 pt-4 text-sm text-muted">{noMatch.message}</p> : <div className="p-4 text-sm text-muted">{empty}</div>)}
+          {(query.isPending || turn.pastTheEnd) && <p className="border-t border-line py-4 text-sm text-muted">Carregando...</p>}
+          {isEmpty && (noMatch ? <p className="break-words border-t border-line pt-4 text-base text-muted">{noMatch.message}</p> : <div className="border-t border-line py-4 text-base text-muted">{empty}</div>)}
           {/* The key makes other items with the same count a new text to read */}
           {hasRows && paging?.list && (
             <p key={rows.map((row) => row.id).join()} className="sr-only">
@@ -118,7 +123,7 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
           )}
         </div>
         {isEmpty && noMatch && (
-          <div className="p-4 pt-3">
+          <div className="pt-3">
             <Button variant="outline" onClick={noMatch.onClear}>
               {noMatch.clearLabel ?? 'Limpar filtros'}
             </Button>
@@ -132,10 +137,10 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
           </div>
         )}
       </section>
-      {hasRows && foot && <div className="border-t border-line px-4 py-2 text-xs text-muted">{foot}</div>}
+      {hasRows && foot && <div className="border-t border-line pt-3 text-sm text-muted">{foot}</div>}
       {hasRows && paging?.list && (
         <Pagination
-          className="border-t border-line px-4 py-3"
+          className="border-t border-line pt-5"
           total={paging.list.total}
           position={paging.position}
           loading={paging.loading}
@@ -161,12 +166,12 @@ interface ViewProps<Item extends object> extends Pick<DataTableProps<Item>, 'lab
 }
 
 function TableView<Item extends object>({ label, table, rows, linkTo, linkName, action }: Readonly<ViewProps<Item>>) {
-  const titleLook = 'whitespace-nowrap px-4 py-2 text-left font-medium'
+  const titleLook = 'whitespace-nowrap py-3 pr-6 text-left font-medium last:pr-0'
   return (
-    <table aria-label={label} className="w-full text-sm">
-      <thead className="bg-canvas text-xs font-medium text-muted">
+    <table aria-label={label} className="w-full text-base">
+      <thead className="border-b border-line text-sm font-medium text-muted">
         <tr>
-          {table.getFlatHeaders().map((header) => {
+          {table.getFlatHeaders().filter((header) => header.column.columnDef.meta?.only !== 'phone').map((header) => {
             const look = header.column.columnDef.meta
             return (
               <th key={header.id} scope="col" className={cn(titleLook, look?.align === 'right' && 'text-right', look?.titleClassName)}>
@@ -181,16 +186,16 @@ function TableView<Item extends object>({ label, table, rows, linkTo, linkName, 
           )}
         </tr>
       </thead>
-      <tbody className="divide-y divide-line">
+      <tbody className="divide-y divide-line border-b border-line">
         {rows.map((row) => {
           const to = linkTo?.(row.original)
           return (
             <tr key={row.id} className={cn(to && 'focus-within:bg-canvas hover:bg-canvas')}>
-              {row.getAllCells().map((cell) => {
+              {row.getAllCells().filter((cell) => cell.column.columnDef.meta?.only !== 'phone').map((cell) => {
                 const look = cell.column.columnDef.meta
                 if (look?.card === 'title') {
                   return (
-                    <th key={cell.id} scope="row" className={cn('relative break-words px-4 py-3 text-left font-medium text-ink', look.className)}>
+                    <th key={cell.id} scope="row" className={cn('relative break-words py-4 pr-6 text-left font-semibold text-ink last:pr-0', look.className)}>
                       <RowTitle to={to} name={linkName?.(row.original)}>
                         {content(cell)}
                       </RowTitle>
@@ -198,14 +203,14 @@ function TableView<Item extends object>({ label, table, rows, linkTo, linkName, 
                   )
                 }
                 return (
-                  <td key={cell.id} className={cn('relative px-4 py-3 text-body', look?.align === 'right' && 'text-right tabular-nums text-ink', look?.className)}>
+                  <td key={cell.id} className={cn('relative py-4 pr-6 text-body last:pr-0', look?.align === 'right' && 'text-right tabular-nums text-ink', look?.className)}>
                     {content(cell)}
                     {/* Until 2026 Safari ignored `relative` on a `<tr>`: a link over the row would cover the whole table and open another item */}
                     {to && <Link to={to} aria-hidden tabIndex={-1} className="absolute inset-0" />}
                   </td>
                 )
               })}
-              {action && <td className="px-4 py-2 text-right">{action.of(row.original)}</td>}
+              {action && <td className="py-2">{action.of(row.original)}</td>}
             </tr>
           )
         })}
@@ -214,43 +219,45 @@ function TableView<Item extends object>({ label, table, rows, linkTo, linkName, 
   )
 }
 
-/** The same data, in the order of the columns. */
-function CardsView<Item extends object>({ label, rows, linkTo, linkName, action }: Readonly<ViewProps<Item>>) {
+/** On the phone: what names the item first, and the other values under or beside it. */
+function RowsView<Item extends object>({ label, rows, linkTo, linkName, action }: Readonly<ViewProps<Item>>) {
   return (
-    <ul aria-label={label} className="divide-y divide-line">
+    <ul aria-label={label} className="divide-y divide-line border-y border-line">
       {rows.map((row) => {
-        const cells = row.getAllCells()
-        const title = cells.find((cell) => cell.column.columnDef.meta?.card === 'title')
-        const subtitle = cells.find((cell) => cell.column.columnDef.meta?.card === 'subtitle')
-        const details = cells.filter((cell) => !cell.column.columnDef.meta?.card)
+        const cells = row.getAllCells().filter((cell) => cell.column.columnDef.meta?.only !== 'table')
+        const at = (place?: ColumnLook['card']) => cells.filter((cell) => cell.column.columnDef.meta?.card === place)
+        const under = cells.filter((cell) => !['title', 'beside'].includes(cell.column.columnDef.meta?.card ?? ''))
+        const beside = at('beside')
         return (
-          <li key={row.id} className={cn('space-y-3 px-4 py-3 text-sm', linkTo && 'relative hover:bg-canvas')}>
-            <div className="min-w-0 space-y-1">
-              {title && (
-                <p className="break-words font-medium text-ink">
-                  <RowTitle to={linkTo?.(row.original)} name={linkName?.(row.original)}>
-                    {content(title)}
-                  </RowTitle>
-                </p>
-              )}
-              {subtitle && (
-                <p className="text-muted [overflow-wrap:anywhere]">
-                  {content(subtitle)}
-                </p>
+          <li key={row.id} className={cn('space-y-2 py-3 text-base', linkTo && 'relative hover:bg-canvas')}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                {at('title').map((cell) => (
+                  <p key={cell.id} className="break-words font-semibold text-ink">
+                    <RowTitle to={linkTo?.(row.original)} name={linkName?.(row.original)}>
+                      {content(cell)}
+                    </RowTitle>
+                  </p>
+                ))}
+                {under.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                    {under.map((cell) => (
+                      <div key={cell.id} className="min-w-0 tabular-nums [overflow-wrap:anywhere]">
+                        {cell.column.columnDef.meta?.card !== 'plain' && `${titleOf(cell.column.columnDef)}: `}
+                        {content(cell)}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {beside.length > 0 && (
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-sm text-body tabular-nums">
+                  {beside.map((cell) => (
+                    <div key={cell.id}>{content(cell)}</div>
+                  ))}
+                </div>
               )}
             </div>
-            {details.length > 0 && (
-              <dl className={cn('grid gap-x-4 gap-y-2', details.length > 1 && 'grid-cols-2 sm:grid-cols-3')}>
-                {details.map((cell) => (
-                  <div key={cell.id} className="min-w-0">
-                    <dt className="text-xs text-muted">{titleOf(cell.column.columnDef)}</dt>
-                    <dd className="break-words tabular-nums text-ink">
-                      {content(cell)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
             {action && <div className="relative w-fit">{action.of(row.original)}</div>}
           </li>
         )
@@ -259,7 +266,7 @@ function CardsView<Item extends object>({ label, rows, linkTo, linkName, action 
   )
 }
 
-/** Only a text, since the card uses it as a label; read the same way in both, so another kind is missed at any width. */
+/** Only a text, since the row of the phone uses it as a label; read the same way in both, so another kind is missed at any width. */
 function titleOf({ header }: { header?: unknown }) {
   return typeof header === 'string' ? header : null
 }
@@ -269,7 +276,7 @@ function content<Item extends object>(cell: Cell<Features, Item>) {
   return flexRender(cell.column.columnDef.cell, cell.getContext())
 }
 
-/** The link covers what is `relative` around it, the whole card or the first cell of the row, and the focus is drawn there. */
+/** The link covers what is `relative` around it, the whole row of the phone or the first cell of the table, and the focus is drawn there. */
 function RowTitle({ to, name, children }: Readonly<{ to?: string; name?: string; children: ReactNode }>) {
   if (!to) return children
   return (

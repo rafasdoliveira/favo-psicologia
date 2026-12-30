@@ -179,9 +179,6 @@ function CloseTicket({ typed, disabled, closing, onConfirm }: Readonly<CloseTick
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel asChild>
-            <Button variant="outline">Cancelar</Button>
-          </AlertDialogCancel>
           <AlertDialogAction asChild>
             <Button
               variant="destructive"
@@ -190,6 +187,9 @@ function CloseTicket({ typed, disabled, closing, onConfirm }: Readonly<CloseTick
               Fechar chamado
             </Button>
           </AlertDialogAction>
+          <AlertDialogCancel asChild>
+            <Button variant="outline">Cancelar</Button>
+          </AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { SignOutButton } from '@/components/SignOut'
 import { useAuth } from '@/contexts/AuthContext'
 import { FROM_START } from '@/hooks/useListMemory'
+import { initials } from '@/lib/initials'
 import { cn } from '@/lib/utils'
 
 export interface Place {
@@ -43,11 +44,6 @@ interface MenuProps {
 // The outline has a gap in the color of the menu, or it would not be seen around the open item, which is white
 const ON_BRAND_FOCUS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-on focus-visible:ring-offset-2 focus-visible:ring-offset-brand'
-
-function initials(name: string) {
-  const words = name.trim().split(/\s+/)
-  return (words[0].charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : '')).toUpperCase()
-}
 
 interface Waiting {
   count: number

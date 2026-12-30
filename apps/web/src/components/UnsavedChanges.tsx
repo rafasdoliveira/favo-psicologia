@@ -15,11 +15,17 @@ function linkOf(event: MouseEvent) {
 export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactNode }>) {
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
-  const [unsaved, setUnsaved] = useState<LeaveTexts | null>(null)
+  const [owners, setOwners] = useState<Record<string, LeaveTexts | null>>({})
+  const setUnsaved = useCallback(
+    (owner: string, texts: LeaveTexts | null) => setOwners((current) => ((current[owner] ?? null) === texts ? current : { ...current, [owner]: texts })),
+    [],
+  )
+  // The drawer, which comes last, speaks before the page behind it
+  const unsaved = Object.values(owners).reverse().find((texts) => texts !== null) ?? null
   const [leaving, setLeaving] = useState<{ go: () => void; texts: LeaveTexts } | null>(null)
 
   const leave = useCallback((go: () => void) => (unsaved ? setLeaving({ go, texts: unsaved }) : go()), [unsaved])
-  const value = useMemo(() => ({ setUnsaved, leave }), [leave])
+  const value = useMemo(() => ({ setUnsaved, leave }), [setUnsaved, leave])
 
   useEffect(() => {
     if (!unsaved) return

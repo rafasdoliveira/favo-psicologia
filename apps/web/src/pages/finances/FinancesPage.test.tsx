@@ -136,8 +136,9 @@ describe('FinancesPage', () => {
     renderFinances()
 
     // Assert
-    const values = (await cards()).map((card) => within(card).getAllByRole('definition').map((value) => value.textContent))
-    expect(values).toEqual([['Valor não informado', '—'], ['Sem cobrança', '—']])
+    const [withoutFee, withoutCharge] = await cards()
+    expect(withoutFee).toHaveTextContent(/Valor não informado—$/)
+    expect(withoutCharge).toHaveTextContent(/Sem cobrança—$/)
   })
 
   it('AC-8 · lists each appointment with date, time, patient, amount and situation, leading to its page', async () => {
@@ -298,12 +299,12 @@ describe('FinancesPage', () => {
     const { user } = renderFinances()
 
     // Act
-    await user.click(await screen.findByRole('button', { name: 'Próxima' }))
+    await user.click(await screen.findByRole('button', { name: 'Próxima página' }))
 
     // Assert
-    expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+    expect(await screen.findByText('2 de 2')).toBeInTheDocument()
     expect(billingApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, size: 10 }))
-    expect(screen.getByRole('button', { name: 'Próxima' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Próxima página' })).toBeDisabled()
     expect(total('Recebido')).toHaveTextContent('R$ 330,50')
     expect(vi.mocked(billingApi.summary).mock.calls.every(([filters]) => !('page' in filters))).toBe(true)
   })

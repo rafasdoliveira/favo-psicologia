@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { patientsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
+import { wideScreen } from '@/test/wide-screen'
 import { adultSummary, childSummary, page } from './fixtures'
 import { PatientsPage } from './PatientsPage'
 import { choose } from '@/test/choose'
@@ -27,11 +28,13 @@ function ListThatCloses() {
 
 describe('PatientsPage', () => {
   afterEach(() => {
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
   it('AC-4 · shows each patient with name, age and phone, linking to the record', async () => {
     // Arrange
+    wideScreen()
     vi.spyOn(patientsApi, 'list').mockResolvedValue(page([adultSummary]))
 
     // Act
@@ -39,22 +42,35 @@ describe('PatientsPage', () => {
 
     // Assert
     expect(await screen.findByRole('link', { name: /Maria Oliveira/ })).toHaveAttribute('href', '/patients/p1')
-    const item = screen.getByRole('listitem')
-    expect(item).toHaveTextContent('35 anos')
-    expect(item).toHaveTextContent('(11) 91234-5678')
+    const row = screen.getByRole('row', { name: /Maria Oliveira/ })
+    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['35 anos', '(11) 91234-5678'])
   })
 
   it('AC-4 · shows the first guardian of an underage patient without a phone', async () => {
     // Arrange
+    wideScreen()
     vi.spyOn(patientsApi, 'list').mockResolvedValue(page([childSummary]))
 
     // Act
     renderPage()
 
     // Assert
-    const item = await screen.findByRole('listitem')
-    expect(item).toHaveTextContent('Lucas Lima')
-    expect(item).toHaveTextContent('Responsável: Paula Lima · (11) 3456-7890')
+    expect(await screen.findByRole('row', { name: /Lucas Lima/ })).toHaveTextContent('Responsável: Paula Lima · (11) 3456-7890')
+  })
+
+  it.each([
+    [adultSummary, 'Maria Oliveira35 anos'],
+    [childSummary, 'Lucas Lima9 anos. Responsável: Paula Lima'],
+    [{ ...adultSummary, active: false }, 'Maria OliveiraInativo35 anos'],
+  ])('SPEC-022 AC-14 · on the phone, a row has the name and the age (%#)', async (patient, text) => {
+    // Arrange
+    vi.spyOn(patientsApi, 'list').mockResolvedValue(page([patient]))
+
+    // Act
+    renderPage()
+
+    // Assert
+    expect((await screen.findByRole('listitem')).textContent).toBe(text)
   })
 
   it('AC-5 · searches by the text typed', async () => {
@@ -246,7 +262,7 @@ describe('PatientsPage', () => {
     await screen.findByRole('link', { name: /Maria Oliveira/ })
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Próxima' }))
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
 
     // Assert
     expect(await screen.findByRole('link', { name: /Lucas Lima/ })).toBeInTheDocument()
@@ -264,7 +280,7 @@ describe('PatientsPage', () => {
     renderPage('/patients?status=all&page=2&size=20')
 
     // Assert
-    expect(await screen.findByText('21–40 de 45')).toBeInTheDocument()
+    expect(await screen.findByText('21 a 40 de 45')).toBeInTheDocument()
     expect(list).toHaveBeenLastCalledWith({ search: '', status: 'all', page: 2, size: 20 })
     expect(screen.getByLabelText('Mostrar inativos')).toBeChecked()
     expect(screen.getByTestId('path')).toHaveTextContent('/patients?status=all&page=2&size=20')
@@ -274,7 +290,7 @@ describe('PatientsPage', () => {
     // Arrange
     const list = vi.spyOn(patientsApi, 'list').mockImplementation(async (query) => page([adultSummary], 45, query.page, query.size))
     const { user } = renderPage('/patients?page=3&size=20')
-    await screen.findByText('41–45 de 45')
+    await screen.findByText('41 a 45 de 45')
 
     // Act
     await user.type(screen.getByLabelText('Buscar paciente'), 'maria')
@@ -287,13 +303,14 @@ describe('PatientsPage', () => {
 
   it('AC-18 · another size opens the first page and keeps the focus on the choice while it loads', async () => {
     // Arrange
+    wideScreen()
     const list = vi
       .spyOn(patientsApi, 'list')
       .mockImplementation((query) =>
         query.size === 10 ? Promise.resolve(page([adultSummary], 45, query.page, query.size)) : new Promise(() => {}),
       )
     const { user } = renderPage('/patients?page=2')
-    await screen.findByText('11–20 de 45')
+    await screen.findByText('11 a 20 de 45')
 
     // Act
     await choose(user, 'Itens por página', '20')
@@ -307,19 +324,20 @@ describe('PatientsPage', () => {
   })
 
   it.each([
-    ['page', 'Próxima'],
+    ['page', 'Próxima página'],
     ['size', '20'],
   ])('#144 · another %s that does not load keeps the focus in the list, also when trying again', async (_, choice) => {
     // Arrange
+    wideScreen()
     let failing = false
     vi.spyOn(patientsApi, 'list').mockImplementation(async (query) => {
       if (failing) throw new Error('network')
       return page([adultSummary], 45, query.page, query.size)
     })
     const { user } = renderPage()
-    await screen.findByText('1–10 de 45')
+    await screen.findByText('1 a 10 de 45')
     failing = true
-    if (choice === 'Próxima') await user.click(screen.getByRole('button', { name: choice }))
+    if (choice === 'Próxima página') await user.click(screen.getByRole('button', { name: choice }))
     else await choose(user, 'Itens por página', choice)
     const retry = await screen.findByRole('button', { name: 'Tentar novamente' }, { timeout: 4000 })
     const items = screen.getByRole('region', { name: 'Itens da lista' })

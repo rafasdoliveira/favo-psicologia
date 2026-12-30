@@ -7,10 +7,10 @@ import { ApiRequestError, patientsApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
 import { findToast } from '@/test/toast'
 import { child } from './fixtures'
-import { PatientFormPage } from './PatientFormPage'
+import { PatientDrawer } from './PatientDrawer'
 
 function renderNew() {
-  return renderAt('/patients/new', '/patients/new', <PatientFormPage />)
+  return renderAt('/patients/new', '/patients/new', <PatientDrawer />)
 }
 
 type User = ReturnType<typeof renderNew>['user']
@@ -34,7 +34,7 @@ function save(user: User) {
   return user.click(screen.getByRole('button', { name: 'Salvar' }))
 }
 
-describe('PatientFormPage', () => {
+describe('PatientDrawer', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-14T15:00:00Z'), shouldAdvanceTime: true })
   })
@@ -163,7 +163,7 @@ describe('PatientFormPage', () => {
     const first = screen.getByRole('group', { name: 'Responsável 1' })
 
     // Act
-    await user.click(within(first).getByRole('button', { name: 'Remover responsável' }))
+    await user.click(within(first).getByRole('button', { name: 'Remover responsável 1' }))
 
     // Assert
     const remaining = screen.getByRole('group', { name: 'Responsável 1' })
@@ -241,7 +241,7 @@ describe('PatientFormPage', () => {
   it('#64 · a failure to read the patient again keeps what is being typed', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
-    const { user, queryClient } = renderAt('/patients/p2/edit', '/patients/:id/edit', <PatientFormPage />)
+    const { user, queryClient } = renderAt('/patients/p2/edit', '/patients/:id/edit', <PatientDrawer />)
     await user.type(await screen.findByLabelText('Nome completo'), ' Souza')
     vi.mocked(patientsApi.get).mockRejectedValue(new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected }))
 
@@ -259,7 +259,7 @@ describe('PatientFormPage', () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
     const update = vi.spyOn(patientsApi, 'update').mockResolvedValue({ ...child, name: 'Lucas Lima Souza' })
-    const { user } = renderAt('/patients/p2/edit', '/patients/:id/edit', <PatientFormPage />)
+    const { user } = renderAt('/patients/p2/edit', '/patients/:id/edit', <PatientDrawer />)
     const name = await screen.findByDisplayValue('Lucas Lima')
     await user.clear(name)
     await user.type(name, 'Lucas Lima Souza')
@@ -270,7 +270,7 @@ describe('PatientFormPage', () => {
     // Assert
     expect(update).toHaveBeenCalledWith('p2', expect.objectContaining({ name: 'Lucas Lima Souza', guardians: expect.any(Array) }))
     expect(update.mock.calls[0][1].guardians).toHaveLength(2)
-    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/patients/p2'))
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/patients/p2/registration'))
     expect(await findToast(PATIENT_MESSAGES.updated)).toBeInTheDocument()
   })
 })
