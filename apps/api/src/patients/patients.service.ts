@@ -1,6 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import {
   ageOn,
+  AUTH_MESSAGES,
+  hasReminderRecipient,
   Patient as PatientResponse,
   PatientCreated,
   PatientData,
@@ -86,6 +88,7 @@ export class PatientsService {
         // Two edits at once would each delete the guardians and insert theirs: the row lock makes the second wait for the first
         const [stored] = await tx.$queryRaw<{ accepted: Date | null }[]>`
           SELECT reminders_accepted_at AS accepted FROM patients WHERE id = ${id}::uuid AND account_id = ${accountId}::uuid FOR UPDATE`
+        if (data.acceptsReminders === undefined && stored.accepted && !hasReminderRecipient(data)) throw noRecipient()
         // Accepting again keeps the first date; left out, the choice stays as it is (SPEC-031, AC-4)
         const reminders = data.acceptsReminders === undefined ? {} : { remindersAcceptedAt: data.acceptsReminders ? (stored.accepted ?? new Date()) : null }
         await tx.guardian.deleteMany({ where: { patientId: id, patient: { accountId } } })
@@ -182,6 +185,11 @@ function isoDate(date: Date) {
 
 function notFound() {
   return new NotFoundException({ message: PATIENT_MESSAGES.notFound })
+}
+
+/** The same answer as the form's, when what accepted before would be left without an e-mail (SPEC-031, AC-3). */
+function noRecipient() {
+  return new BadRequestException({ message: AUTH_MESSAGES.invalidData, fields: { acceptsReminders: PATIENT_MESSAGES.remindersEmail } })
 }
 
 function cpfTaken() {

@@ -17,9 +17,9 @@ export class RemindersService {
 
   /** The time and who with: nothing of the patient, since who has the link may be anybody (AC-13). */
   async read(token: string): Promise<ReminderLink> {
-    const { accountId, startsAt, answer, appointment } = await this.findCurrent(token)
+    const { accountId, answer, appointment } = await this.findCurrent(token)
     return {
-      start: startsAt.toISOString(),
+      start: appointment.startsAt.toISOString(),
       durationMinutes: appointment.durationMinutes,
       professionalName: await this.settings.professionalName(accountId),
       answer,
@@ -49,15 +49,16 @@ export class RemindersService {
       select: {
         id: true,
         startsAt: true,
-        appointment: { select: { startsAt: true, patient: { select: { name: true, socialName: true, birthDate: true } } } },
+        appointment: { select: { id: true, startsAt: true, patient: { select: { name: true, socialName: true, birthDate: true } } } },
       },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
     })
     return {
       reminders: reminders
-        .filter(({ startsAt, appointment }) => startsAt.getTime() === appointment.startsAt.getTime())
-        .map(({ id, startsAt, appointment: { patient } }) => ({
+        .filter(({ startsAt, appointment }) => startsAt?.getTime() === appointment.startsAt.getTime())
+        .map(({ id, appointment: { id: appointmentId, startsAt, patient } }) => ({
           id,
+          appointmentId,
           patientName: patient.socialName ?? patient.name,
           byGuardian: isMinor(patient, saoPauloParts(startsAt).date),
           start: startsAt.toISOString(),
@@ -79,7 +80,7 @@ export class RemindersService {
       include: { appointment: { select: { startsAt: true, status: true, durationMinutes: true } } },
     })
     const current =
-      reminder && reminder.appointment.status === 'scheduled' && reminder.appointment.startsAt.getTime() === reminder.startsAt.getTime() && reminder.startsAt > new Date()
+      reminder && reminder.appointment.status === 'scheduled' && reminder.appointment.startsAt.getTime() === reminder.startsAt?.getTime() && reminder.startsAt > new Date()
     if (!current) throw invalidLink()
     return reminder
   }

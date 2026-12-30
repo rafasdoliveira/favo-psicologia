@@ -1,7 +1,11 @@
-import { addDays, DEFAULT_SCHEDULE_SETTINGS, formatDateBr, PATIENT_MESSAGES, REMINDER_MESSAGES, saoPauloInstant, SESSION_MESSAGES, TOO_MANY_ATTEMPTS, todayInSaoPaulo } from '@favo/shared'
+import { addDays, AUTH_MESSAGES, DEFAULT_SCHEDULE_SETTINGS, formatDateBr, PATIENT_MESSAGES, REMINDER_MESSAGES, saoPauloInstant, SESSION_MESSAGES, TOO_MANY_ATTEMPTS, todayInSaoPaulo } from '@favo/shared'
 import { randomInt, randomUUID } from 'node:crypto'
 import request from 'supertest'
+import { ConfigService } from '@nestjs/config'
+import { ScheduleSettingsService } from '../src/appointments/schedule-settings.service'
 import { hashToken } from '../src/auth/tokens'
+import { MailQueue } from '../src/mail/mail-queue.service'
+import { MailRefused } from '../src/mail/mail.service'
 import { ReminderSender } from '../src/reminders/reminder-sender.service'
 import { bornYearsAgo, registerMinor, registerPatient } from './support/minors'
 import { platformAdmin } from './support/platform-admin'
@@ -44,7 +48,7 @@ describe('reminders', () => {
     return addDays(TODAY, randomInt(4_000, 26_000))
   }
 
-  const send = (day: string, time = '08:00') => t.app.get(ReminderSender).send(saoPauloInstant(day, time))
+  const send = (day: string, time = '08:00') => t.app.get(ReminderSender).send(() => saoPauloInstant(day, time))
   const settings = (owner: Psychologist, reminders: object = {}) =>
     owner.as('put', '/api/schedule-settings').send({ workingHours: [], reminders: { ...DEFAULT_SCHEDULE_SETTINGS.reminders, enabled: true, ...reminders } })
   const visit = (path: 'read' | 'answer' | 'stop', body: object, ip = fakeIp()) =>
@@ -124,6 +128,21 @@ describe('reminders', () => {
       // Assert
       expect(response.status).toBe(400)
       expect(response.body.fields).toEqual({ acceptsReminders: PATIENT_MESSAGES.remindersEmail })
+    })
+
+    it('AC-3 · refuses to take away the e-mail of who had accepted, even without sending the choice', async () => {
+      // Arrange
+      const owner = await psychologist()
+      const id = await registerPatient(owner, { email: fakeEmail(), acceptsReminders: true })
+      const { body: patient } = await owner.as('get', `/api/patients/${id}`)
+
+      // Act
+      const response = await owner.as('put', `/api/patients/${id}`).send({ ...patient, email: null })
+
+      // Assert
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({ message: AUTH_MESSAGES.invalidData, fields: { acceptsReminders: PATIENT_MESSAGES.remindersEmail } })
+      expect((await owner.as('get', `/api/patients/${id}`)).body).toEqual(patient)
     })
 
     it('AC-4 · a form saved without touching the choice does not accept again for who stopped', async () => {
@@ -269,6 +288,77 @@ describe('reminders', () => {
       expect(sent[1].text).toContain('às 15:00.')
     })
 
+    it('AC-9 · a session moved and moved back gets another reminder, without the answer to the first', async () => {
+      // Arrange
+      const { owner, email, id, day, before, token } = await reminded()
+      await visit('answer', { token, answer: 'declined' }).expect(200)
+      const change = { date: day, durationMinutes: 50, type: 'session', notes: null, scope: 'this' }
+      await owner.change(id, { ...change, time: '15:00', revision: 1 }).expect(200)
+      await owner.change(id, { ...change, time: '09:00', revision: 2 }).expect(200)
+
+      // Act
+      await send(before, '10:00')
+
+      // Assert
+      expect(t.mail.to(email)).toHaveLength(2)
+      expect(await answerOf(owner, day)).toEqual([null])
+      await visit('read', { token }).expect(404)
+      await visit('stop', { token }).expect(204)
+    })
+
+    /** Two sessions of the same morning, and what happens while the first reminder goes out. */
+    async function whileSending(happens: (scheduled: Awaited<ReturnType<typeof session>>) => Promise<unknown>) {
+      const scheduled = await session()
+      const other = fakeEmail()
+      const patientId = await registerPatient(scheduled.owner, { email: other, acceptsReminders: true })
+      const [otherId] = await scheduledIds(scheduled.owner, { patientId, date: scheduled.day, time: '11:00' })
+      jest.spyOn(t.mail, 'send').mockImplementationOnce(async () => {
+        await happens({ ...scheduled, id: otherId, patientId })
+      })
+      return { ...scheduled, other }
+    }
+
+    it.each<[string, Parameters<typeof whileSending>[0]]>([
+      ['the reminders were turned off', ({ owner }) => settings(owner, { enabled: false }).expect(200)],
+      ['the account was deactivated', ({ owner }) => t.prisma.account.update({ where: { id: owner.accountId }, data: { active: false } })],
+      ['the session was cancelled', ({ owner, id }) => owner.cancel(id, { scope: 'this' }).expect(200)],
+      ['the acceptance was taken back', ({ patientId }) => t.prisma.patient.update({ where: { id: patientId }, data: { remindersAcceptedAt: null } })],
+    ])('AC-8 · sends nothing when, since the check began, %s', async (_why, happens) => {
+      // Arrange
+      const { before, other } = await whileSending(happens)
+
+      // Act
+      await send(before)
+
+      // Assert
+      expect(t.mail.to(other)).toEqual([])
+    })
+
+    it('AC-11 · a check that goes on after 21:00 stops sending', async () => {
+      // Arrange
+      let time = '20:59'
+      const { before, other } = await whileSending(() => Promise.resolve((time = '21:00')))
+
+      // Act
+      await t.app.get(ReminderSender).send(() => saoPauloInstant(before, time))
+
+      // Assert
+      expect(t.mail.to(other)).toEqual([])
+    })
+
+    it('AC-10 · a shutdown waits for the one being sent and leaves the others for when the API starts again', async () => {
+      // Arrange
+      const sender = new ReminderSender(t.prisma, t.mail, t.app.get(MailQueue), t.app.get(ScheduleSettingsService), t.app.get(ConfigService))
+      const { before, other } = await whileSending(() => sender.onModuleDestroy())
+
+      // Act
+      await sender.send(() => saoPauloInstant(before, '08:00'))
+
+      // Assert
+      expect(t.mail.to(other)).toEqual([])
+      expect(await t.prisma.reminder.count({ where: { appointment: { patient: { email: other } } } })).toBe(0)
+    })
+
     it('AC-10 · tries again a refused one, three times in all, and the link of the last one works', async () => {
       // Arrange
       const { email, before } = await session()
@@ -283,6 +373,36 @@ describe('reminders', () => {
       // Assert
       expect(t.mail.to(email)).toHaveLength(1)
       await visit('read', { token: t.mail.lastLinkTo(email, 'answer') }).expect(200)
+    })
+
+    it.each([
+      ['08:29', 0],
+      ['08:30', 1],
+    ])('AC-10 · refused at 08:00, at %s it was sent %i times', async (time, times) => {
+      // Arrange
+      const { email, before } = await session()
+      t.mail.failing = true
+      await send(before, '08:00')
+      t.mail.failing = false
+
+      // Act
+      await send(before, time)
+
+      // Assert
+      expect(t.mail.to(email)).toHaveLength(times)
+    })
+
+    it('AC-10 · without an answer of the provider, does not try again, since it may have gone out', async () => {
+      // Arrange
+      const { email, before } = await session()
+      jest.spyOn(t.mail, 'send').mockRejectedValueOnce(new TypeError('fetch failed'))
+      await send(before, '08:00')
+
+      // Act
+      await send(before, '10:00')
+
+      // Assert
+      expect(t.mail.to(email)).toEqual([])
     })
 
     it('AC-10 · gives up after three times', async () => {
@@ -305,7 +425,7 @@ describe('reminders', () => {
       const other = fakeEmail()
       const patientId = await registerPatient(owner, { email: other, acceptsReminders: true })
       await scheduledIds(owner, { patientId, date: day, time: '11:00' })
-      jest.spyOn(t.mail, 'send').mockRejectedValueOnce(new Error(`refused ${email}`))
+      jest.spyOn(t.mail, 'send').mockRejectedValueOnce(new MailRefused(`Refused ${email}`, 422))
 
       // Act
       await send(before)
@@ -365,9 +485,9 @@ describe('reminders', () => {
       expect(await answerOf(owner, day)).toEqual([null])
     })
 
-    it.each(['confirmed', 'declined'] as const)('AC-14, AC-16 · keeps "%s" and shows it in the schedule, without cancelling', async (answer) => {
+    it.each(['confirmed', 'declined'] as const)('AC-14 · keeps "%s"', async (answer) => {
       // Arrange
-      const { owner, token, id, day } = await reminded()
+      const { token } = await reminded()
 
       // Act
       const response = await visit('answer', { token, answer })
@@ -375,6 +495,16 @@ describe('reminders', () => {
       // Assert
       expect(response.status).toBe(200)
       expect(response.body.answer).toBe(answer)
+    })
+
+    it.each(['confirmed', 'declined'] as const)('AC-16 · shows "%s" in the schedule, without cancelling', async (answer) => {
+      // Arrange
+      const { owner, token, id, day } = await reminded()
+
+      // Act
+      await visit('answer', { token, answer }).expect(200)
+
+      // Assert
       expect(await answerOf(owner, day)).toEqual([answer])
       expect((await owner.get(id)).body).toMatchObject({ status: 'scheduled', reminderAnswer: answer })
     })
@@ -435,7 +565,7 @@ describe('reminders', () => {
 
     it('AC-17 · tells who is not coming until it is seen', async () => {
       // Arrange
-      const { owner, token, day } = await reminded()
+      const { owner, token, day, id: appointment } = await reminded()
       await visit('answer', { token, answer: 'declined' }).expect(200)
       const { reminders } = (await owner.as('get', '/api/reminders/declined').expect(200)).body as { reminders: { id: string }[] }
 
@@ -444,7 +574,7 @@ describe('reminders', () => {
 
       // Assert
       expect(response.status).toBe(204)
-      expect(reminders).toEqual([{ id: reminders[0].id, patientName: 'Beatriz Sampaio', byGuardian: false, start: `${day}T12:00:00.000Z` }])
+      expect(reminders).toEqual([{ id: reminders[0].id, appointmentId: appointment, patientName: 'Beatriz Sampaio', byGuardian: false, start: `${day}T12:00:00.000Z` }])
       expect((await owner.as('get', '/api/reminders/declined')).body).toEqual({ reminders: [] })
     })
   })
@@ -549,7 +679,7 @@ describe('reminders', () => {
       // Arrange
       const { email, token } = await reminded()
       const failing = await session()
-      jest.spyOn(t.mail, 'send').mockRejectedValueOnce(new Error(`refused ${failing.email}`))
+      jest.spyOn(t.mail, 'send').mockRejectedValueOnce(new MailRefused(`Refused ${failing.email}`, 422))
 
       // Act
       await send(failing.before)

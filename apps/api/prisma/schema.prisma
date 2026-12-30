@@ -548,8 +548,9 @@ model Reminder {
   id            String          @id @default(uuid()) @db.Uuid
   accountId     String          @map("account_id") @db.Uuid
   appointmentId String          @map("appointment_id") @db.Uuid
-  /// The time it reminds of: a session moved gets another reminder, and the link of this one stops working
-  startsAt      DateTime        @map("starts_at") @db.Timestamptz
+  /// The time it reminds of; null once the session moved, which gets another reminder, even back at this time, while
+  /// the links of this one only stop the reminders
+  startsAt      DateTime?       @map("starts_at") @db.Timestamptz
   /// SHA-256 of the token of its links
   tokenHash     String          @unique @map("token_hash")
   attempts      Int             @default(1)

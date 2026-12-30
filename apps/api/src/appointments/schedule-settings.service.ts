@@ -1,12 +1,21 @@
 import { Injectable } from '@nestjs/common'
 import { DEFAULT_SCHEDULE_SETTINGS } from '@favo/shared'
+import { ConfigService } from '@nestjs/config'
 import type { ReminderDays, ScheduleSettings, ScheduleSettingsData, WorkingDay } from '@favo/shared'
+import { remindersEnabled } from './reminders-enabled'
 import { PrismaService } from '../prisma/prisma.service'
 
 /** SPEC-030 and SPEC-031: the working hours and the reminders of an account. */
 @Injectable()
 export class ScheduleSettingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly remindersAvailable: boolean
+
+  constructor(
+    private readonly prisma: PrismaService,
+    config: ConfigService,
+  ) {
+    this.remindersAvailable = remindersEnabled(config)
+  }
 
   async get(accountId: string): Promise<ScheduleSettings> {
     const stored = await this.prisma.scheduleSettings.findUnique({ where: { accountId } })
@@ -16,7 +25,7 @@ export class ScheduleSettingsService {
           reminders: { enabled: stored.remindersEnabled, daysBefore: stored.reminderDaysBefore as ReminderDays, asksAnswer: stored.reminderAsksAnswer },
         }
       : DEFAULT_SCHEDULE_SETTINGS
-    return { ...settings, professionalName: await this.professionalName(accountId) }
+    return { ...settings, professionalName: await this.professionalName(accountId), remindersAvailable: this.remindersAvailable }
   }
 
   async save(accountId: string, { workingHours, reminders }: ScheduleSettingsData): Promise<ScheduleSettings> {

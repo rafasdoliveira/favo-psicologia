@@ -107,7 +107,11 @@ export class AppointmentsService {
 
   /** Another account's appointment answers as one that does not exist (AC-20). */
   async get({ accountId, userId }: AuthContext, id: string): Promise<AppointmentResponse> {
-    return toResponse(await this.find(accountId, id), userId)
+    const appointment = await this.find(accountId, id)
+    const followingReceiptsIssued = appointment.seriesId
+      ? await this.prisma.appointment.count({ where: { ...followingOf(appointment, appointment.seriesId), receipt: { issuedAt: { not: null } } } })
+      : 0
+    return toResponse(appointment, userId, followingReceiptsIssued)
   }
 
   /** Changes one appointment, or it and the following ones of its series (SPEC-006, AC-1 to AC-4). */
@@ -167,6 +171,9 @@ export class AppointmentsService {
           }
           count += result.count
         }
+        // The reminders were about another time: the session gets a new one, even if it goes back to that time, and the
+        // links of these only stop the reminders (SPEC-031, AC-9)
+        if (moved) await tx.reminder.updateMany({ where: { accountId, appointmentId: { in: changes.map((change) => change.id) } }, data: { startsAt: null } })
         return count
       },
       { timeout: CHANGE_TIMEOUT_MS },
@@ -267,7 +274,7 @@ function outdated() {
   return new ConflictException({ message: APPOINTMENT_MESSAGES.outdated })
 }
 
-function toResponse(appointment: AppointmentWithNote, userId: string): AppointmentResponse {
+function toResponse(appointment: AppointmentWithNote, userId: string, followingReceiptsIssued: number): AppointmentResponse {
   const { notes, revision, progressNote, receipt } = appointment
   return {
     ...toSummary(appointment),
@@ -275,6 +282,7 @@ function toResponse(appointment: AppointmentWithNote, userId: string): Appointme
     revision,
     progressNoteId: progressNote?.psychologistId === userId ? progressNote.id : null,
     receiptIssued: Boolean(receipt?.issuedAt),
+    followingReceiptsIssued,
   }
 }
 
@@ -297,7 +305,7 @@ function toSummary(appointment: StoredAppointment): AppointmentSummary {
     paymentStatus: paymentStatus(appointment),
     paidOn: appointment.paidOn?.toISOString().slice(0, 10) ?? null,
     // The answer was about a time: a session moved has none (SPEC-031, AC-16)
-    reminderAnswer: appointment.reminders.find(({ startsAt }) => startsAt.getTime() === appointment.startsAt.getTime())?.answer ?? null,
+    reminderAnswer: appointment.reminders.find(({ startsAt }) => startsAt?.getTime() === appointment.startsAt.getTime())?.answer ?? null,
   }
 }
 

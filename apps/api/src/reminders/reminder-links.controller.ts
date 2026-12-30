@@ -10,11 +10,11 @@ import { RemindersService } from './reminders.service'
 const LIMIT = { bucket: 'reminder-links', limit: 60, windowMs: 15 * 60_000 }
 
 /** The links of a reminder, opened without an account. The token goes in the body, so it is in no log of URLs. */
-@Public()
 @Controller('reminder-links')
 export class ReminderLinksController {
   constructor(private readonly reminders: RemindersService) {}
 
+  @Public()
   @Post('read')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
@@ -23,6 +23,7 @@ export class ReminderLinksController {
     return this.reminders.read(body.token)
   }
 
+  @Public()
   @Post('answer')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
@@ -31,6 +32,7 @@ export class ReminderLinksController {
     return this.reminders.answer(body)
   }
 
+  @Public()
   @Post('stop')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RateLimit(LIMIT)

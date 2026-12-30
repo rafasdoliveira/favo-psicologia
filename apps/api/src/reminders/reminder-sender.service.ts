@@ -4,10 +4,13 @@ import { addDays, saoPauloInstant, saoPauloParts } from '@favo/shared'
 import { ScheduleSettingsService } from '../appointments/schedule-settings.service'
 import { newToken } from '../auth/tokens'
 import { BackgroundWork } from '../common/background-work'
-import { MailService } from '../mail/mail.service'
+import { Prisma } from '../generated/prisma/client'
+import { MailQueue, PACE_MS } from '../mail/mail-queue.service'
+import { MailRefused, MailService } from '../mail/mail.service'
 import { RECIPIENT_FIELDS, recipientOf } from '../patients/recipient'
 import { PrismaService } from '../prisma/prisma.service'
 import { reminderEmail } from './reminder-email'
+import { remindersEnabled } from '../appointments/reminders-enabled'
 
 const MINUTE_MS = 60_000
 export const CHECK_EVERY_MS = 5 * MINUTE_MS
@@ -20,6 +23,7 @@ const RETRY_AFTER_MS = 30 * MINUTE_MS
 
 interface Due {
   id: string
+  startsAt: Date
   /** The reminder refused before, if any. */
   reminderId: string | null
   attempts: number | null
@@ -31,39 +35,48 @@ export class ReminderSender implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(ReminderSender.name)
   private readonly background = new BackgroundWork(this.logger)
   private readonly appUrl: string
+  private readonly enabled: boolean
   private timer?: NodeJS.Timeout
   private running = false
+  private stopping = false
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly queue: MailQueue,
     private readonly settings: ScheduleSettingsService,
     config: ConfigService,
   ) {
     this.appUrl = config.get<string>('APP_URL', 'http://localhost:5173')
+    this.enabled = remindersEnabled(config)
   }
 
   onApplicationBootstrap() {
+    if (!this.enabled) return
     this.check()
     this.timer = setInterval(() => this.check(), CHECK_EVERY_MS)
   }
 
+  /** Waits only for the one being sent: the others are still due when the API starts again. */
   onModuleDestroy() {
+    this.stopping = true
     clearInterval(this.timer)
     return this.background.whenIdle()
   }
 
-  /** Sends what is due at this moment. */
-  async send(now = new Date()) {
-    const { date: today, time } = saoPauloParts(now)
-    if (time < FIRST_TIME || time >= LAST_TIME) return
-    for (const due of await this.due(today, now)) {
+  /** Sends what is due, by the clock at the moment of each one: with many, the check may go past the last time. */
+  async send(clock = () => new Date()) {
+    if (!canSend(clock())) return
+    for (const { id } of await this.due(clock())) {
+      if (this.stopping || !canSend(clock())) return
+      let tried = true
       try {
-        await this.sendOne(due, today, now)
+        tried = await this.sendOne(id, clock())
       } catch (error) {
         // Only the name: the message may carry the address
         this.logger.error(`Failed to send a reminder (${error instanceof Error ? error.name : 'unknown'})`)
       }
+      if (tried) await this.queue.pause(PACE_MS)
     }
   }
 
@@ -75,10 +88,11 @@ export class ReminderSender implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /** The sessions from tomorrow to the last day each account reminds of, not reminded of for the time they have now. */
-  private due(today: string, now: Date) {
+  private due(now: Date, id?: string) {
+    const { date: today } = saoPauloParts(now)
     const startOf = (days: number) => saoPauloInstant(addDays(today, days), '00:00')
     return this.prisma.$queryRaw<Due[]>`
-      SELECT a.id, r.id AS "reminderId", r.attempts
+      SELECT a.id, a.starts_at AS "startsAt", r.id AS "reminderId", r.attempts
       FROM appointments a
       JOIN accounts c ON c.id = a.account_id AND c.active
       JOIN schedule_settings s ON s.account_id = a.account_id AND s.reminders_enabled
@@ -88,39 +102,44 @@ export class ReminderSender implements OnApplicationBootstrap, OnModuleDestroy {
         AND a.starts_at >= ${startOf(1)}
         AND a.starts_at < CASE WHEN s.reminder_days_before = 1 THEN ${startOf(2)}::timestamptz ELSE ${startOf(3)}::timestamptz END
         AND (r.id IS NULL OR (r.sent_at IS NULL AND r.attempts < ${MAX_ATTEMPTS} AND r.failed_at <= ${new Date(now.getTime() - RETRY_AFTER_MS)}))
+        ${id ? Prisma.sql`AND a.id = ${id}::uuid` : Prisma.empty}
       ORDER BY a.starts_at, a.id`
   }
 
-  private async sendOne({ id, reminderId, attempts }: Due, today: string, now: Date) {
-    // Read again: with many to send, this one may have been cancelled, moved or refused since the list was made
-    const appointment = await this.prisma.appointment.findFirst({
-      where: { id, status: 'scheduled', patient: { remindersAcceptedAt: { not: null } } },
-      select: { accountId: true, startsAt: true, patient: { select: RECIPIENT_FIELDS } },
+  /** False when there was nothing to send any more. */
+  private async sendOne(id: string, now: Date) {
+    // Asked again: since the list was made, the session, the patient, the account or its settings may have changed
+    const [due] = await this.due(now, id)
+    if (!due) return false
+    const { startsAt, reminderId, attempts } = due
+    const { accountId, patient } = await this.prisma.appointment.findUniqueOrThrow({
+      where: { id },
+      select: { accountId: true, patient: { select: RECIPIENT_FIELDS } },
     })
-    if (!appointment) return
-    const { accountId, startsAt, patient } = appointment
     const recipient = recipientOf(patient, saoPauloParts(startsAt).date)
-    if (!recipient) return
+    if (!recipient) return false
     const { reminders, professionalName } = await this.settings.get(accountId)
     const { token, tokenHash } = newToken()
     const claimed = await this.claim({ appointmentId: id, accountId, startsAt, tokenHash }, reminderId, attempts)
-    if (!claimed) return
+    if (!claimed) return false
     const message = reminderEmail({
       to: recipient.email,
       firstName: recipient.firstName,
       professionalName,
       start: startsAt,
-      today,
+      today: saoPauloParts(now).date,
       answerLink: reminders.asksAnswer ? `${this.appUrl}/answer?token=${token}` : null,
       stopLink: `${this.appUrl}/stop-reminders?token=${token}`,
     })
     try {
       await this.mail.send(message)
     } catch (error) {
-      await this.prisma.reminder.update({ where: { tokenHash }, data: { failedAt: now } })
+      // Without an answer, it may have gone out: it stays claimed and is never tried again
+      if (error instanceof MailRefused) await this.prisma.reminder.update({ where: { tokenHash }, data: { failedAt: now } })
       throw error
     }
     await this.prisma.reminder.update({ where: { tokenHash }, data: { sentAt: now } })
+    return true
   }
 
   /**
@@ -138,4 +157,9 @@ export class ReminderSender implements OnApplicationBootstrap, OnModuleDestroy {
           })
     return count === 1
   }
+}
+
+function canSend(now: Date) {
+  const { time } = saoPauloParts(now)
+  return time >= FIRST_TIME && time < LAST_TIME
 }

@@ -36,6 +36,7 @@ export interface ReminderLink {
 /** Who said they are not coming, not seen yet. */
 export interface DeclinedReminder {
   id: string
+  appointmentId: string
   patientName: string
   /** The guardian of a minor answered. */
   byGuardian: boolean

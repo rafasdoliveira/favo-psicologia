@@ -10,7 +10,8 @@ export const SCHEDULE_SETTINGS_MESSAGES = {
   leave: 'O que você alterou nos horários e lembretes ainda não foi salvo.',
   outside: 'Fora do seu horário de atendimento.',
   outsideSeries: (count: number) =>
-    count === 1 ? '1 sessão fica fora do seu horário de atendimento.' : `${count} sessões ficam fora do seu horário de atendimento.`,
+    count === 1 ? '1 atendimento fica fora do seu horário de atendimento.' : `${count} atendimentos ficam fora do seu horário de atendimento.`,
+  remindersUnavailable: 'Os lembretes por e-mail ainda não estão disponíveis. Quando estiverem, você os liga aqui.',
 } as const
 
 /** By the number of the day, from Monday (1) to Sunday (7). */
@@ -59,6 +60,8 @@ export type ScheduleSettingsData = z.output<typeof scheduleSettingsSchema>
 export interface ScheduleSettings extends ScheduleSettingsData {
   /** Who the reminder says the session is with. */
   professionalName: string
+  /** False while the reminders are off in this environment: nothing is sent, whatever is chosen (ADR-030). */
+  remindersAvailable: boolean
 }
 
 export const DEFAULT_SCHEDULE_SETTINGS: ScheduleSettingsData = {

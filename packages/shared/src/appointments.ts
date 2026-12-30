@@ -321,11 +321,13 @@ export interface Appointment {
   progressNoteId: string | null
   /** She said that the receipt of this payment was issued (SPEC-029). */
   receiptIssued: boolean
+  /** How many of the following scheduled sessions of the series have the receipt issued. */
+  followingReceiptsIssued: number
   /** What the patient, or the guardian, answered to the reminder of this time (SPEC-031). */
   reminderAnswer: ReminderAnswer | null
 }
 
-export type AppointmentSummary = Omit<Appointment, 'notes' | 'revision' | 'progressNoteId' | 'receiptIssued'>
+export type AppointmentSummary = Omit<Appointment, 'notes' | 'revision' | 'progressNoteId' | 'receiptIssued' | 'followingReceiptsIssued'>
 
 export interface AppointmentList {
   appointments: AppointmentSummary[]

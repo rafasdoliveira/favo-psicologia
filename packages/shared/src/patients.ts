@@ -125,6 +125,12 @@ const guardianSchema = z.object({
   email,
 })
 
+/** If there is an e-mail of who receives the reminders today: the patient or, for a minor, a guardian (SPEC-031, AC-3). */
+export function hasReminderRecipient({ birthDate, email, guardians }: { birthDate: string; email: string | null; guardians: { email: string | null }[] }) {
+  if (ageOn(birthDate, todayInSaoPaulo()) >= ADULT_AGE) return email !== null
+  return guardians.some((guardian) => guardian.email !== null)
+}
+
 /** A patient and their guardians, as registered or edited (SPEC-004). Unknown keys, such as an account id, are dropped (AC-15). */
 export const patientSchema = z
   .object({
@@ -160,8 +166,7 @@ export const patientSchema = z
     if (underage && patient.guardians.length === 0) {
       context.addIssue({ code: 'custom', path: ['guardians'], message: PATIENT_MESSAGES.guardianRequired })
     }
-    const receives = underage ? patient.guardians.some((guardian) => guardian.email) : patient.email
-    if (patient.acceptsReminders && !receives) {
+    if (patient.acceptsReminders && !hasReminderRecipient(patient)) {
       context.addIssue({ code: 'custom', path: ['acceptsReminders'], message: PATIENT_MESSAGES.remindersEmail })
     }
   })
