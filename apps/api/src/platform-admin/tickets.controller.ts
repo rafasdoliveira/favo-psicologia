@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common'
-import { platformTicketListQuerySchema, supportReplySchema, ticketCloseSchema, validate } from '@favo/shared'
-import type { PlatformTicketListQuery, SupportReplyData, TicketCloseInput } from '@favo/shared'
+import { platformTicketListQuerySchema, ticketAnswerSchema, ticketCloseSchema, validate } from '@favo/shared'
+import type { PlatformTicketListQuery, TicketAnswerData, TicketCloseInput } from '@favo/shared'
 import { For } from '../auth/audience.decorator'
 import { SchemaValidationPipe } from '../common/schema-validation.pipe'
 import { TicketsService } from './tickets.service'
@@ -25,7 +25,7 @@ export class TicketsController {
 
   @Post(':id/answers')
   @Header('Cache-Control', 'no-store')
-  answer(@Param('id') id: string, @Body(new SchemaValidationPipe((body) => validate(supportReplySchema, body ?? {}))) body: SupportReplyData) {
+  answer(@Param('id') id: string, @Body(new SchemaValidationPipe((body) => validate(ticketAnswerSchema, body ?? {}))) body: TicketAnswerData) {
     return this.tickets.answer(id, body)
   }
 

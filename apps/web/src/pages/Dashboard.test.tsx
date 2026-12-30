@@ -6,7 +6,7 @@ import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { BUSY, NOTHING } from '@/pages/home/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { incomplete, NOT_STARTED } from '@/pages/records/fixtures'
-import { ticketList } from '@/pages/support/fixtures'
+import { ANSWERED, summary, ticketList } from '@/pages/support/fixtures'
 import { renderAt } from '@/test/render'
 import { wideScreen } from '@/test/wide-screen'
 import { Dashboard } from './Dashboard'
@@ -355,6 +355,23 @@ describe('Dashboard', () => {
       expect(screen.getByRole('main').scrollTop).toBe(0)
     })
 
+    it('SPEC-024 AC-6 · writing in the ticket shown by itself, which goes to the address, does not move the page', async () => {
+      // Arrange
+      wideScreen()
+      vi.spyOn(supportTicketsApi, 'list').mockResolvedValue(ticketList([summary('t1')]))
+      vi.spyOn(supportTicketsApi, 'get').mockResolvedValue(ANSWERED)
+      const { user } = renderDashboard('/support')
+      const reply = await screen.findByLabelText('Sua resposta')
+      screen.getByRole('main').scrollTop = 300
+
+      // Act
+      await user.type(reply, 'O')
+
+      // Assert
+      await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/support/t1'))
+      expect(screen.getByRole('main').scrollTop).toBe(300)
+    })
+
     it('AC-14 · "Sair" asks before ending the session', async () => {
       // Arrange
       signOut.mockResolvedValue()
@@ -414,15 +431,16 @@ describe('Dashboard', () => {
 
     it('AC-17 · "Mais" asks before losing what was typed', async () => {
       // Arrange
-      const { user } = renderDashboard('/support/new')
-      fireEvent.change(await screen.findByLabelText('Mensagem'), { target: { value: 'Texto' } })
+      vi.spyOn(supportTicketsApi, 'get').mockResolvedValue(ANSWERED)
+      const { user } = renderDashboard('/support/t1')
+      fireEvent.change(await screen.findByLabelText('Sua resposta'), { target: { value: 'Texto' } })
 
       // Act
       await user.click(menu().getByRole('link', { name: 'Mais' }))
 
       // Assert
       expect(await screen.findByRole('alertdialog', { name: 'Sair sem enviar?' })).toBeInTheDocument()
-      expect(screen.getByTestId('path')).toHaveTextContent(/^\/support\/new$/)
+      expect(screen.getByTestId('path')).toHaveTextContent(/^\/support\/t1$/)
     })
   })
 
@@ -458,15 +476,16 @@ describe('Dashboard', () => {
 
   it('SPEC-013 AC-12 · the menu asks before losing the text of a ticket', async () => {
     // Arrange
-    const { user } = renderDashboard('/support/new')
-    fireEvent.change(await screen.findByLabelText('Mensagem'), { target: { value: 'Texto' } })
+    vi.spyOn(supportTicketsApi, 'get').mockResolvedValue(ANSWERED)
+    const { user } = renderDashboard('/support/t1')
+    fireEvent.change(await screen.findByLabelText('Sua resposta'), { target: { value: 'Texto' } })
 
     // Act
     await user.click(menu().getByRole('link', { name: 'Financeiro' }))
 
     // Assert
     expect(await screen.findByRole('alertdialog', { name: 'Sair sem enviar?' })).toBeInTheDocument()
-    expect(screen.getByTestId('path')).toHaveTextContent(/^\/support\/new$/)
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/support\/t1$/)
   })
 
   describe('as the platform admin', () => {
@@ -477,7 +496,7 @@ describe('Dashboard', () => {
       vi.spyOn(platformTicketsApi, 'get').mockResolvedValue(OPEN_TICKET)
     })
 
-    it('SPEC-015 · "Chamados" opens the open tickets', async () => {
+    it('SPEC-015 · "Chamados" opens the tickets', async () => {
       // Arrange
       const { user } = renderDashboard('/admin/accounts')
       await screen.findByText('Bia Lima')
@@ -486,7 +505,7 @@ describe('Dashboard', () => {
       await user.click(menu().getByRole('link', { name: 'Chamados' }))
 
       // Assert
-      expect(await screen.findByText('Nenhum chamado aberto.')).toBeInTheDocument()
+      expect(await screen.findByText('Nenhum chamado ainda')).toBeInTheDocument()
       expect(screen.getByTestId('path')).toHaveTextContent(/^\/admin\/tickets$/)
     })
 

@@ -3,6 +3,7 @@ import { AUTH_MESSAGES } from '@favo/shared'
 import type { ValidationResult } from '@favo/shared'
 import type { UseMutationResult } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/AuthLayout'
+import type { LeaveTexts } from '@/hooks/useUnsavedChanges'
 import { DrawerBody, DrawerCancel, DrawerFooter, useDrawerState } from '@/components/ui/drawer'
 import {
   AlertDialog,
@@ -25,16 +26,18 @@ interface SaveFormOptions<Form, Data> {
   onSaved: () => void
   /** What cannot be changed later: the `question` of the shell comes before it is sent. */
   asks?: boolean
+  /** The question when leaving, when it has words of its own; a constant. */
+  leave?: LeaveTexts
 }
 
 /** What a form of the record in a drawer has in common: what was typed, the refusals and the question when leaving. */
-export function useSaveForm<Form extends object, Data>({ initial, check, mutation, onSaved, asks = false }: SaveFormOptions<Form, Data>) {
+export function useSaveForm<Form extends object, Data>({ initial, check, mutation, onSaved, asks = false, leave }: SaveFormOptions<Form, Data>) {
   const [first] = useState(initial)
   const [form, setForm] = useState(first)
   const [fields, setFields] = useState<Fields>({})
   const [formError, setFormError] = useState('')
   const [refusals, setRefusals] = useState(0)
-  useDrawerState({ unsaved: JSON.stringify(form) !== JSON.stringify(first), busy: mutation.isPending })
+  useDrawerState({ unsaved: JSON.stringify(form) !== JSON.stringify(first), busy: mutation.isPending, texts: leave })
 
   const refuse = (errors: Fields, message: string) => {
     setFields(errors)
@@ -83,6 +86,8 @@ export function useSaveForm<Form extends object, Data>({ initial, check, mutatio
 
 interface FormShellProps {
   submitLabel: string
+  /** While it is on its way. */
+  pendingLabel?: string
   pending: boolean
   formError: string
   /** How many times it was refused: each one takes the focus to the first field to correct. */
@@ -96,7 +101,7 @@ interface FormShellProps {
 }
 
 /** The form inside a `Drawer`; the rest of its props are the `shell` of `useSaveForm`. */
-export function FormShell({ submitLabel, pending, formError, refusals, onSubmit, asking, onAnswer, question, children }: Readonly<FormShellProps>) {
+export function FormShell({ submitLabel, pendingLabel = 'Salvando...', pending, formError, refusals, onSubmit, asking, onAnswer, question, children }: Readonly<FormShellProps>) {
   const submitButton = useRef<HTMLButtonElement>(null)
   const element = useRef<HTMLFormElement>(null)
   // What it is filled in with may arrive after the drawer opened, with the focus still on the drawer itself
@@ -112,7 +117,7 @@ export function FormShell({ submitLabel, pending, formError, refusals, onSubmit,
       {/* The key makes each refusal a new text to read, even with the same words */}
       <DrawerFooter alert={formError && <FormAlert key={refusals}>{formError}</FormAlert>}>
         <Button ref={submitButton} type="submit" disabled={pending}>
-          {pending ? 'Salvando...' : submitLabel}
+          {pending ? pendingLabel : submitLabel}
         </Button>
         <DrawerCancel disabled={pending} />
       </DrawerFooter>

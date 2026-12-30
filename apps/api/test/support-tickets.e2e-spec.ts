@@ -43,7 +43,7 @@ describe('support tickets', () => {
   async function answer(id: string, at = new Date()) {
     await t.prisma.supportTicket.update({
       where: { id },
-      data: { status: 'answered', lastMessageAt: at, messages: { create: { author: 'platform', text: 'Já corrigimos.', createdAt: at } } },
+      data: { status: 'answered', lastMessageAt: at, lastActivityAt: at, messages: { create: { author: 'platform', text: 'Já corrigimos.', createdAt: at } } },
     })
   }
 
@@ -68,10 +68,16 @@ describe('support tickets', () => {
       expect(response.status).toBe(201)
       expect(response.body).toEqual({
         id: sent.id,
+        code: expect.stringMatching(/^CH-\d{4,}$/),
         subject: 'Agenda não abre',
         status: 'open',
         openedAt: expect.any(String),
         lastMessageAt: response.body.openedAt,
+        lastActivityAt: response.body.openedAt,
+        closedAt: null,
+        closedBy: null,
+        linkedTo: null,
+        continuedIn: [],
         messages: [{ id: expect.any(String), author: 'user', text: MESSAGE, sentAt: response.body.openedAt }],
       })
       expect(await stored(sent.id)).toMatchObject({ accountId: owner.accountId, userId: owner.userId, status: 'open' })
@@ -164,9 +170,11 @@ describe('support tickets', () => {
       // Assert
       expect(response.status).toBe(200)
       expect(response.body).toMatchObject({ total: 2, page: 1 })
+      const dates = { openedAt: expect.any(String), lastMessageAt: expect.any(String), lastActivityAt: expect.any(String), closedAt: null, closedBy: null }
+      const code = expect.stringMatching(/^CH-\d{4,}$/)
       expect(response.body.tickets).toEqual([
-        { id: sent.id, subject: sent.subject, status: 'answered', openedAt: expect.any(String), lastMessageAt: expect.any(String) },
-        { id: newer.id, subject: 'Dúvida', status: 'open', openedAt: expect.any(String), lastMessageAt: expect.any(String) },
+        { id: sent.id, code, subject: sent.subject, status: 'answered', ...dates },
+        { id: newer.id, code, subject: 'Dúvida', status: 'open', ...dates },
       ])
     })
 
@@ -233,13 +241,10 @@ describe('support tickets', () => {
       expect(await stored(sent.id)).toMatchObject({ status: 'answered', messages: [{}, {}] })
     })
 
-    it.each([
-      ['open', async () => {}],
-      ['closed', close],
-    ])('AC-11 · refuses a reply to a ticket that is %s', async (status, prepare) => {
+    it('AC-11, SPEC-024 AC-16 · refuses a reply to a ticket that is closed', async () => {
       // Arrange
       const { owner, sent } = await withTicket()
-      await prepare(sent.id)
+      await close(sent.id)
 
       // Act
       const response = await owner.replyToTicket(sent.id, { message: REPLY })
@@ -248,11 +253,11 @@ describe('support tickets', () => {
       expect(response.status).toBe(409)
       expect(response.body).toEqual({ message: 'Este chamado não aceita resposta agora. Copie o que digitou e recarregue a página.' })
       const ticket = await stored(sent.id)
-      expect(ticket.status).toBe(status)
+      expect(ticket.status).toBe('closed')
       expect(ticket.messages).toHaveLength(1)
     })
 
-    it('AC-11 · of replies sent at once, only one is stored', async () => {
+    it('SPEC-024 AC-12 · of messages sent at once, each is stored', async () => {
       // Arrange
       const { owner, sent } = await withTicket()
       await answer(sent.id)
@@ -261,8 +266,8 @@ describe('support tickets', () => {
       const responses = await Promise.all(['A', 'B', 'C'].map((message) => owner.replyToTicket(sent.id, { message })))
 
       // Assert
-      expect(responses.map(({ status }) => status).sort((a, b) => a - b)).toEqual([201, 409, 409])
-      expect((await stored(sent.id)).messages).toHaveLength(3)
+      expect(responses.map(({ status }) => status).sort((a, b) => a - b)).toEqual([201, 201, 201])
+      expect((await stored(sent.id)).messages).toHaveLength(5)
     })
   })
 
@@ -271,12 +276,13 @@ describe('support tickets', () => {
     const onTicket: Route[] = [
       ['get', ''],
       ['post', '/replies'],
+      ['post', '/close'],
     ]
 
     function call([method, path]: Route, token?: string) {
       const sent = request(t.app.getHttpServer())[method](`/api/support-tickets${path}`)
       if (token) void sent.set('Authorization', `Bearer ${token}`)
-      return method === 'post' ? sent.send(path ? { message: REPLY } : newTicket()) : sent
+      return method === 'post' ? sent.send(path ? { id: randomUUID(), message: REPLY, lastMessageId: randomUUID() } : newTicket()) : sent
     }
 
     const people: [string, (owner: Psychologist, other: Psychologist) => string][] = [
@@ -330,7 +336,7 @@ describe('support tickets', () => {
       expect(response.body).toMatchObject({ tickets: [] as SupportTicketSummary[], total: 0 })
     })
 
-    it.each<Route>([['get', ''], ['post', ''], ['get', `/${randomUUID()}`], ['post', `/${randomUUID()}/replies`]])(
+    it.each<Route>([['get', ''], ['post', ''], ['get', `/${randomUUID()}`], ['post', `/${randomUUID()}/replies`], ['post', `/${randomUUID()}/close`]])(
       'AC-16 · %s %s answers 401 without an access token',
       async (...route) => {
         // Act
@@ -345,7 +351,7 @@ describe('support tickets', () => {
     it.each([
       ['a ticket', (owner: Psychologist) => owner.openTicket(newTicket({ subject: 'Sigiloso', message: 'Relato sigiloso' })), 201],
       ['an invalid one', (owner: Psychologist) => owner.openTicket({ id: 'x', subject: 'Sigiloso', message: 'Relato sigiloso' }), 400],
-      ['a refused reply', (owner: Psychologist, id: string) => owner.replyToTicket(id, { message: 'Relato sigiloso' }), 409],
+      ['a refused reply', async (owner: Psychologist, id: string) => (await close(id), owner.replyToTicket(id, { message: 'Relato sigiloso' })), 409],
     ])('AC-17 · %s leaves no text in the log', async (_, act, status) => {
       // Arrange
       const { owner, sent } = await withTicket()

@@ -1,6 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
 import { AccountsPage } from './AccountsPage'
-import { PlatformTicketPage } from './PlatformTicketPage'
 import { PlatformTicketsPage } from './PlatformTicketsPage'
 import { UsagePage } from './UsagePage'
 
@@ -9,8 +8,7 @@ export function AdminRoutes() {
   return (
     <Routes>
       <Route path="admin/accounts" element={<AccountsPage />} />
-      <Route path="admin/tickets" element={<PlatformTicketsPage />} />
-      <Route path="admin/tickets/:id" element={<PlatformTicketPage />} />
+      <Route path="admin/tickets/:id?" element={<PlatformTicketsPage />} />
       <Route path="admin/usage" element={<UsagePage />} />
     </Routes>
   )

@@ -38,9 +38,13 @@ const type = (value: string) => fireEvent.change(screen.getByLabelText('Resposta
 const button = (name: string) => screen.getByRole('button', { name })
 const ANSWER_SENT = { id: 'm3', author: 'platform', text: 'Pode tentar de novo.', sentAt: '2026-12-17T12:00:00.000Z' } as const
 
+/** 12:00 of 17/12/2026 in Brasília. */
+const NOW = new Date('2026-12-17T15:00:00Z')
+
 // SPEC-015 · Answer and close support tickets
 describe('support tickets of the platform', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW })
     vi.spyOn(platformTicketsApi, 'list').mockResolvedValue(adminTicketList())
     vi.spyOn(platformTicketsApi, 'get').mockResolvedValue(OPEN_TICKET)
     vi.spyOn(platformTicketsApi, 'answer').mockResolvedValue({
@@ -54,144 +58,113 @@ describe('support tickets of the platform', () => {
 
   afterEach(() => {
     onlineManager.setOnline(true)
+    vi.useRealTimers()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })
 
+  // SPEC-024 · Follow support tickets as a history
   describe('finding', () => {
-    it('AC-1 · lists the open tickets with subject, who opened them and the last message, linking to each', async () => {
+    it('SPEC-024 AC-21 · lists every ticket, with the account of each, and no way to open one', async () => {
+      // Arrange
+      vi.mocked(platformTicketsApi.list).mockResolvedValue(adminTicketList([adminTicket('t1')]))
+
+      // Act
+      open('/admin/tickets')
+
+      // Assert
+      const link = await screen.findByRole('link', { name: /Agenda não abre/ })
+      expect(link).toHaveTextContent('Agenda não abreConsultório Ana SouzaCH-1038 · 16/12, 09:05Aberto')
+      expect(link).toHaveAttribute('href', '/admin/tickets/t1')
+      expect(platformTicketsApi.list).toHaveBeenLastCalledWith({ search: '', status: undefined, page: 1, size: 10 })
+      expect(screen.getByPlaceholderText('Assunto, código ou conta')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Abrir chamado' })).not.toBeInTheDocument()
+    })
+
+    it('SPEC-024 AC-21 · nothing found says where it looked', async () => {
       // Arrange
       wideScreen()
-      vi.mocked(platformTicketsApi.list).mockResolvedValue(
-        adminTicketList([adminTicket('t1'), adminTicket('t2', { subject: 'Senha', openedBy: { name: 'Bia Lima', email: 'bia@exemplo.com' } })]),
-      )
 
+      // Act
+      open('/admin/tickets?search=nada')
+
+      // Assert
+      expect(await screen.findByText('Nenhum chamado tem esse assunto, código ou conta.')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Abrir chamado' })).not.toBeInTheDocument()
+    })
+
+    it('SPEC-024 AC-21 · without any ticket, only says so', async () => {
       // Act
       open('/admin/tickets')
 
       // Assert
-      expect(await screen.findByRole('link', { name: 'Agenda não abre, Ana Souza, Última mensagem em 16/12/2026 às 09:05' })).toHaveAttribute('href', '/admin/tickets/t1')
-      const rows = screen.getAllByRole('row').slice(1)
-      expect(rows[0]).toHaveTextContent('Agenda não abreAna Souzaana.souza@exemplo.comÚltima mensagem em 16/12/2026 às 09:05')
-      expect(rows.map((row) => row.textContent?.slice(0, 15))).toEqual(['Agenda não abre', 'SenhaBia Limabi'])
-      expect(platformTicketsApi.list).toHaveBeenCalledExactlyOnceWith({ status: 'open', page: 1, size: 10 })
-      expect(button('Abertos')).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByRole('group', { name: 'Status do chamado' })).toContainElement(button('Abertos'))
-    })
-
-    it.each([
-      ['Respondidos', 'answered'],
-      ['Fechados', 'closed'],
-    ] as const)('AC-2 · "%s" shows the tickets with that status, in the address', async (name, status) => {
-      // Arrange
-      const { user } = open('/admin/tickets')
-      await screen.findByText(PLATFORM_TICKET_MESSAGES.none.open)
-
-      // Act
-      await user.click(button(name))
-
-      // Assert
-      expect(await screen.findByText(PLATFORM_TICKET_MESSAGES.none[status])).toBeInTheDocument()
-      expect(path()).toBe(`/admin/tickets?status=${status}`)
-      expect(platformTicketsApi.list).toHaveBeenLastCalledWith({ status, page: 1, size: 10 })
-      expect(button(name)).toHaveAttribute('aria-pressed', 'true')
-    })
-
-    it('AC-2 · "Abertos" goes back to the open ones', async () => {
-      // Arrange
-      const { user } = open('/admin/tickets?status=closed')
-      await screen.findByText(PLATFORM_TICKET_MESSAGES.none.closed)
-
-      // Act
-      await user.click(button('Abertos'))
-
-      // Assert
-      expect(await screen.findByText(PLATFORM_TICKET_MESSAGES.none.open)).toBeInTheDocument()
-      expect(path()).toBe('/admin/tickets')
-    })
-
-    it('AC-2 · a reload keeps the status chosen', async () => {
-      // Act
-      open('/admin/tickets?status=answered')
-
-      // Assert
-      expect(await screen.findByText(PLATFORM_TICKET_MESSAGES.none.answered)).toBeInTheDocument()
-      expect(button('Respondidos')).toHaveAttribute('aria-pressed', 'true')
-    })
-
-    it('AC-2 · an unknown status in the address shows the open ones', async () => {
-      // Act
-      open('/admin/tickets?status=pending')
-
-      // Assert
-      expect(await screen.findByText(PLATFORM_TICKET_MESSAGES.none.open)).toBeInTheDocument()
-      expect(platformTicketsApi.list).toHaveBeenCalledExactlyOnceWith({ status: 'open', page: 1, size: 10 })
-    })
-
-    it('AC-3 · "Próxima" opens the next 10, keeping the status', async () => {
-      // Arrange
-      vi.mocked(platformTicketsApi.list).mockImplementation(async ({ page }) => adminTicketList([adminTicket('t1')], { total: 11, page }))
-      const { user } = open('/admin/tickets?status=answered')
-
-      // Act
-      await user.click(await screen.findByRole('button', { name: 'Próxima página' }))
-
-      // Assert
-      expect(await screen.findByText('2 de 2')).toBeInTheDocument()
-      expect(path()).toBe('/admin/tickets?status=answered&page=2')
-      expect(platformTicketsApi.list).toHaveBeenLastCalledWith({ status: 'answered', page: 2, size: 10 })
-    })
-
-    it('AC-3 · a page past the end shows the last one', async () => {
-      // Arrange
-      vi.mocked(platformTicketsApi.list).mockImplementation(async ({ page }) => adminTicketList(page === 2 ? [adminTicket('t1')] : [], { total: 11, page }))
-
-      // Act
-      open('/admin/tickets?page=9')
-
-      // Assert
-      expect(await screen.findByText('2 de 2')).toBeInTheDocument()
-      expect(path()).toBe('/admin/tickets?page=2')
-    })
-
-    it('AC-3 · changing the status goes back to the first page', async () => {
-      // Arrange
-      vi.mocked(platformTicketsApi.list).mockImplementation(async ({ page }) => adminTicketList([adminTicket('t1')], { total: 11, page }))
-      const { user } = open('/admin/tickets?page=2')
-      await screen.findByText('2 de 2')
-
-      // Act
-      await user.click(button('Fechados'))
-
-      // Assert
-      expect(await screen.findByText('1 de 2')).toBeInTheDocument()
-      expect(path()).toBe('/admin/tickets?status=closed')
-    })
-
-    it('AC-4 · without open tickets, says so', async () => {
-      // Act
-      open('/admin/tickets')
-
-      // Assert
-      expect(await screen.findByText('Nenhum chamado aberto.')).toBeInTheDocument()
-      expect(screen.queryByRole('list')).not.toBeInTheDocument()
+      expect(await screen.findByText('Nenhum chamado ainda')).toBeInTheDocument()
+      expect(screen.queryByLabelText('Buscar nos chamados')).not.toBeInTheDocument()
     })
   })
 
   describe('answering and closing', () => {
-    it('AC-5 · shows the ticket with who opened it and every message', async () => {
+    it('SPEC-024 AC-22 · shows an open ticket with its account, who opened it and what is waited for', async () => {
+      // Act
+      await openTicket({ ...OPEN_TICKET, openedAt: '2026-12-17T12:00:00.000Z', messages: [{ ...OPEN_TICKET.messages[0], sentAt: '2026-12-17T12:00:00.000Z' }] })
+
+      // Assert
+      expect(screen.getByText('Consultório Ana Souza. Aberto hoje.')).toBeInTheDocument()
+      expect(screen.getByText('ana.souza@exemplo.com')).toBeInTheDocument()
+      expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'Ana Souza abriu o chamado17/12/2026, 09:00',
+        'Ana Souza17/12/2026, 09:00Não abre.\n\nDesde ontem.',
+        'Aguardando a sua resposta',
+      ])
+    })
+
+    it('SPEC-024 AC-22 · answering the last open ticket keeps it on the screen', async () => {
+      // Arrange
+      wideScreen()
+      vi.mocked(platformTicketsApi.list).mockResolvedValueOnce(adminTicketList([adminTicket('t1')])).mockResolvedValue(adminTicketList([]))
+      const { user } = open('/admin/tickets?status=open')
+      await screen.findByLabelText('Resposta')
+      type('Pode tentar de novo.')
+
+      // Act
+      await user.click(button('Enviar resposta'))
+
+      // Assert
+      expect(await screen.findByText('Nenhum chamado encontrado')).toBeInTheDocument()
+      expect(screen.getByText('Pode tentar de novo.')).toBeVisible()
+    })
+
+    it('SPEC-024 AC-30 · while it loads, neither the list nor the conversation says there is nothing', () => {
+      // Arrange
+      wideScreen()
+      vi.mocked(platformTicketsApi.list).mockReturnValue(new Promise(() => {}))
+      vi.mocked(platformTicketsApi.get).mockReturnValue(new Promise(() => {}))
+
+      // Act
+      open('/admin/tickets/t1')
+
+      // Assert
+      expect(screen.getAllByText('Carregando...')).toHaveLength(2)
+      expect(screen.queryByText(SUPPORT_MESSAGES.none)).not.toBeInTheDocument()
+    })
+
+    it('SPEC-024 AC-22 · an answered ticket waits for who opened it', async () => {
       // Act
       await openTicket(ANSWERED_TICKET)
 
       // Assert
-      expect(screen.getByText('Respondido')).toBeInTheDocument()
-      expect(screen.getByText('Aberto por Ana Souza (ana.souza@exemplo.com)')).toBeInTheDocument()
-      const [question, answer] = screen.getAllByRole('article')
-      expect(within(question).getByText('Ana Souza')).toBeInTheDocument()
-      expect(within(question).getByText('16/12/2026 às 09:05')).toBeInTheDocument()
-      expect(within(question).getByText(/Não abre/).textContent).toBe('Não abre.\n\nDesde ontem.')
-      expect(within(answer).getByText('Equipe da plataforma')).toBeInTheDocument()
-      expect(within(answer).getByText('16/12/2026 às 22:30')).toBeInTheDocument()
+      expect(screen.getByText('Aguardando a resposta de Ana Souza')).toBeInTheDocument()
+    })
+
+    it.each([
+      ['user', 'Ana Souza fechou o chamado'],
+      ['platform', 'A equipe fechou o chamado'],
+    ] as const)('SPEC-024 AC-24 · says who closed it: %s', async (closedBy, text) => {
+      // Act
+      await openTicket({ ...CLOSED_TICKET, closedBy })
+
+      // Assert
+      expect(screen.getByText(text)).toBeInTheDocument()
     })
 
     it('AC-6 · an answer shows in the ticket, which becomes answered', async () => {
@@ -204,11 +177,10 @@ describe('support tickets of the platform', () => {
 
       // Assert
       expect(await findToast('Resposta enviada.')).toBeInTheDocument()
-      expect(screen.getAllByRole('article')).toHaveLength(2)
       expect(screen.getByText('Pode tentar de novo.')).toBeInTheDocument()
       expect(screen.getByText('Respondido')).toBeInTheDocument()
       expect(screen.queryByLabelText('Resposta')).not.toBeInTheDocument()
-      expect(platformTicketsApi.answer).toHaveBeenCalledExactlyOnceWith('t1', { message: 'Pode tentar de novo.' })
+      expect(platformTicketsApi.answer).toHaveBeenCalledExactlyOnceWith('t1', { message: 'Pode tentar de novo.', lastMessageId: OPEN_TICKET.messages[0].id })
     })
 
     it('AC-6 · after the answer, the focus goes to the title instead of being lost with the form', async () => {
@@ -300,6 +272,24 @@ describe('support tickets of the platform', () => {
       expect(screen.getByLabelText('Resposta')).toHaveValue('Texto')
     })
 
+    it('SPEC-024 AC-23 · a message that arrived before the answer is shown, and what was typed can then be sent', async () => {
+      // Arrange
+      vi.mocked(platformTicketsApi.answer).mockRejectedValueOnce(refused(409, PLATFORM_TICKET_MESSAGES.newMessage))
+      const { user } = await openTicket(OPEN_TICKET)
+      type('Texto')
+      const added = { id: 'm9', author: 'user', text: 'No Chrome também.', sentAt: '2026-12-17T12:00:00.000Z' } as const
+      vi.mocked(platformTicketsApi.get).mockResolvedValue({ ...OPEN_TICKET, messages: [...OPEN_TICKET.messages, added] })
+      await user.click(button('Enviar resposta'))
+      expect(await screen.findByText('No Chrome também.')).toBeInTheDocument()
+      expect(screen.getByText('Chegou uma mensagem nova neste chamado. Leia antes de responder.')).toBeInTheDocument()
+
+      // Act
+      await user.click(button('Enviar resposta'))
+
+      // Assert
+      await waitFor(() => expect(platformTicketsApi.answer).toHaveBeenLastCalledWith('t1', { message: 'Texto', lastMessageId: 'm9' }))
+    })
+
     it('AC-9 · "Fechar chamado" asks first, saying what happens', async () => {
       // Arrange
       const { user } = await openTicket(ANSWERED_TICKET)
@@ -309,7 +299,7 @@ describe('support tickets of the platform', () => {
 
       // Assert
       const dialog = screen.getByRole('alertdialog', { name: 'Fechar este chamado?' })
-      expect(dialog).toHaveAccessibleDescription('Quem abriu não poderá mais responder nele.')
+      expect(dialog).toHaveAccessibleDescription('Ele não poderá ser reaberto. Quem abriu pode vincular um chamado novo a este pelo código.')
       expect(within(dialog).getByRole('button', { name: 'Fechar chamado' })).toBeInTheDocument()
       expect(within(dialog).getByRole('button', { name: 'Voltar' })).toBeInTheDocument()
       expect(platformTicketsApi.close).not.toHaveBeenCalled()
@@ -324,7 +314,7 @@ describe('support tickets of the platform', () => {
       await user.click(button('Fechar chamado'))
 
       // Assert
-      expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Quem abriu não poderá mais responder nele. O texto digitado será perdido.')
+      expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(`${PLATFORM_TICKET_MESSAGES.closeEffect} O texto digitado será perdido.`)
     })
 
     it.each([OPEN_TICKET, ANSWERED_TICKET])('AC-9 · once confirmed, a ticket $status is closed and only read', async (ticket) => {
@@ -353,7 +343,7 @@ describe('support tickets of the platform', () => {
 
     it('AC-10 · a message that arrived in the meantime keeps the ticket and what was typed', async () => {
       // Arrange
-      vi.mocked(platformTicketsApi.close).mockRejectedValue(refused(409, PLATFORM_TICKET_MESSAGES.newMessage))
+      vi.mocked(platformTicketsApi.close).mockRejectedValue(refused(409, SUPPORT_MESSAGES.newMessage))
       const { user } = await openTicket(OPEN_TICKET)
       type('Texto')
       await user.click(button('Fechar chamado'))
@@ -362,7 +352,7 @@ describe('support tickets of the platform', () => {
       await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Fechar chamado' }))
 
       // Assert
-      expect(await screen.findByText(PLATFORM_TICKET_MESSAGES.newMessage)).toBeInTheDocument()
+      expect(await screen.findByText(SUPPORT_MESSAGES.newMessage)).toBeInTheDocument()
       expect(screen.getByText('Aberto')).toBeInTheDocument()
       expect(screen.getByLabelText('Resposta')).toHaveValue('Texto')
     })
@@ -375,7 +365,7 @@ describe('support tickets of the platform', () => {
       type('Texto')
 
       // Act
-      await user.click(screen.getByRole('link', { name: 'Voltar para os chamados' }))
+      await user.click(screen.getByRole('link', { name: 'Chamados' }))
 
       // Assert
       const dialog = screen.getByRole('alertdialog', { name: 'Sair sem enviar?' })
@@ -401,7 +391,7 @@ describe('support tickets of the platform', () => {
       const { user } = await openTicket(ANSWERED_TICKET, '/admin/tickets/t1?status=answered&page=2')
 
       // Act
-      await user.click(screen.getByRole('link', { name: 'Voltar para os chamados' }))
+      await user.click(screen.getByRole('link', { name: 'Chamados' }))
 
       // Assert
       expect(path()).toBe('/admin/tickets?status=answered&page=2')
@@ -462,7 +452,7 @@ describe('support tickets of the platform', () => {
       await user.click(retry)
 
       // Assert
-      expect(await screen.findByText(PLATFORM_TICKET_MESSAGES.none.open)).toBeInTheDocument()
+      expect(await screen.findByText(SUPPORT_MESSAGES.none)).toBeInTheDocument()
     })
 
     it('AC-12 · the ticket that did not load can be tried again', async () => {
@@ -478,7 +468,7 @@ describe('support tickets of the platform', () => {
       expect(await screen.findByRole('heading', { name: 'Agenda não abre' })).toBeInTheDocument()
     })
 
-    it('AC-12 · after a failure to close, the focus goes to the title instead of being lost with the button', async () => {
+    it('AC-12 · after a failure to close, the focus goes back to the button, to try again', async () => {
       // Arrange
       vi.mocked(platformTicketsApi.close).mockRejectedValue(OFFLINE)
       const { user } = await openTicket(OPEN_TICKET)
@@ -489,7 +479,7 @@ describe('support tickets of the platform', () => {
 
       // Assert
       await screen.findByText(AUTH_MESSAGES.unexpected)
-      await waitFor(() => expect(screen.getByRole('heading', { name: 'Agenda não abre' })).toHaveFocus())
+      await waitFor(() => expect(button('Fechar chamado')).toHaveFocus())
     })
 
     it('#128 · giving up closing gives the focus back to the button "Fechar chamado"', async () => {

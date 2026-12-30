@@ -1,5 +1,5 @@
 import type { AccountList, AccountSummary, PlatformTicket, PlatformTicketList, PlatformTicketSummary, PlatformUsage } from '@favo/shared'
-import { ANSWER, QUESTION, summary } from '@/pages/support/fixtures'
+import { ANSWERED, CLOSED, OPEN, summary } from '@/pages/support/fixtures'
 
 /** Created at 22:30 of 16/12/2026 in Brasília, already the 17th in UTC; last used at 23:30 of 31/12/2026, already 2027 in UTC. */
 export function account(id: string, overrides: Partial<AccountSummary> = {}): AccountSummary {
@@ -20,17 +20,19 @@ export function accountList(accounts: AccountSummary[] = [], overrides: Partial<
   return { accounts, total: accounts.length, page: 1, size: 10, ...overrides }
 }
 
+const OPENER = { openedBy: { name: 'Ana Souza', email: 'ana.souza@exemplo.com' }, accountName: 'Consultório Ana Souza' }
+
 export function adminTicket(id: string, overrides: Partial<PlatformTicketSummary> = {}): PlatformTicketSummary {
-  return { ...summary(id), openedBy: { name: 'Ana Souza', email: 'ana.souza@exemplo.com' }, ...overrides }
+  return { ...summary(id), ...OPENER, ...overrides }
 }
 
 export function adminTicketList(tickets: PlatformTicketSummary[] = [], overrides: Partial<PlatformTicketList> = {}): PlatformTicketList {
   return { tickets, total: tickets.length, page: 1, size: 10, ...overrides }
 }
 
-export const OPEN_TICKET: PlatformTicket = { ...adminTicket('t1'), messages: [QUESTION] }
-export const ANSWERED_TICKET: PlatformTicket = { ...OPEN_TICKET, status: 'answered', lastMessageAt: ANSWER.sentAt, messages: [QUESTION, ANSWER] }
-export const CLOSED_TICKET: PlatformTicket = { ...ANSWERED_TICKET, status: 'closed' }
+export const OPEN_TICKET: PlatformTicket = { ...OPEN, ...OPENER }
+export const ANSWERED_TICKET: PlatformTicket = { ...ANSWERED, ...OPENER }
+export const CLOSED_TICKET: PlatformTicket = { ...CLOSED, ...OPENER }
 
 /** December of 2026 back to January, with a month without appointments. */
 export const USAGE: PlatformUsage = {

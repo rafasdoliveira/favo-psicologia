@@ -46,7 +46,9 @@ model User {
 model Account {
   id        String   @id @default(uuid()) @db.Uuid
   name      String
-  /** The name lowercase and without accents, to search it (SPEC-017, AC-5). */
+  /**
+   * The name lowercase and without accents, to search it (SPEC-017, AC-5).
+   */
   searchKey String   @map("search_key")
   active    Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
@@ -369,9 +371,9 @@ model CareRecord {
   psychologistId String   @map("psychologist_id") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  account      Account        @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  patient      Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  psychologist User           @relation(fields: [psychologistId], references: [id], onDelete: Restrict)
+  account      Account                 @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  patient      Patient                 @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  psychologist User                    @relation(fields: [psychologistId], references: [id], onDelete: Restrict)
   contracts    CareContract[]
   goals        CareGoals[]
   referrals    CareReferral[]
@@ -513,22 +515,40 @@ enum MessageAuthor {
 /// A question or problem sent to the platform (SPEC-013). Belongs to the person, not to the whole account.
 model SupportTicket {
   /// Made by the screen: the same ticket sent twice is stored once
-  id            String       @id @db.Uuid
-  accountId     String       @map("account_id") @db.Uuid
-  userId        String       @map("user_id") @db.Uuid
-  subject       String
-  status        TicketStatus @default(open)
-  createdAt     DateTime     @map("created_at") @db.Timestamptz
-  lastMessageAt DateTime     @map("last_message_at") @db.Timestamptz
+  id             String         @id @db.Uuid
+  /// Of the code "CH-1038", one sequence for the whole platform, from 1001 on (SPEC-024)
+  number         Int            @unique @default(autoincrement())
+  accountId      String         @map("account_id") @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  subject        String
+  /// The subject lowercase and without accents, to search it
+  searchKey      String         @map("search_key")
+  status         TicketStatus   @default(open)
+  createdAt      DateTime       @map("created_at") @db.Timestamptz
+  lastMessageAt  DateTime       @map("last_message_at") @db.Timestamptz
+  /// The last message or the closing, whichever is later
+  lastActivityAt DateTime       @map("last_activity_at") @db.Timestamptz
+  /// While open, the first message without an answer
+  waitingSince   DateTime       @map("waiting_since") @db.Timestamptz
+  /// Null also in the ones closed before SPEC-024
+  closedAt       DateTime?      @map("closed_at") @db.Timestamptz
+  closedBy       MessageAuthor? @map("closed_by")
+  /// The closed ticket of the same person that this one continues
+  linkedToId     String?        @map("linked_to_id") @db.Uuid
 
-  account  Account          @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  messages SupportMessage[]
+  account     Account          @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  linkedTo    SupportTicket?   @relation("continued", fields: [linkedToId], references: [id], onDelete: NoAction)
+  continuedIn SupportTicket[]  @relation("continued")
+  messages    SupportMessage[]
 
-  @@index([accountId, userId, lastMessageAt])
+  @@index([accountId, userId, lastActivityAt])
   @@index([userId])
-  /// The lists of the platform admin, by status (SPEC-015)
-  @@index([status, lastMessageAt])
+  @@index([linkedToId])
+  /// The lists of the platform admin (SPEC-015, SPEC-024)
+  @@index([lastActivityAt])
+  @@index([status, lastActivityAt])
+  @@index([status, waitingSince])
   @@map("support_tickets")
 }
 

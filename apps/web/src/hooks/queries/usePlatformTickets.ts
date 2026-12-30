@@ -8,10 +8,11 @@ import { keepWhilePaging } from './keepWhilePaging'
 // As the psychologist's side: a message may carry what she was asked not to write, and reading the ticket again while
 // the admin types an answer could take the form away
 
-export function usePlatformTicketsQuery(query: PlatformTicketListQuery) {
+export function usePlatformTicketsQuery(query: PlatformTicketListQuery, enabled = true) {
   return useQuery({
     queryKey: platformTicketKeys.list(query),
     queryFn: () => platformTicketsApi.list(query),
+    enabled,
     placeholderData: keepWhilePaging(query),
     ...CLINICAL_CONTENT,
   })

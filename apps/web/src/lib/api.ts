@@ -68,6 +68,7 @@ import type {
   SupportTicketInput,
   SupportTicketList,
   SupportTicketListQuery,
+  TicketAnswerInput,
   TicketCloseInput,
 } from '@favo/shared'
 // Empty in development, where the Vite proxy serves /api. In production the API must be on the same site as the
@@ -361,11 +362,13 @@ const supportUrl = '/api/support-tickets'
 
 export const supportTicketsApi = {
   list: (query: SupportTicketListQuery) =>
-    authorizedJson<SupportTicketList>(`${supportUrl}?page=${query.page}&size=${query.size}`, 'GET'),
+    authorizedJson<SupportTicketList>(`${supportUrl}${searchOf(query)}`, 'GET'),
   get: (id: string) => authorizedJson<SupportTicket>(`${supportUrl}/${encodeURIComponent(id)}`, 'GET'),
   open: (input: SupportTicketInput) => authorizedJson<SupportTicket>(supportUrl, 'POST', input),
   reply: (id: string, input: SupportReplyInput) =>
     authorizedJson<SupportTicket>(`${supportUrl}/${encodeURIComponent(id)}/replies`, 'POST', input),
+  close: (id: string, input: TicketCloseInput) =>
+    authorizedJson<SupportTicket>(`${supportUrl}/${encodeURIComponent(id)}/close`, 'POST', input),
 }
 
 // ── Platform admin (SPEC-014) ──────────────────────────────────────────────
@@ -391,9 +394,8 @@ export const platformUsageApi = {
 const platformTicketsUrl = (id = '') => `${platformAdminUrl}/tickets${id && `/${encodeURIComponent(id)}`}`
 
 export const platformTicketsApi = {
-  list: ({ status, page, size }: PlatformTicketListQuery) =>
-    authorizedJson<PlatformTicketList>(`${platformTicketsUrl()}?status=${status}&page=${page}&size=${size}`, 'GET'),
+  list: (query: PlatformTicketListQuery) => authorizedJson<PlatformTicketList>(`${platformTicketsUrl()}${searchOf(query)}`, 'GET'),
   get: (id: string) => authorizedJson<PlatformTicket>(platformTicketsUrl(id), 'GET'),
-  answer: (id: string, input: SupportReplyInput) => authorizedJson<PlatformTicket>(`${platformTicketsUrl(id)}/answers`, 'POST', input),
+  answer: (id: string, input: TicketAnswerInput) => authorizedJson<PlatformTicket>(`${platformTicketsUrl(id)}/answers`, 'POST', input),
   close: (id: string, input: TicketCloseInput) => authorizedJson<PlatformTicket>(`${platformTicketsUrl(id)}/close`, 'POST', input),
 }

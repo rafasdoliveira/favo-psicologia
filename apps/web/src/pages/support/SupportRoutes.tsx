@@ -1,15 +1,11 @@
 import { Route, Routes } from 'react-router-dom'
-import { NewTicketPage } from './NewTicketPage'
-import { TicketPage } from './TicketPage'
-import { TicketsPage } from './TicketsPage'
+import { SupportPage } from './SupportPage'
 
-/** The screens of SPEC-013, inside the app's layout. */
+/** The screens of SPEC-013 and SPEC-024, inside the app's layout; `/support/new` is a drawer over them. */
 export function SupportRoutes() {
   return (
     <Routes>
-      <Route path="support" element={<TicketsPage />} />
-      <Route path="support/new" element={<NewTicketPage />} />
-      <Route path="support/:id" element={<TicketPage />} />
+      <Route path="support/:id?" element={<SupportPage />} />
     </Routes>
   )
 }

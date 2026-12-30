@@ -14,11 +14,12 @@ interface PagedProps {
   /** `replace` when the page left does not exist, so going back does not return to it. */
   onPage: (page: number, replace?: boolean) => void
   onSize: (size: PageSize) => void
+  narrow?: boolean
   children: ReactNode
 }
 
 /** One page of a list and the way to the others; a page past the end gives place to the last one. */
-export function Paged({ list, position, loading, onPage, onSize, children }: Readonly<PagedProps>) {
+export function Paged({ list, position, loading, onPage, onSize, narrow, children }: Readonly<PagedProps>) {
   const { root, items, pastTheEnd, openPage } = usePageTurn<HTMLElement>({ list, onPage })
   if (pastTheEnd) return null
 
@@ -27,7 +28,7 @@ export function Paged({ list, position, loading, onPage, onSize, children }: Rea
       <section ref={items} aria-label="Itens da lista" tabIndex={-1} aria-busy={loading} className="scroll-mt-4 focus:outline-none">
         {children}
       </section>
-      <Pagination total={list.total} position={position} loading={loading} onPage={openPage} onSize={onSize} />
+      <Pagination total={list.total} position={position} loading={loading} onPage={openPage} onSize={onSize} narrow={narrow} />
     </div>
   )
 }

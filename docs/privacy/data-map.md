@@ -54,7 +54,7 @@ Corrections keep every version, and a document issued never changes: the record 
 
 | Table | Personal fields | Purpose | Legal basis (proposal) |
 | ----- | --------------- | ------- | ---------------------- |
-| `support_tickets`, `support_messages` | Who opened, `subject`, `text` of each message | Answer the user | Contract (art. 7, V) |
+| `support_tickets`, `support_messages` | Who opened, `subject` (and `search_key`, the same without accents), `text` of each message, when and by which side it was closed, and the older ticket it continues | Answer the user | Contract (art. 7, V) |
 
 The text is free: a user may write patient data in it, against the guidance of the screen (SPEC-013, risks). What is done with it goes with the retention policy (#98).
 

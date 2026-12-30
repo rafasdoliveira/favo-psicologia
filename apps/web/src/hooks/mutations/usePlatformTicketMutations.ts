@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { PlatformTicket, SupportReplyInput, TicketCloseInput } from '@favo/shared'
+import type { PlatformTicket, TicketCloseInput } from '@favo/shared'
 import { platformTicketKeys } from '@/hooks/queryKeys'
 import { platformTicketsApi } from '@/lib/api'
+import type { TicketMessage } from './useSupportTicketMutations'
 
 function useChangeTicket<Input>(change: (input: Input) => Promise<PlatformTicket>) {
   const queryClient = useQueryClient()
@@ -15,7 +16,7 @@ function useChangeTicket<Input>(change: (input: Input) => Promise<PlatformTicket
 }
 
 export function useAnswerTicket(id: string) {
-  return useChangeTicket((input: SupportReplyInput) => platformTicketsApi.answer(id, input))
+  return useChangeTicket(({ message, lastMessageId }: TicketMessage) => platformTicketsApi.answer(id, { message, lastMessageId }))
 }
 
 export function useCloseTicket(id: string) {

@@ -34,6 +34,11 @@ export function Dashboard() {
   )
 }
 
+/** On the navigation of a page that only gives an address to what is already on the screen. */
+function keepsTheScroll(state: unknown) {
+  return typeof state === 'object' && state !== null && 'keepsTheScroll' in state
+}
+
 function DashboardLayout() {
   const { isAdmin } = useAuth()
   const address = useLocation()
@@ -52,7 +57,7 @@ function DashboardLayout() {
   const cameBy = useNavigationType()
   // Another page opens at its top, where its title is; the back button leaves the scroll as it is, and so does a filter
   useLayoutEffect(() => {
-    if (cameBy !== 'POP' && page.current) page.current.scrollTop = 0
+    if (cameBy !== 'POP' && !keepsTheScroll(shown.state) && page.current) page.current.scrollTop = 0
     // Only when the page changes
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the way she came belongs to that same change
   }, [pathname])

@@ -1,4 +1,4 @@
-import type { AccountListQuery } from '@favo/shared'
+import type { AccountListQuery, PlatformTicketListQuery, SupportTicketListQuery } from '@favo/shared'
 
 export const myAccountKeys = {
   all: ['my-account'] as const,
@@ -95,14 +95,14 @@ export const progressNoteKeys = {
 export const supportKeys = {
   all: ['support-tickets'] as const,
   lists: () => [...supportKeys.all, 'list'] as const,
-  list: (query: { page: number; size: number }) => [...supportKeys.lists(), query] as const,
+  list: (query: SupportTicketListQuery) => [...supportKeys.lists(), query] as const,
   detail: (id: string) => [...supportKeys.all, 'detail', id] as const,
 }
 
 export const platformTicketKeys = {
   all: ['platform-tickets'] as const,
   lists: () => [...platformTicketKeys.all, 'list'] as const,
-  list: (query: { status: string; page: number; size: number }) => [...platformTicketKeys.lists(), query] as const,
+  list: (query: PlatformTicketListQuery) => [...platformTicketKeys.lists(), query] as const,
   detail: (id: string) => [...platformTicketKeys.all, 'detail', id] as const,
 }
 

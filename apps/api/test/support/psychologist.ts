@@ -65,7 +65,9 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
     tickets: (query: Record<string, string> = {}) => as('get', '/api/support-tickets').query(query),
     openTicket: (body: object) => as('post', '/api/support-tickets').send(body),
     ticket: (id: string) => as('get', `/api/support-tickets/${id}`),
-    replyToTicket: (id: string, body: object) => as('post', `/api/support-tickets/${id}/replies`).send(body),
+    /** As another message, unless `body` has the id of one already sent. */
+    replyToTicket: (id: string, body: object) => as('post', `/api/support-tickets/${id}/replies`).send({ id: randomUUID(), ...body }),
+    closeTicket: (id: string, lastMessageId: string) => as('post', `/api/support-tickets/${id}/close`).send({ lastMessageId }),
     billed: (query: Record<string, string>) => as('get', '/api/billing/appointments').query(query),
   }
 }

@@ -16,6 +16,8 @@ interface PaginationProps {
   className?: string
   /** The list around it already tells a screen reader how many there are. */
   silent?: boolean
+  /** The form of the phone at any width, for a list in a narrow column. */
+  narrow?: boolean
 }
 
 const GAP = 'gap'
@@ -29,9 +31,9 @@ function pagesAround(current: number, last: number): (number | typeof GAP)[] {
 }
 
 /** The foot of a list: how many it has and the way to the other pages; on the computer, also how many per page (SPEC-022, AC-10 to AC-12). */
-export function Pagination({ total, position, loading, onPage, onSize, className, silent = false }: Readonly<PaginationProps>) {
+export function Pagination({ total, position, loading, onPage, onSize, className, silent = false, narrow = false }: Readonly<PaginationProps>) {
   const sizeField = useId()
-  const wide = useWideScreen()
+  const wide = useWideScreen() && !narrow
   const lastPage = Math.max(1, Math.ceil(total / position.size))
   const current = Math.min(position.page, lastPage)
   if (total <= PAGE_SIZES[0]) return null
