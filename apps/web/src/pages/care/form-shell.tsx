@@ -1,74 +1,140 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { AUTH_MESSAGES, CARE_MESSAGES } from '@favo/shared'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { AUTH_MESSAGES } from '@favo/shared'
 import type { ValidationResult } from '@favo/shared'
 import type { UseMutationResult } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/AuthLayout'
-import { Button } from '@/components/ui/index'
-import { useLeave, useUnsavedChanges } from '@/hooks/useUnsavedChanges'
+import { DrawerBody, DrawerCancel, DrawerFooter, useDrawerState } from '@/components/ui/drawer'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  buttonStyles,
+} from '@/components/ui/index'
 import { type Fields, readFailure } from '@/pages/schedule/form-parts'
-
-const LEAVE = { description: CARE_MESSAGES.leave, stay: 'Continuar escrevendo' }
 
 interface SaveFormOptions<Form, Data> {
   initial: () => Form
   check: (form: Form) => ValidationResult<Data>
   mutation: UseMutationResult<unknown, Error, Data>
   onSaved: () => void
+  /** What cannot be changed later: the `question` of the shell comes before it is sent. */
+  asks?: boolean
 }
 
-/** What a form of the record has in common: what was typed, the refusals and the question when leaving. */
-export function useSaveForm<Form extends object, Data>({ initial, check, mutation, onSaved }: SaveFormOptions<Form, Data>) {
+/** What a form of the record in a drawer has in common: what was typed, the refusals and the question when leaving. */
+export function useSaveForm<Form extends object, Data>({ initial, check, mutation, onSaved, asks = false }: SaveFormOptions<Form, Data>) {
   const [first] = useState(initial)
   const [form, setForm] = useState(first)
   const [fields, setFields] = useState<Fields>({})
   const [formError, setFormError] = useState('')
-  useUnsavedChanges(JSON.stringify(form) !== JSON.stringify(first), LEAVE)
+  const [refusals, setRefusals] = useState(0)
+  useDrawerState({ unsaved: JSON.stringify(form) !== JSON.stringify(first), busy: mutation.isPending })
 
   const refuse = (errors: Fields, message: string) => {
     setFields(errors)
     setFormError(message)
+    setRefusals((count) => count + 1)
   }
+  const send = async (data: Data) => {
+    setFields({})
+    setFormError('')
+    try {
+      await mutation.mutateAsync(data)
+    } catch (error) {
+      const failure = readFailure(error)
+      if ('message' in failure) refuse(failure.fields, failure.message)
+      return
+    }
+    // Not a callback of `mutate`, which is lost if what was saved takes this form off the screen
+    onSaved()
+  }
+  // What waits for her answer, in a form that asks before it saves
+  const [asked, setAsked] = useState<{ data: Data } | null>(null)
   const submit = (event: FormEvent) => {
     event.preventDefault()
     const result = check(form)
     if (!result.success) return refuse(result.fields, AUTH_MESSAGES.invalidData)
-    refuse({}, '')
-    mutation.mutate(result.data, {
-      onSuccess: onSaved,
-      onError: (error) => {
-        const failure = readFailure(error)
-        if ('message' in failure) refuse(failure.fields, failure.message)
-      },
-    })
+    if (asks) return setAsked({ data: result.data })
+    void send(result.data)
   }
-  return { form, change: (changes: Partial<Form>) => setForm((current) => ({ ...current, ...changes })), fields, formError, submit, pending: mutation.isPending }
+  return {
+    form,
+    change: (changes: Partial<Form>) => setForm((current) => ({ ...current, ...changes })),
+    fields,
+    shell: {
+      formError,
+      refusals,
+      onSubmit: submit,
+      pending: mutation.isPending,
+      asking: asked !== null,
+      onAnswer: (yes: boolean) => {
+        setAsked(null)
+        if (yes && asked) void send(asked.data)
+      },
+    },
+  }
 }
 
 interface FormShellProps {
   submitLabel: string
   pending: boolean
   formError: string
+  /** How many times it was refused: each one takes the focus to the first field to correct. */
+  refusals: number
   onSubmit: (event: FormEvent) => void
-  onClose: () => void
+  asking: boolean
+  onAnswer: (yes: boolean) => void
+  /** Asked before saving, in a form with `asks`. */
+  question?: { title: string; description: string }
   children: ReactNode
 }
 
-export function FormShell({ submitLabel, pending, formError, onSubmit, onClose, children }: Readonly<FormShellProps>) {
-  const leave = useLeave()
+/** The form inside a `Drawer`; the rest of its props are the `shell` of `useSaveForm`. */
+export function FormShell({ submitLabel, pending, formError, refusals, onSubmit, asking, onAnswer, question, children }: Readonly<FormShellProps>) {
+  const submitButton = useRef<HTMLButtonElement>(null)
+  const element = useRef<HTMLFormElement>(null)
+  // What it is filled in with may arrive after the drawer opened, with the focus still on the drawer itself
+  useEffect(() => {
+    if (element.current?.closest('[role="dialog"]') === document.activeElement) element.current?.querySelector<HTMLElement>('input, textarea, button')?.focus()
+  }, [])
+  useEffect(() => {
+    if (refusals > 0) element.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [refusals])
   return (
-    <form onSubmit={onSubmit} noValidate aria-label={submitLabel} className="max-w-3xl space-y-5">
-      <fieldset disabled={pending} className="min-w-0 space-y-4">
-        {children}
-      </fieldset>
-      {formError && <FormAlert>{formError}</FormAlert>}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={pending}>
+    <form ref={element} onSubmit={onSubmit} noValidate aria-label={submitLabel} className="flex min-h-0 flex-1 flex-col">
+      <DrawerBody>{children}</DrawerBody>
+      {/* The key makes each refusal a new text to read, even with the same words */}
+      <DrawerFooter alert={formError && <FormAlert key={refusals}>{formError}</FormAlert>}>
+        <Button ref={submitButton} type="submit" disabled={pending}>
           {pending ? 'Salvando...' : submitLabel}
         </Button>
-        <Button type="button" variant="outline" disabled={pending} onClick={() => leave(onClose)}>
-          Cancelar
-        </Button>
-      </div>
+        <DrawerCancel disabled={pending} />
+      </DrawerFooter>
+      <AlertDialog open={asking} onOpenChange={(open) => !open && onAnswer(false)}>
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            submitButton.current?.focus()
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{question?.title}</AlertDialogTitle>
+            <AlertDialogDescription>{question?.description}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction className={buttonStyles()} onClick={() => onAnswer(true)}>
+              {submitLabel}
+            </AlertDialogAction>
+            <AlertDialogCancel className={buttonStyles({ variant: 'outline' })}>Voltar</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </form>
   )
 }

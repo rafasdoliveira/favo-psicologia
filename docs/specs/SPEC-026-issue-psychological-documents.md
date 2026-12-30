@@ -38,7 +38,7 @@ Routes created by this spec, with the access rules of SPEC-025 (AC-23), which co
 - The kinds are `declaration`, `certificate`, `report`, `assessment` (laudo) and `opinion` (parecer). The parts and the fields of each are in `packages/shared`, as the questions of the anamnesis, and so is the function that makes the text from them: the preview of the screen and what the API stores when issuing come from the same code.
 - Issuing stores the whole text, with the name and the CRP of who signs, the place and the date: a later change of a name does not touch it.
 
-Web routes: `/patients/:id/documents`, `new`, `new/:type`, `:documentId` and `:documentId/delivery`.
+Web routes: `/patients/:id/documents`, a tab of the page of the patient; `new`, `new/:type` and `:documentId`, pages of their own; and `:documentId/delivery`, a drawer over the document (SPEC-022).
 
 ## Acceptance criteria
 
@@ -49,7 +49,7 @@ Interface texts in pt-BR, as they must appear. In the examples it is 30/12/2026.
 - **AC-1** · Given a patient, when "Documentos" and then "Novo documento" are chosen, then the page lists the five kinds, each with what it is for and its warning ("Não pode citar sintomas nem estados psicológicos.", "Exige avaliação psicológica feita por você.", "Não serve para dar diagnóstico.", "Exige as referências usadas.", "Não resulta de atendimento nem de avaliação. Exige referências."), and "Escrever" opens its form.
 - **AC-2** · Given a patient seen on Mondays at 09:00 since 09/03/2026, when a declaration is started, then the name, "Acompanhamento desde" and "Dias e horários" ("às segundas-feiras, das 09:00 às 09:50") come filled in, and the preview beside the form says "Declaro, para comprovação junto à empresa, que Marina Duarte está em acompanhamento psicológico desde 9 de março de 2026, às segundas-feiras, das 09:00 às 09:50, em São Paulo.", "Esta declaração vale por 30 dias." and "São Paulo, 30 de dezembro de 2026.", with the name and the CRP of who signs, following what is typed.
 - **AC-3** · Given a care closed, then the declaration has "Acompanhamento até" filled in and says "esteve em acompanhamento psicológico de 9 de março de 2026 a 30 de dezembro de 2026"; with the same day in both, "compareceu a atendimento psicológico em 10 de agosto de 2026".
-- **AC-4** · Given a certificate, then its text is a single paragraph, whatever lines were typed in "Condição constatada", with the CID only when informed, "Este atestado vale por 30 dias e não pode ser usado para outra finalidade.", and it is only issued with "Fiz a avaliação psicológica e tenho o registro" marked.
+- **AC-4** · Given a certificate, then its text is a single paragraph, whatever lines were typed in "Condição constatada", with the CID only when informed, "Este atestado vale por 30 dias e não pode ser usado para outra finalidade.", and it is only issued with "Fiz a avaliação psicológica e tenho o registro" marked. A declaration and a certificate, which have no page of preview, ask "Emitir declaração?" or "Emitir atestado?" before they are issued, saying that the text does not change; Enter in a field only saves the draft.
 - **AC-5** · Given a report, then it is written in "1. Identificação", "2. Descrição da demanda", "3. Procedimento", "4. Análise" and "5. Conclusão e validade"; an assessment also has "6. Referências"; an opinion has no "Procedimento", asks for "Assunto" and "Sua titulação", and ends with "5. Referências". "Salvar e continuar" stores the draft and opens the next part, and the page says "Rascunho salvo às 10:42.".
 - **AC-6** · Given a report or an assessment, then "Encontros" and "Duração de cada um" come from the sessions done, and "Usar como base" copies the demand of the care to an empty "Descrição da demanda", or after what is already there; without a demand recorded it is not offered.
 - **AC-7** · Given a draft, when it is saved incomplete, then it is accepted; when it is opened again, it is as it was left. A text over 20,000 characters is refused with "Use até 20.000 caracteres.".
@@ -66,7 +66,7 @@ Interface texts in pt-BR, as they must appear. In the examples it is 30/12/2026.
 **Printing and delivering**
 
 - **AC-14** · Given a document issued, when "Imprimir com protocolo" is chosen, then the print has the document and, on a page of its own, "Protocolo de entrega" with the document, the date it was issued, who signs it and lines for name, date and signature; the menu and the buttons are not printed, and the title of the page, which names the PDF, does not have the name of the patient.
-- **AC-15** · Given a document issued, when the delivery is recorded with the date, "Entregue a" and the name of who received it, then the API stores it and answers 201, and the list shows "Entrega registrada.", "Entregue" and "Comprovação junto à empresa. Emitida e entregue em 30/12/2026.", or "Emitida em 28/12/2026 e entregue em 30/12/2026." when the days differ.
+- **AC-15** · Given a document issued, when the delivery is saved, then it first asks "Salvar a entrega?", saying that it cannot be changed later and, when not marked, that the protocol was not signed or that there was no interview; given the delivery confirmed, with the date, "Entregue a" and the name of who received it, then the API stores it and answers 201, and the list shows "Entrega registrada.", "Entregue" and "Comprovação junto à empresa. Emitida e entregue em 30/12/2026.", or "Emitida em 28/12/2026 e entregue em 30/12/2026." when the days differ.
 - **AC-16** · Given a report or an assessment, when the delivery is recorded without the interview, then "Por que não houve entrevista" is required, and without it the API answers 400 "Escreva por que não houve entrevista devolutiva."; for an opinion the form does not ask about the interview.
 - **AC-17** · Given a draft, a document already delivered, a delivery before the issue or in the future, or without who received it, when the delivery is sent, then the API answers 409 "Emita o documento antes de registrar a entrega.", 409 "A entrega deste documento já foi registrada." or 400 with the message of the field, and stores nothing.
 
@@ -95,7 +95,6 @@ The owner ordered on 2026-12-30 the development of the approved prototype withou
 - **The texts do not assume the gender** of who is in care: "a pedido da própria pessoa" and the name in place of "ela" (AC-4, AC-9).
 - **The recommendation of a certificate,** such as five days off, is written in "Condição constatada": the prototype has no field for it (AC-4).
 - **The marks of the delivery start empty,** so each is stated by who fills it in; the protocol not signed is accepted and shown (AC-15).
-- **The forms are pages,** not the side panel of the prototype: there is no such component yet.
 - Depends on SPEC-025 being implemented first.
 
 ---
@@ -111,7 +110,7 @@ Checklist before approving (or run the `review-spec` skill):
 
 ## Implementation
 
-Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/documents.test.ts` (shared), `apps/api/src/documents/usual-times.spec.ts` (times), `apps/api/test/documents.e2e-spec.ts` (e2e), `apps/web/src/pages/documents/Documents.test.tsx` (screens), `apps/web/src/pages/patients/PatientRecordPage.test.tsx` (patient).
+Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/documents.test.ts` (shared), `apps/api/src/documents/usual-times.spec.ts` (times), `apps/api/test/documents.e2e-spec.ts` (e2e), `apps/web/src/pages/documents/Documents.test.tsx` (screens).
 
 | Criterion | Tests | Status |
 | --------- | ----- | ------ |
@@ -132,7 +131,7 @@ Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/documents.tes
 | AC-15 | shared · AC-15; e2e · AC-15; screens · AC-15 | ✅ |
 | AC-16 | shared · AC-16; e2e · AC-16; screens · AC-16 | ✅ |
 | AC-17 | shared · AC-17; e2e · AC-17; screens · AC-17 | ✅ |
-| AC-18 | shared · AC-18; e2e · AC-18; screens · AC-18; patient · AC-18 | ✅ 👁 |
+| AC-18 | shared · AC-18; e2e · AC-18; screens · AC-18 | ✅ 👁 |
 | AC-19 | e2e · AC-19; screens · AC-19 | ✅ |
 | AC-20 | e2e · AC-20 | ✅ |
 | AC-21 | screens · AC-21 | ✅ |

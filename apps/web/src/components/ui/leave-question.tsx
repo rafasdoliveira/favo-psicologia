@@ -31,10 +31,10 @@ export function LeaveQuestion({ open, onOpenChange, texts, onLeave, onCloseAutoF
           <AlertDialogDescription>{texts?.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className={buttonStyles({ variant: 'outline' })}>{texts?.stay}</AlertDialogCancel>
           <AlertDialogAction className={buttonStyles({ variant: 'destructive' })} onClick={onLeave}>
             {action}
           </AlertDialogAction>
+          <AlertDialogCancel className={buttonStyles({ variant: 'outline' })}>{texts?.stay}</AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

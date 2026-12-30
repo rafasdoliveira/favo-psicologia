@@ -39,6 +39,7 @@ export interface ChoiceFieldProps<Value extends string> {
 
 interface SelectProps<Value extends string> extends ChoiceFieldProps<Value> {
   triggerRef?: Ref<HTMLButtonElement>
+  disabled?: boolean
 }
 
 // Radix keeps the empty text for "nothing chosen", but here it is a choice too, such as "Todas"

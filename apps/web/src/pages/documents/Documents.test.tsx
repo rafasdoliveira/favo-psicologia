@@ -6,6 +6,7 @@ import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
 import { ApiRequestError, documentsApi, myAccountApi, patientsApi } from '@/lib/api'
 import { NOW } from '@/pages/care/fixtures'
 import { adult } from '@/pages/patients/fixtures'
+import { WithDrawers } from '@/test/WithDrawers'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { choose } from '@/test/choose'
 import { renderAt } from '@/test/render'
@@ -40,7 +41,9 @@ const open = (address: string) =>
     address,
     '*',
     <UnsavedChangesProvider>
-      <PatientRoutes />
+      <WithDrawers>
+        <PatientRoutes />
+      </WithDrawers>
     </UnsavedChangesProvider>,
   )
 
@@ -81,7 +84,7 @@ describe('SPEC-026 · documents', () => {
       open(BASE)
 
       // Assert
-      const items = within(await screen.findByRole('region', { name: 'Documentos do paciente' })).getAllByRole('listitem')
+      const items = within(await screen.findByRole('region', { name: 'Documentos' })).getAllByRole('listitem')
       expect(items.map((item) => item.textContent)).toEqual([
         'Relatório psicológicoPedido por Mari. Começado em 28/12/2026.Rascunho',
         'Atestado psicológicoJustificar falta. Emitido em 30/12/2026.Falta entregar',
@@ -154,10 +157,13 @@ describe('SPEC-026 · documents', () => {
       const { user } = open(`${BASE}/new/declaration`)
       await screen.findByLabelText('Finalidade')
       fill('Finalidade', 'Comprovação')
-      expect(screen.getByText('Depois de emitida, o texto não muda. Para corrigir, você emite outra.')).toBeInTheDocument()
+      await user.click(button('Emitir declaração'))
+      const question = await screen.findByRole('alertdialog', { name: 'Emitir declaração?' })
+      expect(question).toHaveTextContent('Depois de emitida, o texto não muda. Para corrigir, você emite outra.')
+      expect(server.create).not.toHaveBeenCalled()
 
       // Act
-      await user.click(button('Emitir declaração'))
+      await user.click(within(question).getByRole('button', { name: 'Emitir declaração' }))
 
       // Assert
       expect(await findToast('Declaração emitida.')).toBeInTheDocument()
@@ -166,6 +172,22 @@ describe('SPEC-026 · documents', () => {
       expect(server.issue).toHaveBeenCalledExactlyOnceWith('p1', id, 1)
       expect(path()).toHaveTextContent(`${BASE}/${id}`)
       expect(screen.queryByRole('form')).not.toBeInTheDocument()
+    })
+
+    it('AC-9 · Enter in a field stores the draft and issues nothing', async () => {
+      // Arrange
+      const server = serve()
+      const { user } = open(`${BASE}/new/declaration`)
+      await user.click(await screen.findByLabelText('Finalidade'))
+
+      // Act
+      await user.keyboard('Comprovação{Enter}')
+
+      // Assert
+      expect(await findToast(DOCUMENT_MESSAGES.draftSaved)).toBeInTheDocument()
+      expect(server.create).toHaveBeenCalledOnce()
+      expect(server.issue).not.toHaveBeenCalled()
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     })
 
     it('AC-4, AC-10 · shows what is missing under each field and issues nothing', async () => {
@@ -341,7 +363,7 @@ describe('SPEC-026 · documents', () => {
       fill('Texto', 'Outra análise.')
 
       // Act
-      await user.click(screen.getByRole('link', { name: 'Voltar para os documentos' }))
+      await user.click(screen.getByRole('link', { name: 'Documentos de Mari' }))
 
       // Assert
       expect(await screen.findByRole('alertdialog')).toHaveTextContent(DOCUMENT_MESSAGES.leave)
@@ -390,8 +412,13 @@ describe('SPEC-026 · documents', () => {
       await user.click(await screen.findByRole('link', { name: 'Registrar entrega' }))
       await user.click(await screen.findByLabelText('O protocolo foi assinado e está guardado'))
 
-      // Act
       await user.click(button('Salvar entrega'))
+      const question = await screen.findByRole('alertdialog', { name: 'Salvar a entrega?' })
+      expect(question).toHaveTextContent('Fica registrado que não houve entrevista devolutiva. Depois de salva, a entrega não pode ser alterada.')
+      expect(server.deliver).not.toHaveBeenCalled()
+
+      // Act
+      await user.click(within(question).getByRole('button', { name: 'Salvar entrega' }))
 
       // Assert
       expect(await findToast('Entrega registrada.')).toBeInTheDocument()

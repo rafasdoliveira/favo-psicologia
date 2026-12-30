@@ -1,6 +1,7 @@
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import type { LeaveTexts } from '@/hooks/useUnsavedChanges'
 import { cn } from '@/lib/utils'
 import { buttonStyles, overlayStyles, popupStyles } from './index'
@@ -64,20 +65,7 @@ interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof Dialo
 
 export function DialogContent({ className, children, unsaved, onEscapeKeyDown, onInteractOutside, ...props }: Readonly<DialogContentProps>) {
   const setOpen = React.useContext(SetOpen)
-  const [asking, setAsking] = React.useState(false)
-  // Where she was when the question came, to go back there if she stays
-  const before = React.useRef<HTMLElement | null>(null)
-  const ask = () => {
-    if (asking) return
-    before.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setAsking(true)
-  }
-  const requestClose = () => (unsaved ? ask() : setOpen(false))
-  const holdIfUnsaved = (event: Event) => {
-    if (!unsaved || event.defaultPrevented) return
-    event.preventDefault()
-    ask()
-  }
+  const { requestClose, hold, question } = useLeaveGuard({ unsaved, close: () => setOpen(false) })
 
   return (
     <DialogPrimitive.Portal>
@@ -91,11 +79,11 @@ export function DialogContent({ className, children, unsaved, onEscapeKeyDown, o
         {...props}
         onEscapeKeyDown={(event) => {
           onEscapeKeyDown?.(event)
-          holdIfUnsaved(event)
+          hold(event)
         }}
         onInteractOutside={(event) => {
           onInteractOutside?.(event)
-          holdIfUnsaved(event)
+          hold(event)
         }}
       >
         {/* Only the body scrolls, so the button to close stays in sight in a form taller than the screen */}
@@ -111,17 +99,7 @@ export function DialogContent({ className, children, unsaved, onEscapeKeyDown, o
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
         {/* Inside the content's tree, so Radix counts the question as part of the dialog and not as leaving it */}
-        <LeaveQuestion
-          open={asking}
-          onOpenChange={setAsking}
-          texts={unsaved}
-          onLeave={() => setOpen(false)}
-          // The question has no trigger of its own: staying gives the focus back to where she was typing
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            before.current?.focus()
-          }}
-        />
+        <LeaveQuestion {...question} />
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   )
@@ -140,5 +118,5 @@ export function DialogDescription({ className, ...props }: Readonly<React.Compon
 }
 
 export function DialogFooter({ className, ...props }: Readonly<React.HTMLAttributes<HTMLDivElement>>) {
-  return <div className={cn('mt-6 flex flex-wrap justify-end gap-2', className)} {...props} />
+  return <div className={cn('mt-6 flex flex-wrap gap-2', className)} {...props} />
 }

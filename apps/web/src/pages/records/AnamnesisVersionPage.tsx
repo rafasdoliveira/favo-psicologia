@@ -10,7 +10,7 @@ import { PrintButton } from './PrintButton'
 
 function statusText({ number, savedAt, replacedAt }: AnamnesisVersion) {
   const day = formatDateBr(saoPauloParts(replacedAt ?? savedAt).date)
-  return replacedAt ? `Versão ${number}, substituída em ${day}` : `Versão ${number}, salva em ${day}`
+  return replacedAt ? `Versão ${number}, substituída em ${day}.` : `Versão ${number}, salva em ${day}.`
 }
 
 /** `/patients/:id/anamnesis/versions/:number`: one version, only to read (SPEC-010, AC-9). */

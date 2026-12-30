@@ -7,14 +7,14 @@ import { documentPath } from './document-paths'
 /** Each one with how it stands; the link opens it (SPEC-026, AC-18). */
 export function DocumentList({ patientId, documents }: Readonly<{ patientId: string; documents: DocumentSummary[] }>) {
   return (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y divide-line border-b border-line">
       {documents.map((document) => (
-        <li key={document.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0">
+        <li key={document.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-4 first:pt-1">
           <div className="min-w-0">
             <Link to={documentPath(patientId, document.id)} className="text-base font-semibold text-link hover:underline">
               {DOCUMENT_MODELS[document.type].name}
             </Link>
-            <p className="break-words text-sm text-muted">{documentSubtitle(document)}</p>
+            <p className="break-words text-base text-muted">{documentSubtitle(document)}</p>
           </div>
           <StatusBadge status={document.status} />
         </li>

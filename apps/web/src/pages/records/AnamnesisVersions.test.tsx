@@ -221,7 +221,7 @@ describe('anamnesis versions', () => {
       await user.click(button('Sair sem salvar'))
 
       // Assert
-      expect(await screen.findByText('Versão 3, corrigida em 17/12/2026')).toBeInTheDocument()
+      expect(await screen.findByText(/^Versão 3, corrigida em 17\/12\/2026\./)).toBeInTheDocument()
       expect(answerTo(SCHOOL)).toHaveTextContent('Escola Verde')
     })
   })
@@ -344,7 +344,7 @@ describe('anamnesis versions', () => {
   describe('printing', () => {
     it.each([
       ['a finished one', '', finished()],
-      ['an incomplete one', '', incomplete()],
+      ['an incomplete one', '?section=1', incomplete()],
       ['a previous version', '/versions/1', corrected(2)],
     ])('AC-13 · prints %s', async (_, address, anamnesis) => {
       // Arrange
@@ -352,7 +352,7 @@ describe('anamnesis versions', () => {
       const { user } = await open(address)
 
       // Act
-      await user.click(button('Imprimir ou salvar em PDF'))
+      await user.click(button('Imprimir'))
 
       // Assert
       expect(window.print).toHaveBeenCalledOnce()
@@ -361,25 +361,25 @@ describe('anamnesis versions', () => {
     it('AC-13 · with answers not saved, the button is disabled', async () => {
       // Arrange
       vi.spyOn(anamnesesApi, 'get').mockResolvedValue(incomplete())
-      await open('')
+      await open('?section=1')
 
       // Act
       type(SCHOOL, 'Escola Azul')
 
       // Assert
-      expect(button('Imprimir ou salvar em PDF')).toBeDisabled()
+      expect(button('Imprimir')).toBeDisabled()
     })
 
     it.each(['01/12', '31/02/2026'])('AC-13 · with the date %s typed, which is not saved, the button is disabled', async (typed) => {
       // Arrange
       vi.spyOn(anamnesesApi, 'get').mockResolvedValue(incomplete())
-      await open('')
+      await open('?section=1')
 
       // Act
       type(/^Data da entrevista/, typed)
 
       // Assert
-      expect(button('Imprimir ou salvar em PDF')).toBeDisabled()
+      expect(button('Imprimir')).toBeDisabled()
     })
 
     it('AC-13 · one not started has nothing to print', async () => {
@@ -390,7 +390,7 @@ describe('anamnesis versions', () => {
       await open('?model=child_adolescent')
 
       // Assert
-      expect(screen.queryByRole('button', { name: 'Imprimir ou salvar em PDF' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Imprimir' })).not.toBeInTheDocument()
     })
 
     it('AC-14 · the paper has the identification, the psychologist, the version and every question', async () => {
@@ -404,11 +404,11 @@ describe('anamnesis versions', () => {
       expect(answerTo('Nome completo')).toHaveTextContent('Lucas Lima')
       expect(answerTo('Data de nascimento')).toHaveTextContent('10/03/2017')
       expect(answerTo('Responsáveis')).toHaveTextContent('Paula Lima · Mãe')
-      const status = screen.getByText('Versão 3, corrigida em 17/12/2026')
-      const psychologist = screen.getByText('Preenchida por Ana Souza · CRP 06/12345')
+      const status = screen.getByText(/^Versão 3, corrigida em 17\/12\/2026\./)
+      expect(status).toHaveTextContent('Preenchida por Ana Souza · CRP 06/12345')
       const questions = screen.getAllByRole('term').filter((term) => ANAMNESIS_QUESTIONS.some(({ label }) => label === term.textContent))
       expect(questions).toHaveLength(ANAMNESIS_QUESTIONS.length)
-      const printed = [screen.getByRole('heading', { name: 'Anamnese infantojuvenil' }), status, psychologist, ...questions]
+      const printed = [screen.getByRole('heading', { name: 'Anamnese infantojuvenil' }), status, ...questions]
       expect(printed.every(onPaper)).toBe(true)
     })
 
@@ -430,10 +430,10 @@ describe('anamnesis versions', () => {
       vi.spyOn(anamnesesApi, 'get').mockResolvedValue(incomplete({ school: 'Escola Azul' }))
 
       // Act
-      await open('')
+      await open('?section=1')
 
       // Assert
-      expect(onPaper(screen.getByText('Incompleta'))).toBe(true)
+      expect(onPaper(screen.getByText(/^Incompleta\./))).toBe(true)
       expect(answerTo(SCHOOL)).toHaveTextContent('Escola Azul')
       expect(onPaper(answerTo(SCHOOL)!)).toBe(true)
       expect(onPaper(screen.getByLabelText(SCHOOL))).toBe(false)
@@ -457,7 +457,7 @@ describe('anamnesis versions', () => {
       await open('/versions/1')
 
       // Assert
-      expect(onPaper(screen.getByText('Versão 1, substituída em 16/12/2026'))).toBe(true)
+      expect(onPaper(screen.getByText(/^Versão 1, substituída em 16\/12\/2026\./))).toBe(true)
     })
 
     it.each(['', '/versions/1'])('AC-16 · the PDF is suggested as "Anamnese", without the name (%#)', async (address) => {

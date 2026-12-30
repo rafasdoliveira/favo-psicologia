@@ -36,6 +36,8 @@ export const child: Patient = {
     { name: 'Paula Lima', relationship: 'Mãe', phone: '1134567890', email: null },
     { name: 'Carlos Lima', relationship: 'Pai', phone: '21987654321', email: 'carlos@exemplo.com' },
   ],
+  firstAppointmentAt: null,
+  nextAppointment: null,
 }
 
 export const adult: Patient = {
@@ -48,4 +50,6 @@ export const adult: Patient = {
   cpf: '52998224725',
   createdAt: '2026-12-14T15:00:00.000Z',
   guardians: [],
+  firstAppointmentAt: null,
+  nextAppointment: null,
 }

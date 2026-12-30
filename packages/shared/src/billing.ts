@@ -10,6 +10,7 @@ export const BILLING_MESSAGES = {
   emptySituation: 'Nenhum atendimento com esta situação neste período.',
   nothingDue: 'Nenhum pagamento pendente.',
   appointments: (count: number) => (count === 1 ? '1 atendimento' : `${count} atendimentos`),
+  paid: (count: number) => (count === 1 ? '1 atendimento pago' : `${count} atendimentos pagos`),
   withoutFee: (count: number) =>
     count === 1 ? '1 atendimento sem valor informado.' : `${count} atendimentos sem valor informado.`,
 } as const
@@ -71,6 +72,8 @@ export interface BillingSummary {
   received: string
   due: string
   upcoming: string
+  /** How many appointments each total adds up: the ones without a fee, or without charge, are in none (SPEC-022, AC-24). */
+  counts: { received: number; due: number; upcoming: number }
   appointments: number
   /** Of `appointments`, how many have no fee informed (AC-7). */
   withoutFee: number

@@ -109,7 +109,7 @@ describe('progress note correction', () => {
       })
     })
 
-    it.each(['Salvar correção', 'Cancelar', 'Voltar para as evoluções'])('AC-1 · "%s" goes back to the page of the list she came from', async (name) => {
+    it.each(['Salvar correção', 'Cancelar', 'Evoluções'])('AC-1 · "%s" goes back to the page of the list she came from', async (name) => {
       // Arrange
       vi.mocked(progressNotesApi.list).mockImplementation(async (_, { page }) => progressNoteList([NOTE], { total: 11, page }))
       const { user } = open('/patients/p2/notes?page=2')
@@ -212,7 +212,7 @@ describe('progress note correction', () => {
 
     it.each([
       ['Cancelar', 'Evolução', 'Outro texto'],
-      ['Voltar para as evoluções', 'Horário', '15:00'],
+      ['Evoluções', 'Horário', '15:00'],
     ])('AC-10 · "%s" asks when %s was changed', async (link, field, value) => {
       // Arrange
       const { user } = await openForm()

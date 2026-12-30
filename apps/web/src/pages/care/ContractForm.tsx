@@ -19,7 +19,7 @@ import { Textarea } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
 import { useSaveContract } from '@/hooks/mutations/useCareMutations'
 import { ChoiceField } from '@/pages/schedule/form-parts'
-import type { CareFormProps } from './CareFormPage'
+import type { CareFormProps } from './CareDrawer'
 import { FormShell, optionsOf, useSaveForm } from './form-shell'
 
 const CHARGED = [
@@ -28,9 +28,9 @@ const CHARGED = [
 ] as const
 
 /** The first version, or the next one over the current (SPEC-025, AC-2, AC-6). */
-export function ContractForm({ patientId, care, onSaved, onClose }: Readonly<CareFormProps>) {
+export function ContractForm({ patientId, care, onSaved }: Readonly<CareFormProps>) {
   const current = currentVersion(care.contracts)
-  const { form, change, fields, formError, submit, pending } = useSaveForm({
+  const { form, change, fields, shell } = useSaveForm({
     initial: () => ({
       version: current?.version ?? 0,
       form: current?.form ?? 'written',
@@ -47,7 +47,7 @@ export function ContractForm({ patientId, care, onSaved, onClose }: Readonly<Car
     onSaved: () => onSaved(CARE_MESSAGES.contractSaved),
   })
   return (
-    <FormShell submitLabel={current ? 'Salvar nova versão' : 'Salvar contrato'} pending={pending} formError={formError} onSubmit={submit} onClose={onClose}>
+    <FormShell submitLabel={current ? 'Salvar nova versão' : 'Salvar contrato'} {...shell}>
       <div className="grid gap-4 sm:grid-cols-2">
         <ChoiceField label="Forma" error={fields.form}>
           {(props) => <Select {...props} value={form.form} options={optionsOf(CONTRACT_FORMS, CONTRACT_FORM_LABELS)} onChange={(value) => change({ form: value })} />}

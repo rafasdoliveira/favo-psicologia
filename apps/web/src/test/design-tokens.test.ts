@@ -63,6 +63,7 @@ describe('design tokens', () => {
     ['brand', 'scheduled'],
     ['link', 'primary-soft'],
     ['body', 'primary-soft'],
+    ['ink', 'primary-soft'],
     ['muted', 'primary-soft'],
     ['primary-strong', 'primary-soft'],
     ['danger', 'danger-soft'],
@@ -72,6 +73,7 @@ describe('design tokens', () => {
     ['body', 'scheduled'],
     ['ink', 'warning-soft'],
     ['body', 'warning-soft'],
+    ['muted', 'warning-soft'],
     ['warning', 'warning-soft'],
     // The icon of a warning toast
     ['warning', 'surface'],

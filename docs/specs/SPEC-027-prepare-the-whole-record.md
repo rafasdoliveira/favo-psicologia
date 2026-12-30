@@ -31,7 +31,7 @@ Created by this spec in the `documents` module, with the access rules of SPEC-02
 
 - A copy is a document of the kind `record`, issued when it is made: it is read and delivered by the routes of SPEC-026, never changes, and is not in the list of documents. The list gains `recordCopy`: the last copy delivered and the last one made.
 
-Web routes: `/patients/:id/documents/record` to prepare; the copy opens in `/patients/:id/documents/:documentId`.
+Web routes: `/patients/:id/documents/record` to prepare, a drawer over the documents (SPEC-022); the copy opens in `/patients/:id/documents/:documentId`.
 
 ## Acceptance criteria
 
@@ -97,5 +97,5 @@ Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/record-copy.t
 | AC-11 | e2e · AC-11; screens · AC-11 | ✅ |
 
 - **Checked by eye** in Chrome, at 1280 and 390 px, with made-up data: the form and the copy; and the PDF of the browser, with the period, the parts and the protocol.
-- "Completo" starts on the first day with something of the record: a session, the anamnesis, a note, the goals or a document issued.
+- "Completo" starts on the first day with something of the record: a session, the anamnesis, a note, the goals, a referral, a closing or a document issued.
 - The copy has no CPF, as the printed anamnesis (SPEC-010, AC-14).

@@ -3,7 +3,9 @@ import { Link, useLocation } from 'react-router-dom'
 import { formatDateBr, interviewOf, issuedText, RECIPIENT_LABELS } from '@favo/shared'
 import type { Delivery, DocumentPage, DocumentType, Patient, PsychologicalDocument, StoredDocumentType } from '@favo/shared'
 import { buttonStyles } from '@/components/ui/index'
-import { usePrintTitle } from '@/hooks/usePrintTitle'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useDrawerLink } from '@/hooks/useDrawerRoute'
+import { cn } from '@/lib/utils'
 import { PatientPageLayout } from '@/pages/patients/PatientPageLayout'
 import { PrintButton } from '@/pages/records/PrintButton'
 import { DeliveryProtocol } from './DeliveryProtocol'
@@ -18,15 +20,18 @@ interface IssuedDocumentProps {
 }
 
 /** What was issued, to print with its protocol and to say who received it (SPEC-026, AC-9, AC-14, AC-15; SPEC-027, AC-7). */
-export function IssuedDocument({ patient, document, page, issuedOn }: Readonly<IssuedDocumentProps>) {
-  const { type, delivery } = document
-  usePrintTitle(page.title)
+export function IssuedDocument({ patient, document: issued, page, issuedOn }: Readonly<IssuedDocumentProps>) {
+  const { type, delivery } = issued
+  // The browser suggests it as the name of the PDF: never the name of the patient
+  useDocumentTitle(page.title)
   const title = useRef<HTMLHeadingElement>(null)
   const { state } = useLocation()
   const moved = (state as { moved?: boolean } | null)?.moved === true
   useEffect(() => {
-    if (moved) title.current?.focus()
+    // The drawer that made a copy of the record gave the focus to the page while it was still loading
+    if (moved || document.activeElement === document.querySelector('main')) title.current?.focus()
   }, [moved])
+  const deliver = useDrawerLink(`${documentPath(patient.id, issued.id)}/delivery`)
 
   const heading = () => {
     if (type === 'record') return 'Contém dados sigilosos'
@@ -37,13 +42,13 @@ export function IssuedDocument({ patient, document, page, issuedOn }: Readonly<I
       patient={patient}
       title={type === 'record' ? `Prontuário de ${patient.displayName}` : page.title}
       subtitle={type === 'record' ? page.subtitle : issuedText(type, issuedOn)}
-      back={backToDocuments(patient.id)}
+      back={backToDocuments(patient)}
       titleRef={title}
     >
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] print:block">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,23.75rem)] lg:gap-12 print:block">
         <DocumentSheet page={page} />
-        <section aria-labelledby="document-delivery" className="space-y-3 rounded-xl border border-line bg-surface p-4 text-sm text-body print:hidden">
-          <h2 id="document-delivery" className="text-base font-semibold text-ink">
+        <section aria-labelledby="document-delivery" className={cn('order-first min-w-0 space-y-3 rounded-xl p-5 lg:order-none text-base text-body print:hidden', delivery ? 'bg-canvas' : 'bg-warning-soft')}>
+          <h2 id="document-delivery" className={cn('text-lg font-bold', delivery ? 'text-ink' : 'text-warning')}>
             {heading()}
           </h2>
           {type === 'record' && <p>Entregue só ao paciente ou ao responsável legal.</p>}
@@ -52,7 +57,7 @@ export function IssuedDocument({ patient, document, page, issuedOn }: Readonly<I
           <div className="flex flex-wrap gap-3">
             <PrintButton label="Imprimir com protocolo" />
             {!delivery && (
-              <Link to={`${documentPath(patient.id, document.id)}/delivery`} className={buttonStyles()}>
+              <Link {...deliver} className={buttonStyles()}>
                 Registrar entrega
               </Link>
             )}

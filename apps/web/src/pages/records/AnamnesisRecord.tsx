@@ -15,18 +15,14 @@ export function AnamnesisRecord({ patient, model, content, status }: Readonly<An
   const { answers, psychologist } = content
   return (
     <div className="space-y-5">
-      <div className="text-sm text-muted">
-        <p>{status}</p>
-        {psychologist && (
-          <p>
-            Preenchida por {psychologist.name} · CRP {psychologist.crp}
-          </p>
-        )}
-      </div>
+      <p className="break-words text-base text-muted print:text-sm">
+        {status}
+        {psychologist && ` Preenchida por ${psychologist.name} · CRP ${psychologist.crp}`}
+      </p>
       <PatientIdentification patient={patient} />
       {ANAMNESIS_MODELS[model].sections.map((section) => (
-        <section key={section.title} aria-label={section.title} className="space-y-3 rounded-xl border border-line bg-surface p-4 print:border-0 print:p-0">
-          <h2 className="text-base font-semibold text-ink print:break-after-avoid">{section.title}</h2>
+        <section key={section.title} aria-label={section.title} className="space-y-4 border-t border-line pt-5 print:border-0 print:pt-0">
+          <h3 className="text-lg font-bold text-ink print:break-after-avoid">{section.title}</h3>
           <dl className="grid gap-x-8 gap-y-3 text-sm lg:grid-cols-2 print:block print:space-y-3">
             {section.questions.map((question) => {
               const answer = answers[question.id]

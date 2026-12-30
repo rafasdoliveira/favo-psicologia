@@ -10,7 +10,7 @@ Psychologists and clinic managers; later, in a portal of their own, parents and 
 
 - The main action of the screen is visible without searching, and the next step is always clear
 - Nothing typed is lost without asking
-- Clinical content appears only where she went to see it, never in a list, a notice or a page title
+- Clinical content appears only where she went to see it, never in a list, a notice or a page title. The first lines of the last notes, in "Visão geral" of the patient, are the owner's decision (SPEC-022, AC-16)
 
 The identity says **trust, security and clarity, with welcome**: plum for the frame, pink for what she can do and white pages, with the hexagons of a honeycomb ("favo") before signing in. Calm screens, without decoration that competes with the content.
 
@@ -18,18 +18,19 @@ The screens under `/admin` are for the platform admin, now and then, on a comput
 
 ## Layout
 
-- The frame belongs to `Dashboard.tsx`: from 1024 px (`useWideScreen`) the side menu, always in sight, and below it the menu at the bottom, with "Mais" (`/more`) for what does not fit; there is no header (SPEC-020). The menus are in `apps/web/src/components/AppMenu.tsx`, and a new area of the app enters there. Every screen uses all the width available: no `max-w-*` on a page or a form
+- The frame belongs to `Dashboard.tsx`: from 1024 px (`useWideScreen`) the side menu, always in sight, and below it the menu at the bottom, with "Mais" (`/more`) for what does not fit; there is no header (SPEC-020). The menus are in `apps/web/src/components/AppMenu.tsx`, and a new area of the app enters there. Every screen uses all the width available: no `max-w-*` on a page or a form, but for the pairs of label and value of "Cadastro", which would be too far apart
 - The width is filled with columns: fields in up to three (`sm:grid-cols-2 lg:grid-cols-3`), questions and answers in two, texts in cards side by side (`NOTE_GRID`). A text to read keeps lines of at most `max-w-[75ch]` inside its card, beyond which reading tires
 - Before signing in, every page uses `AuthLayout`: the brand panel beside the form on the computer, only the name above it on the phone
-- Order of a page: the link back ("Voltar para a agenda"), the `h1` with the actions beside it, the error, the filters, the content
+- Order of a page: the link back, which has the name of where it goes (`BackLink`: "Pacientes", the name of the patient), the `h1` with the actions beside it, the error, the filters, the content
 - One `h1` per page, with the class `page-title` of `index.css` (28 px on the phone, 36 px on the computer); sections with `h2` (`text-sm font-semibold text-ink`; `text-lg font-bold` on the start page, whose sections are not inside a card)
 - A surface is the `Card` or its classes, `rounded-xl border border-line bg-surface`, with `p-4` and no shadow; only what floats (dialog, menu) has one. The whole row of a list is the link, and its focus is drawn inside (`DataTable` does both)
-- A list whose rows have several values is a `DataTable`. Search and filters of one list go at its top, inside the same surface, which also holds the size of the page, the count and the pages (`PatientsPage`); a filter that changes more than the list, as the period and the patient of `FinancesPage` change the totals, stays above. The progress notes use `Paged`, which puts the pages under the timeline
-- Totals are cards side by side when they have the width of the page (`FinancesPage`); in a column of a page they are one surface with a line per total (`Totals` with `stacked`). An amount never breaks in two lines
+- A list whose rows have several values is a `DataTable`, straight on the page with a line between the rows. Search and filters of one list go above it, and the size of the page, the count and the pages below (`PatientsPage`); a filter that changes more than the list, as the period and the patient of `FinancesPage` change the totals, stays above. The progress notes use `Paged`, which puts the pages under the list
+- Totals are blocks side by side (`Totals`), each with its amount and how many appointments it adds up. An amount never breaks in two lines
 - Few and short columns that are compared down the page, such as the months of `UsagePage`, are a table on the phone too (`alwaysTable` of `DataTable`), with the numbers aligned right (`align: 'right'`) and the thousands of `pt-BR`
-- A table with many columns is a table only from 1024 px; below, each row is a card with the same data, in the order of the columns, as a `dl` of label and value in two columns, three from `sm:` (`DataTable` does it, with `useMediaQuery`, so only one of them is on the page and the buttons are not doubled)
-- Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a field of choice takes the width of its container and cuts a long name with an ellipsis. Nothing scrolls sideways at 360 px
-- A history in time (the progress notes) is a timeline (`NoteTimeline`): a summary on top with counts and dates, never clinical text, and the items on a vertical line grouped by month in Brasília time, the most recent first, with the date beside the text on the computer and above it on the phone
+- A table with many columns is a table only from 1024 px; below, each item is a row between two lines, with its name first and the other values under or beside it; only what makes no sense without its label keeps it (`meta.card` of a column of `DataTable`; `meta.only` for what is only in one of the two)
+- Written for the phone first: one column, opening with `sm:`, `md:` and `lg:`; groups of buttons and filters have `flex-wrap`, and a field of choice takes the width of its container and cuts a long name with an ellipsis. Nothing but a row of tabs scrolls sideways at 360 px
+- A history in time (the progress notes) is a list grouped by month in Brasília time, the most recent first (`NoteList`), with a summary on top of counts and dates, never clinical text
+- What belongs to one person or thing has one page with a fixed top (who it is, the main actions) and its parts in tabs, each with its own address, as `PatientLayout`: the tabs are links inside a `nav`, and only their row scrolls sideways on the phone. A long text to write leaves the tabs and takes the whole page (anamnesis, progress note)
 - What she filters or the page she is on goes in the URL (`useSearchParams`), so reloading, going back and sharing keep it. The exception is the search by the name of a patient, which would stay in the browser's history: it is kept only in memory (`useRememberedSearch`)
 - The link back to a list opens it as she left it: the pages of an item carry `positionQuery` in their address, and the ones of a patient, which have a page of their own, use `BackToPatients`. The menu opens the list from its start, and so does the link back after another part of the app
 
@@ -75,16 +76,18 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Phone or CPF field | `TextField` with `mask`, or `MaskedInput` in `apps/web/src/components/ui/masked-input.tsx` |
 | Link that looks like the main button | `buttonLink`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Text field with label, hint and error | `TextField`, in `apps/web/src/components/auth/TextField.tsx` |
+| Creating or editing a record without leaving the page (a patient) | `Drawer`, in `apps/web/src/components/ui/drawer.tsx`: 540 px at the right on the computer, the whole screen on the phone, only the fields scrolling. It has an address of its own, entered in `apps/web/src/pages/drawers.tsx` with the page that shows behind it when opened directly; open it with `useDrawerLink` and leave it with `useDrawerExit` (`apps/web/src/hooks/useDrawerRoute.ts`), so the page behind stays as it was. `useDrawerState` asks before losing what was typed and holds it open while it saves. Why it was not saved goes in the `alert` of `DrawerFooter`, always in sight |
+| Link back | `BackLink`, in `apps/web/src/components/BackLink.tsx` |
 | Labeled `Select`, `Combobox` or textarea with error | `ChoiceField`, in `apps/web/src/pages/schedule/form-parts.tsx` |
 | Success after an action | `notifySuccess`, a toast (shadcn/ui Sonner) in `apps/web/src/components/ui/sonner.tsx` |
 | Information or warning that needs nothing typed (signed out, session expired) | `notifyInfo` and `notifyWarning`, in the same file |
 | Error; the result that is the content of a page before signing in ("enviamos um link para...") | `FormAlert` and `Notice`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Failure to load | `LoadFailure`, in `apps/web/src/components/LoadFailure.tsx` |
-| List with several values per item | `DataTable`, in `apps/web/src/components/ui/data-table.tsx`, on TanStack Table (ADR-028): columns made once with `columnsOf`, a table from 1024 px and a card per item below, the filters at the top, the total and the pages at the foot, all in one surface, and the states below (loading, failure, empty, empty by a filter with "Limpar filtros", or the text of `clearLabel`). What is loading, that nothing was found or how many items there are is told to a screen reader by one live region, always there. `linkTo` makes the whole row a link, named by its title (each cell has its own area of the link, since Safari before 2026 ignores `relative` on a `<tr>`), or by `linkName` when the title does not say enough (the date of a session, without the patient); `action` puts a button on it. Every list with pages uses it, except the progress notes, which are a timeline (`NoteTimeline`) |
-| Pages of a list | `Paged`, in `apps/web/src/components/Paged.tsx`, with `Pagination` at the foot: "Itens por página" (10, 20 or 50; 10 at first), the count ("1–10 de 57"), "Anterior", the numbered pages (on the phone, "Página 2 de 6") and "Próxima". Nothing is shown up to 10 items. `useListPosition` (`apps/web/src/hooks/useListPosition.ts`) keeps `?page=` and `?size=` in the address, a new size opens the first page, and `keepWhilePaging` in the query keeps the list on the screen while the next page loads, with "Carregando..." in place of the count. Another page takes the focus and the scroll to the top of the list; another size keeps the focus on the choice |
-| History in time, with its summary | `NoteTimeline` and `NotesSummary`, in `apps/web/src/pages/records/NoteTimeline.tsx` |
+| List with several values per item | `DataTable`, in `apps/web/src/components/ui/data-table.tsx`, on TanStack Table (ADR-028): columns made once with `columnsOf`, a table from 1024 px and a row per item below, the filters at the top, the total and the pages at the foot, and the states below (loading, failure, empty, empty by a filter with "Limpar filtros", or the text of `clearLabel`). What is loading, that nothing was found or how many items there are is told to a screen reader by one live region, always there. `linkTo` makes the whole row a link, named by its title (each cell has its own area of the link, since Safari before 2026 ignores `relative` on a `<tr>`), or by `linkName` when the title does not say enough (the date of a session, without the patient); `action` puts a button on it. Every list with pages uses it, except the progress notes (`NoteList`) |
+| Pages of a list | `Paged`, in `apps/web/src/components/Paged.tsx`, with `Pagination` at the foot: "Itens por página" (10, 20 or 50; 10 at first), the count ("1 a 10 de 57") and two arrows, "Página anterior" and "Próxima página", with the numbered pages between them; on the phone, the count, the arrows and "2 de 6", without the choice of the size. Nothing is shown up to 10 items. `useListPosition` (`apps/web/src/hooks/useListPosition.ts`) keeps `?page=` and `?size=` in the address, a new size opens the first page, and `keepWhilePaging` in the query keeps the list on the screen while the next page loads, with "Carregando..." in place of the count. Another page takes the focus and the scroll to the top of the list; another size keeps the focus on the choice |
+| History in time, with its summary | `NoteList` and `NotesSummary`, in `apps/web/src/pages/records/NoteList.tsx` |
 | Long text written in parts, with a preview | `DocumentEditor`, in `apps/web/src/pages/documents/DocumentEditor.tsx`: the parts beside the form, kept in `?part=`, each saved as she goes on, and what is missing said by part, with the way to it |
-| Something to print | `DocumentSheet`, in `apps/web/src/pages/documents/DocumentSheet.tsx`, with `PrintButton` and `usePrintTitle`: a title without the name of the patient, everything around it with `print:hidden` |
+| Something to print | `DocumentSheet`, in `apps/web/src/pages/documents/DocumentSheet.tsx`, with `PrintButton` and `useDocumentTitle`: a title without the name of the patient, everything around it with `print:hidden` |
 | Checkbox with its label | `CheckField`, in `apps/web/src/pages/care/CheckField.tsx` |
 | What needs attention (start page) | `HomePage`, in `apps/web/src/pages/home/HomePage.tsx`: one highlight over `scheduled`, figures without a border over `canvas` (`warning-soft` for what is owed) and short lists of links with at most 5 items and "e mais N" |
 | Confirmation | `AlertDialog`, in `apps/web/src/components/ui/index.tsx` |
@@ -113,16 +116,16 @@ Every screen that reads data handles all of them:
 | State | What it shows |
 | ----- | ------------- |
 | Loading | "Carregando..." (`text-sm text-muted`) |
-| Failure | `LoadFailure`, with "Tentar novamente". Never an empty list or a zero in its place: it would read as nothing to see |
+| Failure | `LoadFailure`, with "Tentar novamente", which gives the focus to the title of its part. Never an empty list or a zero in its place: it would read as nothing to see |
 | Failure to reload | What was already on the screen stays |
-| Empty | A sentence saying that there is nothing and, when she can create the first item, the button to do it, in a dashed border; in a `DataTable`, inside its surface and without that border |
+| Empty | A sentence saying that there is nothing and, when she can create the first item, the button to do it, in a dashed border; in a `DataTable`, without that border |
 | Empty by a filter or a search | Another sentence, which says that the filter found nothing |
 | Not found or refused | The message of the API and a link to the closest page that exists |
 
 ## Actions hard to undo
 
 - They ask first, in an `AlertDialog` whose title is the action, whose description says what happens, and what cannot be undone
-- The buttons name the action ("Cancelar somente este", "Sair sem salvar"), never "Sim", "OK" or "Confirmar". The way out is clear: in a dialog about cancelling an appointment it is "Voltar", since "Cancelar" would be ambiguous
+- The buttons name the action ("Desativar conta", "Sair sem salvar"), never "Sim", "OK" or "Confirmar". The action comes first, red when it cannot be undone or takes an access away, and "Voltar" beside it
 - An action that can be undone does not ask
 
 ## Text
@@ -155,8 +158,6 @@ Decided by the owner on 2026-12-17 and drawn in the prototype approved on 2026-1
 
 | Delivery | What was decided |
 | -------- | ---------------- |
-| Anamnesis | A vertical stepper with the state of each section; on the phone, "Seção 3 de 10" with a progress bar and the list to jump |
-| Page of the patient | A summary always visible beside the tabs Visão geral, Anamnese, Evoluções and Financeiro |
 | Schedule | A time grid, with blocks as long as the session; one day at a time on the phone |
-| Forms | Short tasks (schedule, reschedule, payment) in a side panel, long ones in a page (the toasts are done, #89) |
+| Forms | Scheduling, rescheduling and the tickets in a drawer; a payment or a fee in a dialog (SPEC-023, SPEC-024) |
 | Portal for parents and patients | The same brand, more welcoming: warmer background, larger texts, more space and rounder corners, by redefining the tokens |

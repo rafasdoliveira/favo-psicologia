@@ -366,7 +366,7 @@ describe('Dashboard', () => {
       // Assert
       const question = within(screen.getByRole('alertdialog', { name: 'Sair da conta?' }))
       expect(question.getByText('Para voltar, você precisará entrar de novo com e-mail e senha.')).toBeInTheDocument()
-      expect(question.getAllByRole('button').map((button) => button.textContent)).toEqual(['Voltar', 'Sair'])
+      expect(question.getAllByRole('button').map((button) => button.textContent)).toEqual(['Sair', 'Voltar'])
       expect(signOut).not.toHaveBeenCalled()
     })
 

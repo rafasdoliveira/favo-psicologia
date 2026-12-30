@@ -3,13 +3,13 @@ import { DatePicker } from '@/components/ui/date-picker'
 import { Textarea } from '@/components/ui/index'
 import { useSaveGoals } from '@/hooks/mutations/useCareMutations'
 import { ChoiceField } from '@/pages/schedule/form-parts'
-import type { CareFormProps } from './CareFormPage'
+import type { CareFormProps } from './CareDrawer'
 import { FormShell, useSaveForm } from './form-shell'
 
 /** The demand and the goals: the first version, or the next one over the current (SPEC-025, AC-3, AC-6). */
-export function GoalsForm({ patientId, care, onSaved, onClose }: Readonly<CareFormProps>) {
+export function GoalsForm({ patientId, care, onSaved }: Readonly<CareFormProps>) {
   const current = currentVersion(care.goals)
-  const { form, change, fields, formError, submit, pending } = useSaveForm({
+  const { form, change, fields, shell } = useSaveForm({
     initial: () => ({ version: current?.version ?? 0, demand: current?.demand ?? '', goals: current?.goals ?? '', reviewOn: current?.reviewOn ?? '' }),
     check: (typed) => validate(goalsSchema, typed),
     mutation: useSaveGoals(patientId),
@@ -19,7 +19,7 @@ export function GoalsForm({ patientId, care, onSaved, onClose }: Readonly<CareFo
     ? `A versão de ${formatDateBr(saoPauloParts(current.savedAt).date)} continua guardada.`
     : 'Ao rever os objetivos, a versão anterior continua guardada.'
   return (
-    <FormShell submitLabel={current ? 'Salvar nova versão' : 'Salvar objetivos'} pending={pending} formError={formError} onSubmit={submit} onClose={onClose}>
+    <FormShell submitLabel={current ? 'Salvar nova versão' : 'Salvar objetivos'} {...shell}>
       <ChoiceField label="Demanda" error={fields.demand}>
         {(props) => <Textarea {...props} rows={5} value={form.demand} onChange={(event) => change({ demand: event.target.value })} />}
       </ChoiceField>

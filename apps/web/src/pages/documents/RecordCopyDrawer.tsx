@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import {
   addMonths,
   ADULT_AGE,
@@ -14,16 +14,17 @@ import {
 } from '@favo/shared'
 import type { Patient, RecordPart, RecordRequester } from '@favo/shared'
 import { DatePicker } from '@/components/ui/date-picker'
+import { Drawer, DrawerBody } from '@/components/ui/drawer'
 import { Select } from '@/components/ui/select'
 import { notifySuccess } from '@/components/ui/sonner'
 import { usePrepareRecord } from '@/hooks/mutations/useDocumentMutations'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
+import { useDrawerExit } from '@/hooks/useDrawerRoute'
 import { CheckField } from '@/pages/care/CheckField'
 import { FormShell, optionsOf, useSaveForm } from '@/pages/care/form-shell'
-import { PatientPageLayout } from '@/pages/patients/PatientPageLayout'
-import { RecordLoading } from '@/pages/records/RecordLoading'
+import { DrawerLoading } from '@/pages/records/DrawerLoading'
 import { ChoiceField } from '@/pages/schedule/form-parts'
-import { backToDocuments, documentPath, documentsPath } from './document-paths'
+import { documentPath, documentsPath } from './document-paths'
 
 const PERIODS = ['all', 'year', 'dates'] as const
 type Period = (typeof PERIODS)[number]
@@ -44,24 +45,29 @@ function periodOf({ period, from, to }: CopyForm) {
   return period === 'year' ? { from: addMonths(today, -12), to: today } : { from: from || '-', to: to || '-' }
 }
 
-/** `/patients/:id/documents/record` (SPEC-027, AC-1 to AC-4). */
-export function RecordCopyPage() {
+/** `/patients/:id/documents/record`, over the documents (SPEC-027, AC-1 to AC-4). */
+export function RecordCopyDrawer() {
   const { id = '' } = useParams()
   const patient = usePatientQuery(id)
-  if (!patient.data) return <RecordLoading patientId={id} queries={[patient]} />
+  const { close, leaveTo } = useDrawerExit(documentsPath(id))
   return (
-    <PatientPageLayout patient={patient.data} title="Preparar prontuário" back={backToDocuments(id)}>
-      <RecordCopyForm patient={patient.data} />
-    </PatientPageLayout>
+    <Drawer title="Preparar prontuário" onClose={close}>
+      {patient.data ? (
+        <RecordCopyForm patient={patient.data} onMade={(copy) => leaveTo(documentPath(id, copy))} />
+      ) : (
+        <DrawerBody>
+          <DrawerLoading queries={[patient]} />
+        </DrawerBody>
+      )}
+    </Drawer>
   )
 }
 
-function RecordCopyForm({ patient }: Readonly<{ patient: Patient }>) {
-  const navigate = useNavigate()
+function RecordCopyForm({ patient, onMade }: Readonly<{ patient: Patient; onMade: (id: string) => void }>) {
   const partsId = useId()
   // The same in every try, so a copy whose answer was lost is not made twice
   const [id] = useState(() => crypto.randomUUID() as string)
-  const { form, change, fields, formError, submit, pending } = useSaveForm({
+  const { form, change, fields, shell } = useSaveForm({
     initial: (): CopyForm => ({
       requestedBy: patient.age < ADULT_AGE && patient.guardians.length > 0 ? 'guardian' : 'patient',
       period: 'all',
@@ -73,12 +79,12 @@ function RecordCopyForm({ patient }: Readonly<{ patient: Patient }>) {
     mutation: usePrepareRecord(patient.id),
     onSaved: () => {
       notifySuccess(RECORD_COPY_MESSAGES.made)
-      navigate(documentPath(patient.id, id), { replace: true, state: { moved: true } })
+      onMade(id)
     },
   })
   const mark = (part: RecordPart, marked: boolean) => change({ parts: RECORD_PARTS.filter((each) => (each === part ? marked : form.parts.includes(each))) })
   return (
-    <FormShell submitLabel="Gerar prontuário" pending={pending} formError={formError} onSubmit={submit} onClose={() => navigate(documentsPath(patient.id))}>
+    <FormShell submitLabel="Gerar prontuário" {...shell}>
       <div className="grid gap-4 sm:grid-cols-2">
         <ChoiceField label="Pedido por" error={fields.requestedBy}>
           {(props) => (
@@ -90,10 +96,10 @@ function RecordCopyForm({ patient }: Readonly<{ patient: Patient }>) {
         </ChoiceField>
         {form.period === 'dates' && (
           <>
-            <ChoiceField label="De">
+            <ChoiceField label="De" error={form.from ? undefined : fields.to}>
               {(props) => <DatePicker {...props} label="De" value={form.from} max={todayInSaoPaulo()} onChange={(from) => change({ from })} />}
             </ChoiceField>
-            <ChoiceField label="Até" error={fields.to}>
+            <ChoiceField label="Até" error={form.from ? fields.to : undefined}>
               {(props) => <DatePicker {...props} label="Até" value={form.to} max={todayInSaoPaulo()} onChange={(to) => change({ to })} />}
             </ChoiceField>
           </>
@@ -110,8 +116,8 @@ function RecordCopyForm({ patient }: Readonly<{ patient: Patient }>) {
           </p>
         )}
       </fieldset>
-      <div className="space-y-1 rounded-lg bg-canvas p-3 text-sm text-body">
-        <p className="font-semibold text-ink">O que não entra</p>
+      <div className="space-y-1 rounded-xl bg-warning-soft p-4 text-sm text-body">
+        <p className="text-base font-bold text-warning">O que não entra</p>
         <p>Materiais e resultados de testes psicológicos ficam em pasta separada, só sua.</p>
       </div>
     </FormShell>

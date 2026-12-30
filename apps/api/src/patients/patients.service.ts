@@ -57,7 +57,25 @@ export class PatientsService {
   }
 
   async get(accountId: string, id: string): Promise<PatientResponse> {
-    return toPatient(await this.find(accountId, id), todayInSaoPaulo())
+    const patient = await this.find(accountId, id)
+    const now = new Date()
+    const sessions = { accountId, patientId: id, status: 'scheduled' }
+    const [first, next] = await Promise.all([
+      this.prisma.appointment.findFirst({
+        where: { ...sessions, startsAt: { lte: now } },
+        select: { startsAt: true },
+        orderBy: { startsAt: 'asc' },
+      }),
+      this.prisma.appointment.findFirst({
+        where: { ...sessions, startsAt: { gt: now } },
+        select: { id: true, startsAt: true },
+        orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      }),
+    ])
+    return toPatient(patient, todayInSaoPaulo(now), {
+      firstAppointmentAt: first?.startsAt.toISOString() ?? null,
+      nextAppointment: next && { id: next.id, start: next.startsAt.toISOString() },
+    })
   }
 
   async update(accountId: string, id: string, data: PatientData): Promise<PatientResponse> {
@@ -138,7 +156,11 @@ function toSummary(patient: StoredPatient, today: string): PatientSummary {
   }
 }
 
-function toPatient(patient: StoredPatient, today: string): PatientResponse {
+function toPatient(
+  patient: StoredPatient,
+  today: string,
+  sessions: Pick<PatientResponse, 'firstAppointmentAt' | 'nextAppointment'>,
+): PatientResponse {
   return {
     ...toSummary(patient, today),
     birthDate: isoDate(patient.birthDate),
@@ -146,6 +168,7 @@ function toPatient(patient: StoredPatient, today: string): PatientResponse {
     cpf: patient.cpf,
     createdAt: patient.createdAt.toISOString(),
     guardians: patient.guardians.map(({ name, relationship, phone, email }) => ({ name, relationship, phone, email })),
+    ...sessions,
   }
 }
 

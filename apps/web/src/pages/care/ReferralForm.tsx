@@ -5,13 +5,13 @@ import { Textarea } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
 import { useRefer } from '@/hooks/mutations/useCareMutations'
 import { ChoiceField } from '@/pages/schedule/form-parts'
-import type { CareFormProps } from './CareFormPage'
+import type { CareFormProps } from './CareDrawer'
 import { CheckField } from './CheckField'
 import { FormShell, optionsOf, useSaveForm } from './form-shell'
 
 /** To another professional, going on with the care or not (SPEC-025, AC-16). */
-export function ReferralForm({ patientId, onSaved, onClose }: Readonly<CareFormProps>) {
-  const { form, change, fields, formError, submit, pending } = useSaveForm({
+export function ReferralForm({ patientId, onSaved }: Readonly<CareFormProps>) {
+  const { form, change, fields, shell } = useSaveForm({
     // The id is the same in every try, so a save whose answer was lost is not stored twice
     initial: () => ({ id: crypto.randomUUID() as string, area: '', date: todayInSaoPaulo(), professional: '', reason: '', continues: true }),
     check: (typed) => validate(referralSchema, typed),
@@ -19,7 +19,7 @@ export function ReferralForm({ patientId, onSaved, onClose }: Readonly<CareFormP
     onSaved: () => onSaved(CARE_MESSAGES.referralSaved),
   })
   return (
-    <FormShell submitLabel="Salvar encaminhamento" pending={pending} formError={formError} onSubmit={submit} onClose={onClose}>
+    <FormShell submitLabel="Salvar encaminhamento" {...shell}>
       <div className="grid gap-4 sm:grid-cols-2">
         <ChoiceField label="Para" error={fields.area}>
           {(props) => (

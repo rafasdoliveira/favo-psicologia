@@ -1,21 +1,27 @@
 import { AUTH_MESSAGES, CARE_MESSAGES } from '@favo/shared'
 import type { Care } from '@favo/shared'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
-import type { ComponentProps } from 'react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
+import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { ApiRequestError, careApi, patientsApi } from '@/lib/api'
+import { DrawerRoutes } from '@/pages/drawers'
 import { adult } from '@/pages/patients/fixtures'
 import { choose } from '@/test/choose'
 import { renderAt } from '@/test/render'
 import { findToast } from '@/test/toast'
-import { CareFormPage } from './CareFormPage'
 import { closedCare, contract, goals, GOING_ON, NEW_CARE, NOW } from './fixtures'
 
-type FormName = ComponentProps<typeof CareFormPage>['form']
+type FormName = 'contract' | 'goals' | 'referral' | 'closing'
 
 const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const refusal = (status: number, message: string) => new ApiRequestError(status, message, { message })
+
+/** What is behind the drawer reads the patient too. */
+function Patient() {
+  usePatientQuery('p1')
+  return null
+}
 
 describe('SPEC-025 · forms of the care', () => {
   beforeEach(() => {
@@ -29,7 +35,7 @@ describe('SPEC-025 · forms of the care', () => {
 
   async function open(form: FormName, submit: string, care: Care = NEW_CARE) {
     vi.spyOn(careApi, 'get').mockResolvedValue(care)
-    const { user } = renderAt(`/patients/p1/care/${form}`, `/patients/:id/care/${form}`, <CareFormPage form={form} />)
+    const { user } = renderAt(`/patients/p1/care/${form}`, '*', <DrawerRoutes />)
     const button = await screen.findByRole('button', { name: submit })
     return { user, save: () => user.click(button) }
   }
@@ -165,6 +171,37 @@ describe('SPEC-025 · forms of the care', () => {
     expect(close).toHaveBeenCalledWith('p1', { reason: 'goals_reached', date: '2026-12-30', summary: 'Dirige sozinha.', cancelUpcoming: true })
   })
 
+  it('AC-18 · closed, leaves the form even when the care is read again before the rest', async () => {
+    // Arrange
+    let readPatients: (patients: never) => void = () => {}
+    vi.spyOn(careApi, 'close').mockImplementation(async () => {
+      vi.mocked(careApi.get).mockResolvedValue(closedCare())
+      vi.mocked(patientsApi.get).mockReturnValue(new Promise((resolve) => (readPatients = resolve)))
+      return closedCare()
+    })
+    vi.spyOn(careApi, 'get').mockResolvedValue(GOING_ON)
+    const page = (
+      <>
+        <Patient />
+        <DrawerRoutes />
+      </>
+    )
+    const { user } = renderAt('/patients/p1/care/closing', '*', page)
+    const button = await screen.findByRole('button', { name: 'Encerrar acompanhamento' })
+    await choose(user, 'Motivo', 'Objetivos alcançados')
+    fill('Síntese do encerramento', 'Dirige sozinha.')
+    await user.click(button)
+    await waitFor(() => expect(careApi.get).toHaveBeenCalledTimes(2))
+    expect(screen.queryByText(CARE_MESSAGES.closed)).not.toBeInTheDocument()
+
+    // Act
+    await act(async () => readPatients(adult as never))
+
+    // Assert
+    expect(await findToast(CARE_MESSAGES.closingSaved)).toBeInTheDocument()
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/patients\/p1\/care$/)
+  })
+
   it('AC-17, AC-18 · with nothing pending says nothing of it, and asks for the reason and the summary', async () => {
     // Arrange
     const { save } = await open('closing', 'Encerrar acompanhamento', GOING_ON)
@@ -183,7 +220,7 @@ describe('SPEC-025 · forms of the care', () => {
     vi.spyOn(careApi, 'get').mockResolvedValue(closedCare())
 
     // Act
-    renderAt('/patients/p1/care/goals', '/patients/:id/care/goals', <CareFormPage form="goals" />)
+    renderAt('/patients/p1/care/goals', '*', <DrawerRoutes />)
 
     // Assert
     expect(await screen.findByText(CARE_MESSAGES.closed)).toBeInTheDocument()
@@ -195,10 +232,10 @@ describe('SPEC-025 · forms of the care', () => {
     vi.spyOn(careApi, 'get').mockResolvedValue(NEW_CARE)
     const page = (
       <UnsavedChangesProvider>
-        <CareFormPage form="goals" />
+        <DrawerRoutes />
       </UnsavedChangesProvider>
     )
-    const { user } = renderAt('/patients/p1/care/goals', '/patients/:id/care/goals', page)
+    const { user } = renderAt('/patients/p1/care/goals', '*', page)
     const cancel = await screen.findByRole('button', { name: 'Cancelar' })
     fill('Demanda', 'Medo de dirigir.')
 
@@ -206,7 +243,7 @@ describe('SPEC-025 · forms of the care', () => {
     await user.click(cancel)
 
     // Assert
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent(CARE_MESSAGES.leave)
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('O que você digitou será perdido.')
     expect(screen.getByTestId('path')).toHaveTextContent('/patients/p1/care/goals')
   })
 })

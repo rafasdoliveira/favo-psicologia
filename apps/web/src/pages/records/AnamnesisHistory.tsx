@@ -21,7 +21,7 @@ export function AnamnesisHistory({ patientId, current, onOutdated }: Readonly<An
 
   return (
     <section aria-labelledby="anamnesis-history" className="space-y-2 print:hidden">
-      <h2 id="anamnesis-history" className="text-sm font-semibold text-ink">
+      <h2 id="anamnesis-history" className="text-lg font-bold text-ink">
         Histórico
       </h2>
       {isPending && <p className="text-sm text-muted">Carregando...</p>}

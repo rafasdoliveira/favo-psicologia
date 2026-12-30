@@ -245,23 +245,28 @@ const count = new Intl.NumberFormat('pt-BR')
 
 const column = columnsOf<AccountSummary>()
 const COLUMNS = [
-  column.accessor('name', { header: 'Conta', meta: { card: 'title' } }),
-  column.accessor((account) => account.email ?? 'Sem e-mail', {
-    id: 'email',
-    header: 'E-mail',
-    meta: { card: 'subtitle', className: 'min-w-48 [overflow-wrap:anywhere] text-muted' },
+  column.accessor('name', {
+    header: 'Conta',
+    meta: { card: 'title', className: 'min-w-48 [overflow-wrap:anywhere]' },
+    cell: (cell) => (
+      <>
+        {cell.getValue()}
+        {/* The search finds it, and it tells apart two accounts with the same name */}
+        <span className="block text-sm font-normal text-muted">{cell.row.original.email ?? 'Sem e-mail'}</span>
+      </>
+    ),
   }),
   column.accessor((account) => dateOf(account.createdAt), {
     id: 'createdAt',
     header: 'Criada em',
     meta: { className: 'whitespace-nowrap tabular-nums' },
   }),
-  column.accessor('active', { header: 'Situação', cell: (cell) => <StatusBadge active={cell.getValue()} /> }),
+  column.accessor('active', { header: 'Situação', meta: { card: 'plain' }, cell: (cell) => <StatusBadge active={cell.getValue()} /> }),
   column.accessor((account) => count.format(account.patients), { id: 'patients', header: 'Pacientes', meta: { align: 'right' } }),
   column.accessor((account) => count.format(account.appointmentsThisMonth), {
     id: 'appointments',
-    header: 'Atendimentos no mês',
-    meta: { align: 'right', titleClassName: 'whitespace-normal' },
+    header: 'Atend. no mês',
+    meta: { align: 'right' },
   }),
   column.accessor((account) => (account.lastAccessAt ? dateOf(account.lastAccessAt) : 'Nunca'), {
     id: 'lastAccess',
@@ -310,17 +315,17 @@ function DeactivateAccount({ account, disabled, onChange }: Readonly<AccountActi
           <AlertDialogDescription>{PLATFORM_ADMIN_MESSAGES.deactivateEffect}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel asChild>
-            <Button variant="outline">Cancelar</Button>
-          </AlertDialogCancel>
           <AlertDialogAction asChild>
             <Button
               variant="destructive"
               onClick={focus.confirm(() => onChange(account.id, false))}
             >
-              Desativar
+              Desativar conta
             </Button>
           </AlertDialogAction>
+          <AlertDialogCancel asChild>
+            <Button variant="outline">Voltar</Button>
+          </AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

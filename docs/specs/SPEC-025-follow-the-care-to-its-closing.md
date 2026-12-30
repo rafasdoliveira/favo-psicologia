@@ -11,7 +11,7 @@
 - **Area:** `apps/api` (new `care` module; `appointments`, `records`, `home`), `packages/shared` (`care`), `apps/web` (pages under `/patients/:id/care`, page of the appointment, page of the patient, `/home`)
 - **Source:** US-018 (#192); prototype approved by the owner on 2026-12-30 (sections "Paciente · Acompanhamento" and its phone version); code of `apps/api` and `apps/web` (checked on 2026-12-30)
 - **Related ADRs:** ADR-022, ADR-023
-- **Changes earlier specs:** "Marcar como inativo" and "Reativar" leave the page of the patient (SPEC-004, AC-7 and AC-8): closing the care makes the patient inactive, and "Retomar acompanhamento" makes them active; a missed session cannot be rescheduled or cancelled (SPEC-006), nor have a progress note (SPEC-011)
+- **Changes earlier specs:** "Marcar como inativo" and "Reativar" leave the page of the patient (SPEC-004, AC-7 and AC-9; SPEC-022, AC-25): closing the care makes the patient inactive, and "Retomar acompanhamento" makes them active; a missed session cannot be rescheduled or cancelled (SPEC-006), nor have a progress note (SPEC-011)
 
 ## Problem
 
@@ -42,7 +42,7 @@ Routes created by this spec, with the access token of who has an account. The us
 - An appointment gains `missed`: `unnotified`, `notified` or null. Without a charge its fee becomes zero, so the finances (SPEC-008) need no other rule; undoing gives back the fee it had.
 - `/api/home` gains `reviews`, the patients whose current goals reached the date to review.
 
-Web routes: `/patients/:id/care` and, below it, `contract`, `goals`, `referral` and `closing`, one form each.
+Web routes: `/patients/:id/care` and, below it, `contract`, `goals`, `referral` and `closing`, one form each, in the drawer of SPEC-022 over the tab.
 
 ## Acceptance criteria
 
@@ -79,7 +79,7 @@ Interface texts in pt-BR, as they must appear. In the examples it is 30/12/2026.
 - **AC-18** · Given a closing with the reason "Objetivos alcançados", a date up to today and the summary, with "Cancelar os atendimentos já agendados" marked, when it is saved, then the API closes the care, makes the patient inactive and cancels the sessions still to come, all or nothing; the ones already started stay. Not marked, they stay in the schedule. Without a reason, a summary or a valid date, the API answers 400 and nothing changes.
 - **AC-19** · Given a care closed, then the page shows "Acompanhamento encerrado" in the history, "Encerrado em 30/12/2026" with "Saiu da lista de pacientes ativos. O prontuário continua guardado.", what is pending and the presence, with "Retomar acompanhamento" and no other action; a contract, goals, a referral or another closing sent to the API answers 409 "O acompanhamento está encerrado. Retome para registrar.".
 - **AC-20** · Given a care closed, or a patient made inactive before this spec, when "Retomar acompanhamento" is chosen, then the patient is active again, the history keeps the closing and gains "Acompanhamento retomado", and the page shows "Acompanhamento retomado."; one already active stays as it is.
-- **AC-21** · Given the page of the patient, then "Marcar como inativo" and "Reativar" are no longer in it; "Acompanhamento" says how it stands ("Em acompanhamento", "Encerrado em 30/12/2026" or "Inativo") and leads to its page.
+- **AC-21** · Given the page of the patient, then "Marcar como inativo" and "Reativar" are no longer in it; the tab "Acompanhamento", after "Visão geral", says how it stands ("Em acompanhamento", "Encerrado em 30/12/2026" or "Inativo").
 
 **Start page, access and failures**
 
@@ -108,7 +108,7 @@ The owner ordered on 2026-12-30 the development of the approved prototype withou
 - **The options the prototype does not list** were proposed: frequencies (weekly, twice a week, every two weeks, monthly, no fixed frequency), modalities (in person, online, both), areas of referral and reasons of closing, each with "outro".
 - **The route `PATCH /api/patients/:id/status` stays** without a screen that uses it; it does not touch the closing, and goes with the retention policy (#98) or earlier.
 - **A referral or a closing written wrong** stays: she can only resume and close again, or refer again. To be decided with the retention policy (#98), as the note of the wrong patient (SPEC-012).
-- **The forms are pages,** not the side panel of the prototype: there is no such component yet.
+- **A missed session belongs to the schedule:** any member of the account who can cancel a session can say it was missed, or undo it; only the care itself is of who follows the patient (AC-23).
 
 ---
 
@@ -123,7 +123,7 @@ Checklist before approving (or run the `review-spec` skill):
 
 ## Implementation
 
-Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/care.test.ts` (shared), `apps/api/test/care.e2e-spec.ts` (care e2e), `apps/api/test/missed-sessions.e2e-spec.ts` (missed e2e), `apps/web/src/pages/care/CarePage.test.tsx` (page), `apps/web/src/pages/care/CareForms.test.tsx` (forms), `apps/web/src/pages/schedule/MissedSession.test.tsx` (session), `apps/web/src/hooks/mutations/useCareMutations.test.tsx` (hooks), `apps/web/src/pages/patients/PatientRecordPage.test.tsx` (patient), `apps/web/src/pages/home/HomePage.test.tsx` (home).
+Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/care.test.ts` (shared), `apps/api/test/care.e2e-spec.ts` (care e2e), `apps/api/test/missed-sessions.e2e-spec.ts` (missed e2e), `apps/web/src/pages/care/CarePage.test.tsx` (page), `apps/web/src/pages/care/CareForms.test.tsx` (forms), `apps/web/src/pages/schedule/MissedSession.test.tsx` (session), `apps/web/src/hooks/mutations/useCareMutations.test.tsx` (hooks), `apps/web/src/pages/patients/PatientLayout.test.tsx` (patient), `apps/web/src/pages/home/HomePage.test.tsx` (home).
 
 | Criterion | Tests | Status |
 | --------- | ----- | ------ |
@@ -147,12 +147,12 @@ Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/care.test.ts`
 | AC-18 | shared · AC-18; care e2e · AC-18; forms · AC-18; hooks · AC-18 | ✅ |
 | AC-19 | care e2e · AC-19; page · AC-19; forms · AC-19 | ✅ |
 | AC-20 | shared · AC-20; care e2e · AC-20; page · AC-20 | ✅ |
-| AC-21 | patient · AC-21 | ✅ |
+| AC-21 | patient · AC-21; page · AC-19, AC-20 | ✅ |
 | AC-22 | care e2e · AC-22; home · AC-22 | ✅ |
 | AC-23 | care e2e · AC-23; missed e2e · AC-23; page · AC-23 | ✅ |
 | AC-24 | care e2e · AC-24 | ✅ |
 | AC-25 | care e2e · AC-25 | ✅ |
 | AC-26 | page · AC-26; forms · AC-26 | ✅ |
 
-- **Checked by eye** in Chrome, at 1280 and 390 px, with made-up data: the history of a care going on, with nothing past the side.
+- **Checked by eye** in Chrome, at 1280 and 390 px, with made-up data: the history of a care going on, with nothing past the side, before the page became a tab and its forms drawers.
 - A revised contract is in the history on the day it was saved; the grid of the schedule does not mark a missed session.

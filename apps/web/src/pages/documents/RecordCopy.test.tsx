@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, documentsApi, patientsApi } from '@/lib/api'
 import { NOW } from '@/pages/care/fixtures'
 import { adult, child } from '@/pages/patients/fixtures'
+import { WithDrawers } from '@/test/WithDrawers'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { choose } from '@/test/choose'
 import { renderAt } from '@/test/render'
@@ -45,7 +46,7 @@ describe('SPEC-027 · copy of the whole record', () => {
     vi.restoreAllMocks()
   })
 
-  const open = (address: string) => renderAt(address, '*', <PatientRoutes />)
+  const open = (address: string) => renderAt(address, '*', <WithDrawers><PatientRoutes /></WithDrawers>)
 
   async function openForm() {
     const prepare = vi.spyOn(documentsApi, 'prepareRecord').mockImplementation((_, { id }) => Promise.resolve(copy(id)))
@@ -127,7 +128,7 @@ describe('SPEC-027 · copy of the whole record', () => {
     await make()
 
     // Assert
-    expect(screen.getByLabelText('Até')).toHaveAccessibleDescription(RECORD_COPY_MESSAGES.period)
+    expect(screen.getByLabelText(from ? 'Até' : 'De')).toHaveAccessibleDescription(RECORD_COPY_MESSAGES.period)
     expect(prepare).not.toHaveBeenCalled()
   })
 

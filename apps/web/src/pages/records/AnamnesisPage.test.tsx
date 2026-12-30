@@ -10,8 +10,10 @@ import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { OFFLINE } from '@/pages/schedule/test-support'
+import { choose } from '@/test/choose'
 import { renderAt } from '@/test/render'
 import { findToast, pageRegions } from '@/test/toast'
+import { wideScreen } from '@/test/wide-screen'
 import { finished, incomplete, NOT_STARTED, progressNoteList, REQUIRED_ANSWERS } from './fixtures'
 
 const { sections: ANAMNESIS_SECTIONS } = ANAMNESIS_MODELS.child_adolescent
@@ -56,6 +58,7 @@ describe('AnamnesisPage', () => {
 
   afterEach(() => {
     onlineManager.setOnline(true)
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
@@ -72,7 +75,7 @@ describe('AnamnesisPage', () => {
       // Assert
       expect(await screen.findByRole('heading', { name: 'Identificação' })).toBeInTheDocument()
       expect(path()).toBe(`/patients/p2/anamnesis?${CHOSEN}`)
-      expect(screen.getByText('Lucas Lima', { selector: 'p' })).toBeInTheDocument()
+      expect(screen.getByText('Lucas Lima. Seção 1 de 10.')).toBeInTheDocument()
     })
 
     it.each(ANAMNESIS_SECTIONS.map((section, index) => [index + 1, section] as const))(
@@ -108,7 +111,6 @@ describe('AnamnesisPage', () => {
     it.each([
       ['Próxima', 4, 5],
       ['Anterior', 4, 3],
-      ['9. Escolar', 4, 9],
     ])('AC-3 · "%s" saves and opens the other section', async (name, from, to) => {
       // Arrange
       const { user } = await openPage(`?section=${from}`)
@@ -121,6 +123,50 @@ describe('AnamnesisPage', () => {
       await waitFor(() => expect(screen.getByRole('heading', { name: ANAMNESIS_SECTIONS[to - 1].title })).toHaveFocus())
       expect(path()).toBe(`/patients/p2/anamnesis?${CHOSEN}&section=${to}`)
       expect(anamnesesApi.save).toHaveBeenCalledWith('p2', { model: 'child_adolescent', revision: 0, answers: { sleepNotes: 'Acorda cedo' }, finish: false })
+    })
+
+    it('SPEC-022 AC-22 · on the phone, "Ir para a seção" saves and opens any section', async () => {
+      // Arrange
+      const { user } = await openPage('?section=4')
+      type('Outras observações sobre o sono', 'Acorda cedo')
+
+      // Act
+      await choose(user, 'Ir para a seção', '9. Escolar')
+
+      // Assert
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'Escolar' })).toHaveFocus())
+      expect(anamnesesApi.save).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('navigation', { name: 'Seções da anamnese' })).not.toBeInTheDocument()
+    })
+
+    it('SPEC-022 AC-21 · on the computer, the list says the current section and the ones with answers saved', async () => {
+      // Arrange
+      wideScreen()
+      vi.spyOn(anamnesesApi, 'get').mockResolvedValue(incomplete({ school: 'Escola Azul' }))
+
+      // Act
+      await openPage('?section=4')
+
+      // Assert
+      const list = within(screen.getByRole('navigation', { name: 'Seções da anamnese' }))
+      expect(list.getAllByRole('button')).toHaveLength(LAST)
+      expect(list.getByRole('button', { name: 'Identificação, com respostas' })).not.toHaveAttribute('aria-current')
+      expect(list.getByRole('button', { name: ANAMNESIS_SECTIONS[3].title })).toHaveAttribute('aria-current', 'step')
+      expect(screen.getByText(`Lucas Lima. Seção 4 de ${LAST}.`)).toBeInTheDocument()
+    })
+
+    it('SPEC-022 AC-21 · a section of the list saves and opens it', async () => {
+      // Arrange
+      wideScreen()
+      const { user } = await openPage('?section=4')
+      type('Outras observações sobre o sono', 'Acorda cedo')
+
+      // Act
+      await user.click(button('Escolar'))
+
+      // Assert
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'Escolar' })).toHaveFocus())
+      expect(button(`${ANAMNESIS_SECTIONS[3].title}, com respostas`)).toBeInTheDocument()
     })
 
     it('AC-3 · the next save goes over the revision of the one before', async () => {
@@ -155,7 +201,7 @@ describe('AnamnesisPage', () => {
 
       // Assert
       expect(await findToast(ANAMNESIS_MESSAGES.saved)).toBeInTheDocument()
-      const section = within(await screen.findByRole('region', { name: 'Anamnese' }))
+      const section = within(await screen.findByRole('region', { name: 'Anamnese infantojuvenil' }))
       expect(await section.findByText(/Incompleta/)).toBeInTheDocument()
       expect(section.getByRole('link', { name: 'Continuar anamnese' })).toBeInTheDocument()
     })
@@ -173,7 +219,7 @@ describe('AnamnesisPage', () => {
 
       // Assert
       expect(await screen.findByRole('button', { name: 'Tentar novamente' }, { timeout: 4000 })).toBeInTheDocument()
-      expect(path()).toBe('/patients/p2/anamnesis')
+      expect(path()).toBe('/patients/p2/anamnesis?model=choose')
     })
 
     it('#64 · without a connection, the save fails at once and keeps the answers', async () => {
@@ -311,7 +357,7 @@ describe('AnamnesisPage', () => {
       // Arrange
       const { user } = await openPage(`?section=${LAST}`)
       await user.click(button('Finalizar anamnese'))
-      await user.click(button(`${LAST}. Antecedentes Familiares`))
+      await choose(user, 'Ir para a seção', `${LAST}. Antecedentes Familiares`)
       const first = screen.getByRole('alert')
 
       // Act
@@ -346,7 +392,7 @@ describe('AnamnesisPage', () => {
       type(/Qual é a queixa/, 'Medo de escuro')
 
       // Act
-      await user.click(button(`${LAST}. Antecedentes Familiares`))
+      await choose(user, 'Ir para a seção', `${LAST}. Antecedentes Familiares`)
 
       // Assert
       expect(await screen.findByLabelText('Algo importante que não abordamos?')).toHaveValue('Mudou de casa')
@@ -360,7 +406,7 @@ describe('AnamnesisPage', () => {
       await openPage()
 
       // Assert
-      expect(screen.getByText('Finalizada em 15/12/2026')).toBeInTheDocument()
+      expect(screen.getByText(/^Finalizada em 15\/12\/2026\./)).toBeInTheDocument()
       const answer = (label: string) => screen.getByText(label).nextElementSibling
       expect(answer('Data da entrevista')).toHaveTextContent('01/12/2026')
       expect(answer('Qual é a queixa que motivou o acompanhamento?')?.textContent).toBe(REQUIRED_ANSWERS.mainComplaint)
@@ -370,10 +416,10 @@ describe('AnamnesisPage', () => {
     })
 
     it.each([
-      [NOT_STARTED, 'Não iniciada', 'Preencher anamnese'],
-      [incomplete(), 'Incompleta · Infantojuvenil', 'Continuar anamnese'],
-      [finished(), 'Finalizada · Infantojuvenil', 'Ver anamnese'],
-    ])('AC-12 · the page of the patient shows where it stands (%#)', async (anamnesis, status, action) => {
+      [NOT_STARTED, 'Anamnese', 'Não iniciada.', 'Preencher anamnese'],
+      [incomplete(), 'Anamnese infantojuvenil', 'Incompleta.', 'Continuar anamnese'],
+      [finished(), 'Anamnese infantojuvenil', 'Finalizada em 15/12/2026.', 'Ver anamnese'],
+    ])('SPEC-022 AC-19 · the page of the patient shows where it stands (%#)', async (anamnesis, title, status, action) => {
       // Arrange
       vi.spyOn(anamnesesApi, 'get').mockResolvedValue(anamnesis)
 
@@ -381,7 +427,7 @@ describe('AnamnesisPage', () => {
       renderAt('/patients/p2', '*', <PatientRoutes />)
 
       // Assert
-      const section = within(await screen.findByRole('region', { name: 'Anamnese' }))
+      const section = within(await screen.findByRole('region', { name: title }))
       expect(await section.findByText(status)).toBeInTheDocument()
       expect(section.getAllByRole('link').map((link) => link.textContent)).toEqual([action])
     })
@@ -461,7 +507,7 @@ describe('AnamnesisPage', () => {
       type('Qual o nome da escola que estuda?', 'Escola Azul')
 
       // Act
-      await user.click(screen.getByRole('link', { name: 'Editar dados do paciente' }))
+      await user.click(screen.getByRole('link', { name: 'Lucas Lima' }))
 
       // Assert
       const dialog = screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })
@@ -471,12 +517,12 @@ describe('AnamnesisPage', () => {
 
     it.each([
       ['Continuar preenchendo', `/patients/p2/anamnesis?${CHOSEN}`],
-      ['Sair sem salvar', '/patients/p2/edit'],
+      ['Sair sem salvar', '/patients/p2'],
     ])('AC-16 · "%s" ends in %s', async (choice, target) => {
       // Arrange
       const { user } = await openPage()
       type('Qual o nome da escola que estuda?', 'Escola Azul')
-      await user.click(screen.getByRole('link', { name: 'Editar dados do paciente' }))
+      await user.click(screen.getByRole('link', { name: 'Lucas Lima' }))
 
       // Act
       await user.click(button(choice))
@@ -509,16 +555,18 @@ describe('AnamnesisPage', () => {
       const { user, queryClient } = await openPage()
       type('Qual o nome da escola que estuda?', 'Escola Azul')
       await user.click(button('Próxima'))
-      await user.click(screen.getByRole('link', { name: 'Editar dados do paciente' }))
+      await user.click(screen.getByRole('link', { name: 'Lucas Lima' }))
       await user.click(button('Sair sem salvar'))
-      await waitFor(() => expect(path()).toBe('/patients/p2/edit'))
+      // A page that does not show the anamnesis
+      await user.click(await screen.findByRole('link', { name: 'Cadastro' }))
+      await waitFor(() => expect(path()).toBe('/patients/p2/registration'))
       await waitFor(() => expect(queryClient.getQueryState(anamnesisKeys.detail('p2'))).toBeUndefined())
 
       // Act
       await act(async () => finishSave(incomplete({ school: 'Escola Azul' })))
 
       // Assert
-      expect(path()).toBe('/patients/p2/edit')
+      expect(path()).toBe('/patients/p2/registration')
       expect(queryClient.getQueryState(anamnesisKeys.detail('p2'))).toBeUndefined()
     })
 
@@ -530,7 +578,7 @@ describe('AnamnesisPage', () => {
       await screen.findByRole('heading', { name: 'Queixa Principal' })
 
       // Act
-      await user.click(screen.getByRole('link', { name: 'Voltar para o paciente' }))
+      await user.click(screen.getByRole('link', { name: 'Lucas Lima' }))
 
       // Assert
       await waitFor(() => expect(path()).toBe('/patients/p2'))
@@ -561,7 +609,7 @@ describe('AnamnesisPage', () => {
 
       // Assert
       expect(await screen.findByRole('alert')).toHaveTextContent(ANAMNESIS_MESSAGES.notYours)
-      expect(screen.getByRole('link', { name: 'Voltar para pacientes' })).toHaveAttribute('href', '/patients')
+      expect(screen.getByRole('link', { name: 'Pacientes' })).toHaveAttribute('href', '/patients')
     })
 
     it('AC-21 · keeps no answer in the browser', async () => {

@@ -1,11 +1,22 @@
-import { useEffect, useRef, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { DOCUMENT_MESSAGES, DOCUMENT_MODELS, documentPage, draftSavedText, issuedNotice, partOf, todayInSaoPaulo } from '@favo/shared'
 import type { DocumentContent, DocumentPart, DocumentSigner, DocumentType, Patient } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
-import { Button } from '@/components/ui/index'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  buttonStyles,
+} from '@/components/ui/index'
 import { dismissNotices, notifySuccess } from '@/components/ui/sonner'
-import { usePrintTitle } from '@/hooks/usePrintTitle'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { cn } from '@/lib/utils'
 import { PatientPageLayout } from '@/pages/patients/PatientPageLayout'
 import type { Fields } from '@/pages/schedule/form-parts'
@@ -34,7 +45,8 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
   const navigate = useNavigate()
   const { state } = useLocation()
   const [params] = useSearchParams()
-  usePrintTitle(model.name)
+  // The browser suggests it as the name of the PDF: never the name of the patient
+  useDocumentTitle(model.name)
 
   // The part is in the address, so reloading the page goes back to it
   const asked = params.get('part')
@@ -86,7 +98,7 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
     return savedAt ? `${patient.displayName}. ${draftSavedText(savedAt)}` : model.about
   }
   const layout = (children: ReactNode) => (
-    <PatientPageLayout patient={patient} title={model.name} subtitle={subtitle()} back={backToDocuments(patient.id)} titleRef={title}>
+    <PatientPageLayout patient={patient} title={model.name} subtitle={subtitle()} back={backToDocuments(patient)} titleRef={title}>
       {/* Printed now, it could be taken for the document itself */}
       <p className="hidden font-semibold print:block">Prévia: documento ainda não emitido.</p>
       {children}
@@ -96,7 +108,7 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
   if (!inParts) {
     return layout(
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <form onSubmit={submitting(issue)} noValidate aria-label={model.name} className="space-y-5 print:hidden">
+        <form onSubmit={submitting(() => saveAnd('1', DOCUMENT_MESSAGES.draftSaved))} noValidate aria-label={model.name} className="space-y-5 print:hidden">
           <fieldset disabled={pending} className="min-w-0 space-y-4">
             {fieldsOf(model.parts[0])}
           </fieldset>
@@ -104,11 +116,10 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
           <p className="text-sm text-muted">{noWayBack}</p>
           {alert}
           <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
-              Emitir {model.short}
-            </Button>
-            <Button type="button" variant="outline" disabled={pending} onClick={() => void saveAnd('1', DOCUMENT_MESSAGES.draftSaved)}>
-              Salvar rascunho
+            {/* Not what Enter does in a field: it cannot be undone */}
+            <IssueButton name={model.short} pending={pending} issuing={editing.issuing} warning={noWayBack} isComplete={editing.isComplete} onIssue={() => void issue()} />
+            <Button type="submit" variant="outline" disabled={pending}>
+              {pending && !editing.issuing ? 'Salvando...' : 'Salvar rascunho'}
             </Button>
           </div>
         </form>
@@ -121,9 +132,9 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
 
   if (previewing) {
     return layout(
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,23.75rem)] lg:gap-12">
         <DocumentSheet page={page} />
-        <section aria-labelledby="document-issue" className="space-y-3 rounded-xl border border-line bg-surface p-4 print:hidden">
+        <section aria-labelledby="document-issue" className="space-y-3 rounded-xl bg-warning-soft p-5 print:hidden">
           <h2 id="document-issue" ref={heading} tabIndex={-1} className="text-base font-semibold text-ink focus:outline-none">
             Emitir não tem volta
           </h2>
@@ -131,7 +142,7 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
           {alert}
           <div className="flex flex-wrap gap-3">
             <Button type="button" disabled={pending} onClick={() => void issue()}>
-              Emitir {model.short}
+              {editing.issuing ? 'Emitindo...' : `Emitir ${model.short}`}
             </Button>
             <Button type="button" variant="outline" disabled={pending} onClick={() => show(String(model.parts.length))}>
               Continuar escrevendo
@@ -151,7 +162,7 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
         onSubmit={submitting(() => saveAnd(isLast ? PREVIEW : String(index + 2)))}
         noValidate
         aria-label={part.title}
-        className="max-w-3xl space-y-5 rounded-xl border border-line bg-surface p-4"
+        className="min-w-0 space-y-5"
       >
         <div>
           <h2 ref={heading} tabIndex={-1} className="text-lg font-bold text-ink focus:outline-none">
@@ -189,6 +200,45 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
         </div>
       </form>
     </div>,
+  )
+}
+
+interface IssueButtonProps {
+  name: string
+  pending: boolean
+  issuing: boolean
+  warning: string
+  isComplete: () => boolean
+  onIssue: () => void
+}
+
+/** Asks first, in the kinds without a page of preview, which already says that there is no way back. */
+function IssueButton({ name, pending, issuing, warning, isComplete, onIssue }: Readonly<IssueButtonProps>) {
+  const [asking, setAsking] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  return (
+    <AlertDialog open={asking} onOpenChange={setAsking}>
+      <Button ref={button} type="button" disabled={pending} onClick={() => setAsking(isComplete())}>
+        {issuing ? 'Emitindo...' : `Emitir ${name}`}
+      </Button>
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          button.current?.focus()
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle>Emitir {name}?</AlertDialogTitle>
+          <AlertDialogDescription>{warning}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogAction className={buttonStyles()} onClick={onIssue}>
+            Emitir {name}
+          </AlertDialogAction>
+          <AlertDialogCancel className={buttonStyles({ variant: 'outline' })}>Voltar</AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 
@@ -246,7 +296,7 @@ function Parts({ type, current, disabled, onOpen }: Readonly<PartsProps>) {
               onClick={() => onOpen(index)}
               className={cn(
                 'w-full rounded-lg px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                index === current ? 'bg-subtle font-semibold text-ink' : 'text-body hover:bg-canvas',
+                index === current ? 'bg-primary-soft font-semibold text-ink' : 'text-body hover:bg-canvas',
               )}
             >
               {index + 1}. {title}

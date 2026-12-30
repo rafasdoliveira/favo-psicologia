@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { formatAmount, SITUATION_LABELS } from '@favo/shared'
+import { BILLING_MESSAGES, formatAmount, SITUATION_LABELS } from '@favo/shared'
 import type { BillingAppointment, BillingList, BillingSummary, PageSize, Situation } from '@favo/shared'
 import { columnsOf, DataTable } from '@/components/ui/data-table'
 import type { ListPosition } from '@/lib/page-param'
@@ -8,20 +8,20 @@ import { cn } from '@/lib/utils'
 import { dateAndTimeRange, feeText } from '@/pages/schedule/format'
 
 const TOTALS = [
-  ['Recebido', 'received'],
-  ['Pendente', 'due'],
-  ['A realizar', 'upcoming'],
+  { label: 'Recebido', key: 'received', count: BILLING_MESSAGES.paid },
+  { label: 'Pendente', key: 'due', count: BILLING_MESSAGES.appointments },
+  { label: 'A realizar', key: 'upcoming', count: BILLING_MESSAGES.appointments },
 ] as const
 
-/** Side by side in the page of the finances; `stacked`, one per line, where the width is not the one of the screen. */
-export function Totals({ summary, stacked = false }: Readonly<{ summary: BillingSummary; stacked?: boolean }>) {
-  const surface = 'rounded-xl border border-line bg-surface'
+/** `counted`: with how many appointments each total adds up. */
+export function Totals({ summary, counted = false }: Readonly<{ summary: BillingSummary; counted?: boolean }>) {
   return (
-    <dl className={stacked ? cn(surface, 'divide-y divide-line') : 'grid gap-3 sm:grid-cols-3'}>
-      {TOTALS.map(([label, key]) => (
-        <div key={key} className={stacked ? 'flex items-baseline justify-between gap-4 px-4 py-2' : cn(surface, 'p-4')}>
-          <dt className="text-xs text-muted">{label}</dt>
-          <dd className={cn('whitespace-nowrap text-lg font-semibold text-ink', stacked && 'tabular-nums')}>{formatAmount(summary[key])}</dd>
+    <dl className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+      {TOTALS.map(({ label, key, count }) => (
+        <div key={key} className={cn('min-w-0 rounded-xl p-5', key === 'due' ? 'bg-warning-soft' : 'bg-canvas')}>
+          <dt className="text-base text-body">{label}</dt>
+          <dd className="mt-1 break-words text-2xl font-bold tabular-nums tracking-[-0.02em] text-ink">{formatAmount(summary[key])}</dd>
+          {counted && <dd className="mt-1 text-sm text-muted">{count(summary.counts[key])}</dd>}
         </div>
       ))}
     </dl>
@@ -31,7 +31,7 @@ export function Totals({ summary, stacked = false }: Readonly<{ summary: Billing
 interface BilledAppointmentsProps {
   label: string
   billed: UseQueryResult<BillingList>
-  /** What one patient owes: without the patient and the situation, the same in every row. */
+  /** What one patient owes: without the patient, the same in every row. */
   dueOfPatient?: boolean
   /** The page already shows a failure, and trying again there loads the list too. */
   failureShown: boolean
@@ -69,19 +69,19 @@ const DATE = column.accessor(dateAndTimeRange, {
 const FEE = column.accessor((appointment) => feeText(appointment.fee), {
   id: 'fee',
   header: 'Valor',
-  meta: { align: 'right', className: 'whitespace-nowrap' },
+  meta: { align: 'right', card: 'beside', className: 'whitespace-nowrap' },
 })
+const SITUATION = column.accessor('situation', { header: 'Situação', meta: { card: 'beside' }, cell: (cell) => <SituationBadge situation={cell.getValue()} /> })
 const COLUMNS = [
   DATE,
-  column.accessor('patientName', { header: 'Paciente', meta: { card: 'subtitle', className: 'min-w-40 break-words' } }),
+  column.accessor('patientName', { header: 'Paciente', meta: { card: 'plain', className: 'min-w-40 break-words' } }),
   FEE,
-  column.accessor('situation', { header: 'Situação', cell: (cell) => <SituationBadge situation={cell.getValue()} /> }),
+  SITUATION,
 ]
-// All of them are pending, as the title above the list says
-const DUE_COLUMNS = [DATE, FEE]
+const DUE_COLUMNS = [DATE, SITUATION, FEE]
 
 /** An appointment without a fee, or without charge, has no situation (AC-7). */
 function SituationBadge({ situation }: Readonly<{ situation: Situation | null }>) {
   if (!situation) return '—'
-  return <span className="whitespace-nowrap rounded bg-subtle px-1.5 py-0.5 text-xs font-medium text-muted">{SITUATION_LABELS[situation]}</span>
+  return <span className={cn('whitespace-nowrap rounded-md px-2 py-0.5 text-sm font-medium', situation === 'due' ? 'bg-warning-soft text-warning' : 'bg-subtle text-muted')}>{SITUATION_LABELS[situation]}</span>
 }

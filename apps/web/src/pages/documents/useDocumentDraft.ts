@@ -59,6 +59,14 @@ export function useDocumentDraft(patientId: string, draft: Draft) {
     savedAt: stored.savedAt,
     refusal,
     pending: saving.isPending || issuing.isPending,
+    issuing: issuing.isPending,
+    /** Whether nothing is missing to issue it; when something is, it is on the screen. */
+    isComplete: () => {
+      const problems = documentProblems(type, content)
+      const complete = Object.keys(problems).length === 0
+      refuse(problems, complete ? '' : DOCUMENT_MESSAGES.incomplete)
+      return complete
+    },
     save: () => attempt(readContent(type, content).fields, AUTH_MESSAGES.invalidData, store),
     issue: () =>
       attempt(documentProblems(type, content), DOCUMENT_MESSAGES.incomplete, async () => issuing.mutateAsync({ id, revision: await store() })),

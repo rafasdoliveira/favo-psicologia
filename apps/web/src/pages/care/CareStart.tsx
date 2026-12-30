@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ANAMNESIS_STATUS_LABELS, contractStep, currentVersion, formatDateBr, saoPauloParts } from '@favo/shared'
 import type { Anamnesis, Care } from '@favo/shared'
 import { buttonStyles } from '@/components/ui/index'
+import { useDrawerLink } from '@/hooks/useDrawerRoute'
 import { cn } from '@/lib/utils'
 import { carePath } from './care-status'
 
@@ -18,20 +19,22 @@ export function stepsDone({ contracts, goals }: Care, { status }: Anamnesis) {
 /** "Para começar": what a new care usually has, none of it mandatory (SPEC-025, AC-1 to AC-3). */
 export function CareStart({ patientId, care, anamnesis }: Readonly<CareStartProps>) {
   const path = carePath(patientId)
+  const closing = useDrawerLink(`${path}/closing`)
   const contract = currentVersion(care.contracts)
   const goals = currentVersion(care.goals)
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <section aria-labelledby="care-steps" className="rounded-xl border border-line bg-surface p-4">
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,23.75rem)] lg:gap-12">
+      <section aria-labelledby="care-steps" className="min-w-0">
         <h2 id="care-steps" className="text-lg font-bold text-ink">
           Para começar
         </h2>
-        <ol className="mt-3 divide-y divide-line border-t border-line">
+        <ol className="mt-2 divide-y divide-line border-b border-line">
           <Step
             title="Contrato"
             text={contract ? contractStep(contract) : 'O que foi combinado: valor, frequência, faltas e sigilo.'}
             done={contract && 'Registrado'}
             to={`${path}/contract`}
+            opensDrawer
             action={contract ? 'Ver contrato' : 'Registrar contrato'}
           />
           <Step
@@ -43,6 +46,7 @@ export function CareStart({ patientId, care, anamnesis }: Readonly<CareStartProp
             }
             done={goals && 'Definidos'}
             to={`${path}/goals`}
+            opensDrawer
             action={goals ? 'Rever objetivos' : 'Definir objetivos'}
           />
           <Step
@@ -55,11 +59,12 @@ export function CareStart({ patientId, care, anamnesis }: Readonly<CareStartProp
         </ol>
       </section>
       <div className="space-y-4">
-        <div className="space-y-1 rounded-xl bg-canvas p-4">
+        <div className="space-y-1 rounded-xl bg-canvas p-5">
+          <h2 className="text-sm font-semibold text-link">Andamento</h2>
           <p className="text-lg font-bold text-ink">{stepsDone(care, anamnesis)} de 3 feitos</p>
-          <p className="text-sm text-body">O que você registrar aqui forma a história do acompanhamento.</p>
+          <p className="text-base text-body">O que você registrar aqui forma a história do acompanhamento.</p>
         </div>
-        <Link to={`${path}/closing`} className="inline-block text-sm font-medium text-link hover:underline">
+        <Link {...closing} className="inline-block text-base font-semibold text-link hover:underline">
           Encerrar acompanhamento
         </Link>
       </div>
@@ -73,10 +78,13 @@ interface StepProps {
   /** What it says once done. */
   done?: string | false
   to: string
+  /** Over this page, which the form of the anamnesis is not. */
+  opensDrawer?: boolean
   action: string
 }
 
-function Step({ title, text, done, to, action }: Readonly<StepProps>) {
+function Step({ title, text, done, to, opensDrawer = false, action }: Readonly<StepProps>) {
+  const drawer = useDrawerLink(to)
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-4">
       <div className="min-w-0 flex-1 basis-60">
@@ -84,9 +92,9 @@ function Step({ title, text, done, to, action }: Readonly<StepProps>) {
           {title}
           {done && <span className="ml-2 inline-block rounded bg-primary-soft px-2 py-0.5 text-xs font-medium text-link">{done}</span>}
         </h3>
-        <p className="mt-0.5 break-words text-sm text-body">{text}</p>
+        <p className="mt-0.5 break-words text-base text-body">{text}</p>
       </div>
-      <Link to={to} className={cn(buttonStyles({ variant: 'outline' }), 'w-full sm:w-auto')}>
+      <Link {...(opensDrawer ? drawer : { to })} className={cn(buttonStyles({ variant: 'soft' }), 'w-full sm:w-auto')}>
         {action}
       </Link>
     </li>

@@ -229,6 +229,10 @@ export interface Patient extends PatientSummary {
   cpf: string | null
   createdAt: string
   guardians: Guardian[]
+  /** The start of the first session held, the cancelled ones left out (SPEC-022, AC-15). */
+  firstAppointmentAt: string | null
+  /** The next scheduled session, which has not started (SPEC-022, AC-18). */
+  nextAppointment: { id: string; start: string } | null
 }
 
 export interface PatientCreated {
