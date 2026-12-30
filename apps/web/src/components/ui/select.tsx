@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 /** The look of the closed field, shared with `Combobox`. */
 export const choiceFieldStyles =
-  'flex h-10 w-full max-w-full items-center justify-between gap-2 rounded-lg border border-field bg-surface px-3 text-left text-base text-ink focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary disabled:cursor-not-allowed disabled:opacity-50'
+  'flex h-[2.875rem] w-full max-w-full items-center justify-between gap-2 rounded-lg border border-field bg-surface px-3 text-left text-base text-ink focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary disabled:cursor-not-allowed disabled:opacity-50'
 
 /** What was chosen, cut with an ellipsis; without a width of its own, a long name does not widen the page on the phone. */
 export const choiceTextStyles = 'w-0 grow truncate'

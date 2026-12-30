@@ -6,7 +6,7 @@ import { Toaster } from './components/ui/sonner'
 import { AuthProvider } from './contexts/AuthContext'
 import { createQueryClient } from './lib/query-client'
 import App from './App'
-import '@fontsource-variable/figtree'
+import '@fontsource-variable/instrument-sans'
 import './index.css'
 
 const queryClient = createQueryClient()

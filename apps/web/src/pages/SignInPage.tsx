@@ -63,7 +63,7 @@ export function SignInPage() {
           autoComplete="current-password"
         />
         <p className="text-right text-sm">
-          <Link to="/forgot-password" className="text-primary hover:underline">
+          <Link to="/forgot-password" className="text-link hover:underline">
             Esqueci minha senha
           </Link>
         </p>
@@ -85,7 +85,7 @@ export function SignInPage() {
         </Button>
         <p className="text-center text-sm text-muted">
           Ainda não tem conta?{' '}
-          <Link to="/sign-up" className="text-primary underline">
+          <Link to="/sign-up" className="text-link underline">
             Criar conta
           </Link>
         </p>

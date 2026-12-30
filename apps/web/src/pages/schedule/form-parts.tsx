@@ -146,7 +146,7 @@ interface ClashWarningProps {
 /** The clash warning of SPEC-005 (AC-7 to AC-10), also of a change (SPEC-006, AC-4). */
 export function ClashWarning({ conflicts, series, confirmLabel, pending, onConfirm, onClose }: Readonly<ClashWarningProps>) {
   return (
-    <div role="alertdialog" aria-labelledby="clash-title" className="space-y-3 rounded-lg border border-accent bg-warning-soft p-4">
+    <div role="alertdialog" aria-labelledby="clash-title" className="space-y-3 rounded-lg border border-warning/40 bg-warning-soft p-4">
       <p id="clash-title" className="text-sm font-medium text-warning">
         {APPOINTMENT_MESSAGES.overlap}
       </p>

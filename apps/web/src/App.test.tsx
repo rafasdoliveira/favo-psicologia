@@ -6,19 +6,21 @@ import { ApiRequestError, authApi, authorizedFetch, session, SESSION_EXPIRED_EVE
 import { renderApp } from '@/test/render-app'
 import { findToast } from '@/test/toast'
 
-// The real dashboard would load the screens; a stand-in keeps its real sidebar
+// The real dashboard would load the screens; a stand-in keeps its real menu
 vi.mock('@/pages/Dashboard', async () => {
   const { useAuth } = await import('@/contexts/AuthContext')
-  const { AppSidebar } = await import('@/components/AppSidebar')
-  const { SidebarProvider } = await import('@/components/ui/sidebar')
+  const { SideMenu } = await import('@/components/AppMenu')
+  const { SignOutFailure, useSignOut } = await import('@/components/SignOut')
   return {
     Dashboard: function StandInDashboard() {
       const { user } = useAuth()
+      const signOut = useSignOut()
       return (
-        <SidebarProvider>
-          <AppSidebar aba="cadastro" onChangeAba={() => {}} />
+        <>
+          <SideMenu current="/schedule" onSignOut={signOut.confirm} />
+          {signOut.failed && <SignOutFailure />}
           <p>Painel de {user?.name}</p>
-        </SidebarProvider>
+        </>
       )
     },
   }
@@ -73,9 +75,9 @@ describe('App · sign in and out', () => {
     await signInWith(user)
 
     // Assert
-    expect(await screen.findByRole('button', { name: 'Contas' })).toBeInTheDocument()
-    expect(screen.getByText('Administrador')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Pacientes' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Contas' })).toBeInTheDocument()
+    expect(screen.getByText('Plataforma')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Pacientes' })).not.toBeInTheDocument()
   })
 
   it('AC-3 · on reload keeps her signed in through the refresh, without asking for the password', async () => {

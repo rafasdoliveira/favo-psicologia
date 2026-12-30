@@ -51,7 +51,7 @@ export function NewTicketPage() {
   return (
     <div className="space-y-4">
       <BackToTickets />
-      <h1 className="text-xl font-semibold text-ink">Abrir chamado</h1>
+      <h1 className="page-title">Abrir chamado</h1>
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <fieldset disabled={open.isPending} className="min-w-0 space-y-4">
           <TextField

@@ -101,7 +101,7 @@ export function AccountsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 ref={title} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
+      <h1 ref={title} tabIndex={-1} className="page-title focus:outline-none">
         Contas
       </h1>
       {error ? <FormAlert>{error}</FormAlert> : null}

@@ -46,4 +46,4 @@ C4Context
 
 ## Relationships worth a note
 
-- The calendar integration will be connected per psychologist (OAuth) and the events carry no clinical data; the web app serves its own font (`@fontsource-variable/figtree`), so the browser calls no external host.
+- The calendar integration will be connected per psychologist (OAuth) and the events carry no clinical data; the web app serves its own font (`@fontsource-variable/instrument-sans`), so the browser calls no external host.

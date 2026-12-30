@@ -27,7 +27,7 @@ export function OpenTicketLink() {
 
 export function BackToTickets({ children = 'Voltar para os chamados' }: Readonly<{ children?: string }>) {
   return (
-    <Link to={`/support${useListQuery()}`} className="text-sm text-primary hover:underline">
+    <Link to={`/support${useListQuery()}`} className="text-sm text-link hover:underline">
       {children}
     </Link>
   )
@@ -79,7 +79,7 @@ export function MessageField({ label, value, error, onChange }: Readonly<Message
   const warningId = useId()
   return (
     <div className="space-y-3">
-      <p id={warningId} className="rounded-lg border border-accent bg-warning-soft px-3 py-2 text-sm text-warning">{SUPPORT_MESSAGES.noPatientData}</p>
+      <p id={warningId} className="rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning">{SUPPORT_MESSAGES.noPatientData}</p>
       <ChoiceField label={label} error={error}>
         {(props) => (
           <Textarea

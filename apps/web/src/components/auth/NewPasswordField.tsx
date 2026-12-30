@@ -38,7 +38,7 @@ export function NewPasswordField({ label, value, error, onChange }: Readonly<New
           const isMet = rule.isMet(value)
           const Icon = isMet ? Check : Circle
           return (
-            <li key={rule.label} className={cn('flex items-center gap-1.5', isMet ? 'font-medium text-primary-strong' : 'text-muted')}>
+            <li key={rule.label} className={cn('flex items-center gap-1.5', isMet ? 'font-semibold text-ink' : 'text-muted')}>
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {rule.label}

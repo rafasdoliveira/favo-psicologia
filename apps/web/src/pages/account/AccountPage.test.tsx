@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi, authApi, myAccountApi, platformAccountsApi, session, supportTicketsApi } from '@/lib/api'
 import { renderApp } from '@/test/render-app'
 import { findToast } from '@/test/toast'
+import { wideScreen } from '@/test/wide-screen'
 
 const ACCOUNT: MyAccount = {
   name: 'Ana Souza',
@@ -66,6 +67,7 @@ describe('AccountPage', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
     session.clear()
   })
@@ -106,16 +108,27 @@ describe('AccountPage', () => {
     expect(terms.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '/privacy')
   })
 
-  it.each([
-    ['her name in the side menu', /^Ana Souza, .*minha conta$/],
-    ['the button of the header of a phone', 'Minha conta'],
-  ])('AC-4 · %s opens the page', async (_, name) => {
+  it('AC-4 · her name in the side menu opens the page', async () => {
     // Arrange
+    wideScreen()
     vi.spyOn(myAccountApi, 'get').mockResolvedValue(ACCOUNT)
     const { user } = renderApp('/schedule')
 
     // Act
-    await user.click(await screen.findByRole('button', { name }))
+    await user.click(await screen.findByRole('link', { name: 'Ana Souza: minha conta' }))
+
+    // Assert
+    expect(await screen.findByRole('heading', { name: 'Minha conta' })).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/account')
+  })
+
+  it('SPEC-020 AC-11 · on a phone, "Mais" leads to the page', async () => {
+    // Arrange
+    vi.spyOn(myAccountApi, 'get').mockResolvedValue(ACCOUNT)
+    const { user } = renderApp('/more')
+
+    // Act
+    await user.click(await screen.findByRole('link', { name: 'Minha conta' }))
 
     // Assert
     expect(await screen.findByRole('heading', { name: 'Minha conta' })).toBeInTheDocument()
@@ -124,6 +137,7 @@ describe('AccountPage', () => {
 
   it('AC-5 · saves the names and shows the new one in the menu', async () => {
     // Arrange
+    wideScreen()
     const names = { name: 'Ana Souza Lima', accountName: 'Consultório Girassol' }
     const update = vi.spyOn(myAccountApi, 'update').mockResolvedValue({ ...ACCOUNT, ...names })
     const { user } = await openAccount()
@@ -136,7 +150,7 @@ describe('AccountPage', () => {
     // Assert
     expect(await findToast('Dados atualizados.')).toBeInTheDocument()
     expect(update).toHaveBeenCalledWith(names)
-    expect(screen.getByRole('button', { name: /^Ana Souza Lima, .*minha conta$/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ana Souza Lima: minha conta' })).toBeInTheDocument()
     expect(screen.getByLabelText('Nome da conta')).toHaveValue(names.accountName)
   })
 
@@ -318,6 +332,7 @@ describe('AccountPage', () => {
 
   it('AC-18 · leads a platform admin to the accounts, without a way to this page', async () => {
     // Arrange
+    wideScreen()
     vi.spyOn(authApi, 'refresh').mockResolvedValue({ ...SIGNED_IN, user: { ...SIGNED_IN.user, platformAdmin: true, account: null } })
     vi.spyOn(platformAccountsApi, 'list').mockResolvedValue({ accounts: [], total: 0, page: 1, size: 10 })
 
@@ -326,17 +341,18 @@ describe('AccountPage', () => {
 
     // Assert
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/admin/accounts'))
-    expect(screen.queryByRole('button', { name: /minha conta/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /minha conta/i })).not.toBeInTheDocument()
   })
 
   it('AC-21 · asks before leaving with a name typed and not saved', async () => {
     // Arrange
+    wideScreen()
     const list = vi.spyOn(supportTicketsApi, 'list').mockResolvedValue({ tickets: [], total: 0, page: 1, size: 10 })
     const { user } = await openAccount()
     fill('Nome completo', 'Ana Souza Lima')
 
     // Act
-    await user.click(screen.getAllByRole('button', { name: 'Suporte' })[0])
+    await user.click(screen.getByRole('link', { name: 'Suporte' }))
 
     // Assert
     expect(await screen.findByRole('alertdialog')).toHaveTextContent(ACCOUNT_MESSAGES.leave)
@@ -345,11 +361,12 @@ describe('AccountPage', () => {
   })
   it('AC-21 · her name in the menu, already on the page, neither asks nor loses what was typed', async () => {
     // Arrange
+    wideScreen()
     const { user } = await openAccount()
     fill('Nome completo', 'Ana Souza Lima')
 
     // Act
-    await user.click(screen.getByRole('button', { name: /^Ana Souza, .*minha conta$/ }))
+    await user.click(screen.getByRole('link', { name: 'Ana Souza: minha conta' }))
 
     // Assert
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()

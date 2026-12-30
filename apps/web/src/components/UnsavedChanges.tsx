@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { LeaveQuestion } from '@/components/ui/leave-question'
 import { UnsavedChangesContext, type LeaveTexts } from '@/hooks/useUnsavedChanges'
 
@@ -14,6 +14,7 @@ function linkOf(event: MouseEvent) {
 /** Asks before a link, the menu or closing the tab throws away what a page inside it has not saved (SPEC-009, AC-16). */
 export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactNode }>) {
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
   const [unsaved, setUnsaved] = useState<LeaveTexts | null>(null)
   const [leaving, setLeaving] = useState<{ go: () => void; texts: LeaveTexts } | null>(null)
 
@@ -25,7 +26,8 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
     // In the capture phase, before the router sees the click
     const onClick = (event: MouseEvent) => {
       const target = linkOf(event)
-      if (!target) return
+      // The link of the page she is already on leaves nothing: the form stays as it is
+      if (!target || target === pathname + search) return
       event.preventDefault()
       event.stopPropagation()
       setLeaving({ go: () => navigate(target), texts: unsaved })
@@ -37,7 +39,7 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
       document.removeEventListener('click', onClick, true)
       window.removeEventListener('beforeunload', onUnload)
     }
-  }, [unsaved, navigate])
+  }, [unsaved, navigate, pathname, search])
 
   return (
     <UnsavedChangesContext.Provider value={value}>

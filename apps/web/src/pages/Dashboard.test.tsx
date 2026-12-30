@@ -1,20 +1,21 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { anamnesesApi, appointmentsApi, billingApi, patientsApi, platformAccountsApi, platformTicketsApi, platformUsageApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
+import { anamnesesApi, appointmentsApi, billingApi, myAccountApi, patientsApi, platformAccountsApi, platformTicketsApi, platformUsageApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
 import { account, accountList, adminTicketList, OPEN_TICKET, USAGE } from '@/pages/admin/fixtures'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { incomplete, NOT_STARTED } from '@/pages/records/fixtures'
 import { ticketList } from '@/pages/support/fixtures'
 import { renderAt } from '@/test/render'
+import { wideScreen } from '@/test/wide-screen'
 import { Dashboard } from './Dashboard'
 
 const signOut = vi.hoisted(() => vi.fn<() => Promise<void>>())
-const role = vi.hoisted(() => ({ isAdmin: false }))
+const role = vi.hoisted(() => ({ isAdmin: false, name: 'Ana Souza' }))
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    user: { id: 'u1', name: 'Ana Souza' },
+    user: { id: 'u1', name: role.name },
     isAdmin: role.isAdmin,
     isLoading: false,
     sessionEnded: false,
@@ -23,15 +24,17 @@ vi.mock('@/contexts/AuthContext', () => ({
   }),
 }))
 
-/** The header shown below 768 px, where the sidebar is hidden. */
-const phoneHeader = () => screen.getAllByText('Agenda Psicológica').map((text) => text.closest('header')).find(Boolean)!
-const sidebar = () => screen.getAllByText('Agenda Psicológica').map((text) => text.closest('aside')).find(Boolean)!
+const menu = () => within(screen.getByRole('navigation', { name: 'Menu' }))
+const menuItems = () => within(screen.getByRole('navigation', { name: 'Menu' })).getAllByRole('link').map((item) => item.textContent)
+const marked = () => menu().getAllByRole('link').filter((item) => item.getAttribute('aria-current') === 'page').map((item) => item.textContent)
+
+const SIGN_OUT_FAILED = 'Não foi possível sair. Verifique sua conexão e tente de novo.'
 
 function renderDashboard(path: string) {
   return renderAt(path, '*', <Dashboard />)
 }
 
-// SPEC-005, "Contracts and integrations": the sidebar's "Agenda" leads to /schedule
+// SPEC-005, "Contracts and integrations": the menu's "Agenda" leads to /schedule
 describe('Dashboard', () => {
   beforeEach(() => {
     vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
@@ -42,7 +45,9 @@ describe('Dashboard', () => {
 
   afterEach(() => {
     role.isAdmin = false
+    role.name = 'Ana Souza'
     signOut.mockReset()
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
@@ -55,36 +60,24 @@ describe('Dashboard', () => {
     expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument()
   })
 
-  it('shows the name of the product in the sidebar and in the mobile header', async () => {
-    // Act
-    renderDashboard('/schedule')
-
-    // Assert
-    await screen.findByRole('heading', { name: 'Agenda' })
-    expect(screen.getAllByText('Favo')).toHaveLength(2)
-    expect(screen.queryByText('Psycho')).not.toBeInTheDocument()
-  })
-
-  it('"Pacientes" in the sidebar leads to the patients, and "Agenda" back to the schedule', async () => {
+  it('"Pacientes" in the menu leads to the patients, and "Agenda" back to the schedule', async () => {
     // Arrange
     const { user } = renderDashboard('/patients')
     await screen.findByRole('heading', { name: 'Pacientes' })
 
     // Act
-    // The group "Agenda" of the sidebar is also a button: the menu item is the one that does not expand
-    const item = screen.getAllByRole('button', { name: 'Agenda' }).find((button) => !button.hasAttribute('aria-expanded'))!
-    await user.click(item)
+    await user.click(menu().getByRole('link', { name: 'Agenda' }))
 
     // Assert
     await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/schedule$/))
   })
 
-  it('SPEC-008 · "Financeiro" in the sidebar leads to the finances', async () => {
+  it('SPEC-008 · "Financeiro" in the menu leads to the finances', async () => {
     // Arrange
     const { user } = renderDashboard('/schedule')
 
     // Act
-    await user.click(screen.getAllByRole('button', { name: 'Financeiro' })[0])
+    await user.click(menu().getByRole('link', { name: 'Financeiro' }))
 
     // Assert
     await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances$/))
@@ -99,7 +92,7 @@ describe('Dashboard', () => {
     fireEvent.change(await screen.findByLabelText('Qual o nome da escola que estuda?'), { target: { value: 'Escola Azul' } })
 
     // Act
-    await user.click(screen.getAllByRole('button', { name: 'Financeiro' })[0])
+    await user.click(menu().getByRole('link', { name: 'Financeiro' }))
 
     // Assert
     expect(screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
@@ -108,11 +101,12 @@ describe('Dashboard', () => {
 
   it('SPEC-009 AC-16 · signing out asks before losing what was typed in the anamnesis', async () => {
     // Arrange
+    wideScreen()
     vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
     vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
     const { user } = renderDashboard('/patients/p2/anamnesis?model=child_adolescent')
     fireEvent.change(await screen.findByLabelText('Qual o nome da escola que estuda?'), { target: { value: 'Escola Azul' } })
-    await user.click(within(sidebar()).getByTitle('Sair'))
+    await user.click(screen.getByTitle('Sair'))
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Sair' }))
@@ -122,67 +116,229 @@ describe('Dashboard', () => {
     expect(signOut).not.toHaveBeenCalled()
   })
 
-  it('#83 · the header of a phone signs out, after asking', async () => {
-    // Arrange
-    signOut.mockResolvedValue()
-    const { user } = renderDashboard('/schedule')
-    await screen.findByRole('heading', { name: 'Agenda' })
-    await user.click(within(phoneHeader()).getByTitle('Sair'))
-    const dialog = screen.getByRole('alertdialog', { name: 'Sair da conta' })
+  describe('SPEC-020 · on the computer', () => {
+    beforeEach(() => {
+      wideScreen()
+      vi.spyOn(supportTicketsApi, 'list').mockResolvedValue(ticketList())
+      vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
+      vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
+    })
 
-    // Act
-    await user.click(within(dialog).getByRole('button', { name: 'Sair' }))
+    it('AC-6 · the side menu has the areas in order, without groups, and no header above the page', async () => {
+      // Act
+      const { container } = renderDashboard('/schedule')
 
-    // Assert
-    expect(signOut).toHaveBeenCalledOnce()
+      // Assert
+      await screen.findByRole('heading', { name: 'Agenda', level: 1 })
+      expect(menuItems()).toEqual(['Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza'])
+      // No group to open and close: the only button is the one that signs out
+      expect(menu().getAllByRole('button').map((button) => button.title)).toEqual(['Sair'])
+      expect(container.querySelector('header')).toBeNull()
+    })
+
+    it.each([
+      ['/patients/p2/anamnesis?model=child_adolescent', 'Pacientes'],
+      ['/schedule', 'Agenda'],
+      ['/support', 'Suporte'],
+      ['/account', 'ASAna Souza'],
+    ])('AC-8 · at %s only "%s" is marked', async (path, item) => {
+      // Arrange
+      vi.spyOn(myAccountApi, 'get').mockRejectedValue(new Error('offline'))
+
+      // Act
+      renderDashboard(path)
+
+      // Assert
+      await waitFor(() => expect(marked()).toEqual([item]))
+      expect(menu().getAllByRole('link').filter((link) => link.classList.contains('bg-surface')).map((link) => link.textContent)).toEqual([item])
+    })
+
+    it('AC-9 · Enter opens the item that has the focus', async () => {
+      // Arrange
+      const { user } = renderDashboard('/schedule')
+      await screen.findByRole('heading', { name: 'Agenda', level: 1 })
+      await user.tab()
+      await user.tab()
+
+      // Act
+      await user.keyboard('{Enter}')
+
+      // Assert
+      await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/patients$/))
+    })
+
+    it('AC-9 · Tab goes through the whole menu in the order of the screen, each item with its outline', async () => {
+      // Arrange
+      const { user } = renderDashboard('/schedule')
+      await screen.findByRole('heading', { name: 'Agenda', level: 1 })
+      const reached: Element[] = []
+
+      // Act
+      for (let i = 0; i < 6; i++) {
+        await user.tab()
+        reached.push(document.activeElement!)
+      }
+
+      // Assert
+      expect(reached.map((item) => item.textContent || item.getAttribute('aria-label'))).toEqual(['Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza', 'Sair'])
+      for (const item of reached) expect(item).toHaveClass('focus-visible:ring-brand-on', 'focus-visible:ring-offset-brand')
+    })
+
+    it('AC-18 · a name of 200 characters is cut in the menu', async () => {
+      // Arrange
+      role.name = 'a'.repeat(200)
+
+      // Act
+      renderDashboard('/schedule')
+
+      // Assert
+      expect(await menu().findByText(role.name)).toHaveClass('min-w-0', 'truncate')
+      expect(menu().getByRole('link', { name: `${role.name}: minha conta` })).toHaveClass('min-w-0')
+    })
+
+    it('AC-13 · "/more" leads to the first page of the menu', async () => {
+      // Act
+      renderDashboard('/more')
+
+      // Assert
+      await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/schedule$/))
+    })
   })
 
-  it('#83 · on a phone, a sign-out that fails says so', async () => {
-    // Arrange
-    signOut.mockRejectedValue(new Error('offline'))
-    const { user } = renderDashboard('/schedule')
-    await screen.findByRole('heading', { name: 'Agenda' })
-    await user.click(within(phoneHeader()).getByTitle('Sair'))
+  describe('SPEC-020 · on the phone', () => {
+    it('AC-10 · the menu at the bottom has the areas and "Mais", and there is no header', async () => {
+      // Act
+      const { container } = renderDashboard('/schedule')
 
-    // Act
-    await user.click(within(screen.getByRole('alertdialog', { name: 'Sair da conta' })).getByRole('button', { name: 'Sair' }))
+      // Assert
+      await screen.findByRole('heading', { name: 'Agenda', level: 1 })
+      expect(menuItems()).toEqual(['Agenda', 'Pacientes', 'Financeiro', 'Mais'])
+      expect(marked()).toEqual(['Agenda'])
+      expect(container.querySelector('header, aside')).toBeNull()
+    })
 
-    // Assert
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível sair. Verifique sua conexão e tente de novo.')
-  })
+    it('AC-11 · "Mais" opens the page with the name, the support, the account and "Sair"', async () => {
+      // Arrange
+      const { user } = renderDashboard('/schedule')
 
-  it('#83 · on a phone, the failure of a sign-out goes away on another page', async () => {
-    // Arrange
-    signOut.mockRejectedValue(new Error('offline'))
-    vi.spyOn(supportTicketsApi, 'list').mockResolvedValue(ticketList())
-    const { user } = renderDashboard('/schedule')
-    await screen.findByRole('heading', { name: 'Agenda' })
-    await user.click(within(phoneHeader()).getByTitle('Sair'))
-    await user.click(within(screen.getByRole('alertdialog', { name: 'Sair da conta' })).getByRole('button', { name: 'Sair' }))
-    await screen.findByRole('alert')
+      // Act
+      await user.click(menu().getByRole('link', { name: 'Mais' }))
 
-    // Act
-    await user.click(screen.getAllByRole('button', { name: 'Suporte' })[0])
+      // Assert
+      expect(await screen.findByRole('heading', { name: 'Mais', level: 1 })).toBeInTheDocument()
+      const page = within(screen.getByRole('main'))
+      expect(page.getByText('Ana Souza')).toBeInTheDocument()
+      expect(page.getByRole('link', { name: 'Suporte' })).toHaveAttribute('href', '/support')
+      expect(page.getByRole('link', { name: 'Minha conta' })).toHaveAttribute('href', '/account')
+      expect(page.getByRole('button', { name: 'Sair' })).toBeInTheDocument()
+    })
 
-    // Assert
-    expect(await screen.findByRole('heading', { name: 'Suporte' })).toBeInTheDocument()
-    expect(screen.queryByText('Não foi possível sair. Verifique sua conexão e tente de novo.')).not.toBeInTheDocument()
-  })
+    it.each(['/more', '/support', '/account'])('AC-11 · "Mais" is the marked item at %s', async (path) => {
+      // Arrange
+      vi.spyOn(supportTicketsApi, 'list').mockResolvedValue(ticketList())
+      vi.spyOn(myAccountApi, 'get').mockRejectedValue(new Error('offline'))
 
-  it('#83 · on a phone, signing out asks first about what was typed', async () => {
-    // Arrange
-    vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
-    vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
-    const { user } = renderDashboard('/patients/p2/anamnesis?model=child_adolescent')
-    fireEvent.change(await screen.findByLabelText('Qual o nome da escola que estuda?'), { target: { value: 'Escola Azul' } })
-    await user.click(within(phoneHeader()).getByTitle('Sair'))
+      // Act
+      renderDashboard(path)
 
-    // Act
-    await user.click(within(screen.getByRole('alertdialog', { name: 'Sair da conta' })).getByRole('button', { name: 'Sair' }))
+      // Assert
+      await waitFor(() => expect(marked()).toEqual(['Mais']))
+    })
 
-    // Assert
-    expect(await screen.findByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
-    expect(signOut).not.toHaveBeenCalled()
+    it('AC-18 · a name of 200 characters is cut in "Mais"', async () => {
+      // Arrange
+      role.name = 'a'.repeat(200)
+
+      // Act
+      renderDashboard('/more')
+
+      // Assert
+      expect(await screen.findByText(role.name)).toHaveClass('truncate')
+    })
+
+    it('another page opens at its top', async () => {
+      // Arrange
+      const { user } = renderDashboard('/schedule')
+      await screen.findByRole('heading', { name: 'Agenda' })
+      screen.getByRole('main').scrollTop = 300
+
+      // Act
+      await user.click(menu().getByRole('link', { name: 'Pacientes' }))
+
+      // Assert
+      expect(await screen.findByRole('heading', { name: 'Pacientes' })).toBeInTheDocument()
+      expect(screen.getByRole('main').scrollTop).toBe(0)
+    })
+
+    it('AC-14 · "Sair" asks before ending the session', async () => {
+      // Arrange
+      signOut.mockResolvedValue()
+      const { user } = renderDashboard('/more')
+
+      // Act
+      await user.click(screen.getByTitle('Sair'))
+
+      // Assert
+      const question = within(screen.getByRole('alertdialog', { name: 'Sair da conta?' }))
+      expect(question.getByText('Para voltar, você precisará entrar de novo com e-mail e senha.')).toBeInTheDocument()
+      expect(question.getAllByRole('button').map((button) => button.textContent)).toEqual(['Voltar', 'Sair'])
+      expect(signOut).not.toHaveBeenCalled()
+    })
+
+    it('AC-14 · the answer "Sair" ends the session', async () => {
+      // Arrange
+      signOut.mockResolvedValue()
+      const { user } = renderDashboard('/more')
+      await user.click(screen.getByTitle('Sair'))
+
+      // Act
+      await user.click(screen.getByRole('button', { name: 'Sair' }))
+
+      // Assert
+      expect(signOut).toHaveBeenCalledOnce()
+    })
+
+    it('AC-14 · a sign-out that fails says so', async () => {
+      // Arrange
+      signOut.mockRejectedValue(new Error('offline'))
+      const { user } = renderDashboard('/more')
+      await user.click(screen.getByTitle('Sair'))
+
+      // Act
+      await user.click(screen.getByRole('button', { name: 'Sair' }))
+
+      // Assert
+      expect(await screen.findByRole('alert')).toHaveTextContent(SIGN_OUT_FAILED)
+    })
+
+    it('AC-14 · the failure of a sign-out goes away on another page', async () => {
+      // Arrange
+      signOut.mockRejectedValue(new Error('offline'))
+      const { user } = renderDashboard('/more')
+      await user.click(screen.getByTitle('Sair'))
+      await user.click(screen.getByRole('button', { name: 'Sair' }))
+      await screen.findByRole('alert')
+
+      // Act
+      await user.click(menu().getByRole('link', { name: 'Agenda' }))
+
+      // Assert
+      expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument()
+      expect(screen.queryByText(SIGN_OUT_FAILED)).not.toBeInTheDocument()
+    })
+
+    it('AC-17 · "Mais" asks before losing what was typed', async () => {
+      // Arrange
+      const { user } = renderDashboard('/support/new')
+      fireEvent.change(await screen.findByLabelText('Mensagem'), { target: { value: 'Texto' } })
+
+      // Act
+      await user.click(menu().getByRole('link', { name: 'Mais' }))
+
+      // Assert
+      expect(await screen.findByRole('alertdialog', { name: 'Sair sem enviar?' })).toBeInTheDocument()
+      expect(screen.getByTestId('path')).toHaveTextContent(/^\/support\/new$/)
+    })
   })
 
   it('SPEC-011 AC-12 · the menu asks before losing the text of a progress note', async () => {
@@ -194,20 +350,21 @@ describe('Dashboard', () => {
     fireEvent.change(await screen.findByLabelText('Evolução'), { target: { value: 'Falou da escola.' } })
 
     // Act
-    await user.click(screen.getAllByRole('button', { name: 'Financeiro' })[0])
+    await user.click(menu().getByRole('link', { name: 'Financeiro' }))
 
     // Assert
     expect(screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })).toHaveAccessibleDescription('O texto digitado será perdido.')
     expect(screen.getByTestId('path')).toHaveTextContent(/^\/patients\/p2\/notes\/new$/)
   })
 
-  it('SPEC-013 · "Suporte" in the sidebar leads to the tickets', async () => {
+  it('SPEC-013 · "Suporte" in the side menu leads to the tickets', async () => {
     // Arrange
+    wideScreen()
     vi.spyOn(supportTicketsApi, 'list').mockResolvedValue(ticketList())
     const { user } = renderDashboard('/schedule')
 
     // Act
-    await user.click(screen.getAllByRole('button', { name: 'Suporte' })[0])
+    await user.click(menu().getByRole('link', { name: 'Suporte' }))
 
     // Assert
     expect(await screen.findByRole('heading', { name: 'Suporte' })).toBeInTheDocument()
@@ -220,7 +377,7 @@ describe('Dashboard', () => {
     fireEvent.change(await screen.findByLabelText('Mensagem'), { target: { value: 'Texto' } })
 
     // Act
-    await user.click(screen.getAllByRole('button', { name: 'Financeiro' })[0])
+    await user.click(menu().getByRole('link', { name: 'Financeiro' }))
 
     // Assert
     expect(await screen.findByRole('alertdialog', { name: 'Sair sem enviar?' })).toBeInTheDocument()
@@ -241,7 +398,7 @@ describe('Dashboard', () => {
       await screen.findByText('Bia Lima')
 
       // Act
-      await user.click(screen.getAllByRole('button', { name: 'Chamados' })[0])
+      await user.click(menu().getByRole('link', { name: 'Chamados' }))
 
       // Assert
       expect(await screen.findByText('Nenhum chamado aberto.')).toBeInTheDocument()
@@ -255,7 +412,7 @@ describe('Dashboard', () => {
       await screen.findByText('Bia Lima')
 
       // Act
-      await user.click(screen.getAllByRole('button', { name: 'Uso' })[0])
+      await user.click(menu().getByRole('link', { name: 'Uso' }))
 
       // Assert
       expect(await screen.findByText('Contas ativas')).toBeInTheDocument()
@@ -268,7 +425,7 @@ describe('Dashboard', () => {
       fireEvent.change(await screen.findByLabelText('Resposta'), { target: { value: 'Texto' } })
 
       // Act
-      await user.click(screen.getAllByRole('button', { name: 'Contas' })[0])
+      await user.click(menu().getByRole('link', { name: 'Contas' }))
 
       // Assert
       expect(await screen.findByRole('alertdialog', { name: 'Sair sem enviar?' })).toBeInTheDocument()
@@ -282,12 +439,48 @@ describe('Dashboard', () => {
       // Assert
       expect(await screen.findByText('Bia Lima')).toBeInTheDocument()
       expect(screen.getByTestId('path')).toHaveTextContent(/^\/admin\/accounts$/)
-      expect(screen.getAllByRole('button', { name: 'Contas' })).toHaveLength(2)
-      for (const name of ['Agenda', 'Financeiro', 'Pacientes', 'Suporte']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
-      expect(screen.getAllByTitle('Sair')).toHaveLength(2)
+      expect(menuItems()).toEqual(['Contas', 'Chamados', 'Uso'])
     })
 
-    it.each(['/admin', '/schedule', '/patients', '/patients/p2/anamnesis', '/finances', '/support'])('SPEC-014 AC-12 · takes %s to the accounts', async (path) => {
+    it('SPEC-020 AC-7 · the side menu has only the places of the admin, with the name and "Sair"', async () => {
+      // Arrange
+      wideScreen()
+
+      // Act
+      renderDashboard('/admin/accounts')
+
+      // Assert
+      expect(await screen.findByText('Bia Lima')).toBeInTheDocument()
+      expect(menuItems()).toEqual(['Contas', 'Chamados', 'Uso'])
+      expect(menu().getByText('Ana Souza')).toBeInTheDocument()
+      expect(menu().getByRole('button', { name: 'Sair' })).toBeInTheDocument()
+    })
+
+    it('SPEC-020 AC-12 · on the phone, "Sair" is in the menu at the bottom', async () => {
+      // Act
+      renderDashboard('/admin/accounts')
+
+      // Assert
+      expect(await screen.findByText('Bia Lima')).toBeInTheDocument()
+      expect(menuItems()).toEqual(['Contas', 'Chamados', 'Uso'])
+      expect(menu().getByRole('button', { name: 'Sair' })).toHaveTextContent('Sair')
+    })
+
+    it('SPEC-020 AC-17 · on the phone, signing out asks first about what was typed', async () => {
+      // Arrange
+      const { user } = renderDashboard('/admin/tickets/t1')
+      fireEvent.change(await screen.findByLabelText('Resposta'), { target: { value: 'Texto' } })
+      await user.click(screen.getByTitle('Sair'))
+
+      // Act
+      await user.click(screen.getByRole('button', { name: 'Sair' }))
+
+      // Assert
+      expect(await screen.findByRole('alertdialog', { name: 'Sair sem enviar?' })).toBeInTheDocument()
+      expect(signOut).not.toHaveBeenCalled()
+    })
+
+    it.each(['/admin', '/schedule', '/patients', '/patients/p2/anamnesis', '/finances', '/support', '/more'])('SPEC-014 AC-12 · takes %s to the accounts', async (path) => {
       // Act
       renderDashboard(path)
 
@@ -308,13 +501,27 @@ describe('Dashboard', () => {
     expect(list).not.toHaveBeenCalled()
   })
 
-  it('SPEC-010 AC-14 · the menus and the headers stay out of the paper', () => {
+  it.each([
+    ['computer', 'aside'],
+    ['phone', 'nav'],
+  ])('SPEC-020 AC-5 · the menu of the %s stays out of the paper', (screenSize, element) => {
+    // Arrange
+    if (screenSize === 'computer') wideScreen()
+
     // Act
     const { container } = renderDashboard('/patients/p2/anamnesis')
 
     // Assert
-    const layout = [...container.querySelectorAll('aside, header, nav:not(aside nav)')]
-    expect(layout).toHaveLength(4)
-    expect(layout.filter((element) => !element.classList.contains('print:!hidden'))).toEqual([])
+    expect(container.querySelector(element)).toHaveClass('print:!hidden')
+  })
+
+  it('SPEC-020 AC-5 · on paper the page is white and goes on for as many sheets as it needs', () => {
+    // Act
+    renderDashboard('/patients/p2/anamnesis')
+
+    // Assert
+    const page = screen.getByRole('main')
+    expect(page).toHaveClass('print:overflow-visible')
+    expect(page.parentElement).toHaveClass('print:bg-white', 'print:h-auto', 'print:overflow-visible')
   })
 })

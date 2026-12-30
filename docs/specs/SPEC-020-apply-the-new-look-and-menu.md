@@ -1,12 +1,12 @@
 # SPEC-020 · Apply the new look and the new menu
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-30
 - **Date:** 2026-12-30
 - **User story:** US-016 (#184)
-- **Issue:** —
+- **Issue:** #186
 - **Type:** feat
 - **Area:** `apps/web` (tokens, font, `components/ui`, frame of the app, screens before signing in), `docs/agents/design.md`
 - **Source:** US-016 (#184); prototype in Figma, approved by the owner on 2026-12-30 (pages "Design System" and "App"); code of `apps/web` (checked on 2026-12-30)
@@ -117,3 +117,32 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `186-apply-the-new-look-and-menu`. Tests, in `apps/web/src/`: `test/design-tokens.test.ts` (tokens), `test/look.test.tsx` (look), `pages/Dashboard.test.tsx` (menus), `components/auth/BrandPanel.test.tsx` (panel) and `pages/account/AccountPage.test.tsx` (account).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | tokens · AC-1 | ✅ 👁 |
+| AC-2 | tokens · AC-2 | ✅ |
+| AC-3 | look · AC-3 | ✅ 👁 |
+| AC-4 | look · AC-4 | ✅ 👁 |
+| AC-5 | menus · AC-5 | ✅ 👁 |
+| AC-6 | menus · AC-6 | ✅ |
+| AC-7 | menus · AC-7 | ✅ |
+| AC-8 | menus · AC-8 | ✅ |
+| AC-9 | menus · AC-9 | ✅ |
+| AC-10 | menus · AC-10 | ✅ 👁 |
+| AC-11 | menus · AC-11 | ✅ |
+| AC-12 | menus · AC-12 | ✅ |
+| AC-13 | menus · AC-13 | ✅ |
+| AC-14 | menus · AC-14 | ✅ |
+| AC-15 | panel · AC-15 | ✅ 👁 |
+| AC-16 | panel · AC-16 | ✅ 👁 |
+| AC-17 | menus · AC-17; account · AC-21 | ✅ |
+| AC-18 | menus · AC-18 | ✅ 👁 |
+| AC-19 | look · AC-19 | ✅ 👁 |
+
+- **Checked by eye** in Chrome, over the production build, at 360, 768 and 1440 px: every page with its title, controls of 46 px and nothing past the side, with no request to another address; a name of 200 characters cut in the menus; a toast above the menu of the phone; the pages of a list in one line at 360 px; an anamnesis printed without the menus.
+- **The admin pages** were seen by eye only without data; what they list is covered by their own tests.

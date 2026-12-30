@@ -56,7 +56,7 @@ export function Pagination({ total, position, loading, onPage, onSize, className
       </div>
       {lastPage > 1 && (
         <nav aria-label="Páginas" className="flex flex-wrap items-center gap-1">
-          <Button variant="outline" disabled={current <= 1} onClick={() => onPage(current - 1)}>
+          <Button size="sm" variant="outline" disabled={current <= 1} onClick={() => onPage(current - 1)}>
             Anterior
           </Button>
           {/* On the phone the numbers do not fit beside the buttons */}
@@ -72,23 +72,24 @@ export function Pagination({ total, position, loading, onPage, onSize, className
               ) : (
                 <Button
                   key={page}
+                  size="sm"
                   variant={page === current ? 'default' : 'ghost'}
                   aria-label={`Página ${page}`}
                   aria-current={page === current ? 'page' : undefined}
                   onClick={() => onPage(page)}
-                  className="min-w-10 px-2 tabular-nums"
+                  className="min-w-9 px-2 tabular-nums"
                 >
                   {page}
                 </Button>
               ),
             )}
           </span>
-          <Button variant="outline" disabled={current >= lastPage} onClick={() => onPage(current + 1)}>
+          <Button size="sm" variant="outline" disabled={current >= lastPage} onClick={() => onPage(current + 1)}>
             Próxima
           </Button>
           {/* Last, so on the phone the other three stay on one line */}
           {current > 2 && (
-            <Button variant="ghost" className="sm:hidden" onClick={() => onPage(1)}>
+            <Button size="sm" variant="ghost" className="sm:hidden" onClick={() => onPage(1)}>
               Primeira
             </Button>
           )}

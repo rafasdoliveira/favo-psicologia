@@ -42,7 +42,7 @@ export function SchedulePage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-ink">Agenda</h1>
+        <h1 className="page-title">Agenda</h1>
         <Link to={`/schedule/new?date=${date}`} className={cn(buttonLink, 'w-auto')}>
           Novo atendimento
         </Link>
@@ -87,7 +87,7 @@ export function SchedulePage() {
       )}
 
       {query.data && (
-        <div className={cn('grid gap-3', view === 'week' && 'md:grid-cols-7')}>
+        <div className={cn('grid gap-3', view === 'week' && 'lg:grid-cols-7')}>
           {days.map((day) => (
             <Day key={day} day={day} appointments={byDay(day)} />
           ))}

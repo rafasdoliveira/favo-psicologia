@@ -131,7 +131,7 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
 
   return (
     <form onSubmit={(event) => void handleSubmit(event)} noValidate className="space-y-6">
-      <h1 className="text-xl font-semibold text-ink">{id ? 'Editar paciente' : 'Novo paciente'}</h1>
+      <h1 className="page-title">{id ? 'Editar paciente' : 'Novo paciente'}</h1>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <TextField label="Nome completo" value={form.name} onChange={set('name')} error={fields.name} autoComplete="off" />

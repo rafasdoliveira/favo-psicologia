@@ -71,7 +71,7 @@ function PatientRecord({ patient, error, pending, onChangeStatus }: Readonly<Rec
     <div className="space-y-5">
       <BackToPatients />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 break-words text-xl font-semibold text-ink">{patient.displayName}</h1>
+        <h1 className="min-w-0 break-words page-title">{patient.displayName}</h1>
         {!patient.active && (
           <span className="rounded bg-subtle px-2 py-0.5 text-xs font-medium text-muted">Inativo</span>
         )}

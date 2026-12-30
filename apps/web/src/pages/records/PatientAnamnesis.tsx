@@ -29,7 +29,7 @@ export function PatientAnamnesis({ patientId }: Readonly<{ patientId: string }>)
       {data && (
         <p className="flex flex-wrap items-center gap-3 text-sm text-body">
           {statusText(data)}
-          <Link to={`/patients/${patientId}/anamnesis`} className="font-medium text-primary hover:underline">
+          <Link to={`/patients/${patientId}/anamnesis`} className="font-medium text-link hover:underline">
             {ACTIONS[data.status]}
           </Link>
         </p>

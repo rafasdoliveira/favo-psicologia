@@ -13,8 +13,8 @@ export function Toaster() {
       mobileOffset={OFFSET}
       containerAriaLabel="Avisos"
       icons={{
-        success: <CircleCheck className="h-5 w-5 text-primary" aria-hidden="true" />,
-        info: <Info className="h-5 w-5 text-primary" aria-hidden="true" />,
+        success: <CircleCheck className="h-5 w-5 text-link" aria-hidden="true" />,
+        info: <Info className="h-5 w-5 text-link" aria-hidden="true" />,
         warning: <TriangleAlert className="h-5 w-5 text-warning" aria-hidden="true" />,
       }}
       className="print:hidden"

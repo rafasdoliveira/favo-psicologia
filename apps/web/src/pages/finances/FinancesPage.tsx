@@ -81,7 +81,7 @@ export function FinancesPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-ink">Financeiro</h1>
+      <h1 className="page-title">Financeiro</h1>
 
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={() => goToMonth(-1)}>

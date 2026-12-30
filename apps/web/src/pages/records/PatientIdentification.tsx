@@ -25,7 +25,7 @@ export function PatientIdentification({ patient, editable = false }: Readonly<{ 
         ))}
       </dl>
       {editable && (
-        <Link to={`/patients/${patient.id}/edit`} className="text-primary hover:underline">
+        <Link to={`/patients/${patient.id}/edit`} className="text-link hover:underline">
           Editar dados do paciente
         </Link>
       )}
