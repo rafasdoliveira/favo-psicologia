@@ -25,6 +25,22 @@ export const RECEIPT_MESSAGES = {
   emptySituation: 'Nenhum pagamento com esta situação neste período.',
   undoIssued: 'O recibo deste pagamento já foi emitido. Desfazer aqui não cancela o recibo: cancele-o também no Receita Saúde.',
   cancelIssued: 'O recibo deste pagamento já foi emitido. Cancelar aqui não cancela o recibo: cancele-o também no Receita Saúde.',
+  undoToChangeDate: 'O recibo deste pagamento já foi emitido com esta data. Para mudar, desfaça o pagamento e cancele o recibo no Receita Saúde.',
+  ownerOnly: 'Só quem é responsável pela conta prepara e confirma os arquivos dos recibos.',
+  cancelIssuedMany: (count: number) =>
+    count === 1
+      ? '1 destes atendimentos já tem recibo emitido. Cancelar aqui não cancela o recibo: cancele-o também no Receita Saúde.'
+      : `${count} destes atendimentos já têm recibo emitido. Cancelar aqui não cancela os recibos: cancele-os também no Receita Saúde.`,
+  /** Cancelling an appointment of a series may take the following ones too. */
+  cancelIssuedFollowing: (thisOne: boolean, following: number) => {
+    const have = following === 1 && !thisOne ? 'já tem recibo emitido' : 'já têm recibo emitido'
+    const who = thisOne ? `Este atendimento e ${following} dos seguintes` : `Dos atendimentos seguintes, ${following}`
+    return `${who} ${have}. Cancelar aqui não cancela o recibo: cancele-o também no Receita Saúde.`
+  },
+  confirmImport: (count: number) =>
+    count === 1
+      ? 'O pagamento passa a constar como emitido e não entra em outro arquivo.'
+      : `Os ${count} pagamentos passam a constar como emitidos e não entram em outro arquivo.`,
   payments: (count: number) => (count === 0 ? 'Nenhum pagamento' : count === 1 ? '1 pagamento' : `${count} pagamentos`),
   receipts: (count: number) => (count === 1 ? '1 recibo' : `${count} recibos`),
   leftOut: (count: number) => (count === 1 ? '1 pagamento fica de fora' : `${count} pagamentos ficam de fora`),

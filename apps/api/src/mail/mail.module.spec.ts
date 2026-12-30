@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config'
 import { createMailService } from './mail.module'
+import { MailRefused } from './mail.service'
 import { MailpitMailService } from './mailpit-mail.service'
 import { ResendMailService } from './resend-mail.service'
 
@@ -98,6 +99,21 @@ describe('createMailService', () => {
     const sending = mail.send(message)
 
     // Assert
-    await expect(sending).rejects.toThrow('Resend answered 422')
+    await expect(sending).rejects.toThrow(new MailRefused('Resend', 422))
+  })
+
+  it.each(['resend', 'mailpit'])('%s · gives up on a provider that does not answer, without calling it a refusal', async (driver) => {
+    // Arrange
+    const timeout = jest.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort(new DOMException('Timed out', 'TimeoutError')))
+    fetchMock.mockImplementation((_url, init: RequestInit) => Promise.reject(init.signal!.reason as Error))
+    const mail = createMailService(config({ MAIL_DRIVER: driver, RESEND_API_KEY: 'chave-falsa' }))
+
+    // Act
+    const error: unknown = await mail.send(message).catch((reason: unknown) => reason)
+
+    // Assert
+    expect(error).not.toBeInstanceOf(MailRefused)
+    expect(error).toMatchObject({ name: 'TimeoutError' })
+    timeout.mockRestore()
   })
 })

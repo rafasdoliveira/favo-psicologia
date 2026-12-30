@@ -23,7 +23,7 @@ export function recipientOf(patient: Person, day: string) {
   const { name, email } = isMinor(patient, day)
     ? (patient.guardians.find((guardian) => guardian.email) ?? { name: '', email: null })
     : { name: patient.socialName ?? patient.name, email: patient.email }
-  return email ? { email, firstName: name.trim().split(/\s+/)[0] } : null
+  return email ? { email, name, firstName: name.trim().split(/\s+/)[0] } : null
 }
 
 export function isMinor({ birthDate }: Pick<Person, 'birthDate'>, day: string) {

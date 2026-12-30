@@ -18,6 +18,8 @@ export const BLOCK_MESSAGES = {
   inPeriod: (count: number) => (count === 1 ? '1 atendimento no período' : `${count} atendimentos no período`),
   question: (count: number) => (count === 1 ? 'O que fazer com o atendimento?' : `O que fazer com os ${count} atendimentos?`),
   keep: (count: number) => (count === 1 ? 'Manter o atendimento' : `Manter os ${count}`),
+  notUndone: 'Os atendimentos cancelados não podem ser reativados, nem ao desbloquear. Quem tem e-mail recebe o aviso.',
+  weekly: 'Repete toda semana, sem data para acabar. Para parar, desbloqueie na agenda.',
   /** "Férias bloqueadas. 2 atendimentos cancelados." */
   saved: (reason: BlockReason, action: SessionsAction | null, count: number) => {
     const done = reason === 'vacation' ? 'Férias bloqueadas.' : 'Horário bloqueado.'
@@ -137,6 +139,8 @@ export interface BlockedSession {
   id: string
   patientName: string
   start: string
+  /** Cancelling it does not cancel the receipt (SPEC-029, AC-23). */
+  receiptIssued: boolean
 }
 
 export interface BlockPreview {

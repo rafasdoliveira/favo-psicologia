@@ -1,10 +1,10 @@
-import { ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy } from '@nestjs/common'
-import { addDays, APPOINTMENT_MESSAGES, BLOCK_MESSAGES, blockedDayOf, isBlockedDay, saoPauloInstant, saoPauloParts } from '@favo/shared'
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import { addDays, APPOINTMENT_MESSAGES, BLOCK_MESSAGES, blockedDayOf, isBlockedDay, saoPauloInstant, saoPauloParts, searchKey } from '@favo/shared'
 import type { BlockCreated, BlockData, BlockListQuery, BlockPeriod, BlockPreview, BlockPreviewData, BlockReason, ScheduleBlock, ScheduleBlockList } from '@favo/shared'
-import { BackgroundWork } from '../common/background-work'
 import { isUuid } from '../common/uuid'
 import { Prisma, type ScheduleBlock as StoredBlock } from '../generated/prisma/client'
-import { MailService } from '../mail/mail.service'
+import { MailQueue } from '../mail/mail-queue.service'
+import type { MailMessage } from '../mail/mail.service'
 import { RECIPIENT_FIELDS, recipientOf } from '../patients/recipient'
 import { PrismaService } from '../prisma/prisma.service'
 import { cancellationEmail } from './cancellation-email'
@@ -15,7 +15,7 @@ export interface Session {
   end: Date
 }
 
-const SESSION = { id: true, startsAt: true, endsAt: true, patient: { select: RECIPIENT_FIELDS } } as const
+const SESSION = { id: true, startsAt: true, endsAt: true, patient: { select: RECIPIENT_FIELDS }, receipt: { select: { issuedAt: true } } } as const
 
 type BlockedAppointment = Prisma.AppointmentGetPayload<{ select: typeof SESSION }>
 
@@ -24,22 +24,12 @@ const BLOCK_TIMEOUT_MS = 20_000
 
 /** SPEC-030: the days and hours on which nothing is scheduled. Every query is filtered by the account. */
 @Injectable()
-export class ScheduleBlocksService implements OnModuleDestroy {
-  private readonly background = new BackgroundWork(new Logger(ScheduleBlocksService.name))
-
+export class ScheduleBlocksService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settings: ScheduleSettingsService,
-    private readonly mail: MailService,
+    private readonly mail: MailQueue,
   ) {}
-
-  onModuleDestroy() {
-    return this.whenIdle()
-  }
-
-  whenIdle() {
-    return this.background.whenIdle()
-  }
 
   async list(accountId: string, { from, to }: BlockListQuery): Promise<ScheduleBlockList> {
     const blocks = await this.touching(accountId, from, to)
@@ -71,7 +61,7 @@ export class ScheduleBlocksService implements OnModuleDestroy {
       },
       { timeout: BLOCK_TIMEOUT_MS },
     )
-    if (sessions?.action === 'cancel') this.background.run('send the notices of a cancellation', () => this.notify(accountId, inside))
+    if (sessions?.action === 'cancel') this.mail.add('send the notice of a cancellation', () => this.notices(accountId, inside))
     return { block, sessions: inside.length }
   }
 
@@ -117,21 +107,19 @@ export class ScheduleBlocksService implements OnModuleDestroy {
     return appointments.filter(({ startsAt, endsAt }) => blockedDayOf(block, startsAt, endsAt))
   }
 
-  /** One e-mail for each person, with every session of theirs; one that fails does not stop the others (AC-12). */
-  private async notify(accountId: string, appointments: BlockedAppointment[]) {
+  /** One e-mail for each person, with every session of theirs; two people may share an address (AC-12). */
+  private async notices(accountId: string, appointments: BlockedAppointment[]): Promise<MailMessage[]> {
     const professionalName = await this.settings.professionalName(accountId)
-    const notices = new Map<string, { firstName: string; starts: Date[] }>()
+    const notices = new Map<string, { to: string; firstName: string; starts: Date[] }>()
     for (const { patient, startsAt } of appointments) {
       const recipient = recipientOf(patient, saoPauloParts(startsAt).date)
       if (!recipient) continue
-      const notice = notices.get(recipient.email) ?? { firstName: recipient.firstName, starts: [] }
+      const person = `${recipient.email} ${searchKey(recipient.name)}`
+      const notice = notices.get(person) ?? { to: recipient.email, firstName: recipient.firstName, starts: [] }
       notice.starts.push(startsAt)
-      notices.set(recipient.email, notice)
+      notices.set(person, notice)
     }
-    for (const [to, notice] of notices) {
-      const message = cancellationEmail({ to, professionalName, ...notice })
-      this.background.run('send the notice of a cancellation', () => this.mail.send(message))
-    }
+    return [...notices.values()].map((notice) => cancellationEmail({ professionalName, ...notice }))
   }
 }
 
@@ -149,7 +137,12 @@ function sessionsChanged(sessions: BlockedAppointment[]) {
 
 function toPreview(appointments: BlockedAppointment[]): BlockPreview {
   return {
-    sessions: appointments.map(({ id, startsAt, patient }) => ({ id, patientName: patient.socialName ?? patient.name, start: startsAt.toISOString() })),
+    sessions: appointments.map(({ id, startsAt, patient, receipt }) => ({
+      id,
+      patientName: patient.socialName ?? patient.name,
+      start: startsAt.toISOString(),
+      receiptIssued: Boolean(receipt?.issuedAt),
+    })),
   }
 }
 

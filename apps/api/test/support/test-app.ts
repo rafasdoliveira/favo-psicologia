@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing'
 import { randomInt, randomUUID } from 'node:crypto'
 import { AppModule } from '../../src/app.module'
 import { configureApp } from '../../src/app.setup'
+import { MailQueue } from '../../src/mail/mail-queue.service'
 import { MailService } from '../../src/mail/mail.service'
 import { PrismaService } from '../../src/prisma/prisma.service'
 import { FakeMailService } from './fake-mail.service'
@@ -34,6 +35,8 @@ export async function createTestApp(): Promise<TestApp> {
   const logger = new CapturingLogger()
   const app = moduleRef.createNestApplication({ logger })
   configureApp(app)
+  // The pace of the real provider would only slow the tests down; mail-queue.service.spec.ts proves it
+  app.get(MailQueue).pause = () => Promise.resolve()
   await app.init()
   return { app, mail, prisma: app.get(PrismaService), logger }
 }

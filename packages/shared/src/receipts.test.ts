@@ -90,6 +90,18 @@ describe('receipts', () => {
     expect(result).toEqual({ success: false, fields })
   })
 
+  it.each([
+    [false, 1, 'Dos atendimentos seguintes, 1 já tem recibo emitido.'],
+    [false, 2, 'Dos atendimentos seguintes, 2 já têm recibo emitido.'],
+    [true, 1, 'Este atendimento e 1 dos seguintes já têm recibo emitido.'],
+  ])('AC-23 · cancelling a series, this one issued: %s, and %d of the following, says how many', (thisOne, following, text) => {
+    // Act
+    const message = RECEIPT_MESSAGES.cancelIssuedFollowing(thisOne, following)
+
+    // Assert
+    expect(message).toBe(`${text} Cancelar aqui não cancela o recibo: cancele-o também no Receita Saúde.`)
+  })
+
   it.each(['', '   ', 'a'.repeat(256), 'Sessão; avulsa', 'Sessão "avulsa"', 'Sessão\navulsa', 'Sessão 🙂', 'Sessão – avulsa'])('AC-17 · refuses the description %j', (description) => {
     // Act
     const result = validate(receiptFileSchema, { ...DECEMBER, description })

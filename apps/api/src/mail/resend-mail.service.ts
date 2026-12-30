@@ -1,5 +1,5 @@
 import { senderName } from './html'
-import { MailMessage, MailService } from './mail.service'
+import { MAIL_TIMEOUT_MS, MailMessage, MailRefused, MailService } from './mail.service'
 
 const RESEND_URL = 'https://api.resend.com/emails'
 
@@ -15,6 +15,7 @@ export class ResendMailService extends MailService {
   async send(message: MailMessage) {
     const response = await fetch(RESEND_URL, {
       method: 'POST',
+      signal: AbortSignal.timeout(MAIL_TIMEOUT_MS),
       headers: { Authorization: `Bearer ${this.apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         // Quoted: a comma in the name would split the address
@@ -25,6 +26,6 @@ export class ResendMailService extends MailService {
         html: message.html,
       }),
     })
-    if (!response.ok) throw new Error(`Resend answered ${response.status}`)
+    if (!response.ok) throw new MailRefused('Resend', response.status)
   }
 }

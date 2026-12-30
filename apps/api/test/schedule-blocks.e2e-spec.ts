@@ -1,7 +1,7 @@
 import { addDays, APPOINTMENT_MESSAGES, BLOCK_MESSAGES, DEFAULT_SCHEDULE_SETTINGS, formatDateBr, SCHEDULE_SETTINGS_MESSAGES, SESSION_MESSAGES, todayInSaoPaulo } from '@favo/shared'
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
-import { ScheduleBlocksService } from '../src/appointments/schedule-blocks.service'
+import { MailQueue } from '../src/mail/mail-queue.service'
 import { bornYearsAgo, registerMinor, registerPatient } from './support/minors'
 import { platformAdmin } from './support/platform-admin'
 import { type Psychologist, scheduledIds, signedInPsychologist, storedAppointments } from './support/psychologist'
@@ -39,7 +39,7 @@ describe('working hours and blocks', () => {
   const blocked = (...days: string[]) => ({ message: APPOINTMENT_MESSAGES.blocked(days), blocked: days })
 
   describe('working hours', () => {
-    it('AC-1, AC-5 · an account that never set them has none', async () => {
+    it('AC-1 · an account that never set them has none', async () => {
       // Arrange
       const owner = await psychologist()
 
@@ -48,7 +48,7 @@ describe('working hours and blocks', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      expect(response.body).toEqual({ ...DEFAULT_SCHEDULE_SETTINGS, professionalName: 'Ana Souza' })
+      expect(response.body).toEqual({ ...DEFAULT_SCHEDULE_SETTINGS, professionalName: 'Ana Souza', remindersAvailable: false })
     })
 
     it('AC-1 · saves the days and their hours', async () => {
@@ -61,7 +61,7 @@ describe('working hours and blocks', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      expect((await owner.as('get', '/api/schedule-settings')).body).toEqual({ ...settings, professionalName: 'Ana Souza' })
+      expect((await owner.as('get', '/api/schedule-settings')).body).toEqual({ ...settings, professionalName: 'Ana Souza', remindersAvailable: false })
     })
 
     it('AC-2 · refuses an end before the start and saves nothing', async () => {
@@ -107,8 +107,8 @@ describe('working hours and blocks', () => {
       expect(response.status).toBe(200)
       expect(response.body).toEqual({
         sessions: [
-          { id: first, patientName: 'Beatriz Sampaio', start: `${DAY}T12:00:00.000Z` },
-          { id: second, patientName: 'Beatriz Sampaio', start: `${NEXT_DAY}T13:00:00.000Z` },
+          { id: first, patientName: 'Beatriz Sampaio', start: `${DAY}T12:00:00.000Z`, receiptIssued: false },
+          { id: second, patientName: 'Beatriz Sampaio', start: `${NEXT_DAY}T13:00:00.000Z`, receiptIssued: false },
         ],
       })
     })
@@ -205,7 +205,7 @@ describe('working hours and blocks', () => {
     async function cancelAll(owner: Psychologist) {
       const { sessions } = (await preview(owner).expect(200)).body as { sessions: { id: string }[] }
       const response = await block(owner, { sessions: { action: 'cancel', ids: sessions.map((session) => session.id) } })
-      await t.app.get(ScheduleBlocksService).whenIdle()
+      await t.app.get(MailQueue).whenIdle()
       return response
     }
 
@@ -245,6 +245,24 @@ describe('working hours and blocks', () => {
       expect(`${message.subject} ${message.text} ${message.html}`).not.toMatch(/Theo|férias|psic|terap|sess[ãa]o|consulta/i)
     })
 
+    it.each([
+      ['two people with the same e-mail get one each, with their own sessions', 'Rui Sampaio', ['Beatriz', 'Rui']],
+      ['two registrations of the same person get one', 'Beatriz Sampaio', ['Beatriz']],
+    ])('AC-12 · %s', async (_what, name, names) => {
+      // Arrange
+      const owner = await psychologist()
+      const email = fakeEmail()
+      const patients = [await registerPatient(owner, { email }), await registerPatient(owner, { email, name })]
+      await scheduledIds(owner, { patientId: patients[0], date: DAY, time: '09:00' })
+      await scheduledIds(owner, { patientId: patients[1], date: DAY, time: '10:00' })
+
+      // Act
+      await cancelAll(owner)
+
+      // Assert
+      expect(t.mail.to(email).map((message) => /Olá, (.+)\./.exec(message.text)?.[1])).toEqual(names)
+    })
+
     it('AC-12 · sends nothing to who has no e-mail, nor to the e-mail of a minor', async () => {
       // Arrange
       const owner = await psychologist()
@@ -261,7 +279,7 @@ describe('working hours and blocks', () => {
       expect(t.mail.to(email)).toEqual([])
     })
 
-    it('AC-12, AC-21 · a failure to send keeps the block and logs nothing of the patient', async () => {
+    it('AC-21 · a failure to send keeps the block and logs nothing of the patient', async () => {
       // Arrange
       const owner = await psychologist()
       const email = fakeEmail()

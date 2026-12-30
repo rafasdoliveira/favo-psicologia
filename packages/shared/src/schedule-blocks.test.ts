@@ -120,11 +120,11 @@ describe('schedule blocks', () => {
   )
 
   it.each([
-    ['vacation', 'cancel', 2, 'Férias bloqueadas. 2 atendimentos cancelados.'],
-    ['vacation', 'keep', 2, 'Férias bloqueadas. 2 atendimentos mantidos.'],
-    ['course', 'cancel', 1, 'Horário bloqueado. 1 atendimento cancelado.'],
-    ['other', null, 0, 'Horário bloqueado.'],
-  ] as const)('AC-8, AC-9 · %s with %s of %d says "%s"', (reason, action, count, text) => {
+    ['AC-8', 'vacation', 'cancel', 2, 'Férias bloqueadas. 2 atendimentos cancelados.'],
+    ['AC-9', 'vacation', 'keep', 2, 'Férias bloqueadas. 2 atendimentos mantidos.'],
+    ['AC-8', 'course', 'cancel', 1, 'Horário bloqueado. 1 atendimento cancelado.'],
+    ['AC-7', 'other', null, 0, 'Horário bloqueado.'],
+  ] as const)('%s · %s with %s of %d says "%s"', (_criterion, reason, action, count, text) => {
     // Act
     const message = BLOCK_MESSAGES.saved(reason, action, count)
 
