@@ -600,7 +600,96 @@ describe('receipts', () => {
     })
   })
 
+  describe('what an issued receipt asks for', () => {
+    async function issued() {
+      const file = await withFile()
+      await confirm(file.owner, file.file.id).expect(200)
+      return file
+    }
+
+    it('AC-23 · refuses another date of payment, which would no longer be the one of the receipt', async () => {
+      // Arrange
+      const { owner, appointmentId } = await issued()
+
+      // Act
+      const response = await owner.pay(appointmentId, { paidOn: `${YEAR}-12-11` })
+
+      // Assert
+      expect(response.status).toBe(409)
+      expect(response.body).toEqual({ message: RECEIPT_MESSAGES.undoToChangeDate })
+      expect((await owner.get(appointmentId)).body).toMatchObject({ paidOn: `${YEAR}-12-10`, receiptIssued: true })
+    })
+
+    it('AC-23 · accepts the same date again', async () => {
+      // Arrange
+      const { owner, appointmentId } = await issued()
+
+      // Act
+      const response = await owner.pay(appointmentId, { paidOn: `${YEAR}-12-10` })
+
+      // Assert
+      expect(response.status).toBe(200)
+    })
+
+    /** Three weeks of sessions to come, the last two paid in advance and with the receipt issued. */
+    async function paidAhead() {
+      const { owner, patientId } = await issuer()
+      const day = addDays(TODAY, 7)
+      const ids = await scheduledIds(owner, { patientId, date: day, time: '10:00', fee: '180.00', repeat: { frequency: 'weekly', count: 3 } })
+      for (const id of ids.slice(1)) {
+        await owner.pay(id, { paidOn: TODAY }).expect(200)
+        await t.prisma.receipt.create({ data: { appointmentId: id, accountId: owner.accountId, issuedAt: new Date() } })
+      }
+      return { owner, ids, day }
+    }
+
+    it('AC-23 · an appointment tells how many of the following ones have a receipt issued', async () => {
+      // Arrange
+      const { owner, ids } = await paidAhead()
+
+      // Act
+      const response = await owner.get(ids[0])
+
+      // Assert
+      expect(response.body).toMatchObject({ receiptIssued: false, followingReceiptsIssued: 2 })
+    })
+
+    it('AC-23 · the sessions inside a block tell if their receipt was issued', async () => {
+      // Arrange
+      const { owner, day } = await paidAhead()
+      const period = { reason: 'vacation', from: day, to: addDays(day, 7), startTime: null, endTime: null, weekly: false }
+
+      // Act
+      const response = await owner.as('post', '/api/schedule-blocks/preview').send(period)
+
+      // Assert
+      expect((response.body.sessions as { receiptIssued: boolean }[]).map((session) => session.receiptIssued)).toEqual([false, true])
+    })
+  })
+
   describe('access', () => {
+    it('AC-24 · only the owner of the account sees what a file would have, prepares it and confirms it', async () => {
+      // Arrange
+      const { owner, file } = await withFile()
+      const colleague = await psychologist()
+      await saveFiscalData(colleague, { taxRegime: 'individual', cpf: fakeCpf() }).expect(200)
+      await t.prisma.membership.create({ data: { userId: colleague.userId, accountId: owner.accountId, role: 'member' } })
+      const token = memberToken(t, owner, colleague)
+      const http = request(t.app.getHttpServer())
+
+      // Act
+      const responses = [
+        await http.get('/api/receipts/files/preview').query(DECEMBER).set('Authorization', `Bearer ${token}`),
+        await http.post('/api/receipts/files').send({ ...DECEMBER, description: DESCRIPTION }).set('Authorization', `Bearer ${token}`),
+        await http.post(`/api/receipts/files/${file.id}/confirmation`).set('Authorization', `Bearer ${token}`),
+      ]
+
+      // Assert
+      expect(responses.map(({ status, body }) => [status, body])).toEqual(Array(3).fill([403, { message: RECEIPT_MESSAGES.ownerOnly }]))
+      expect(await t.prisma.receiptFile.count({ where: { accountId: owner.accountId } })).toBe(1)
+      expect(await situations(owner)).toEqual(['ready'])
+    })
+
     it('AC-24 · never lists the payments of another account', async () => {
       // Arrange
       await withFile()

@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common'
-import { isCharged, PAYMENT_MESSAGES } from '@favo/shared'
+import { isCharged, PAYMENT_MESSAGES, RECEIPT_MESSAGES } from '@favo/shared'
 import type { Appointment, AppointmentChanged, FeeChangeData } from '@favo/shared'
 import type { AuthContext } from '../auth/access-token.guard'
 import { PrismaService } from '../prisma/prisma.service'
@@ -38,15 +38,25 @@ export class PaymentsService {
     return { appointment: await this.appointments.get(auth, target.id), changed }
   }
 
-  /** Marks as paid, or corrects the date of a payment (AC-9, AC-11 to AC-13). */
+  /** Marks as paid, or corrects the date of a payment (AC-9, AC-11 to AC-13), except with the receipt issued (SPEC-029, AC-23). */
   async pay(auth: AuthContext, id: string, paidOn: string): Promise<Appointment> {
     const { accountId } = auth
+    const date = new Date(`${paidOn}T00:00:00Z`)
     const { count } = await this.prisma.appointment.updateMany({
-      where: { id: await this.payableId(accountId, id), accountId, status: 'scheduled', fee: { gt: 0 } },
-      data: { paidOn: new Date(`${paidOn}T00:00:00Z`) },
+      where: {
+        id: await this.payableId(accountId, id),
+        accountId,
+        status: 'scheduled',
+        fee: { gt: 0 },
+        OR: [{ paidOn: date }, { receipt: { is: null } }, { receipt: { issuedAt: null } }],
+      },
+      data: { paidOn: date },
     })
     // Cancelled, or left without a fee, since it was read: reading again answers with the reason
-    if (count === 0) await this.payableId(accountId, id)
+    if (count === 0) {
+      await this.payableId(accountId, id)
+      throw new ConflictException({ message: RECEIPT_MESSAGES.undoToChangeDate })
+    }
     return this.appointments.get(auth, id)
   }
 

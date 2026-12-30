@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { MAX_RECEIPTS_PER_FILE, RECEIPT_MESSAGES } from '@favo/shared'
 import type { ReceiptFile, ReceiptFileConfirmed, ReceiptFileData, ReceiptFilePreview, ReceiptPeriod } from '@favo/shared'
 import { FiscalDataService } from '../accounts/fiscal-data.service'
@@ -22,7 +22,9 @@ export class ReceiptFilesService {
     private readonly fiscalData: FiscalDataService,
   ) {}
 
-  async preview({ accountId, userId }: AuthContext, period: ReceiptPeriod): Promise<ReceiptFilePreview> {
+  async preview(auth: AuthContext, period: ReceiptPeriod): Promise<ReceiptFilePreview> {
+    await this.requireOwner(auth)
+    const { accountId, userId } = auth
     const payments = (await this.receipts.payments(accountId, period)).reverse()
     const ready = payments.filter((payment) => payment.situation === 'ready')
     const total = totalOf(ready)
@@ -40,7 +42,9 @@ export class ReceiptFilesService {
   }
 
   /** Keeps what the file says, so that it can be downloaded again as it was (AC-16 to AC-20). */
-  async prepare({ accountId, userId }: AuthContext, { from, to, description }: ReceiptFileData): Promise<ReceiptFile> {
+  async prepare(auth: AuthContext, { from, to, description }: ReceiptFileData): Promise<ReceiptFile> {
+    await this.requireOwner(auth)
+    const { accountId, userId } = auth
     const { taxRegime, cpf } = await this.fiscalData.get(userId)
     if (taxRegime === 'company') throw refused(RECEIPT_MESSAGES.company)
     if (!cpf) throw refused(RECEIPT_MESSAGES.ownCpf)
@@ -86,6 +90,7 @@ export class ReceiptFilesService {
 
   /** "Já importei": marks as issued what is still paid as the file says; the rest changed since then (AC-22). */
   async confirm(auth: AuthContext, id: string): Promise<ReceiptFileConfirmed> {
+    await this.requireOwner(auth)
     const { accountId } = auth
     const file = await this.find(auth, id)
     if (file.confirmedAt) {
@@ -118,6 +123,12 @@ export class ReceiptFilesService {
       await tx.receiptFile.updateMany({ where: { id: file.id, confirmedAt: null }, data: { confirmedAt: now } })
       return { issued: items.length }
     })
+  }
+
+  /** A file declares every payment of the account as income of whose CPF is in it, and nothing says who attended (AC-24). */
+  private async requireOwner({ accountId, userId }: AuthContext) {
+    const owners = await this.prisma.membership.count({ where: { accountId, userId, role: 'owner' } })
+    if (owners === 0) throw new ForbiddenException({ message: RECEIPT_MESSAGES.ownerOnly })
   }
 
   private async find({ accountId, userId }: AuthContext, id: string) {
