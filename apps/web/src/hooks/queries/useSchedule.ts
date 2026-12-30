@@ -14,7 +14,8 @@ export function useScheduleBlocksQuery(query: BlockListQuery) {
 /** The sessions inside a block being filled in; null while it is not valid. */
 export function useBlockPreviewQuery(block: BlockPreviewData | null) {
   return useQuery({
-    queryKey: scheduleBlockKeys.preview(block ?? {}),
+    // Another reason changes nothing in the period
+    queryKey: scheduleBlockKeys.preview({ ...block, reason: undefined }),
     queryFn: () => scheduleBlocksApi.preview(block!),
     enabled: block !== null,
     staleTime: 0,

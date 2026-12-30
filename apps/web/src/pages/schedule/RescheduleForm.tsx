@@ -6,6 +6,7 @@ import { LoadFailure } from '@/components/LoadFailure'
 import { Button } from '@/components/ui/index'
 import { useChangeAppointment } from '@/hooks/mutations/useAppointmentMutations'
 import { ClashWarning, type Fields, readFailure, Item, ScopeQuestion, SessionFields, SessionItems, sessionInput, type SessionForm } from './form-parts'
+import { OutsideHours } from './OutsideHours'
 
 interface RescheduleFormProps {
   appointment: Appointment
@@ -111,6 +112,8 @@ export function RescheduleForm({ appointment, loadCurrent, onSaved, onCancelledM
           }}
         />
       </fieldset>
+
+      <OutsideHours form={form} />
 
       {formError && <FormAlert>{formError}</FormAlert>}
       <div aria-live="polite" className="empty:hidden">

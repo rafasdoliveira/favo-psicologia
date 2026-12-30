@@ -31,6 +31,11 @@ export function dateAndTime(instant: string) {
   return `${formatDateBr(date)}, ${time}`
 }
 
+/** "16/12", in Brasília time. */
+export function shortDay(instant: string) {
+  return formatDateBr(saoPauloParts(instant).date).slice(0, 5)
+}
+
 /** "16/12/2026 às 14:00", in Brasília time: when something was saved. */
 export function dateAtTime(instant: string) {
   const { date, time } = saoPauloParts(instant)

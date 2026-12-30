@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { addDays, APPOINTMENT_MESSAGES, isRealDate, saoPauloParts, todayInSaoPaulo, weekDays } from '@favo/shared'
-import type { AppointmentSummary } from '@favo/shared'
+import { addDays, APPOINTMENT_MESSAGES, isBlockedDay, isRealDate, saoPauloParts, todayInSaoPaulo, weekDays } from '@favo/shared'
+import type { AppointmentSummary, ScheduleBlock } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
 import { dismissNotices } from '@/components/ui/sonner'
 import { LoadFailure } from '@/components/LoadFailure'
@@ -8,12 +9,15 @@ import { PatientFilter } from '@/components/PatientPicker'
 import { Button } from '@/components/ui/index'
 import { useAppointmentsQuery } from '@/hooks/queries/useAppointments'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
+import { useScheduleBlocksQuery } from '@/hooks/queries/useSchedule'
 import { cn } from '@/lib/utils'
+import { BlockDialog } from './BlockDialog'
+import { BlockInDay } from './BlockDetails'
 import { dayLabel, scheduleLabel, timeRange, typeLabel } from './format'
 
 type View = 'week' | 'day'
 
-/** `/schedule`: the week or the day, in Brasília time (SPEC-005, AC-12 to AC-16), with the cancelled ones (SPEC-006, AC-5) and the payments (SPEC-007, AC-15). */
+/** `/schedule`: the week or the day, in Brasília time (SPEC-005, AC-12 to AC-16), with the cancelled ones (SPEC-006, AC-5) and the payments (SPEC-007, AC-15) and the blocks (SPEC-030). */
 export function SchedulePage() {
   const [params, setParams] = useSearchParams()
   const view: View = params.get('view') === 'day' ? 'day' : 'week'
@@ -23,8 +27,11 @@ export function SchedulePage() {
   const days = view === 'week' ? weekDays(date) : [date]
 
   const query = useAppointmentsQuery({ from: days[0], to: days[days.length - 1], patientId })
+  // Of the whole account, whatever the patient in the filter
+  const blocks = useScheduleBlocksQuery({ from: days[0], to: days[days.length - 1] })
   const patients = usePatientOptions('all')
-  const failed = [query, patients].filter((read) => read.isError)
+  const [blocking, setBlocking] = useState(false)
+  const failed = [query, blocks, patients].filter((read) => read.isError)
 
   const go = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
@@ -43,10 +50,19 @@ export function SchedulePage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="page-title">Agenda</h1>
-        <Link to={`/schedule/new?date=${date}`} className={cn(buttonLink, 'w-auto')}>
-          Novo atendimento
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/schedule/settings" className="text-sm text-link hover:underline">
+            Horários e lembretes
+          </Link>
+          <Button variant="outline" onClick={() => setBlocking(true)}>
+            Bloquear horário
+          </Button>
+          <Link to={`/schedule/new?date=${date}`} className={cn(buttonLink, 'w-auto')}>
+            Novo atendimento
+          </Link>
+        </div>
       </div>
+      {blocking && <BlockDialog date={date} onClose={() => setBlocking(false)} />}
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex gap-1">
@@ -75,7 +91,7 @@ export function SchedulePage() {
         </div>
       </div>
 
-      {query.isPending && <p className="text-sm text-muted">Carregando...</p>}
+      {(query.isPending || blocks.isPending) && <p className="text-sm text-muted">Carregando...</p>}
       {failed.length > 0 && <LoadFailure onRetry={() => failed.forEach((read) => void read.refetch())} />}
       {query.isSuccess && appointments.length === 0 && (
         <div className="space-y-3 rounded-lg border border-dashed border-line p-6 text-center">
@@ -86,10 +102,11 @@ export function SchedulePage() {
         </div>
       )}
 
-      {query.data && (
+      {/* Without the blocks, a blocked day would look free (SPEC-030, AC-22) */}
+      {query.data && blocks.data && (
         <div className={cn('grid gap-3', view === 'week' && 'lg:grid-cols-7')}>
           {days.map((day) => (
-            <Day key={day} day={day} appointments={byDay(day)} />
+            <Day key={day} day={day} appointments={byDay(day)} blocks={blocks.data.blocks.filter((block) => isBlockedDay(block, day))} />
           ))}
         </div>
       )}
@@ -97,12 +114,17 @@ export function SchedulePage() {
   )
 }
 
-function Day({ day, appointments }: Readonly<{ day: string; appointments: AppointmentSummary[] }>) {
+function Day({ day, appointments, blocks }: Readonly<{ day: string; appointments: AppointmentSummary[]; blocks: ScheduleBlock[] }>) {
   const label = dayLabel(day)
   return (
     <section aria-label={label} className="min-h-[4rem] rounded-xl border border-line bg-surface p-2">
       <h2 className="mb-2 text-xs font-semibold capitalize text-muted">{label}</h2>
       <ul className="space-y-1">
+        {blocks.map((block) => (
+          <li key={block.id}>
+            <BlockInDay block={block} />
+          </li>
+        ))}
         {appointments.map((appointment) => (
           <li key={appointment.id}>
             <Link

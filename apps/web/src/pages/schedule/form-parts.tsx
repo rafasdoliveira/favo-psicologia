@@ -167,6 +167,32 @@ export function ClashWarning({ conflicts, series, confirmLabel, pending, onConfi
   )
 }
 
+interface BlockedWarningProps {
+  message: string
+  pending: boolean
+  onConfirm: () => void
+  onClose: () => void
+}
+
+/** The sessions of a series on blocked days, which may be left out (SPEC-030, AC-15). */
+export function BlockedWarning({ message, pending, onConfirm, onClose }: Readonly<BlockedWarningProps>) {
+  return (
+    <div role="alertdialog" aria-labelledby="blocked-title" className="space-y-3 rounded-lg border border-warning/40 bg-warning-soft p-4">
+      <p id="blocked-title" className="text-sm font-medium text-warning">
+        {message}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" onClick={onConfirm} disabled={pending}>
+          Agendar sem estas datas
+        </Button>
+        <Button type="button" variant="outline" onClick={onClose}>
+          Escolher outro horário
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 /** Asks whether a change of one of a series is also for the following ones (SPEC-006, SPEC-007). */
 export function ScopeQuestion({ onChoose }: Readonly<{ onChoose: (scope: ChangeScope) => void }>) {
   return (
@@ -192,12 +218,15 @@ export function isConflict(error: unknown) {
 }
 
 /** What a refused save shows: the clashes to decide on, or the message of each field and of the form. */
-export function readFailure(error: unknown): { conflicts: AppointmentConflict[] } | { fields: Fields; message: string } {
+export function readFailure(error: unknown): { conflicts: AppointmentConflict[] } | { fields: Fields; message: string; blocked?: string[] } {
   if (!(error instanceof ApiRequestError) || error.status === 0 || error.status >= 500) {
     return { fields: {}, message: AUTH_MESSAGES.unexpected }
   }
   if (error.status === 409 && Array.isArray(error.body.conflicts)) {
     return { conflicts: error.body.conflicts as AppointmentConflict[] }
+  }
+  if (error.status === 409 && Array.isArray(error.body.blocked)) {
+    return { fields: {}, message: error.message, blocked: error.body.blocked as string[] }
   }
   const hasFields = Object.keys(error.fields).length > 0
   return { fields: error.fields, message: hasFields ? AUTH_MESSAGES.invalidData : error.message }

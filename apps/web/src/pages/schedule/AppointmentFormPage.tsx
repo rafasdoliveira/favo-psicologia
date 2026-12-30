@@ -24,7 +24,8 @@ import { Select } from '@/components/ui/select'
 import { notifySuccess } from '@/components/ui/sonner'
 import { useCreateAppointments } from '@/hooks/mutations/useAppointmentMutations'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
-import { ChoiceField, ClashWarning, type Fields, readFailure, SessionFields, sessionInput, type SessionForm } from './form-parts'
+import { BlockedWarning, ChoiceField, ClashWarning, type Fields, readFailure, SessionFields, sessionInput, type SessionForm } from './form-parts'
+import { OutsideHours } from './OutsideHours'
 
 const FREQUENCY_OPTIONS = FREQUENCIES.map((value) => ({ value, label: FREQUENCY_LABELS[value] }))
 
@@ -54,8 +55,8 @@ function toInput(form: Form, allowOverlap: boolean): AppointmentInput {
   }
 }
 
-/** "Serão criados N atendimentos, de ... a ..." while the series is valid (AC-2). */
-function seriesPreview(form: Form) {
+/** The dates of the series while it is valid; null without one. */
+function seriesDates(form: Form) {
   if (!form.repeat || !isRealDate(form.date)) return null
   if (form.ends === 'until' && !isRealDate(form.until)) return null
   const series = checkSeries(form.date, {
@@ -63,8 +64,7 @@ function seriesPreview(form: Form) {
     count: form.ends === 'count' ? Number(form.count) : null,
     until: form.ends === 'until' ? form.until : null,
   })
-  if ('field' in series) return null
-  return APPOINTMENT_MESSAGES.seriesPreview(series.dates.length, series.dates[0], series.dates[series.dates.length - 1])
+  return 'field' in series ? null : series.dates
 }
 
 /** `/schedule/new`: one appointment or a series (SPEC-005), with its fee (SPEC-007). */
@@ -94,7 +94,11 @@ export function AppointmentFormPage() {
   // What was sent when the clash warning came: "Agendar mesmo assim" sends exactly that (AC-8)
   const [clashed, setClashed] = useState<AppointmentData | null>(null)
 
+  // The series refused for having sessions on blocked days, with what the API said
+  const [blocked, setBlocked] = useState<{ payload: AppointmentData; message: string } | null>(null)
+
   const closeWarning = () => {
+    setBlocked(null)
     setConflicts([])
     setClashed(null)
   }
@@ -122,6 +126,7 @@ export function AppointmentFormPage() {
       navigate(`/schedule?view=day&date=${payload.date}`)
     } catch (error) {
       const failure = readFailure(error)
+      if ('blocked' in failure && payload.repeat) return setBlocked({ payload, message: failure.message })
       if (!('conflicts' in failure)) return refuse(failure.fields, failure.message)
       setClashed(payload)
       setConflicts(failure.conflicts)
@@ -144,7 +149,13 @@ export function AppointmentFormPage() {
     void save(payload)
   }
 
-  const preview = seriesPreview(form)
+  const scheduleWithoutBlocked = () => {
+    if (!blocked) return
+    closeWarning()
+    void save({ ...blocked.payload, skipBlocked: true })
+  }
+
+  const dates = seriesDates(form)
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
@@ -216,10 +227,19 @@ export function AppointmentFormPage() {
                 </ChoiceField>
               )}
             </fieldset>
-            {preview && <p className="text-sm text-body sm:col-span-full">{preview}</p>}
+            {/* "Serão criados N atendimentos, de ... a ..." while the series is valid (AC-2) */}
+            {dates && (
+              <p className="text-sm text-body sm:col-span-full">{APPOINTMENT_MESSAGES.seriesPreview(dates.length, dates[0], dates[dates.length - 1])}</p>
+            )}
           </div>
         )}
       </fieldset>
+
+      <OutsideHours form={form} dates={dates ?? undefined} />
+
+      {blocked && (
+        <BlockedWarning message={blocked.message} pending={create.isPending} onConfirm={scheduleWithoutBlocked} onClose={closeWarning} />
+      )}
 
       {conflicts.length > 0 && (
         <ClashWarning
