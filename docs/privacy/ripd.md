@@ -23,7 +23,7 @@ The LGPD (art. 38) lets the ANPD ask the controller for this report when the pro
 | ---- | ------------- | ------- |
 | Another account reads a patient or a record | Every query filtered by the account of the token (ADR-022), with e2e tests of the forbidden access | — |
 | The platform admin reads clinical data | No route of the admin reaches it (ADR-023) | Access to the database in production, by the deploy (#96) |
-| Stolen session | Access token of 15 minutes, refresh in an `httpOnly` cookie with reuse detection (ADR-024) | Clean up ended sessions (#102) |
+| Stolen session | Access token of 15 minutes, refresh in an `httpOnly` cookie with reuse detection (ADR-024); finished sessions removed after 30 days, except the last of each account, kept without its tokens | — |
 | Password guessing | Attempt limits per IP and per e-mail | Shared counters with more than one instance (#103) |
 | Leak through logs or e-mails | No names or clinical content in logs and e-mails | — |
 | Loss of the record | — | Backups and restore, by the deploy (#96) |

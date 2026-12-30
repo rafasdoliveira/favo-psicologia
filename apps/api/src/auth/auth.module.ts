@@ -6,6 +6,7 @@ import { AccessTokenGuard } from './access-token.guard'
 import { AuthController } from './auth.controller'
 import { PasswordChangeService } from './password-change.service'
 import { PasswordResetService } from './password-reset.service'
+import { SessionCleanupService } from './session-cleanup.service'
 import { SessionService } from './session.service'
 import { SignInAttempts } from './sign-in-attempts'
 import { SignUpService } from './sign-up.service'
@@ -28,6 +29,7 @@ export function createJwtOptions(config: ConfigService) {
   providers: [
     SignUpService,
     SessionService,
+    SessionCleanupService,
     PasswordResetService,
     PasswordChangeService,
     SignInAttempts,
