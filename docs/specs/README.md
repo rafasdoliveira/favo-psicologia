@@ -27,3 +27,6 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-019](SPEC-019-choose-the-anamnesis-model.md) | Choose the anamnesis model of each patient | US-010 (#132) | implemented | #176 |
 | [SPEC-020](SPEC-020-apply-the-new-look-and-menu.md) | Apply the new look and the new menu | US-016 (#184) | implemented | #186 |
 | [SPEC-021](SPEC-021-see-what-needs-attention-on-the-start-page.md) | See what needs attention on the start page | US-016 (#184) | in review | #188 |
+| [SPEC-025](SPEC-025-follow-the-care-to-its-closing.md) | Follow the care from the contract to the closing | US-018 (#192) | in review | #193 |
+| [SPEC-026](SPEC-026-issue-psychological-documents.md) | Write, issue and deliver psychological documents | US-018 (#192) | in review | #194 |
+| [SPEC-027](SPEC-027-prepare-the-whole-record.md) | Prepare the whole record to hand over | US-018 (#192) | in review | #195 |
