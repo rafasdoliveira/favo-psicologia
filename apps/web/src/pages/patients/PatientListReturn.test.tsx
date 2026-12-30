@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Link, useNavigate } from 'react-router-dom'
 import { ListMemoryProvider } from '@/components/ListMemoryProvider'
 import { FROM_START } from '@/hooks/useListMemory'
-import { anamnesesApi, appointmentsApi, authApi, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
+import { anamnesesApi, appointmentsApi, authApi, billingApi, homeApi, patientsApi, progressNotesApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
 import { renderApp } from '@/test/render-app'
 import { wideScreen } from '@/test/wide-screen'
+import { NOTHING } from '@/pages/home/fixtures'
 import { adult, adultSummary, page } from './fixtures'
 import { PatientRoutes } from './PatientRoutes'
 
@@ -161,6 +162,7 @@ describe('#144 · going back to the list of patients', () => {
     vi.spyOn(authApi, 'refresh').mockResolvedValue(signedIn('Ana Souza'))
     vi.spyOn(authApi, 'signOut').mockResolvedValue({})
     vi.spyOn(authApi, 'signIn').mockResolvedValue(signedIn('Bia Lima'))
+    vi.spyOn(homeApi, 'get').mockResolvedValue(NOTHING)
     const { user } = renderApp('/patients')
     await user.type(await searchField(), 'maria')
     await waitFor(() => expect(patientsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'maria' })))
@@ -171,7 +173,7 @@ describe('#144 · going back to the list of patients', () => {
     await user.type(await screen.findByLabelText('E-mail'), 'pessoa@exemplo.com')
     await user.type(screen.getByLabelText('Senha'), 'Segura#2026')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
-    await screen.findByRole('heading', { name: 'Agenda' })
+    await screen.findByRole('heading', { name: /, Bia$/ })
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Voltar do navegador' }))
