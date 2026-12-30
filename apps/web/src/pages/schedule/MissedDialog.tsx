@@ -44,6 +44,8 @@ function Question({ appointment, onChoose }: Readonly<Omit<MissedDialogProps, 'p
     if (!care.data) return 'Não foi possível consultar o contrato.'
     return contract ? CARE_MESSAGES.contractOnMissed(contract.missedCharged) : CARE_MESSAGES.noContract
   }
+  // What the contract says is the one that stands out
+  const usual = contract && !contract.missedCharged ? 1 : 0
   // Only with the contract known, or known to be out of reach: an option that arrives later would move the others
   const actions = care.isPending ? [] : [
     { label: 'Sem aviso, cobrar', input: { notified: false, charge: true } },
@@ -58,7 +60,7 @@ function Question({ appointment, onChoose }: Readonly<Omit<MissedDialogProps, 'p
       </AlertDialogHeader>
       <div className="flex flex-col gap-2">
         {actions.map(({ label, input }, index) => (
-          <AlertDialogAction key={label} className={buttonStyles({ variant: index === 0 ? 'default' : 'outline' })} onClick={() => onChoose(input)}>
+          <AlertDialogAction key={label} className={buttonStyles({ variant: index === usual ? 'default' : 'outline' })} onClick={() => onChoose(input)}>
             {label}
           </AlertDialogAction>
         ))}

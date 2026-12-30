@@ -154,5 +154,5 @@ Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/care.test.ts`
 | AC-25 | care e2e · AC-25 | ✅ |
 | AC-26 | page · AC-26; forms · AC-26 | ✅ |
 
-- **Checked by eye** in Chrome, at 1280 and 390 px, with made-up data: the history of a care going on, with nothing past the side, before the page became a tab and its forms drawers.
+- **Checked by eye** in Chrome, at 1280 and 390 px, with made-up data: the start, a care going on and a closed one, the four forms in the drawer and the question of a missed session, with nothing past the side.
 - A revised contract is in the history on the day it was saved; the grid of the schedule does not mark a missed session.
