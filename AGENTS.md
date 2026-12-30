@@ -266,7 +266,7 @@ gh pr create --base develop --title "<type>(#<N>): <summary>" --body-file <file>
 - With green CI on `main`, `release.yml` creates the `vX.Y.Z` tag and the GitHub Release, with notes generated from the PRs and grouped by the type labels (`.github/release.yml`). Do not create tags or releases by hand
 - Hotfix: a `hotfix/<slug>` branch from `main`, with a patch version, a PR to `main` and then to `develop`
 
-After the release nothing is deployed yet: the deploy (probably on AWS) will be decided in an ADR, and its pipeline added to this section. The version lives in the root `package.json`.
+After the release nothing is deployed yet. The plan is ADR-029 (Amazon Lightsail in São Paulo), with the steps of a release in `docs/architecture/deployment.md`: a deploy workflow that starts from the tag and waits for the owner's approval. The version lives in the root `package.json`.
 
 ## References
 

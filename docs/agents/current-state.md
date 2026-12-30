@@ -23,15 +23,16 @@ Rules for this file:
 - `/api/auth` has sign-up, e-mail confirmation, sign-in, refresh, sign-out, forgot and reset password (SPEC-001 to SPEC-003); every other route requires the access token (`AccessTokenGuard`). The platform admin is created in the database (`docs/platform-admin.md`) and has no account; there is no two-factor authentication, by the owner's decision (SPEC-014).
 - The name of an account is written by the sign-up and by `PUT /api/account` (SPEC-018), always with its `search_key` (SPEC-017, AC-5): whatever else renames an account must write the key too, or the admin will not find it by the new name.
 - A CRP or an e-mail typed wrong is corrected in the database by who answers the support ticket (SPEC-018, AC-2); a CRP is changed together with its `crp_key`.
-- The web app and the API must be on the same site in production (e.g. `app.<domain>` and `api.<domain>`, never two `*.vercel.app` hosts): the refresh cookie is `SameSite=Strict`. To be part of the deploy ADR.
+- The web app and the API must be on the same site in production (e.g. `app.<domain>` and `api.<domain>`, never two `*.vercel.app` hosts): the refresh cookie is `SameSite=Strict`. ADR-029 (proposed) puts both on one address.
 - Browsers without `navigator.locks` (Safari before 15.4) can refresh two tabs at once, which ends the session by the reuse rule (SPEC-002, AC-6); the person signs in again.
 - After a sign-out, a password reset or a password change, the access token already issued keeps working until it expires (at most 15 minutes, ADR-024).
-- `Referrer-Policy: no-referrer` comes from the `<meta>` of `index.html` and the Vite dev and preview servers; in production the header comes with the deploy (SPEC-003, AC-10).
+- `Referrer-Policy: no-referrer` comes from the `<meta>` of `index.html` and the Vite dev and preview servers; in production Caddy sends it (ADR-029, proposed; SPEC-003, AC-10).
 - The API needs `JWT_SECRET` (see `.env.example`) and refuses to start when it is missing or blank; the e2e tests set a fake one in `apps/api/test/support/env.ts`.
-- The attempt limits (`RateLimiter`) count in the memory of the API: with more than one instance they move to a shared store (PostgreSQL or Redis), to be decided with the deploy.
+- The attempt limits (`RateLimiter`) count in the memory of the API: with more than one instance they move to PostgreSQL (#103; ADR-029, proposed, starts with one).
 - The sign-up with a registered CRP points to a support ticket, which needs a signed-in user: a public support channel is pending before production (SPEC-001, risks).
 - `/terms` and `/privacy` show a provisional text; the owner provides the final one, which also has to name Resend as an operator (LGPD), before production.
 
 ## Pending decisions
 
-- Deploy (AWS, probably) and the record retention policy (LGPD, CFP) still need an ADR.
+- The deploy is proposed in ADR-029, waiting for a team member to accept it; nothing of it exists yet.
+- The record retention policy (LGPD, CFP) still needs an ADR (#98).
