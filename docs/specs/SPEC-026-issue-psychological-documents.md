@@ -137,6 +137,6 @@ Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/documents.tes
 | AC-20 | e2e · AC-20 | ✅ |
 | AC-21 | screens · AC-21 | ✅ |
 
-- **Checked by eye** in Chrome, at 1280 and 390 px, with made-up data: the list, the kinds, a declaration, a part and the preview of a report, a document issued and its delivery, with nothing past the side; and the PDF of the browser, with the protocol on a page of its own.
-- The form of a declaration and of a certificate also says that the text does not change once issued, since they have no preview step.
+- **Checked by eye** in Chrome, at 1280 and 390 px, with made-up data: the list, the kinds, a declaration (only at 390 px), a part and the preview of a report, a document issued and its delivery, with nothing past the side; and the PDF of the browser, with the protocol on a page of its own.
+- The form of a declaration and of a certificate also says that the text does not change once issued, since they have no preview step. That line, and the "Prévia: documento ainda não emitido." of a printed preview, came after the check by eye.
 - The parts of a document are kept in `?part=`, so reloading the page goes back to the same one.
