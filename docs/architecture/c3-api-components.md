@@ -60,6 +60,6 @@ C4Component
 
 ## Relationships worth a note
 
-- The feature modules and `platform-admin` depend only on `auth` (its decorators), `common` and `prisma`: none imports another feature module, except `documents`, which takes from `care` who may read a record (`RecordAccessService`) and the care itself; so billing reads the appointments through Prisma, not through `AppointmentsService`.
+- The feature modules and `platform-admin` depend only on `auth` (its decorators), `common` and `prisma`: none imports another feature module, except `documents` and `records`, which take from `care` who may read a record (`RecordAccessService`), and the first also the care itself; `records` also locks an appointment as `appointments` does (`lock-appointment.ts`); so billing reads the appointments through Prisma, not through `AppointmentsService`.
 - The account of every query comes from the access token (`@Auth()`), never from the request; that, and the admin never reading patient or clinical content, is proven by e2e tests that try the forbidden access (`apps/api/test/`).
 - `clinics` and `rentals` are planned contexts (`AGENTS.md`, "Structure"); they come with their user stories.
