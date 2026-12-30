@@ -72,6 +72,8 @@ export async function deleteUsers(prisma: PrismaService, emails: string[]) {
   await prisma.anamnesisVersion.deleteMany({ where: { anamnesis: { accountId: { in: accountIds } } } })
   await prisma.anamnesis.deleteMany({ where: { accountId: { in: accountIds } } })
   const ofAccounts = { careRecord: { accountId: { in: accountIds } } }
+  await prisma.documentDelivery.deleteMany({ where: { document: ofAccounts } })
+  await prisma.psychologicalDocument.deleteMany({ where: ofAccounts })
   await prisma.careContract.deleteMany({ where: ofAccounts })
   await prisma.careGoals.deleteMany({ where: ofAccounts })
   await prisma.careReferral.deleteMany({ where: ofAccounts })

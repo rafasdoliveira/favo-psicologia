@@ -7,6 +7,6 @@ import { RecordAccessService } from './record-access.service'
 @Module({
   controllers: [CareController],
   providers: [CareService, RecordAccessService],
-  exports: [RecordAccessService],
+  exports: [CareService, RecordAccessService],
 })
 export class CareModule {}

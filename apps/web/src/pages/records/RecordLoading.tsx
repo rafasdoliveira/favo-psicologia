@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ANAMNESIS_MESSAGES, AUTH_MESSAGES, PROGRESS_NOTE_MESSAGES } from '@favo/shared'
+import { ANAMNESIS_MESSAGES, AUTH_MESSAGES, DOCUMENT_MESSAGES, PROGRESS_NOTE_MESSAGES } from '@favo/shared'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/index'
@@ -17,6 +17,7 @@ const BACK = 'block text-sm text-link hover:underline'
 function wayBack(refusal: string | undefined, patientPath: string) {
   if (refusal === ANAMNESIS_MESSAGES.versionNotFound) return [`${patientPath}/anamnesis`, 'Ver versão atual']
   if (refusal === PROGRESS_NOTE_MESSAGES.notFound) return [`${patientPath}/notes`, 'Ver evoluções']
+  if (refusal === DOCUMENT_MESSAGES.notFound) return [`${patientPath}/documents`, 'Ver documentos']
   return []
 }
 

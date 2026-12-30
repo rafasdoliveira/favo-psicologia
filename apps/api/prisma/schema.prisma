@@ -358,6 +358,7 @@ model CareRecord {
   goals        CareGoals[]
   referrals    CareReferral[]
   closings     CareClosing[]
+  documents    PsychologicalDocument[]
 
   @@index([accountId])
   @@index([psychologistId])
@@ -434,6 +435,46 @@ model CareClosing {
 
   @@index([careRecordId])
   @@map("care_closings")
+}
+
+/// A document written for the patient, or a copy of the record (SPEC-026, SPEC-027). Clinical content, never deleted
+model PsychologicalDocument {
+  /// Made by the screen, so a save repeated after a network failure does not store it twice
+  id           String    @id @db.Uuid
+  careRecordId String    @map("care_record_id") @db.Uuid
+  type         String
+  /// What was typed in each field, by the ids in packages/shared
+  content      Json
+  /// Goes up at each save, so an outdated screen never erases a newer one
+  revision     Int       @default(1)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  savedAt      DateTime  @default(now()) @map("saved_at") @db.Timestamptz
+  /// Null in a draft; once issued, nothing of the row changes
+  issuedAt     DateTime? @map("issued_at") @db.Timestamptz
+  /// The whole text as it was issued, with who signed it
+  page         Json?
+
+  careRecord CareRecord        @relation(fields: [careRecordId], references: [id], onDelete: Restrict)
+  delivery   DocumentDelivery?
+
+  @@index([careRecordId])
+  @@map("psychological_documents")
+}
+
+/// Who received a document, once
+model DocumentDelivery {
+  documentId      String   @id @map("document_id") @db.Uuid
+  date            DateTime @db.Date
+  recipient       String
+  name            String
+  protocolSigned  Boolean  @map("protocol_signed")
+  interview       Boolean
+  interviewReason String?  @map("interview_reason")
+  savedAt         DateTime @default(now()) @map("saved_at") @db.Timestamptz
+
+  document PsychologicalDocument @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@map("document_deliveries")
 }
 
 enum TicketStatus {

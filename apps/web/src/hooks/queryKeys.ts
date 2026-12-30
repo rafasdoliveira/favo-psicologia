@@ -43,6 +43,14 @@ export const careKeys = {
   patient: (patientId: string) => ['care', patientId] as const,
 }
 
+/** The psychological documents of a patient (SPEC-026). */
+export const documentKeys = {
+  patient: (patientId: string) => ['documents', patientId] as const,
+  list: (patientId: string) => [...documentKeys.patient(patientId), 'list'] as const,
+  defaults: (patientId: string) => [...documentKeys.patient(patientId), 'defaults'] as const,
+  detail: (patientId: string, id: string) => [...documentKeys.patient(patientId), 'detail', id] as const,
+}
+
 export const progressNoteKeys = {
   all: ['progress-notes'] as const,
   patient: (patientId: string) => [...progressNoteKeys.all, patientId] as const,

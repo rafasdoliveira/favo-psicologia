@@ -1,6 +1,7 @@
-import { useEffect, type ReactNode, type Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { Link } from 'react-router-dom'
 import type { Patient } from '@favo/shared'
+import { usePrintTitle } from '@/hooks/usePrintTitle'
 
 interface AnamnesisLayoutProps {
   patient: Patient
@@ -10,14 +11,7 @@ interface AnamnesisLayoutProps {
 }
 
 export function AnamnesisLayout({ patient, title, titleRef, children }: Readonly<AnamnesisLayoutProps>) {
-  // The browser suggests the title as the name of the PDF: never the patient's name (SPEC-010, AC-16)
-  useEffect(() => {
-    const previous = document.title
-    document.title = 'Anamnese'
-    return () => {
-      document.title = previous
-    }
-  }, [])
+  usePrintTitle('Anamnese')
 
   return (
     <div className="space-y-5">

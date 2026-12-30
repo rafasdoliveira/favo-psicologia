@@ -7,6 +7,7 @@ import { buttonStyles } from '@/components/ui/index'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { ApiRequestError } from '@/lib/api'
 import { PatientCare } from '@/pages/care/PatientCare'
+import { PatientDocuments } from '@/pages/documents/PatientDocuments'
 import { PatientFinances } from '@/pages/finances/PatientFinances'
 import { PatientAnamnesis } from '@/pages/records/PatientAnamnesis'
 import { PatientProgressNotes } from '@/pages/records/PatientProgressNotes'
@@ -82,6 +83,7 @@ function PatientRecord({ patient }: Readonly<{ patient: Patient }>) {
           <PatientCare patientId={patient.id} />
           <PatientAnamnesis patientId={patient.id} />
           <PatientProgressNotes patientId={patient.id} />
+          <PatientDocuments patientId={patient.id} />
           <PatientFinances patientId={patient.id} />
         </div>
       </div>

@@ -25,6 +25,11 @@ import type {
   ConfirmEmailResponse,
   ContractInput,
   ContractVersion,
+  DeliveryInput,
+  DocumentCreateInput,
+  DocumentDefaults,
+  DocumentList,
+  DocumentSaveInput,
   FeeChangeData,
   GoalsInput,
   GoalsVersion,
@@ -49,6 +54,7 @@ import type {
   ProgressNoteList,
   ProgressNoteListQuery,
   ProgressNoteVersionList,
+  PsychologicalDocument,
   Referral,
   ReferralInput,
   ResetPasswordInput,
@@ -306,6 +312,22 @@ export const careApi = {
   refer: (patientId: string, input: ReferralInput) => authorizedJson<Referral>(`${careUrl(patientId)}/referrals`, 'POST', input),
   close: (patientId: string, input: ClosingInput) => authorizedJson<Care>(`${careUrl(patientId)}/closing`, 'POST', input),
   resume: (patientId: string) => authorizedJson<Care>(`${careUrl(patientId)}/resumption`, 'POST'),
+}
+
+// ── Psychological documents (SPEC-026) ──────────────────────────────────────
+
+const documentsUrl = (patientId: string, id?: string) => `/api/patients/${encodeURIComponent(patientId)}/documents${id ? `/${encodeURIComponent(id)}` : ''}`
+
+export const documentsApi = {
+  list: (patientId: string) => authorizedJson<DocumentList>(documentsUrl(patientId), 'GET'),
+  defaults: (patientId: string) => authorizedJson<DocumentDefaults>(`${documentsUrl(patientId)}/defaults`, 'GET'),
+  get: (patientId: string, id: string) => authorizedJson<PsychologicalDocument>(documentsUrl(patientId, id), 'GET'),
+  create: (patientId: string, input: DocumentCreateInput) => authorizedJson<PsychologicalDocument>(documentsUrl(patientId), 'POST', input),
+  save: (patientId: string, id: string, input: DocumentSaveInput) => authorizedJson<PsychologicalDocument>(documentsUrl(patientId, id), 'PUT', input),
+  issue: (patientId: string, id: string, revision: number) =>
+    authorizedJson<PsychologicalDocument>(`${documentsUrl(patientId, id)}/issue`, 'POST', { revision }),
+  deliver: (patientId: string, id: string, input: DeliveryInput) =>
+    authorizedJson<PsychologicalDocument>(`${documentsUrl(patientId, id)}/delivery`, 'POST', input),
 }
 
 // ── Progress notes (SPEC-011, SPEC-012) ───────────────────────────────────────────────
