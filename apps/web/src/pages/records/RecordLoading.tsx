@@ -11,7 +11,7 @@ interface RecordLoadingProps {
   queries: UseQueryResult<unknown>[]
 }
 
-const BACK = 'block text-sm text-primary hover:underline'
+const BACK = 'block text-sm text-link hover:underline'
 
 /** The address and the text of the link, to the closest page of the patient that exists; none when it is the list. */
 function wayBack(refusal: string | undefined, patientPath: string) {

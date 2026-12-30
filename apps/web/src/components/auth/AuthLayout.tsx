@@ -1,25 +1,44 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { Brain } from 'lucide-react'
-import { buttonStyles, Card, CardContent } from '@/components/ui/index'
+import { buttonStyles } from '@/components/ui/index'
+import { useWideScreen } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
 
-/** Frame of the screens a person sees before signing in. */
+/** Frame of the screens a person sees before signing in; the brand panel only where there is room for it (SPEC-020). */
 export function AuthLayout({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
+  const wide = useWideScreen()
   return (
-    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="flex flex-col items-center mb-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/25 mb-3">
-            <Brain className="h-6 w-6 text-primary-strong" />
-          </div>
-          <p className="text-2xl font-semibold text-ink">Favo</p>
-          <h1 className="text-base text-muted mt-1">{title}</h1>
+    <div className="flex min-h-dvh bg-surface">
+      {wide && <BrandPanel />}
+      <main className="flex min-w-0 flex-1 justify-center px-5 py-12 lg:items-center lg:px-10">
+        <div className="w-full max-w-[26.25rem]">
+          {!wide && <p className="mb-10 text-2xl font-bold tracking-[-0.02em] text-primary-strong">Favo</p>}
+          <h1 className="page-title mb-6">{title}</h1>
+          {children}
         </div>
-        <Card>
-          <CardContent className="p-6">{children}</CardContent>
-        </Card>
-      </div>
+      </main>
     </div>
+  )
+}
+
+/** The points of a hexagon standing on its tip, `dx` and `dy` away from the first one. */
+function hexagon(dx: number, dy: number) {
+  const points = [[430, 238], [302, 164], [302, 16], [430, -58], [558, 16], [558, 164]]
+  return points.map(([x, y]) => `${x + dx},${y + dy}`).join(' ')
+}
+
+function BrandPanel() {
+  return (
+    <aside className="sticky top-0 flex h-dvh w-[41.6%] shrink-0 flex-col justify-end overflow-hidden bg-brand p-16 text-brand-on">
+      <svg viewBox="0 0 600 900" preserveAspectRatio="xMaxYMin slice" aria-hidden="true" className="absolute inset-0 h-full w-full fill-none stroke-scheduled/50 stroke-[3]">
+        <polygon points={hexagon(0, 0)} className="fill-primary stroke-scheduled" />
+        <polygon points={hexagon(260, 0)} />
+        <polygon points={hexagon(-130, 226)} />
+        <polygon points={hexagon(130, 226)} />
+        <polygon points={hexagon(0, 452)} />
+      </svg>
+      <p className="relative text-5xl font-bold tracking-[-0.03em]">Favo</p>
+      <p className="relative mt-4 max-w-sm text-lg font-semibold text-scheduled">Agenda, prontuário e financeiro do consultório em um só lugar.</p>
+    </aside>
   )
 }
 

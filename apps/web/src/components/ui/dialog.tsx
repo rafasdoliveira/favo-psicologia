@@ -132,7 +132,7 @@ export function DialogHeader({ className, ...props }: Readonly<React.HTMLAttribu
 }
 
 export function DialogTitle({ className, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>>) {
-  return <DialogPrimitive.Title className={cn('text-base font-semibold text-ink', className)} {...props} />
+  return <DialogPrimitive.Title className={cn('text-lg font-bold text-ink', className)} {...props} />
 }
 
 export function DialogDescription({ className, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>>) {

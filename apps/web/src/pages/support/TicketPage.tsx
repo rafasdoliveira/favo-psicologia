@@ -43,7 +43,7 @@ export function TicketPage() {
     <div className="space-y-4">
       <BackToTickets />
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="min-w-0 break-words text-xl font-semibold text-ink">{subject}</h1>
+        <h1 className="min-w-0 break-words page-title">{subject}</h1>
         <TicketStatusLabel status={status} />
       </div>
       <div className={cn('grid items-start gap-5', status === 'answered' && 'lg:grid-cols-2')}>

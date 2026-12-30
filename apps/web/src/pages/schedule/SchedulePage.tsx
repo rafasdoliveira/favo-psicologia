@@ -42,7 +42,7 @@ export function SchedulePage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-ink">Agenda</h1>
+        <h1 className="page-title">Agenda</h1>
         <Link to={`/schedule/new?date=${date}`} className={cn(buttonLink, 'w-auto')}>
           Novo atendimento
         </Link>

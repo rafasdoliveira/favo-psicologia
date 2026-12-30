@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { LoadFailure } from '@/components/LoadFailure'
 import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/index'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useWideScreen } from '@/hooks/useMediaQuery'
 import { useKeepFocus } from '@/hooks/useKeepFocus'
 import { usePageTurn } from '@/hooks/usePageTurn'
 import type { ListPosition } from '@/lib/page-param'
@@ -74,7 +74,7 @@ const ignorePage = () => {}
 /** A list in one surface: the filters, a table from 1024 px or a card per item below, and the pages (ADR-028). */
 export function DataTable<Item extends object>(props: Readonly<DataTableProps<Item>>) {
   const { label, columns, items, idOf, query, empty, noMatch, filters, foot, paging } = props
-  const wide = useMediaQuery('(min-width: 1024px)')
+  const wide = useWideScreen()
   const table = useTable<Features, Item>({ features, columns, data: items ?? NONE, getRowId: idOf })
   const turn = usePageTurn<HTMLElement>({ list: paging?.list, onPage: paging?.onPage ?? ignorePage })
   useKeepFocus({ loaded: items !== undefined, failed: query.isError }, turn.items)

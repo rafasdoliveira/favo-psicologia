@@ -5,35 +5,45 @@
 @layer base {
   /* Colors as RGB channels, so Tailwind can apply opacity; what each one is for is in docs/agents/design.md */
   :root {
-    --primary: 31 95 102; /* #1F5F66 */
-    --primary-strong: 23 74 80; /* #174A50 */
-    --primary-soft: 227 240 240; /* #E3F0F0 */
-    --accent: 224 163 58; /* #E0A33A */
-    --canvas: 250 248 245; /* #FAF8F5 */
+    --brand: 74 29 63; /* #4A1D3F */
+    --on-brand: 255 255 255; /* #FFFFFF */
+    --primary: 194 55 95; /* #C2375F */
+    --primary-strong: 156 36 72; /* #9C2448 */
+    --primary-soft: 247 227 234; /* #F7E3EA */
+    --link: 122 46 98; /* #7A2E62 */
+    --scheduled: 243 207 219; /* #F3CFDB */
+    --canvas: 251 243 246; /* #FBF3F6 */
     --surface: 255 255 255; /* #FFFFFF */
-    --subtle: 243 239 233; /* #F3EFE9 */
-    --ink: 41 37 36; /* #292524 */
-    --body: 68 64 60; /* #44403C */
-    --muted: 107 100 94; /* #6B645E */
-    --line: 231 226 219; /* #E7E2DB */
-    --field: 140 133 125; /* #8C857D */
+    --subtle: 244 234 240; /* #F4EAF0 */
+    --ink: 46 20 40; /* #2E1428 */
+    --body: 74 48 68; /* #4A3044 */
+    --muted: 106 74 98; /* #6A4A62 */
+    --line: 239 220 229; /* #EFDCE5 */
+    --field: 150 120 140; /* #96788C */
     --danger: 180 35 24; /* #B42318 */
     --danger-strong: 143 27 18; /* #8F1B12 */
     --danger-soft: 254 243 242; /* #FEF3F2 */
     --warning: 122 75 10; /* #7A4B0A */
-    --warning-soft: 252 243 224; /* #FCF3E0 */
-    /* The toasts sit above the menu at the bottom of the phone, which is shown below md */
+    --warning-soft: 252 239 210; /* #FCEFD2 */
+    /* The toasts sit above the menu at the bottom of the phone, which is shown below lg */
     --toast-bottom: 1.5rem;
   }
-  @media (max-width: 767px) {
+  @media (max-width: 1023px) {
     :root { --toast-bottom: 5rem; }
   }
   * { box-sizing: border-box; }
   body {
-    @apply bg-canvas text-ink font-sans antialiased;
+    @apply bg-surface text-ink font-sans antialiased;
   }
   input[type='checkbox'],
   input[type='radio'] {
     @apply h-4 w-4 accent-primary;
+  }
+}
+
+@layer components {
+  /* The h1 of a page: 28 px on the phone and 36 px on the computer (SPEC-020, AC-4) */
+  .page-title {
+    @apply text-[1.75rem] font-bold leading-8 tracking-[-0.02em] text-ink lg:text-4xl lg:leading-10 lg:tracking-[-0.025em];
   }
 }

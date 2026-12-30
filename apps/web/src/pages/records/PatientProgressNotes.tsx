@@ -5,7 +5,7 @@ import { useProgressNotesQuery } from '@/hooks/queries/useProgressNotes'
 import { AnamnesisFirst } from './AnamnesisFirst'
 import { SectionFailure } from './SectionFailure'
 
-const LINK = 'font-medium text-primary hover:underline'
+const LINK = 'font-medium text-link hover:underline'
 
 /** "Evoluções" in the page of the patient: how many there are, the last one and the way to them (SPEC-011, AC-16). */
 export function PatientProgressNotes({ patientId }: Readonly<{ patientId: string }>) {

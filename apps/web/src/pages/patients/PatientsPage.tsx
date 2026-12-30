@@ -68,7 +68,7 @@ export function PatientsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-ink">Pacientes</h1>
+        <h1 className="page-title">Pacientes</h1>
         <Link to="/patients/new" className={cn(buttonLink, 'w-auto')}>
           Novo paciente
         </Link>
@@ -87,7 +87,7 @@ export function PatientsPage() {
               <Label htmlFor="patient-search">Buscar paciente</Label>
               <Input ref={searchField} id="patient-search" type="search" value={typed} onChange={(event) => setTyped(event.target.value)} />
             </div>
-            <label className="flex items-center min-h-6 gap-2 text-sm text-body sm:h-10">
+            <label className="flex items-center min-h-6 gap-2 text-sm text-body sm:h-[2.875rem]">
               <input type="checkbox" checked={showInactive} onChange={(event) => showAll(event.target.checked)} />
               Mostrar inativos
             </label>

@@ -21,11 +21,11 @@ export function AnamnesisLayout({ patient, title, titleRef, children }: Readonly
 
   return (
     <div className="space-y-5">
-      <Link to={`/patients/${patient.id}`} className="text-sm text-primary hover:underline print:hidden">
+      <Link to={`/patients/${patient.id}`} className="text-sm text-link hover:underline print:hidden">
         Voltar para o paciente
       </Link>
       <div>
-        <h1 ref={titleRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
+        <h1 ref={titleRef} tabIndex={-1} className="page-title focus:outline-none">
           {title}
         </h1>
         <p className="text-sm text-muted print:hidden">{patient.displayName}</p>

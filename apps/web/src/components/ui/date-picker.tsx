@@ -10,7 +10,7 @@ import { MaskedInput } from './masked-input'
 import { choiceListStyles } from './select'
 
 const boxStyles =
-  'flex h-10 w-full items-center rounded-lg border border-field bg-surface transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary has-[input:disabled]:opacity-50'
+  'flex h-[2.875rem] w-full items-center rounded-lg border border-field bg-surface transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary has-[input:disabled]:opacity-50'
 
 type FieldAttributes = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>
 

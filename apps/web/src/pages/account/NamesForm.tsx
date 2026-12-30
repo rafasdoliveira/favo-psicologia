@@ -76,7 +76,7 @@ export function NamesForm({ account }: Readonly<{ account: MyAccount }>) {
       </dl>
       <p className="text-sm text-muted">
         Para corrigir o CRP ou o e-mail, abra um chamado no{' '}
-        <Link to="/support" className="text-primary underline">
+        <Link to="/support" className="text-link underline">
           suporte
         </Link>
         .

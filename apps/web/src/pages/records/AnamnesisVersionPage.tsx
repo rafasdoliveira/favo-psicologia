@@ -31,7 +31,7 @@ export function AnamnesisVersionPage() {
         )}
         <div className="flex flex-wrap items-center gap-4">
           <PrintButton />
-          <Link to={`/patients/${id}/anamnesis`} className="font-medium text-primary hover:underline">
+          <Link to={`/patients/${id}/anamnesis`} className="font-medium text-link hover:underline">
             Ver versão atual
           </Link>
         </div>

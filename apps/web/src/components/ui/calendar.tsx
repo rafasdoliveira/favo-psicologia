@@ -67,7 +67,7 @@ export function Calendar({ chosen, onChoose, max, firstYear }: Readonly<Calendar
         day: 'p-0 text-center',
         day_button:
           'h-10 w-10 rounded-lg text-sm tabular-nums text-ink hover:bg-subtle focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:pointer-events-none',
-        today: '[&>button]:font-semibold [&>button]:text-primary [&>button]:underline',
+        today: '[&>button]:font-semibold [&>button]:text-link [&>button]:underline',
         outside: '[&>button]:text-muted',
         disabled: '[&>button]:opacity-50',
         range_start: '[&>button]:bg-primary [&>button]:text-white [&>button]:hover:bg-primary-strong',

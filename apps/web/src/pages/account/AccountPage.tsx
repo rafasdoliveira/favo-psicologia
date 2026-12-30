@@ -8,14 +8,14 @@ import { dateAtTime } from '@/pages/schedule/format'
 import { NamesForm } from './NamesForm'
 import { PasswordForm } from './PasswordForm'
 
-const LINK = 'text-primary underline'
+const LINK = 'text-link underline'
 
 /** `/account` (SPEC-018): her data, her password and the terms she accepted. */
 export function AccountPage() {
   const account = useMyAccountQuery()
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold text-ink">Minha conta</h1>
+      <h1 className="page-title">Minha conta</h1>
       <Content account={account.data} failed={account.isError} onRetry={() => void account.refetch()} />
     </div>
   )

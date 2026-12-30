@@ -36,7 +36,7 @@ const OUTLINE = buttonStyles({ variant: 'outline' })
 const DANGER = buttonStyles({ variant: 'destructive' })
 
 const backLink = (
-  <Link to="/schedule" className="text-sm text-primary hover:underline">
+  <Link to="/schedule" className="text-sm text-link hover:underline">
     Voltar para a agenda
   </Link>
 )
@@ -128,7 +128,7 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
   return (
     <div className="space-y-4">
       {backLink}
-      <h1 ref={title} tabIndex={-1} className="break-words text-xl font-semibold text-ink focus:outline-none">
+      <h1 ref={title} tabIndex={-1} className="break-words page-title focus:outline-none">
         {appointment.patientName}
       </h1>
       {error && <FormAlert takesFocus={closedByError}>{error}</FormAlert>}
@@ -196,7 +196,7 @@ function ProgressNoteLink({ appointment }: Readonly<{ appointment: Appointment }
   const notes = `/patients/${appointment.patientId}/notes`
   const [to, label] = appointment.progressNoteId ? [notes, 'Ver evoluções'] : [`${notes}/new?appointmentId=${appointment.id}`, 'Escrever evolução']
   return (
-    <Link to={to} className="inline-block text-sm font-medium text-primary hover:underline">
+    <Link to={to} className="inline-block text-sm font-medium text-link hover:underline">
       {label}
     </Link>
   )

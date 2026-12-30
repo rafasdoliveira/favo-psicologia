@@ -42,7 +42,7 @@ export function PlatformTicketPage() {
     return (
       <div className="space-y-3">
         {notFound ? <FormAlert>{SUPPORT_MESSAGES.notFound}</FormAlert> : <LoadFailure onRetry={() => void ticket.refetch()} />}
-        <Link to={listPath(params)} className="text-sm text-primary hover:underline">
+        <Link to={listPath(params)} className="text-sm text-link hover:underline">
           Ver chamados
         </Link>
       </div>
@@ -106,12 +106,12 @@ function TicketView({ ticket }: Readonly<{ ticket: PlatformTicket }>) {
   const { subject, status, openedBy, messages } = ticket
   return (
     <div className="space-y-4">
-      <Link to={listPath(params)} className="text-sm text-primary hover:underline">
+      <Link to={listPath(params)} className="text-sm text-link hover:underline">
         Voltar para os chamados
       </Link>
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 ref={title} tabIndex={-1} className="min-w-0 break-words text-xl font-semibold text-ink focus:outline-none">
+          <h1 ref={title} tabIndex={-1} className="min-w-0 break-words page-title focus:outline-none">
             {subject}
           </h1>
           <TicketStatusLabel status={status} />

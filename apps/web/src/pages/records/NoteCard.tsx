@@ -14,7 +14,7 @@ interface NoteCardProps {
 /** Two cards side by side where both fit, and one alone in the whole width. */
 export const NOTE_GRID = 'grid items-start gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,35rem),1fr))]'
 
-export const NOTE_LINK = 'font-medium text-primary hover:underline'
+export const NOTE_LINK = 'font-medium text-link hover:underline'
 
 /** The whole text of a note, or of one of its versions, with the line breaks. */
 export function NoteCard({ title, text, appointmentId, children, actions }: Readonly<NoteCardProps>) {

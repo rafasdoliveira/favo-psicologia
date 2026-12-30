@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { LogOut } from 'lucide-react'
 import {
@@ -15,7 +15,6 @@ import {
 } from '@/components/ui/index'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLeave } from '@/hooks/useUnsavedChanges'
-import { cn } from '@/lib/utils'
 
 /** Signs out, asking first about what was typed and not saved; `failed` when the API could not be reached. */
 export function useSignOut() {
@@ -33,35 +32,36 @@ export function useSignOut() {
 
 const FAILED = 'Não foi possível sair. Verifique sua conexão e tente de novo.'
 
-/** `compact` in the sidebar, where there is no room for the alert of the forms. */
-export function SignOutFailure({ compact = false }: Readonly<{ compact?: boolean }>) {
-  if (!compact) return <FormAlert>{FAILED}</FormAlert>
-  return (
-    <p role="alert" className="text-xs text-danger">
-      {FAILED}
-    </p>
-  )
+export function SignOutFailure() {
+  return <FormAlert>{FAILED}</FormAlert>
 }
 
-/** "Sair", with its question; the same in the sidebar and in the header of a phone. */
-export function SignOutButton({ onConfirm, className }: Readonly<{ onConfirm: () => void; className?: string }>) {
+interface SignOutButtonProps {
+  onConfirm: () => void
+  className: string
+  /** What the button shows; the icon of leaving when left out. */
+  children?: ReactNode
+}
+
+/** "Sair", with its question; the same in every menu. */
+export function SignOutButton({ onConfirm, className, children }: Readonly<SignOutButtonProps>) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <button title="Sair" aria-label="Sair" className={cn('shrink-0 rounded-md text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', className)}>
-          <LogOut className="h-4 w-4" />
+        <button type="button" title="Sair" aria-label="Sair" className={className}>
+          {children ?? <LogOut className="h-5 w-5" aria-hidden="true" />}
         </button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Sair da conta</AlertDialogTitle>
+          <AlertDialogTitle>Sair da conta?</AlertDialogTitle>
           <AlertDialogDescription>
-            Tem certeza que deseja sair? Você precisará fazer login novamente para acessar o sistema.
+            Para voltar, você precisará entrar de novo com e-mail e senha.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
-            <button className={buttonStyles({ variant: 'outline' })}>Cancelar</button>
+            <button className={buttonStyles({ variant: 'outline' })}>Voltar</button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
             <button onClick={onConfirm} className={buttonStyles({ variant: 'destructive' })}>

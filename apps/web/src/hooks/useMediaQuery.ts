@@ -12,3 +12,8 @@ export function useMediaQuery(query: string) {
   )
   return useSyncExternalStore(subscribe, () => window.matchMedia?.(query).matches ?? false)
 }
+
+/** A computer: from this width the lists are tables and the menu is at the side (SPEC-020). */
+export function useWideScreen() {
+  return useMediaQuery('(min-width: 1024px)')
+}

@@ -6,6 +6,7 @@ import { FROM_START } from '@/hooks/useListMemory'
 import { anamnesesApi, appointmentsApi, authApi, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
 import { renderApp } from '@/test/render-app'
+import { wideScreen } from '@/test/wide-screen'
 import { adult, adultSummary, page } from './fixtures'
 import { PatientRoutes } from './PatientRoutes'
 
@@ -54,6 +55,7 @@ describe('#144 · going back to the list of patients', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
@@ -149,6 +151,8 @@ describe('#144 · going back to the list of patients', () => {
 
   it('after the sign-out, the next person does not see what was searched for, not even with the back button', async () => {
     // Arrange
+    // The side menu signs out from the list itself
+    wideScreen()
     const signedIn = (name: string) => ({
       accessToken: 'token',
       expiresIn: 900,
@@ -162,7 +166,7 @@ describe('#144 · going back to the list of patients', () => {
     await waitFor(() => expect(patientsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'maria' })))
     await user.click(await screen.findByRole('button', { name: 'Próxima' }))
     await screen.findByText('11–20 de 45')
-    await user.click(screen.getAllByTitle('Sair')[0])
+    await user.click(screen.getByTitle('Sair'))
     await user.click(await screen.findByRole('button', { name: 'Sair' }))
     await user.type(await screen.findByLabelText('E-mail'), 'pessoa@exemplo.com')
     await user.type(screen.getByLabelText('Senha'), 'Segura#2026')

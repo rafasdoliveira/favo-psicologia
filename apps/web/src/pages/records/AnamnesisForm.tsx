@@ -86,7 +86,7 @@ export function AnamnesisForm({ patient, model, anamnesis, onFinished }: Readonl
     <form noValidate onSubmit={(event) => event.preventDefault()} className="space-y-5 print:hidden">
       {/* The first save, even on its way, fixes the model (SPEC-019, AC-3) */}
       {anamnesis.model === null && !save.isPending && (
-        <Link to={`/patients/${patient.id}/anamnesis`} className="text-sm text-primary hover:underline">
+        <Link to={`/patients/${patient.id}/anamnesis`} className="text-sm text-link hover:underline">
           Trocar modelo
         </Link>
       )}

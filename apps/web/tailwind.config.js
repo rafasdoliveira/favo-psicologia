@@ -10,7 +10,9 @@ export default {
     extend: {
       colors: {
         primary,
-        accent: token('accent'),
+        brand: { DEFAULT: token('brand'), on: token('on-brand') },
+        link: token('link'),
+        scheduled: token('scheduled'),
         canvas: token('canvas'),
         surface: token('surface'),
         subtle: token('subtle'),
@@ -23,22 +25,10 @@ export default {
         warning: { DEFAULT: token('warning'), soft: token('warning-soft') },
       },
       fontFamily: {
-        sans: ['"Figtree Variable"', 'system-ui', 'sans-serif'],
+        sans: ['"Instrument Sans Variable"', 'system-ui', 'sans-serif'],
       },
-      keyframes: {
-        'collapsible-down': {
-          from: { height: '0' },
-          to: { height: 'var(--radix-collapsible-content-height)' },
-        },
-        'collapsible-up': {
-          from: { height: 'var(--radix-collapsible-content-height)' },
-          to: { height: '0' },
-        },
-      },
-      animation: {
-        'collapsible-down': 'collapsible-down 0.2s ease-out',
-        'collapsible-up': 'collapsible-up 0.2s ease-out',
-      },
+      // Small, buttons and fields, and surfaces
+      borderRadius: { md: '10px', lg: '12px', xl: '16px' },
     },
   },
   plugins: [],

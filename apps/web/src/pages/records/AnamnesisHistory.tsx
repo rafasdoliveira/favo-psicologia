@@ -33,7 +33,7 @@ export function AnamnesisHistory({ patientId, current, onOutdated }: Readonly<An
               {number === current ? (
                 `Versão ${number} (atual)`
               ) : (
-                <Link to={`/patients/${patientId}/anamnesis/versions/${number}`} className="text-primary hover:underline">
+                <Link to={`/patients/${patientId}/anamnesis/versions/${number}`} className="text-link hover:underline">
                   Versão {number}
                 </Link>
               )}

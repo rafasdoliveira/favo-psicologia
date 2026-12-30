@@ -62,7 +62,7 @@ export function EmailLinkForm({ title, description, submitLabel, request }: Read
         </form>
       )}
       <p className="mt-4 text-center text-sm text-muted">
-        <Link to="/sign-in" className="text-primary hover:underline">
+        <Link to="/sign-in" className="text-link hover:underline">
           Voltar para entrar
         </Link>
       </p>

@@ -85,7 +85,7 @@ export function AnamnesisPage() {
         <div className="flex flex-wrap items-center gap-4 print:hidden">
           <PrintButton disabled={anamnesis.isFetching} />
           {!anamnesis.isFetching && (
-            <Link to="?edit=1" className="text-sm font-medium text-primary hover:underline">
+            <Link to="?edit=1" className="text-sm font-medium text-link hover:underline">
               Corrigir respostas
             </Link>
           )}

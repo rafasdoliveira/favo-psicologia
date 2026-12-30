@@ -17,17 +17,17 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 /** The look of a button, for what is not a `Button`: a link or the parts of a dialog. */
 export function buttonStyles({ variant = 'default', size = 'default' }: Pick<ButtonProps, 'variant' | 'size'> = {}) {
   return cn(
-    'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed',
+    'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed',
     {
       'bg-primary text-white hover:bg-primary-strong': variant === 'default',
       'bg-danger text-white hover:bg-danger-strong': variant === 'destructive',
-      'border border-field bg-surface hover:bg-canvas text-body': variant === 'outline',
+      'border border-field bg-surface hover:bg-canvas text-link': variant === 'outline',
       'hover:bg-subtle text-body': variant === 'ghost',
     },
     {
-      'h-10 px-4 text-sm': size === 'default',
-      'h-8 px-3 text-sm': size === 'sm',
-      'h-11 px-6 text-base': size === 'lg',
+      'h-[2.875rem] px-[1.125rem] text-base': size === 'default',
+      'h-9 px-3 text-sm': size === 'sm',
+      'h-[2.875rem] px-6 text-base': size === 'lg',
       'h-9 w-9 p-0': size === 'icon',
     },
   )
@@ -46,7 +46,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        'flex h-10 w-full rounded-lg border border-field bg-surface px-3 py-2 text-base placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors',
+        'flex h-[2.875rem] w-full rounded-lg border border-field bg-surface px-3 py-2 text-base placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors',
         className
       )}
       {...props}
@@ -76,7 +76,7 @@ Textarea.displayName = 'Textarea'
 // ── Label ───────────────────────────────────────────────────────────────────
 
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cn('block text-sm font-medium text-body', className)} {...props} />
+  return <label className={cn('block text-sm font-semibold text-ink', className)} {...props} />
 }
 
 // ── Checkbox ────────────────────────────────────────────────────────────────
@@ -101,9 +101,6 @@ export function Checkbox({ className, ...props }: React.ComponentPropsWithoutRef
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('rounded-xl border border-line bg-surface', className)} {...props} />
-}
-export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('p-5 pt-0', className)} {...props} />
 }
 
 // ── AlertDialog ──────────────────────────────────────────────────────────────
@@ -144,7 +141,7 @@ export function AlertDialogHeader({ className, ...props }: Readonly<React.HTMLAt
 }
 
 export function AlertDialogTitle({ className, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Title>>) {
-  return <AlertDialogPrimitive.Title className={cn('text-base font-semibold text-ink', className)} {...props} />
+  return <AlertDialogPrimitive.Title className={cn('text-lg font-bold text-ink', className)} {...props} />
 }
 
 export function AlertDialogDescription({ className, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Description>>) {

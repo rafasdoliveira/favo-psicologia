@@ -72,4 +72,4 @@ Every access rule above is checked in the API, never only in the screen, and pro
 
 - Patient names and clinical content in logs, error messages, analytics or e-mails (`AGENTS.md`, "Sensitive data and security"); the API logs only ids and error names
 - IP address and browser of the sessions
-- Fonts and scripts from third parties: the web app serves its own font (`@fontsource-variable/figtree`), so the browser calls no external host
+- Fonts and scripts from third parties: the web app serves its own font (`@fontsource-variable/instrument-sans`), so the browser calls no external host

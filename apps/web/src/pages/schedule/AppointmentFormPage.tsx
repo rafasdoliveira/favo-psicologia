@@ -148,7 +148,7 @@ export function AppointmentFormPage() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
-      <h1 className="text-xl font-semibold text-ink">Agendar atendimento</h1>
+      <h1 className="page-title">Agendar atendimento</h1>
 
       <SessionFields
         form={form}

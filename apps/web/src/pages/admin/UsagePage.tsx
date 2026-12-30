@@ -17,7 +17,7 @@ export function UsagePage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-ink">Uso</h1>
+      <h1 className="page-title">Uso</h1>
       {usage.isPending && <p className="text-sm text-muted">Carregando...</p>}
       {/* Never a zero in place of what did not load: it would read as nobody using it */}
       {usage.isError && <LoadFailure onRetry={() => void usage.refetch()} />}
