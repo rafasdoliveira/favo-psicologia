@@ -29,7 +29,7 @@ import { useCancelAppointment, useUndoPayment } from '@/hooks/mutations/useAppoi
 import { useAppointmentQuery } from '@/hooks/queries/useAppointments'
 import { ApiRequestError } from '@/lib/api'
 import { Item, readFailure, SessionItems } from './form-parts'
-import { feeText, hasStarted } from './format'
+import { answerText, feeText, hasStarted } from './format'
 import { FeeForm, PaymentForm } from './PaymentForms'
 import { RescheduleForm } from './RescheduleForm'
 
@@ -146,6 +146,7 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
           <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-line bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <SessionItems appointment={appointment} />
             <Item label="Situação" value={appointment.status === 'cancelled' ? 'Cancelado' : 'Agendado'} />
+            {appointment.reminderAnswer && <Item label="Resposta ao lembrete" value={answerText(appointment.reminderAnswer)} />}
             <Item label="Valor" value={feeText(appointment.fee)} />
             {isCharged(appointment.fee) && <Item label="Pagamento" value={paymentText(appointment)} />}
             <Item label="Observações" value={appointment.notes ?? '—'} />

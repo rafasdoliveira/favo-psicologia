@@ -1,24 +1,43 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { addDays, APPOINTMENT_MESSAGES, isBlockedDay, isRealDate, saoPauloParts, todayInSaoPaulo, weekDays } from '@favo/shared'
+import { addDays, APPOINTMENT_MESSAGES, isBlockedDay, isRealDate, REMINDER_ANSWER_LABELS, REMINDER_MESSAGES, saoPauloParts, todayInSaoPaulo, weekDays } from '@favo/shared'
 import type { AppointmentSummary, ScheduleBlock } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
-import { dismissNotices } from '@/components/ui/sonner'
+import { dismissNotices, notifyWarning } from '@/components/ui/sonner'
 import { LoadFailure } from '@/components/LoadFailure'
 import { PatientFilter } from '@/components/PatientPicker'
 import { Button } from '@/components/ui/index'
+import { useMarkDeclinedSeen } from '@/hooks/mutations/useScheduleMutations'
 import { useAppointmentsQuery } from '@/hooks/queries/useAppointments'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
-import { useScheduleBlocksQuery } from '@/hooks/queries/useSchedule'
+import { useDeclinedRemindersQuery, useScheduleBlocksQuery } from '@/hooks/queries/useSchedule'
 import { cn } from '@/lib/utils'
 import { BlockDialog } from './BlockDialog'
 import { BlockInDay } from './BlockDetails'
-import { dayLabel, scheduleLabel, timeRange, typeLabel } from './format'
+import { dayLabel, scheduleLabel, shortDay, timeRange, typeLabel } from './format'
 
 type View = 'week' | 'day'
 
+/** Says, once, who answered a reminder saying that they are not coming (SPEC-031, AC-17). */
+function useDeclinedNotices() {
+  const { data } = useDeclinedRemindersQuery()
+  const { mutate: markSeen } = useMarkDeclinedSeen()
+  // Shown already: marking them may still be on its way, or have failed
+  const shown = useRef(new Set<string>())
+  useEffect(() => {
+    const reminders = data?.reminders.filter(({ id }) => !shown.current.has(id)) ?? []
+    if (reminders.length === 0) return
+    for (const { id, patientName, byGuardian, start } of reminders) {
+      shown.current.add(id)
+      notifyWarning(REMINDER_MESSAGES.declined({ patientName, byGuardian, day: shortDay(start) }), id)
+    }
+    markSeen(reminders.map(({ id }) => id))
+  }, [data, markSeen])
+}
+
 /** `/schedule`: the week or the day, in Brasília time (SPEC-005, AC-12 to AC-16), with the cancelled ones (SPEC-006, AC-5) and the payments (SPEC-007, AC-15) and the blocks (SPEC-030). */
 export function SchedulePage() {
+  useDeclinedNotices()
   const [params, setParams] = useSearchParams()
   const view: View = params.get('view') === 'day' ? 'day' : 'week'
   const requested = params.get('date')
@@ -116,13 +135,14 @@ export function SchedulePage() {
 
 function Day({ day, appointments, blocks }: Readonly<{ day: string; appointments: AppointmentSummary[]; blocks: ScheduleBlock[] }>) {
   const label = dayLabel(day)
+  const title = useRef<HTMLHeadingElement>(null)
   return (
     <section aria-label={label} className="min-h-[4rem] rounded-xl border border-line bg-surface p-2">
-      <h2 className="mb-2 text-xs font-semibold capitalize text-muted">{label}</h2>
+      <h2 ref={title} tabIndex={-1} className="mb-2 text-xs font-semibold capitalize text-muted focus:outline-none">{label}</h2>
       <ul className="space-y-1">
         {blocks.map((block) => (
           <li key={block.id}>
-            <BlockInDay block={block} />
+            <BlockInDay block={block} onRemoved={() => title.current?.focus()} />
           </li>
         ))}
         {appointments.map((appointment) => (
@@ -134,7 +154,8 @@ function Day({ day, appointments, blocks }: Readonly<{ day: string; appointments
                 appointment.status === 'cancelled' ? 'text-muted line-through' : 'bg-primary-soft/60 text-body',
               )}
             >
-              {timeRange(appointment)} · {appointment.patientName} · {typeLabel(appointment)}
+              {timeRange(appointment)}
+              {appointment.reminderAnswer && `, ${REMINDER_ANSWER_LABELS[appointment.reminderAnswer]}`} · {appointment.patientName} · {typeLabel(appointment)}
               {/* inline-block keeps the line of the cancelled text out of the label */}
               {scheduleLabel(appointment) && <span className="ml-1 inline-block font-medium text-muted">{scheduleLabel(appointment)}</span>}
             </Link>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AUTH_MESSAGES, formatCpf, formatPhone, PATIENT_MESSAGES } from '@favo/shared'
+import { AUTH_MESSAGES, formatCpf, formatPhone, PATIENT_MESSAGES, saoPauloParts } from '@favo/shared'
 import type { Patient } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { LoadFailure } from '@/components/LoadFailure'
@@ -114,6 +114,10 @@ function PatientRecord({ patient, error, pending, onChangeStatus }: Readonly<Rec
             <Item label="Telefone" value={phoneOrDash(patient.phone)} />
             <Item label="E-mail" value={patient.email ?? '—'} />
             <Item label="CPF" value={patient.cpf ? formatCpf(patient.cpf) : '—'} />
+            <Item
+              label="Lembretes por e-mail"
+              value={patient.remindersAcceptedAt ? `Aceitou em ${formatDate(saoPauloParts(patient.remindersAcceptedAt).date)}` : 'Não aceitou'}
+            />
           </dl>
 
           <section aria-labelledby="record-guardians" className="space-y-2">

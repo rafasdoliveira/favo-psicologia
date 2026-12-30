@@ -16,6 +16,7 @@ import { BackToPatients } from './BackToPatients'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { FIRST_YEAR } from '@/components/ui/calendar'
+import { CheckField } from '@/components/ui/check-field'
 import { DatePicker } from '@/components/ui/date-picker'
 import { LoadFailure } from '@/components/LoadFailure'
 import { Button } from '@/components/ui/index'
@@ -41,11 +42,12 @@ interface PatientForm {
   email: string
   cpf: string
   guardians: GuardianForm[]
+  acceptsReminders: boolean
 }
 
 type Fields = Record<string, string>
 
-const EMPTY: PatientForm = { name: '', socialName: '', birthDate: '', phone: '', email: '', cpf: '', guardians: [] }
+const EMPTY: PatientForm = { name: '', socialName: '', birthDate: '', phone: '', email: '', cpf: '', guardians: [], acceptsReminders: false }
 const NEW_GUARDIAN: GuardianForm = { name: '', relationship: '', phone: '', email: '' }
 
 function fromPatient(patient: Patient): PatientForm {
@@ -61,6 +63,7 @@ function fromPatient(patient: Patient): PatientForm {
       phone: formatPhone(guardian.phone),
       email: guardian.email ?? '',
     })),
+    acceptsReminders: patient.remindersAcceptedAt !== null,
   }
 }
 
@@ -91,7 +94,7 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
   const [formError, setFormError] = useState('')
   const pending = create.isPending || update.isPending
 
-  const set = (field: keyof Omit<PatientForm, 'guardians'>) => (event: React.ChangeEvent<HTMLInputElement>) =>
+  const set = (field: keyof Omit<PatientForm, 'guardians' | 'acceptsReminders'>) => (event: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [field]: event.target.value })
 
   const setGuardian = (index: number, field: keyof GuardianForm) => (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -113,7 +116,10 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    const result = validate(patientSchema, form)
+    // Left out when she did not touch it: they may have stopped the reminders meanwhile (SPEC-031, AC-4)
+    const { acceptsReminders, ...registration } = form
+    const changed = acceptsReminders !== initial.acceptsReminders
+    const result = validate(patientSchema, changed ? form : registration)
     if (!result.success) return refuse(result.fields, AUTH_MESSAGES.invalidData)
     refuse({}, '')
     try {
@@ -220,6 +226,13 @@ function PatientEditor({ id, initial }: Readonly<{ id?: string; initial: Patient
           </Button>
         )}
       </section>
+
+      <CheckField
+        label="Aceita receber lembretes por e-mail"
+        checked={form.acceptsReminders}
+        onChange={(acceptsReminders) => setForm({ ...form, acceptsReminders })}
+        error={fields.acceptsReminders}
+      />
 
       {formError && <FormAlert>{formError}</FormAlert>}
       <div className="flex gap-3">

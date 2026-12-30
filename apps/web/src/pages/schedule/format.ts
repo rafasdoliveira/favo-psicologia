@@ -5,9 +5,10 @@ import {
   isCharged,
   PAYMENT_MESSAGES,
   PAYMENT_STATUS_LABELS,
+  REMINDER_ANSWER_LABELS,
   saoPauloParts,
 } from '@favo/shared'
-import type { AppointmentSummary } from '@favo/shared'
+import type { AppointmentSummary, ReminderAnswer } from '@favo/shared'
 
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' })
 
@@ -55,6 +56,12 @@ export function typeLabel(appointment: Pick<AppointmentSummary, 'type'>) {
 export function scheduleLabel(appointment: Pick<AppointmentSummary, 'fee' | 'paymentStatus'>) {
   if (appointment.paymentStatus !== 'cancelled' && !isCharged(appointment.fee)) return null
   return PAYMENT_STATUS_LABELS[appointment.paymentStatus]
+}
+
+/** "Confirmou" or "Não vai", where it stands by itself. */
+export function answerText(answer: ReminderAnswer) {
+  const label = REMINDER_ANSWER_LABELS[answer]
+  return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
 export function feeText(fee: string | null) {

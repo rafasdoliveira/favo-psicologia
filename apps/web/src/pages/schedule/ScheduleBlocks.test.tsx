@@ -209,7 +209,7 @@ describe('blocks of the schedule', () => {
 
   it('AC-18 · unblocks', async () => {
     // Arrange
-    vi.spyOn(scheduleBlocksApi, 'list').mockResolvedValue({ blocks: [LUNCH] })
+    vi.spyOn(scheduleBlocksApi, 'list').mockResolvedValueOnce({ blocks: [LUNCH] }).mockResolvedValue({ blocks: [] })
     const remove = vi.spyOn(scheduleBlocksApi, 'remove').mockResolvedValue({})
     const { user } = open()
     await user.click(await screen.findByRole('button', { name: /Compromisso pessoal/ }))
@@ -222,6 +222,9 @@ describe('blocks of the schedule', () => {
     // Assert
     expect(await findToast(BLOCK_MESSAGES.removed)).toBeInTheDocument()
     expect(remove).toHaveBeenCalledWith('b2')
+    expect(screen.queryByRole('button', { name: /Compromisso pessoal/ })).not.toBeInTheDocument()
+    // The block that had the focus is gone
+    expect(screen.getByRole('heading', { name: /terça-feira, 29\/12/ })).toHaveFocus()
   })
 
   it('AC-22 · without the blocks, no day is shown as free, and trying again shows them', async () => {

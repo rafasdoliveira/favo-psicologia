@@ -112,4 +112,19 @@ describe('PatientRecordPage', () => {
     expect(await screen.findByText(PATIENT_MESSAGES.notFound)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voltar para pacientes' })).toHaveAttribute('href', '/patients')
   })
+
+  it.each([
+    // 22:30 of the day before in Brasília
+    ['2026-03-10T01:30:00.000Z', 'Aceitou em 09/03/2026'],
+    [null, 'Não aceitou'],
+  ])('SPEC-031, AC-2 · shows if the reminders were accepted (%s)', async (remindersAcceptedAt, text) => {
+    // Arrange
+    vi.spyOn(patientsApi, 'get').mockResolvedValue({ ...adult, remindersAcceptedAt })
+
+    // Act
+    renderRecord('/patients/p1')
+
+    // Assert
+    expect((await screen.findByText('Lembretes por e-mail')).nextElementSibling).toHaveTextContent(text)
+  })
 })

@@ -9,26 +9,30 @@ import { failureOf } from '@/pages/account/failure'
 import { blockTimeText } from './block-format'
 
 /** A block in a day of the schedule, which opens it to unblock (SPEC-030, AC-13 and AC-18). */
-export function BlockInDay({ block }: Readonly<{ block: ScheduleBlock }>) {
+export function BlockInDay({ block, onRemoved }: Readonly<{ block: ScheduleBlock; onRemoved: () => void }>) {
   return (
     <Dialog>
       <DialogTrigger className="block w-full rounded border border-dashed border-field bg-subtle px-2 py-1 text-left text-xs text-body hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         <span className="font-semibold">{BLOCK_REASON_LABELS[block.reason]}</span> <span>{blockTimeText(block)}</span>
       </DialogTrigger>
       <DialogContent>
-        <BlockDetails block={block} />
+        <BlockDetails block={block} onRemoved={onRemoved} />
       </DialogContent>
     </Dialog>
   )
 }
 
-function BlockDetails({ block }: Readonly<{ block: ScheduleBlock }>) {
+function BlockDetails({ block, onRemoved }: Readonly<{ block: ScheduleBlock; onRemoved: () => void }>) {
   const remove = useRemoveBlock()
   const unblock = () => {
     dismissNotices()
     // The block leaves the schedule, and this window with it
     remove.mutateAsync(block.id).then(
-      () => notifySuccess(BLOCK_MESSAGES.removed),
+      () => {
+        notifySuccess(BLOCK_MESSAGES.removed)
+        onRemoved()
+      },
+      // The window shows it
       () => {},
     )
   }
