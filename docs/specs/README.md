@@ -27,3 +27,6 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-019](SPEC-019-choose-the-anamnesis-model.md) | Choose the anamnesis model of each patient | US-010 (#132) | implemented | #176 |
 | [SPEC-020](SPEC-020-apply-the-new-look-and-menu.md) | Apply the new look and the new menu | US-016 (#184) | implemented | #186 |
 | [SPEC-021](SPEC-021-see-what-needs-attention-on-the-start-page.md) | See what needs attention on the start page | US-016 (#184) | in review | #188 |
+| [SPEC-029](SPEC-029-prepare-the-receipts-for-receita-saude.md) | Prepare the receipts for Receita Saúde | US-019 (#199) | in review | #205 |
+| [SPEC-030](SPEC-030-set-the-working-hours-and-block-the-schedule.md) | Set the working hours and block the schedule | US-019 (#199) | in review | #206 |
+| [SPEC-031](SPEC-031-remind-the-patients-by-email.md) | Remind the patients by e-mail | US-019 (#199) | in review | #207 |
