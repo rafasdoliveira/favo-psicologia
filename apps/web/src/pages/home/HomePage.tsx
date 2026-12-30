@@ -6,6 +6,7 @@ import { LoadFailure } from '@/components/LoadFailure'
 import { buttonStyles } from '@/components/ui/index'
 import { useAuth } from '@/contexts/AuthContext'
 import { useHomeQuery } from '@/hooks/queries/useHome'
+import { nowInSaoPaulo } from '@/lib/now'
 import { cn } from '@/lib/utils'
 import { years } from '@/pages/patients/format'
 
@@ -13,7 +14,7 @@ import { years } from '@/pages/patients/format'
 export function HomePage() {
   const { user } = useAuth()
   const query = useHomeQuery()
-  const now = saoPauloParts(new Date())
+  const now = nowInSaoPaulo()
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
