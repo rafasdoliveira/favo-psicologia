@@ -219,8 +219,9 @@ describe('SPEC-026 · documents', () => {
 
       // Assert
       expect(await findToast('Rascunho salvo.')).toBeInTheDocument()
-      expect(await screen.findByText('Mari. Rascunho salvo às 10:42.')).toBeInTheDocument()
       await waitFor(() => expect(path()).toHaveTextContent(`${BASE}/${server.create.mock.calls[0][1].id}`))
+      // The page of the draft takes the place of the one that made it, which also said it for a moment
+      await waitFor(() => expect(screen.getByText('Mari. Rascunho salvo às 10:42.')).toBeInTheDocument())
     })
 
     it('AC-13, AC-21 · a failure keeps what was typed, and trying again sends the same document', async () => {
