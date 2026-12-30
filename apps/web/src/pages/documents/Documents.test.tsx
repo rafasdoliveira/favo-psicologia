@@ -362,7 +362,7 @@ describe('SPEC-026 · documents', () => {
       // Assert
       expect(print).toHaveBeenCalledOnce()
       const protocol = screen.getByRole('region', { name: 'Protocolo de entrega' })
-      expect(protocol).toHaveTextContent('Documento:Relatório psicológicoData de emissão:30/12/2026Responsável:Helena Prado, CRP 06/123456')
+      expect(protocol).toHaveTextContent('Documento:Relatório psicológicoData de emissão:30/12/2026Emitido por:Helena Prado, CRP 06/123456')
       for (const line of ['Nome de quem recebeu', 'Data', 'Assinatura']) expect(within(protocol).getByText(line)).toBeInTheDocument()
       expect(document.title).toBe('Relatório psicológico')
     })

@@ -10,7 +10,7 @@ export function DeliveryProtocol({ page, issuedOn }: Readonly<{ page: DocumentPa
       <dl className="space-y-2">
         <Line label="Documento" value={title} />
         <Line label="Data de emissão" value={formatDateBr(issuedOn)} />
-        <Line label="Responsável" value={`${signer.name}, CRP ${signer.crp}`} />
+        <Line label="Emitido por" value={`${signer.name}, CRP ${signer.crp}`} />
       </dl>
       <p>Recebi o documento acima.</p>
       <div className="space-y-10 pt-4">
