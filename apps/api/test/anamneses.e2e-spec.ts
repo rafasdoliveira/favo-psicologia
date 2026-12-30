@@ -1,4 +1,4 @@
-import { ANAMNESIS_MESSAGES, ANAMNESIS_QUESTIONS, AUTH_MESSAGES, PATIENT_MESSAGES, SESSION_MESSAGES } from '@favo/shared'
+import { ANAMNESIS_MESSAGES, anamnesisQuestions, AUTH_MESSAGES, PATIENT_MESSAGES, SESSION_MESSAGES } from '@favo/shared'
 import { JwtService } from '@nestjs/jwt'
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
@@ -47,7 +47,7 @@ describe('anamneses', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      expect(response.body).toEqual({ status: 'not_started', revision: 0, answers: {}, startedAt: null, updatedAt: null, finishedAt: null, version: null, correctedAt: null, psychologist: null })
+      expect(response.body).toEqual({ status: 'not_started', model: null, revision: 0, answers: {}, startedAt: null, updatedAt: null, finishedAt: null, version: null, correctedAt: null, psychologist: null })
     })
 
     it('AC-4 · saves it unfinished', async () => {
@@ -77,7 +77,7 @@ describe('anamneses', () => {
     it('AC-5 · stores every long answer at its limit', async () => {
       // Arrange
       const owner = await psychologist()
-      const long = ANAMNESIS_QUESTIONS.filter((question) => question.kind === 'long')
+      const long = anamnesisQuestions('child_adolescent').filter((question) => question.kind === 'long')
       const answers = Object.fromEntries(long.map(({ id }) => [id, 'ção €\n'.repeat(833)]))
 
       // Act

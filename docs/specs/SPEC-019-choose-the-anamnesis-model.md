@@ -1,12 +1,12 @@
 # SPEC-019 · Choose the anamnesis model of each patient
 
-- **Status:** approved
+- **Status:** implemented
 - **Owner:** @rafasdoliveira
 - **Author:** @rafasdoliveira
 - **Approved by:** @rafasdoliveira, 2026-12-24
 - **Date:** 2026-12-24
 - **User story:** US-010 (#132)
-- **Issue:** —
+- **Issue:** #176
 - **Type:** feat
 - **Area:** `packages/shared` (the models), `apps/api` (`records`), `apps/web` (`/patients/:id/anamnesis` and the patient's page)
 - **Source:** US-010 (#132), from the owner's review of 2026-12-18; the owner's decision of 2026-12-24 (models made by the platform, starting with an adult one); references of the adult model below
@@ -147,11 +147,40 @@ Interface texts in pt-BR, as they must appear.
 ## Risks and questions
 
 - Decided by the owner on 2026-12-24: the models are made by the platform in this version, and the adult one is written now and validated by a psychologist later.
-- **The adult model is not validated yet.** Its questions can change freely while there is no real patient. Validating it is a condition to go to production, as the texts of the terms (#100); an issue is opened with the implementation.
+- **The adult model is not validated yet.** Its questions can change freely while there is no real patient. Validating it is a condition to go to production, as the texts of the terms (#100); it is tracked in #177.
 - **After production, the questions of a model do not change:** a different wording would change what an old record appears to have asked. A revised model becomes a new one, and the previous one stays only to be read.
 - Decided by the owner on 2026-12-24: "Adulto" comes already selected for a patient of 18 or older (AC-1), to avoid the most likely mistake. The story asked for the default model selected for everyone; the default stays for a save sent without a model (AC-6).
 - **The wrong model saved by mistake** cannot be changed (out of scope of the story). Until the first save, changing is free (AC-3); after it, the correction is only in the database.
 - The adult model asks about sexuality, religion, violence and suicide, all optional: they are sensitive data (LGPD, art. 11), under the same secrecy as the rest of the record. The data map is updated with the implementation.
+
+## Implementation
+
+Branch `176-choose-the-anamnesis-model`. Tests: `apps/api/test/anamnesis-models.e2e-spec.ts` (e2e), `packages/shared/src/anamnesis.test.ts` (schema) and `apps/web/src/pages/records/AnamnesisModels.test.tsx` (web).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | schema · AC-1; web · AC-1 | ✅ |
+| AC-2 | web · AC-2 | ✅ 👁 |
+| AC-3 | web · AC-3 | ✅ 👁 |
+| AC-4 | web · AC-4 | ✅ |
+| AC-5 | e2e · AC-5; schema · AC-5; web · AC-5 | ✅ 👁 |
+| AC-6 | e2e · AC-6; schema · AC-6 | ✅ |
+| AC-7 | e2e · AC-7 | ✅ |
+| AC-8 | e2e · AC-8; schema · AC-8 | ✅ |
+| AC-9 | schema · AC-9; web · AC-9 | ✅ |
+| AC-10 | e2e · AC-10; web · AC-10 | ✅ |
+| AC-11 | web · AC-11 | ✅ |
+| AC-12 | e2e · AC-12 | ✅ |
+| AC-13 | e2e · AC-13; web · AC-13 | ✅ |
+| AC-14 | e2e · AC-14; schema · AC-14 | ✅ |
+| AC-15 | web · AC-15 | ✅ |
+| AC-16 | e2e · AC-16 | ✅ |
+| AC-17 | none automated (jsdom has no layout) | 👁 |
+
+- **AC-17, AC-2, AC-3 and AC-5, checked by eye** in WebKit at 360 and 1024 px: the choice and the 12 sections of the adult model, with nothing past the side; the arrows of the keyboard change the choice, and starting or changing the model takes the focus to the title.
+- **AC-12:** the 14 anamneses and the version of the local database were compared before and after the migration, and did not change.
+- The choice also says "O modelo não pode ser trocado depois que as respostas são salvas, o que também acontece ao mudar de seção.", since the first save cannot be undone.
+- Going back to the choice reads the anamnesis again: after the 409 of AC-13, the one started in the other tab opens, instead of a choice that would be refused again.
 
 ---
 

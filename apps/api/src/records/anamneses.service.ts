@@ -20,6 +20,7 @@ type FinishedAnamnesis = StoredAnamnesis & { finishedAt: Date }
 
 const NOT_STARTED: Anamnesis = {
   status: 'not_started',
+  model: null,
   revision: 0,
   answers: {},
   startedAt: null,
@@ -30,7 +31,7 @@ const NOT_STARTED: Anamnesis = {
   psychologist: null,
 }
 
-/** SPEC-009 and SPEC-010: the anamnesis of a patient, read and written only by the psychologist who started it. */
+/** SPEC-009, SPEC-010 and SPEC-019: the anamnesis of a patient, read and written only by the psychologist who started it. */
 @Injectable()
 export class AnamnesesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -40,15 +41,16 @@ export class AnamnesesService {
     return stored ? toAnamnesis(stored) : NOT_STARTED
   }
 
-  async save(auth: AuthContext, patientId: string, { revision, answers, finish }: AnamnesisSaveData): Promise<Anamnesis> {
+  async save(auth: AuthContext, patientId: string, { model, revision, answers, finish }: AnamnesisSaveData): Promise<Anamnesis> {
     const stored = await this.find(auth, patientId)
     if (stored?.finishedAt) throw new ConflictException({ message: ANAMNESIS_MESSAGES.alreadyFinished })
     if ((stored?.revision ?? 0) !== revision) throw outdated()
+    if (stored && stored.model !== model) throw modelFixed()
     const finishedAt = finish ? new Date() : null
     if (!stored) {
       const { accountId, userId: psychologistId } = auth
       const created = await this.prisma.anamnesis
-        .create({ data: { accountId, patientId, psychologistId, answers, finishedAt }, include: WITH_PSYCHOLOGIST })
+        .create({ data: { accountId, patientId, psychologistId, model, answers, finishedAt }, include: WITH_PSYCHOLOGIST })
         .catch(startedMeanwhile)
       return toAnamnesis(created)
     }
@@ -62,10 +64,11 @@ export class AnamnesesService {
   }
 
   /** The answers replaced stay as they were, in a version of their own (SPEC-010, AC-1, AC-2). */
-  async correct(auth: AuthContext, patientId: string, { revision, answers }: AnamnesisCorrectionData): Promise<Anamnesis> {
+  async correct(auth: AuthContext, patientId: string, { model, revision, answers }: AnamnesisCorrectionData): Promise<Anamnesis> {
     const stored = await this.find(auth, patientId)
     if (!isFinished(stored)) throw new ConflictException({ message: ANAMNESIS_MESSAGES.notFinished })
     if (stored.revision !== revision) throw outdated()
+    if (stored.model !== model) throw modelFixed()
     if (sameAnswers(stored.answers as AnamnesisAnswers, answers)) {
       throw new BadRequestException({ message: ANAMNESIS_MESSAGES.unchanged })
     }
@@ -145,6 +148,11 @@ function outdated() {
   return new ConflictException({ message: ANAMNESIS_MESSAGES.outdated })
 }
 
+/** The answers belong to the questions of the model: another one would leave them without theirs (SPEC-019, AC-7). */
+function modelFixed() {
+  return new ConflictException({ message: ANAMNESIS_MESSAGES.modelFixed })
+}
+
 function versionNotFound() {
   return new NotFoundException({ message: ANAMNESIS_MESSAGES.versionNotFound })
 }
@@ -158,6 +166,7 @@ function startedMeanwhile(error: unknown): never {
 function toAnamnesis(stored: StoredAnamnesis): Anamnesis {
   return {
     status: stored.finishedAt ? 'finished' : 'incomplete',
+    model: stored.model,
     revision: stored.revision,
     answers: stored.answers as AnamnesisAnswers,
     startedAt: stored.startedAt.toISOString(),
@@ -176,9 +185,10 @@ interface VersionRow {
   replacedAt: Date | null
 }
 
-function toVersion({ number, answers, savedAt: saved, replacedAt }: VersionRow, { psychologist }: StoredAnamnesis): AnamnesisVersion {
+function toVersion({ number, answers, savedAt: saved, replacedAt }: VersionRow, { model, psychologist }: StoredAnamnesis): AnamnesisVersion {
   return {
     number,
+    model,
     savedAt: saved.toISOString(),
     replacedAt: replacedAt?.toISOString() ?? null,
     answers: answers as AnamnesisAnswers,

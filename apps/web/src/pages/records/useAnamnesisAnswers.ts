@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { ANAMNESIS_MESSAGES, ANAMNESIS_QUESTIONS, AUTH_MESSAGES, formatPhone, sameAnswers } from '@favo/shared'
-import type { Anamnesis, AnamnesisAnswers, AnamnesisQuestion, ValidationResult } from '@favo/shared'
+import { ANAMNESIS_MESSAGES, anamnesisQuestions, AUTH_MESSAGES, formatPhone, sameAnswers } from '@favo/shared'
+import type { Anamnesis, AnamnesisAnswers, AnamnesisModelId, AnamnesisQuestion, ValidationResult } from '@favo/shared'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { ApiRequestError } from '@/lib/api'
 
 const LEAVE = { description: ANAMNESIS_MESSAGES.leave, stay: 'Continuar preenchendo' }
 
 /** The stored answers as they are typed. */
-function toForm(answers: AnamnesisAnswers): AnamnesisAnswers {
-  const phones = ANAMNESIS_QUESTIONS.filter(({ id, kind }) => kind === 'phone' && answers[id])
+function toForm(model: AnamnesisModelId, answers: AnamnesisAnswers): AnamnesisAnswers {
+  const phones = anamnesisQuestions(model).filter(({ id, kind }) => kind === 'phone' && answers[id])
   return { ...answers, ...Object.fromEntries(phones.map(({ id }) => [id, formatPhone(answers[id])])) }
 }
 
@@ -18,6 +18,7 @@ function byQuestion(fields: Record<string, string>) {
 }
 
 interface SentAnswers {
+  model: AnamnesisModelId
   revision: number
   answers: AnamnesisAnswers
 }
@@ -26,8 +27,8 @@ interface SentAnswers {
  * The answers being typed, over the revision they were read from, and their errors. `onError` receives the first
  * question refused, to take her there.
  */
-export function useAnamnesisAnswers(anamnesis: Anamnesis, onError: (first: AnamnesisQuestion) => void) {
-  const [answers, setAnswers] = useState(() => toForm(anamnesis.answers))
+export function useAnamnesisAnswers(model: AnamnesisModelId, anamnesis: Anamnesis, onError: (first: AnamnesisQuestion) => void) {
+  const [answers, setAnswers] = useState(() => toForm(model, anamnesis.answers))
   const [stored, setStored] = useState(answers)
   const [revision, setRevision] = useState(anamnesis.revision)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -51,7 +52,7 @@ export function useAnamnesisAnswers(anamnesis: Anamnesis, onError: (first: Anamn
     setErrors(found)
     const isMissing = Object.values(found).includes(ANAMNESIS_MESSAGES.required)
     setFormError(isMissing ? '' : AUTH_MESSAGES.invalidData)
-    const first = ANAMNESIS_QUESTIONS.find(({ id }) => found[id])
+    const first = anamnesisQuestions(model).find(({ id }) => found[id])
     if (first) onError(first)
   }
 
@@ -60,7 +61,7 @@ export function useAnamnesisAnswers(anamnesis: Anamnesis, onError: (first: Anamn
     setAttempt((count) => count + 1)
     setFormError('')
     setErrors({})
-    const result = check({ revision, answers })
+    const result = check({ model, revision, answers })
     if (!result.success) {
       showErrors(result.fields)
       return false

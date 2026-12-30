@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { formatDateBr, saoPauloParts } from '@favo/shared'
+import { ANAMNESIS_MODELS, formatDateBr, saoPauloParts } from '@favo/shared'
 import type { AnamnesisVersion } from '@favo/shared'
 import { useAnamnesisVersionQuery } from '@/hooks/queries/useAnamnesis'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
@@ -22,7 +22,7 @@ export function AnamnesisVersionPage() {
 
   const { data } = version
   return (
-    <AnamnesisLayout patient={patient.data}>
+    <AnamnesisLayout patient={patient.data} title={ANAMNESIS_MODELS[data.model].title}>
       <div className="space-y-3 text-sm text-body print:hidden">
         {data.replacedAt && (
           <p>
@@ -36,7 +36,7 @@ export function AnamnesisVersionPage() {
           </Link>
         </div>
       </div>
-      <AnamnesisRecord patient={patient.data} content={data} status={statusText(data)} />
+      <AnamnesisRecord patient={patient.data} model={data.model} content={data} status={statusText(data)} />
     </AnamnesisLayout>
   )
 }

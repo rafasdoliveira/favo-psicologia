@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ANAMNESIS_MESSAGES,
-  ANAMNESIS_QUESTIONS,
-  ANAMNESIS_SECTIONS,
+  ANAMNESIS_MODELS,
+  anamnesisQuestions,
   anamnesisSaveSchema,
   validate,
 } from '@favo/shared'
-import type { Anamnesis, AnamnesisQuestion, Patient } from '@favo/shared'
+import type { Anamnesis, AnamnesisModelId, AnamnesisQuestion, AnamnesisSection, Patient } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/index'
 import { notifySuccess } from '@/components/ui/sonner'
@@ -17,29 +17,30 @@ import { PrintButton } from './PrintButton'
 import { QuestionField } from './QuestionField'
 import { useAnamnesisAnswers } from './useAnamnesisAnswers'
 
-const LAST = ANAMNESIS_SECTIONS.length
-
 /** The number of the section in the URL, 1 when it is not one (AC-17). */
-function readSection(value: string | null) {
+function readSection(value: string | null, last: number) {
   const section = value && /^\d{1,2}$/.test(value) ? Number(value) : 1
-  return section >= 1 && section <= LAST ? section : 1
+  return section >= 1 && section <= last ? section : 1
 }
 
-function sectionOf(question: AnamnesisQuestion) {
-  return ANAMNESIS_SECTIONS.findIndex((section) => section.questions.includes(question)) + 1
+function sectionOf(sections: AnamnesisSection[], question: AnamnesisQuestion) {
+  return sections.findIndex((section) => section.questions.includes(question)) + 1
 }
 
 interface AnamnesisFormProps {
   patient: Patient
+  model: AnamnesisModelId
   anamnesis: Anamnesis
   onFinished: () => void
 }
 
-export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<AnamnesisFormProps>) {
+export function AnamnesisForm({ patient, model, anamnesis, onFinished }: Readonly<AnamnesisFormProps>) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const number = readSection(params.get('section'))
-  const section = ANAMNESIS_SECTIONS[number - 1]
+  const { sections } = ANAMNESIS_MODELS[model]
+  const last = sections.length
+  const number = readSection(params.get('section'), last)
+  const section = sections[number - 1]
 
   const save = useSaveAnamnesis(patient.id)
 
@@ -52,10 +53,17 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
     title.current?.focus()
   }, [number])
 
-  const open = (target: number) => setParams({ section: String(target) })
+  const open = (target: number) =>
+    setParams((current) => {
+      current.set('section', String(target))
+      // Kept, it would open the correction as soon as this one is finished
+      current.delete('edit')
+      return current
+    })
+  const openQuestion = (question: AnamnesisQuestion) => open(sectionOf(sections, question))
 
-  const { answers, change, errors, formError, attempt, unsaved, submit } = useAnamnesisAnswers(anamnesis, (first) => {
-    if (sectionOf(first) !== number) open(sectionOf(first))
+  const { answers, change, errors, formError, attempt, unsaved, submit } = useAnamnesisAnswers(model, anamnesis, (first) => {
+    if (!section.questions.includes(first)) openQuestion(first)
   })
   const submitSection = (finish = false) =>
     submit((sent) => validate(anamnesisSaveSchema, { ...sent, finish }), save.mutateAsync)
@@ -72,13 +80,19 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
     if (await submitSection(true)) onFinished()
   }
 
-  const missing = ANAMNESIS_QUESTIONS.filter(({ id }) => errors[id] === ANAMNESIS_MESSAGES.required)
+  const missing = anamnesisQuestions(model).filter(({ id }) => errors[id] === ANAMNESIS_MESSAGES.required)
 
   return (
     <form noValidate onSubmit={(event) => event.preventDefault()} className="space-y-5 print:hidden">
+      {/* The first save, even on its way, fixes the model (SPEC-019, AC-3) */}
+      {anamnesis.model === null && !save.isPending && (
+        <Link to={`/patients/${patient.id}/anamnesis`} className="text-sm text-primary hover:underline">
+          Trocar modelo
+        </Link>
+      )}
       <nav aria-label="Seções da anamnese">
         <ol className="flex flex-wrap gap-2">
-          {ANAMNESIS_SECTIONS.map(({ title: name }, index) => (
+          {sections.map(({ title: name }, index) => (
             <li key={name}>
               <Button
                 type="button"
@@ -102,7 +116,7 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
           <ul className="list-disc pl-5">
             {missing.map((question) => (
               <li key={question.id}>
-                <button type="button" className="text-left underline" onClick={() => open(sectionOf(question))}>
+                <button type="button" className="text-left underline" onClick={() => openQuestion(question)}>
                   {question.label}
                 </button>
               </li>
@@ -136,12 +150,12 @@ export function AnamnesisForm({ patient, anamnesis, onFinished }: Readonly<Anamn
               Anterior
             </Button>
           )}
-          {number < LAST && (
+          {number < last && (
             <Button type="button" onClick={() => void moveTo(number + 1)}>
               Próxima
             </Button>
           )}
-          {number === LAST && (
+          {number === last && (
             <Button type="button" onClick={() => void finish()}>
               Finalizar anamnese
             </Button>

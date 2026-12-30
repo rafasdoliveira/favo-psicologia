@@ -18,7 +18,7 @@ The API contract is the code of `apps/api` and the shared types and schemas in `
 | Appointment        | Atendimento / agendamento   | A session in the schedule: type, date, duration (default 50 min), fee and payment status |
 | Payment status     | Status de pagamento         | `paid`, `pending` or `cancelled` (Pago, Pendente, Cancelado) |
 | Clinical record    | Prontuário                  | Anamnesis and progress notes of a patient; kept, not deleted (CFP retention) |
-| Anamnesis          | Anamnese                    | Intake form by sections; the first model is the child and adolescent one (infantojuvenil) |
+| Anamnesis          | Anamnese                    | Intake form by sections, in the child and adolescent model (infantojuvenil) or the adult one, chosen when it starts (SPEC-019) |
 | Progress note      | Evolução                    | Note of a session; requires the patient's anamnesis first |
 | Room               | Sala                        | A room of a clinic that can be sublet |
 | Rental             | Locação                     | Booking of a room by a renter for a period, one-off or recurring, without overlapping another |

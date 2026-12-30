@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ANAMNESIS_MESSAGES, ANAMNESIS_QUESTIONS, anamnesisCorrectionSchema, anamnesisSaveSchema, sameAnswers } from './anamnesis.js'
-import { ANAMNESIS_SECTIONS } from './anamnesis-model.js'
+import { ANAMNESIS_MESSAGES, anamnesisCorrectionSchema, anamnesisSaveSchema, sameAnswers } from './anamnesis.js'
+import { ANAMNESIS_MODELS, type AnamnesisModelId, suggestedAnamnesisModel } from './anamnesis-model.js'
 import { addDays } from './appointments.js'
 import { validate } from './auth.js'
 import { todayInSaoPaulo } from './patients.js'
@@ -71,13 +71,72 @@ const QUESTIONS = [
   'familyOtherNotes | long | Algo importante que não abordamos?',
 ]
 
+/** The table of SPEC-019, in the same form. */
+const ADULT_QUESTIONS = [
+  'interviewDate | date required | Data da entrevista',
+  'emergencyContact | short | Quem avisar em caso de emergência? | Nome e relação com a pessoa',
+  'emergencyPhone | phone | Em caso de emergência, qual número ligar?',
+  'maritalStatus | short | Estado civil',
+  'education | short | Escolaridade',
+  'occupation | short | Profissão ou ocupação',
+  'household | long | Com quem mora?',
+  'mainComplaint | long required | O que motivou a busca por atendimento? | Nas palavras da pessoa, sempre que possível',
+  'referral | long | Como chegou ao atendimento? | Iniciativa própria ou de outra pessoa / quem encaminhou e com que objetivo',
+  'expectations | long | O que espera do acompanhamento?',
+  'complaintOnset | long | Quando e como começou? | O que acontecia na época / possíveis fatores que desencadearam',
+  'complaintEvolution | long | Como evoluiu até hoje? | Frequência / intensidade / períodos de melhora e de piora',
+  'complaintImpact | long | Como afeta a vida da pessoa? | Trabalho / estudos / relações / autocuidado',
+  'complaintAttempts | long | O que já tentou para lidar com isso?',
+  'healthConditions | long | Tem ou teve problemas de saúde importantes? | Doenças / cirurgias / internações',
+  'medications | long | Usa algum medicamento? | Qual / dose / quem prescreveu / há quanto tempo',
+  'previousTreatment | long | Já fez acompanhamento psicológico ou psiquiátrico? | Quando / por quanto tempo / motivo / como foi',
+  'currentTreatment | yesNo | Está em acompanhamento com outro profissional de saúde?',
+  'currentTreatmentDetails | long | Se sim, com quem e para quê?',
+  'sleep | long | Como é o sono? | Horários / qualidade / mudanças recentes',
+  'eating | long | Como é a alimentação? | Apetite / mudanças recentes de peso',
+  'physicalActivity | long | Pratica atividade física?',
+  'substances | long | Faz uso de álcool, tabaco ou outras substâncias? | Quais / frequência / quantidade / se já trouxe prejuízos',
+  'routineAndLeisure | long | Como é um dia comum e o que faz para descansar ou se divertir?',
+  'childhood | long | Como foi a infância? | Desenvolvimento / escola / amizades / ambiente em casa',
+  'adolescence | long | Como foi a adolescência?',
+  'adultLife | long | Quais foram os acontecimentos mais marcantes da vida adulta? | Mudanças / perdas / conquistas',
+  'difficultExperiences | long | Viveu alguma situação de violência, abuso ou trauma que queira relatar? | Registre só o necessário para o acompanhamento',
+  'familyOfOrigin | long | Quem faz parte da família de origem? | Pais / irmãos / outras pessoas que cuidaram dela',
+  'familyRelationships | long | Como são ou foram essas relações?',
+  'familyMentalHealth | long | Há histórico de transtornos mentais, dependência de substâncias ou suicídio na família?',
+  'partner | long | Tem ou teve relacionamentos afetivos importantes? | Situação atual / como é a relação',
+  'children | long | Tem filhos? | Idades / como é a relação',
+  'supportNetwork | long | Com quem pode contar? | Amigos / família / comunidade',
+  'sexuality | long | Há algo sobre sexualidade que queira trazer? | Só se for importante para a demanda',
+  'spirituality | long | Religião ou espiritualidade tem um papel importante na vida da pessoa? | Só se ela quiser relatar',
+  'work | long | Como é a relação com o trabalho ou os estudos? | Trajetória / satisfação / dificuldades / relações',
+  'livingConditions | long | Como estão a moradia e a situação financeira? | Se há preocupações nessas áreas',
+  'mood | long | Como tem se sentido na maior parte do tempo? | Humor / ansiedade / irritação / medos / preocupações',
+  'selfDescription | long | Como a pessoa se descreve? | Jeito de ser / como lida com pressão, críticas e frustrações',
+  'strengths | long | Quais são seus pontos fortes e interesses?',
+  'suicidalThoughts | yesNo | Já pensou em se machucar ou em tirar a própria vida?',
+  'suicidalThoughtsDetails | long | Se sim, quando, com que frequência, e houve plano ou tentativa?',
+  'currentViolence | yesNo | Está vivendo alguma situação de violência ou ameaça?',
+  'currentViolenceDetails | long | Se sim, qual?',
+  'safetyMeasures | long | Que cuidados foram combinados? | Pessoas de apoio / serviços acionados / encaminhamentos',
+  'initialGoals | long | Objetivos iniciais do trabalho | O que foi combinado com a pessoa',
+  'otherNotes | long | Algo importante que não abordamos?',
+]
+
 const save = (answers: unknown, finish = false) => validate(anamnesisSaveSchema, { revision: 0, answers, finish })
+const saveAdult = (answers: unknown, finish = false) => validate(anamnesisSaveSchema, { model: 'adult', revision: 0, answers, finish })
+
+function questionsIn(model: AnamnesisModelId) {
+  return ANAMNESIS_MODELS[model].sections
+    .flatMap((section) => section.questions)
+    .map(({ id, kind, required, label, help }) => [id, required ? `${kind} required` : kind, label, help].filter(Boolean).join(' | '))
+}
 
 // SPEC-009 · Fill in the anamnesis of a patient
 describe('anamnesis', () => {
   it('AC-1 · the model has the ten sections in order', () => {
     // Act
-    const titles = ANAMNESIS_SECTIONS.map((section) => section.title)
+    const titles = ANAMNESIS_MODELS.child_adolescent.sections.map((section) => section.title)
 
     // Assert
     expect(titles).toEqual([
@@ -96,9 +155,7 @@ describe('anamnesis', () => {
 
   it('AC-1 · the model has the questions of the spec, in order', () => {
     // Act
-    const questions = ANAMNESIS_QUESTIONS.map(({ id, kind, required, label, help }) =>
-      [id, required ? `${kind} required` : kind, label, help].filter(Boolean).join(' | '),
-    )
+    const questions = questionsIn('child_adolescent')
 
     // Assert
     expect(questions).toEqual(QUESTIONS)
@@ -210,5 +267,129 @@ describe('anamnesis correction', () => {
 
     // Assert
     expect(result).toEqual({ success: false, fields: { 'answers.mainComplaint': ANAMNESIS_MESSAGES.required } })
+  })
+})
+
+// SPEC-019 · Choose the anamnesis model of each patient
+describe('anamnesis models', () => {
+  it('AC-1 · each model has the name, the title and the description of the spec', () => {
+    // Act
+    const texts = Object.entries(ANAMNESIS_MODELS).map(([id, { name, title, description }]) => [id, name, title, description])
+
+    // Assert
+    expect(texts).toEqual([
+      ['child_adolescent', 'Infantojuvenil', 'Anamnese infantojuvenil', 'Para crianças e adolescentes, respondida com a família.'],
+      ['adult', 'Adulto', 'Anamnese de adulto', 'Para adultos: demanda, saúde, história de vida, relações e trabalho.'],
+    ])
+  })
+
+  it.each([
+    [17, 'child_adolescent'],
+    [18, 'adult'],
+  ])('AC-1 · at %i years old, the model selected is %s', (age, model) => {
+    // Act
+    const suggested = suggestedAnamnesisModel(age)
+
+    // Assert
+    expect(suggested).toBe(model)
+  })
+
+  it('AC-5 · the adult model has the twelve sections in order', () => {
+    // Act
+    const titles = ANAMNESIS_MODELS.adult.sections.map((section) => section.title)
+
+    // Assert
+    expect(titles).toEqual([
+      'Identificação',
+      'Demanda',
+      'História da queixa',
+      'Saúde',
+      'Hábitos e rotina',
+      'História de vida',
+      'Família de origem',
+      'Relações e rede de apoio',
+      'Trabalho e condições de vida',
+      'Aspectos emocionais',
+      'Segurança',
+      'Fechamento',
+    ])
+  })
+
+  it('AC-5 · the adult model has the questions of the spec, in order', () => {
+    // Act
+    const questions = questionsIn('adult')
+
+    // Assert
+    expect(questions).toEqual(ADULT_QUESTIONS)
+  })
+
+  it.each(Object.keys(ANAMNESIS_MODELS) as AnamnesisModelId[])('AC-5 · no question of %s repeats the id of another', (model) => {
+    // Act
+    const ids = questionsIn(model).map((question) => question.split(' | ')[0])
+
+    // Assert
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('AC-6 · without a model, a save is of the child and adolescent one', () => {
+    // Act
+    const result = save({ school: 'Escola Azul' })
+
+    // Assert
+    expect(result).toMatchObject({ success: true, data: { model: 'child_adolescent', answers: { school: 'Escola Azul' } } })
+  })
+
+  it('AC-6 · a save keeps the model sent', () => {
+    // Act
+    const result = saveAdult({ occupation: 'Professora' })
+
+    // Assert
+    expect(result).toEqual({ success: true, data: { model: 'adult', revision: 0, answers: { occupation: 'Professora' }, finish: false } })
+  })
+
+  it('AC-8 · refuses a question of the other model', () => {
+    // Act
+    const result = saveAdult({ school: 'Escola Azul' })
+
+    // Assert
+    expect(result).toEqual({ success: false, fields: { 'answers.school': ANAMNESIS_MESSAGES.unknownQuestion } })
+  })
+
+  it('AC-9 · finishing the adult one needs its two required answers', () => {
+    // Act
+    const result = saveAdult({ occupation: 'Professora' }, true)
+
+    // Assert
+    expect(result).toEqual({
+      success: false,
+      fields: { 'answers.interviewDate': ANAMNESIS_MESSAGES.required, 'answers.mainComplaint': ANAMNESIS_MESSAGES.required },
+    })
+  })
+
+  it('AC-9 · the adult one is finished with only the two required answers', () => {
+    // Act
+    const result = saveAdult({ interviewDate: '2026-12-01', mainComplaint: 'Ansiedade no trabalho.' }, true)
+
+    // Assert
+    expect(result).toMatchObject({ success: true, data: { finish: true } })
+  })
+
+  it.each([
+    ['save', anamnesisSaveSchema],
+    ['correction', anamnesisCorrectionSchema],
+  ])('AC-14 · a %s refuses a model that does not exist', (_, schema) => {
+    // Act
+    const results = ['couple', 'toString', '', null, 1].map((model) => validate(schema, { model, revision: 1, answers: {} }))
+
+    // Assert
+    expect(results).toEqual(results.map(() => ({ success: false, fields: { model: ANAMNESIS_MESSAGES.model } })))
+  })
+
+  it('SPEC-010 AC-3 · an answer of the adult model that changed is a change', () => {
+    // Act
+    const same = sameAnswers({ occupation: 'Professora' }, { occupation: 'Diretora' })
+
+    // Assert
+    expect(same).toBe(false)
   })
 })

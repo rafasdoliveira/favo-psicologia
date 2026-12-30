@@ -95,7 +95,7 @@ describe('Dashboard', () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
     vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
-    const { user } = renderDashboard('/patients/p2/anamnesis')
+    const { user } = renderDashboard('/patients/p2/anamnesis?model=child_adolescent')
     fireEvent.change(await screen.findByLabelText('Qual o nome da escola que estuda?'), { target: { value: 'Escola Azul' } })
 
     // Act
@@ -103,14 +103,14 @@ describe('Dashboard', () => {
 
     // Assert
     expect(screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
-    expect(screen.getByTestId('path')).toHaveTextContent(/^\/patients\/p2\/anamnesis$/)
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/patients\/p2\/anamnesis\?model=child_adolescent$/)
   })
 
   it('SPEC-009 AC-16 · signing out asks before losing what was typed in the anamnesis', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
     vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
-    const { user } = renderDashboard('/patients/p2/anamnesis')
+    const { user } = renderDashboard('/patients/p2/anamnesis?model=child_adolescent')
     fireEvent.change(await screen.findByLabelText('Qual o nome da escola que estuda?'), { target: { value: 'Escola Azul' } })
     await user.click(within(sidebar()).getByTitle('Sair'))
 
@@ -173,7 +173,7 @@ describe('Dashboard', () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
     vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
-    const { user } = renderDashboard('/patients/p2/anamnesis')
+    const { user } = renderDashboard('/patients/p2/anamnesis?model=child_adolescent')
     fireEvent.change(await screen.findByLabelText('Qual o nome da escola que estuda?'), { target: { value: 'Escola Azul' } })
     await user.click(within(phoneHeader()).getByTitle('Sair'))
 

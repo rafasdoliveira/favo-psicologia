@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { ANAMNESIS_SECTIONS, type AnamnesisQuestion } from './anamnesis-model.js'
+import { ANAMNESIS_MODEL_IDS, anamnesisQuestions, type AnamnesisModelId, type AnamnesisQuestion, DEFAULT_ANAMNESIS_MODEL } from './anamnesis-model.js'
 import { isRealDate } from './appointments.js'
 import { digitsOf, isPhone, PATIENT_MESSAGES, todayInSaoPaulo } from './patients.js'
 import { storableText } from './text.js'
 
-/** Texts of SPEC-009 (fill in the anamnesis), as the psychologist reads them. */
+/** Texts of the anamnesis (SPEC-009, SPEC-010, SPEC-019), as the psychologist reads them. */
 export const ANAMNESIS_MESSAGES = {
   short: 'Use até 200 caracteres.',
   long: 'Use até 5.000 caracteres.',
@@ -25,6 +25,8 @@ export const ANAMNESIS_MESSAGES = {
   notFinished: 'Finalize a anamnese antes de corrigir.',
   corrected: 'Correção salva. A versão anterior continua no histórico.',
   versionNotFound: 'Versão não encontrada.',
+  model: 'Escolha um modelo da lista.',
+  modelFixed: 'O modelo não pode ser trocado depois de iniciada a anamnese.',
   leave: 'As respostas digitadas nesta seção serão perdidas.',
 } as const
 
@@ -41,9 +43,6 @@ export const YES_NO_LABELS: Record<string, string> = { yes: 'Sim', no: 'Não' }
 
 /** The text of each answer by the id of its question; a question without an answer is not there. */
 export type AnamnesisAnswers = Record<string, string>
-
-export const ANAMNESIS_QUESTIONS = ANAMNESIS_SECTIONS.flatMap((section) => section.questions)
-const QUESTION_BY_ID = new Map(ANAMNESIS_QUESTIONS.map((question) => [question.id, question]))
 
 /** The answer as it is stored, or the message when it breaks the rule of its kind. */
 function readAnswer({ kind }: AnamnesisQuestion, text: string): { value: string } | { message: string } {
@@ -62,11 +61,13 @@ function readAnswer({ kind }: AnamnesisQuestion, text: string): { value: string 
   }
 }
 
-export const anamnesisAnswersSchema = z.record(z.string(), z.unknown()).transform((sent, context) => {
+/** What was sent as it is stored, against the questions of the model; each answer refused becomes an issue. */
+function readAnswers(model: AnamnesisModelId, sent: Record<string, unknown>, context: z.RefinementCtx) {
+  const questions = new Map(anamnesisQuestions(model).map((question) => [question.id, question]))
   const answers: AnamnesisAnswers = {}
-  const refuse = (id: string, message: string) => context.addIssue({ code: 'custom', path: [id], message })
+  const refuse = (id: string, message: string) => context.addIssue({ code: 'custom', path: ['answers', id], message })
   for (const [id, value] of Object.entries(sent)) {
-    const question = QUESTION_BY_ID.get(id)
+    const question = questions.get(id)
     if (!question) refuse(id, ANAMNESIS_MESSAGES.unknownQuestion)
     else if (typeof value === 'string') {
       const text = storableText(value)
@@ -77,38 +78,37 @@ export const anamnesisAnswersSchema = z.record(z.string(), z.unknown()).transfor
     } else if (value !== null) refuse(id, ANAMNESIS_MESSAGES[question.kind])
   }
   return answers
-})
-
-export function missingAnswers(answers: AnamnesisAnswers) {
-  return ANAMNESIS_QUESTIONS.filter((question) => question.required && !answers[question.id])
 }
 
-function requireAnswers(answers: AnamnesisAnswers, context: z.RefinementCtx) {
-  for (const { id } of missingAnswers(answers)) {
-    context.addIssue({ code: 'custom', path: ['answers', id], message: ANAMNESIS_MESSAGES.required })
+function requireAnswers({ model, answers }: { model: AnamnesisModelId; answers: AnamnesisAnswers }, context: z.RefinementCtx) {
+  for (const { id, required } of anamnesisQuestions(model)) {
+    if (required && !answers[id]) context.addIssue({ code: 'custom', path: ['answers', id], message: ANAMNESIS_MESSAGES.required })
   }
 }
 
 /** Every answer, replacing the stored ones; `revision` is the one read, 0 before the first save. */
 const sentAnswers = {
+  model: z.enum(ANAMNESIS_MODEL_IDS, { error: ANAMNESIS_MESSAGES.model }).default(DEFAULT_ANAMNESIS_MODEL),
   revision: z.int({ error: ANAMNESIS_MESSAGES.revision }).min(0, { error: ANAMNESIS_MESSAGES.revision }),
-  answers: anamnesisAnswersSchema,
+  answers: z.record(z.string(), z.unknown()),
 }
 
 export const anamnesisSaveSchema = z
   .object({ ...sentAnswers, finish: z.boolean().default(false) })
-  .superRefine(({ answers, finish }, context) => {
-    if (finish) requireAnswers(answers, context)
+  .transform((sent, context) => ({ ...sent, answers: readAnswers(sent.model, sent.answers, context) }))
+  .superRefine((read, context) => {
+    if (read.finish) requireAnswers(read, context)
   })
 
 /** The correction of a finished anamnesis, which cannot lose a required answer (SPEC-010, AC-4). */
 export const anamnesisCorrectionSchema = z
   .object(sentAnswers)
-  .superRefine(({ answers }, context) => requireAnswers(answers, context))
+  .transform((sent, context) => ({ ...sent, answers: readAnswers(sent.model, sent.answers, context) }))
+  .superRefine(requireAnswers)
 
 /** If both have the same answers, whatever their order. */
 export function sameAnswers(a: AnamnesisAnswers, b: AnamnesisAnswers) {
-  return ANAMNESIS_QUESTIONS.every(({ id }) => (a[id] ?? '') === (b[id] ?? ''))
+  return Object.keys({ ...a, ...b }).every((id) => (a[id] ?? '') === (b[id] ?? ''))
 }
 
 export type AnamnesisCorrectionInput = z.input<typeof anamnesisCorrectionSchema>
@@ -124,6 +124,8 @@ export interface AnamnesisPsychologist {
 
 export interface Anamnesis {
   status: AnamnesisStatus
+  /** Null before the first save, which fixes it (SPEC-019). */
+  model: AnamnesisModelId | null
   revision: number
   answers: AnamnesisAnswers
   startedAt: string | null
@@ -148,6 +150,7 @@ export interface AnamnesisVersionList {
 }
 
 export interface AnamnesisVersion extends AnamnesisVersionSummary {
+  model: AnamnesisModelId
   answers: AnamnesisAnswers
   /** Null for the current version. */
   replacedAt: string | null
