@@ -100,6 +100,7 @@ Interface texts in pt-BR, as they must appear.
 
 ## Risks and questions
 
+- AC-10 and AC-11 replace the phone part of SPEC-018 (AC-4): "Minha conta" and "Sair" leave the header, which no longer exists, and go to "Mais". The computer part stays: her name at the foot of the side menu opens `/account` (blocks no AC).
 - The side menu no longer shrinks to icons, as in the prototype: it always takes 264 px from 1024 px on (blocks no AC).
 - Tablets below 1024 px change from the side menu to the one at the bottom, which leaves the whole width to the content (AC-10).
 - `primary` as text over `subtle` has 4.46:1, below AC-2 (measured on 2026-12-30): a link or an action over that background uses `link` or `primary-strong`.
