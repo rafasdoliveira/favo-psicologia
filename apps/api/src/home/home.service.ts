@@ -26,6 +26,7 @@ export class HomeService {
       ...scheduled,
       startsAt: { gte: saoPauloInstant(addDays(today, -HOME_NOTE_DAYS), '00:00'), lte: now },
       progressNote: null,
+      missed: null,
       // The record of a patient belongs to who started the anamnesis: nobody else can write the note
       patient: { OR: [{ anamnesis: null }, { anamnesis: { psychologistId: userId } }] },
     } satisfies Prisma.AppointmentWhereInput
@@ -84,6 +85,7 @@ export class HomeService {
               start: session.startsAt.toISOString(),
             })),
           },
+          reviews: await goalsToReview(tx, { accountId, userId }, today),
         }
       },
       // One picture for all: a payment made in between would be received and due at once
@@ -103,6 +105,22 @@ function shown({ name, socialName }: { name: string; socialName: string | null }
 
 function amount(value: Prisma.Decimal | null) {
   return value?.toFixed(2) ?? '0.00'
+}
+
+/** The current goals of the patients in care whose date to review came, the oldest first (SPEC-025, AC-22). */
+async function goalsToReview(tx: Prisma.TransactionClient, { accountId, userId }: { accountId: string; userId: string }, today: string): Promise<Home['reviews']> {
+  const until = new Date(`${today}T00:00:00Z`)
+  const records = await tx.careRecord.findMany({
+    where: { accountId, psychologistId: userId, patient: { active: true }, closings: { none: { resumedAt: null } }, goals: { some: { reviewOn: { lte: until } } } },
+    select: { patientId: true, patient: { select: NAMES }, goals: { select: { reviewOn: true }, orderBy: { version: 'desc' }, take: 1 } },
+  })
+  const due = records
+    .flatMap(({ patientId, patient, goals: [{ reviewOn }] }) =>
+      // An earlier version may be the one whose date came
+      reviewOn && reviewOn <= until ? [{ patientId, patientName: shown(patient), reviewOn: reviewOn.toISOString().slice(0, 10) }] : [],
+    )
+    .sort((a, b) => a.reviewOn.localeCompare(b.reviewOn) || a.patientId.localeCompare(b.patientId))
+  return { total: due.length, first: due.slice(0, HOME_LIST_SIZE) }
 }
 
 async function toNext(tx: Prisma.TransactionClient, session: Session, today: string): Promise<HomeNext> {

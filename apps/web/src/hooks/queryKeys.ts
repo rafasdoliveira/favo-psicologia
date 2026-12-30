@@ -38,6 +38,11 @@ export const anamnesisKeys = {
   version: (patientId: string, number: string) => [...anamnesisKeys.versions(patientId), number] as const,
 }
 
+/** The care of a patient, from the contract to the closing (SPEC-025). */
+export const careKeys = {
+  patient: (patientId: string) => ['care', patientId] as const,
+}
+
 export const progressNoteKeys = {
   all: ['progress-notes'] as const,
   patient: (patientId: string) => [...progressNoteKeys.all, patientId] as const,

@@ -19,17 +19,25 @@ interface ChoiceProps {
   'aria-describedby'?: string
 }
 
-/** A labeled `Select`, `Combobox` or textarea whose error is announced as its description, like TextField. */
-export function ChoiceField({ label, error, children }: Readonly<{ label: string; error?: string; children: (props: ChoiceProps) => ReactNode }>) {
+interface ChoiceFieldProps {
+  label: string
+  error?: string
+  hint?: string
+  children: (props: ChoiceProps) => ReactNode
+}
+
+/** A labeled `Select`, `Combobox` or textarea whose error or hint is announced as its description, like TextField. */
+export function ChoiceField({ label, error, hint, children }: Readonly<ChoiceFieldProps>) {
   const id = useId()
   const descriptionId = `${id}-description`
+  const description = error ?? hint
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
-      {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? descriptionId : undefined })}
-      {error && (
-        <p id={descriptionId} className="text-xs text-danger">
-          {error}
+      {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': description ? descriptionId : undefined })}
+      {description && (
+        <p id={descriptionId} className={error ? 'text-xs text-danger' : 'text-xs text-muted'}>
+          {description}
         </p>
       )}
     </div>

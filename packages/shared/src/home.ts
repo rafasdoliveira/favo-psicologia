@@ -15,6 +15,7 @@ export const HOME_MESSAGES = {
     `${count(appointments, 'atendimento', 'atendimentos')}, ${count(patients, 'paciente', 'pacientes')}`,
   incomplete: (total: number) => (total ? `${total.toLocaleString('pt-BR')} com anamnese incompleta` : 'Nenhuma anamnese incompleta'),
   notes: (total: number) => count(total, 'sessão sem evolução', 'sessões sem evolução'),
+  reviews: (total: number) => count(total, 'paciente com objetivos a rever', 'pacientes com objetivos a rever'),
   /** What a screen reader hears for the numbers of the menu. */
   notesInMenu: (total: number) => count(total, 'evolução a escrever', 'evoluções a escrever'),
   dueInMenu: (patients: number) => count(patients, 'paciente com pagamento pendente', 'pacientes com pagamento pendente'),
@@ -77,4 +78,6 @@ export interface Home {
   patients: { active: number; incompleteAnamneses: number }
   /** The sessions of the last days without a progress note. */
   notes: { total: number; first: { appointmentId: string; patientId: string; patientName: string; start: string }[] }
+  /** The patients whose goals reached the date to review, the oldest date first (SPEC-025). */
+  reviews: { total: number; first: { patientId: string; patientName: string; reviewOn: string }[] }
 }

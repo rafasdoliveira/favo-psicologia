@@ -4,21 +4,12 @@ import type {
   AccountListQuery,
   AccountSummary,
   AccountUpdate,
-  PlatformTicket,
-  PlatformUsage,
-  PlatformTicketList,
-  PlatformTicketListQuery,
-  TicketCloseInput,
   Anamnesis,
   AnamnesisCorrectionInput,
   AnamnesisSaveInput,
   AnamnesisVersion,
   AnamnesisVersionList,
   ApiError,
-  ConfirmEmailResponse,
-  MessageResponse,
-  MyAccount,
-  PasswordChange,
   Appointment,
   AppointmentChanged,
   AppointmentChangeInput,
@@ -28,31 +19,49 @@ import type {
   AppointmentsCreated,
   BillingList,
   BillingSummary,
-  Home,
+  Care,
   ChangeScope,
+  ClosingInput,
+  ConfirmEmailResponse,
+  ContractInput,
+  ContractVersion,
   FeeChangeData,
+  GoalsInput,
+  GoalsVersion,
+  Home,
   LinkableAppointments,
+  MessageResponse,
+  MissedData,
+  MyAccount,
+  PasswordChange,
   Patient,
   PatientCreated,
   PatientInput,
   PatientList,
   PatientListQuery,
+  PlatformTicket,
+  PlatformTicketList,
+  PlatformTicketListQuery,
+  PlatformUsage,
   ProgressNote,
   ProgressNoteCorrectionInput,
   ProgressNoteInput,
   ProgressNoteList,
   ProgressNoteListQuery,
   ProgressNoteVersionList,
+  Referral,
+  ReferralInput,
+  ResetPasswordInput,
+  SessionResponse,
+  SignInInput,
+  SignUpInput,
+  Situation,
   SupportReplyInput,
   SupportTicket,
   SupportTicketInput,
   SupportTicketList,
   SupportTicketListQuery,
-  ResetPasswordInput,
-  SessionResponse,
-  SignInInput,
-  Situation,
-  SignUpInput,
+  TicketCloseInput,
 } from '@favo/shared'
 // Empty in development, where the Vite proxy serves /api. In production the API must be on the same site as the
 // web app (e.g. app.<domain> and api.<domain>): the refresh cookie is SameSite=Strict (SPEC-002)
@@ -213,8 +222,6 @@ export const patientsApi = {
   create: (input: PatientInput) => authorizedJson<PatientCreated>('/api/patients', 'POST', input),
   update: (id: string, input: PatientInput) =>
     authorizedJson<Patient>(`/api/patients/${encodeURIComponent(id)}`, 'PUT', input),
-  setActive: (id: string, active: boolean) =>
-    authorizedJson<Patient>(`/api/patients/${encodeURIComponent(id)}/status`, 'PATCH', { active }),
 }
 
 // ── Appointments (SPEC-005 to SPEC-007) ─────────────────────────────────────────────────
@@ -236,6 +243,8 @@ export const appointmentsApi = {
   pay: (id: string, paidOn: string) =>
     authorizedJson<Appointment>(`/api/appointments/${encodeURIComponent(id)}/payment`, 'PUT', { paidOn }),
   undoPayment: (id: string) => authorizedJson<Appointment>(`/api/appointments/${encodeURIComponent(id)}/payment`, 'DELETE'),
+  miss: (id: string, input: MissedData) => authorizedJson<Appointment>(`/api/appointments/${encodeURIComponent(id)}/missed`, 'PUT', input),
+  undoMiss: (id: string) => authorizedJson<Appointment>(`/api/appointments/${encodeURIComponent(id)}/missed`, 'DELETE'),
 }
 
 // ── Billing (SPEC-008) ──────────────────────────────────────────────────────
@@ -284,6 +293,19 @@ export const anamnesesApi = {
       `/api/patients/${encodeURIComponent(patientId)}/anamnesis/versions/${encodeURIComponent(number)}`,
       'GET',
     ),
+}
+
+// ── Care of a patient (SPEC-025) ────────────────────────────────────────────
+
+const careUrl = (patientId: string) => `/api/patients/${encodeURIComponent(patientId)}/care`
+
+export const careApi = {
+  get: (patientId: string) => authorizedJson<Care>(careUrl(patientId), 'GET'),
+  saveContract: (patientId: string, input: ContractInput) => authorizedJson<ContractVersion>(`${careUrl(patientId)}/contracts`, 'POST', input),
+  saveGoals: (patientId: string, input: GoalsInput) => authorizedJson<GoalsVersion>(`${careUrl(patientId)}/goals`, 'POST', input),
+  refer: (patientId: string, input: ReferralInput) => authorizedJson<Referral>(`${careUrl(patientId)}/referrals`, 'POST', input),
+  close: (patientId: string, input: ClosingInput) => authorizedJson<Care>(`${careUrl(patientId)}/closing`, 'POST', input),
+  resume: (patientId: string) => authorizedJson<Care>(`${careUrl(patientId)}/resumption`, 'POST'),
 }
 
 // ── Progress notes (SPEC-011, SPEC-012) ───────────────────────────────────────────────

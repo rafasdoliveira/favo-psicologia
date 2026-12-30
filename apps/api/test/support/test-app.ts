@@ -66,11 +66,17 @@ export async function deleteUsers(prisma: PrismaService, emails: string[]) {
     select: { memberships: { select: { accountId: true } } },
   })
   const accountIds = users.flatMap((user) => user.memberships.map((m) => m.accountId))
-  // The app never deletes a progress note or an anamnesis either (SPEC-009, AC-22; SPEC-011, AC-22)
+  // The app never deletes anything of a clinical record either (SPEC-009, AC-22; SPEC-011, AC-22; SPEC-025, AC-24)
   await prisma.progressNoteVersion.deleteMany({ where: { progressNote: { accountId: { in: accountIds } } } })
   await prisma.progressNote.deleteMany({ where: { accountId: { in: accountIds } } })
   await prisma.anamnesisVersion.deleteMany({ where: { anamnesis: { accountId: { in: accountIds } } } })
   await prisma.anamnesis.deleteMany({ where: { accountId: { in: accountIds } } })
+  const ofAccounts = { careRecord: { accountId: { in: accountIds } } }
+  await prisma.careContract.deleteMany({ where: ofAccounts })
+  await prisma.careGoals.deleteMany({ where: ofAccounts })
+  await prisma.careReferral.deleteMany({ where: ofAccounts })
+  await prisma.careClosing.deleteMany({ where: ofAccounts })
+  await prisma.careRecord.deleteMany({ where: { accountId: { in: accountIds } } })
   await prisma.supportTicket.deleteMany({ where: { accountId: { in: accountIds } } })
   await prisma.user.deleteMany({ where: { email: { in: emails } } })
   // Patients and appointments are never deleted by the app (SPEC-004, SPEC-006); the tests remove their own before the account

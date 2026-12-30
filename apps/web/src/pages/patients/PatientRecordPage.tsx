@@ -1,26 +1,12 @@
-import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AUTH_MESSAGES, formatCpf, formatPhone, PATIENT_MESSAGES } from '@favo/shared'
+import { formatCpf, formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { Patient } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { LoadFailure } from '@/components/LoadFailure'
-import { notifySuccess } from '@/components/ui/sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Button,
-  buttonStyles,
-} from '@/components/ui/index'
-import { useSetPatientActive } from '@/hooks/mutations/usePatientMutations'
+import { buttonStyles } from '@/components/ui/index'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
 import { ApiRequestError } from '@/lib/api'
+import { PatientCare } from '@/pages/care/PatientCare'
 import { PatientFinances } from '@/pages/finances/PatientFinances'
 import { PatientAnamnesis } from '@/pages/records/PatientAnamnesis'
 import { PatientProgressNotes } from '@/pages/records/PatientProgressNotes'
@@ -28,14 +14,11 @@ import { BackToPatients } from './BackToPatients'
 import { formatDate, phoneOrDash, years } from './format'
 
 const OUTLINE = buttonStyles({ variant: 'outline' })
-const PRIMARY = buttonStyles()
 
 /** `/patients/:id`: the record of one patient (SPEC-004). */
 export function PatientRecordPage() {
   const { id = '' } = useParams()
   const patient = usePatientQuery(id)
-  const setActive = useSetPatientActive(id)
-  const [actionError, setActionError] = useState('')
 
   if (patient.isPending) return <p className="text-sm text-muted">Carregando...</p>
   if (!patient.data) {
@@ -48,25 +31,10 @@ export function PatientRecordPage() {
     )
   }
 
-  const changeStatus = (active: boolean) => {
-    setActionError('')
-    setActive.mutate(active, {
-      onSuccess: () => notifySuccess(active ? PATIENT_MESSAGES.reactivated : PATIENT_MESSAGES.deactivated),
-      onError: () => setActionError(AUTH_MESSAGES.unexpected),
-    })
-  }
-
-  return <PatientRecord patient={patient.data} error={actionError} onChangeStatus={changeStatus} pending={setActive.isPending} />
+  return <PatientRecord patient={patient.data} />
 }
 
-interface RecordProps {
-  patient: Patient
-  error: string
-  pending: boolean
-  onChangeStatus: (active: boolean) => void
-}
-
-function PatientRecord({ patient, error, pending, onChangeStatus }: Readonly<RecordProps>) {
+function PatientRecord({ patient }: Readonly<{ patient: Patient }>) {
   return (
     <div className="space-y-5">
       <BackToPatients />
@@ -79,32 +47,8 @@ function PatientRecord({ patient, error, pending, onChangeStatus }: Readonly<Rec
           <Link to={`/patients/${patient.id}/edit`} className={OUTLINE}>
             Editar
           </Link>
-          {patient.active ? (
-            <AlertDialog>
-              <AlertDialogTrigger className={OUTLINE} disabled={pending}>
-                Marcar como inativo
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Marcar como inativo</AlertDialogTitle>
-                  <AlertDialogDescription>{PATIENT_MESSAGES.confirmDeactivate(patient.displayName)}</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel className={OUTLINE}>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction className={PRIMARY} onClick={() => onChangeStatus(false)}>
-                    Marcar como inativo
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          ) : (
-            <Button variant="outline" onClick={() => onChangeStatus(true)} disabled={pending}>
-              Reativar
-            </Button>
-          )}
         </div>
       </div>
-      {error && <FormAlert>{error}</FormAlert>}
 
       <div className="grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <div className="space-y-5 rounded-xl border border-line bg-surface p-4">
@@ -135,6 +79,7 @@ function PatientRecord({ patient, error, pending, onChangeStatus }: Readonly<Rec
           </section>
         </div>
         <div className="min-w-0 space-y-6">
+          <PatientCare patientId={patient.id} />
           <PatientAnamnesis patientId={patient.id} />
           <PatientProgressNotes patientId={patient.id} />
           <PatientFinances patientId={patient.id} />

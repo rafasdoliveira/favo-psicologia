@@ -1,0 +1,94 @@
+import { Link } from 'react-router-dom'
+import { ANAMNESIS_STATUS_LABELS, contractStep, currentVersion, formatDateBr, saoPauloParts } from '@favo/shared'
+import type { Anamnesis, Care } from '@favo/shared'
+import { buttonStyles } from '@/components/ui/index'
+import { cn } from '@/lib/utils'
+import { carePath } from './care-status'
+
+interface CareStartProps {
+  patientId: string
+  care: Care
+  anamnesis: Anamnesis
+}
+
+export function stepsDone({ contracts, goals }: Care, { status }: Anamnesis) {
+  return [contracts.length > 0, goals.length > 0, status === 'finished'].filter(Boolean).length
+}
+
+/** "Para começar": what a new care usually has, none of it mandatory (SPEC-025, AC-1 to AC-3). */
+export function CareStart({ patientId, care, anamnesis }: Readonly<CareStartProps>) {
+  const path = carePath(patientId)
+  const contract = currentVersion(care.contracts)
+  const goals = currentVersion(care.goals)
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <section aria-labelledby="care-steps" className="rounded-xl border border-line bg-surface p-4">
+        <h2 id="care-steps" className="text-lg font-bold text-ink">
+          Para começar
+        </h2>
+        <ol className="mt-3 divide-y divide-line border-t border-line">
+          <Step
+            title="Contrato"
+            text={contract ? contractStep(contract) : 'O que foi combinado: valor, frequência, faltas e sigilo.'}
+            done={contract && 'Registrado'}
+            to={`${path}/contract`}
+            action={contract ? 'Ver contrato' : 'Registrar contrato'}
+          />
+          <Step
+            title="Demanda e objetivos"
+            text={
+              goals
+                ? `Definidos em ${formatDateBr(saoPauloParts(goals.savedAt).date)}.${goals.reviewOn ? ` Rever em ${formatDateBr(goals.reviewOn)}.` : ''}`
+                : 'O que trouxe a pessoa e o que vocês vão trabalhar.'
+            }
+            done={goals && 'Definidos'}
+            to={`${path}/goals`}
+            action={goals ? 'Rever objetivos' : 'Definir objetivos'}
+          />
+          <Step
+            title="Anamnese"
+            text={anamnesis.status === 'not_started' ? 'Necessária antes da primeira evolução.' : `${ANAMNESIS_STATUS_LABELS[anamnesis.status]}.`}
+            done={anamnesis.status === 'finished' && 'Finalizada'}
+            to={`/patients/${patientId}/anamnesis`}
+            action={{ not_started: 'Iniciar anamnese', incomplete: 'Continuar anamnese', finished: 'Ver anamnese' }[anamnesis.status]}
+          />
+        </ol>
+      </section>
+      <div className="space-y-4">
+        <div className="space-y-1 rounded-xl bg-canvas p-4">
+          <p className="text-lg font-bold text-ink">{stepsDone(care, anamnesis)} de 3 feitos</p>
+          <p className="text-sm text-body">O que você registrar aqui forma a história do acompanhamento.</p>
+        </div>
+        <Link to={`${path}/closing`} className="inline-block text-sm font-medium text-link hover:underline">
+          Encerrar acompanhamento
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+interface StepProps {
+  title: string
+  text: string
+  /** What it says once done. */
+  done?: string | false
+  to: string
+  action: string
+}
+
+function Step({ title, text, done, to, action }: Readonly<StepProps>) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-4">
+      <div className="min-w-0 flex-1 basis-60">
+        <h3 className="text-base font-semibold text-ink">
+          {title}
+          {done && <span className="ml-2 inline-block rounded bg-primary-soft px-2 py-0.5 text-xs font-medium text-link">{done}</span>}
+        </h3>
+        <p className="mt-0.5 break-words text-sm text-body">{text}</p>
+      </div>
+      <Link to={to} className={cn(buttonStyles({ variant: 'outline' }), 'w-full sm:w-auto')}>
+        {action}
+      </Link>
+    </li>
+  )
+}

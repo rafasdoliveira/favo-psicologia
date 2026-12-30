@@ -1,11 +1,11 @@
 import { PATIENT_MESSAGES } from '@favo/shared'
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { anamnesesApi, ApiRequestError, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
+import { anamnesesApi, ApiRequestError, billingApi, careApi, patientsApi, progressNotesApi } from '@/lib/api'
+import { closedCare, NEW_CARE } from '@/pages/care/fixtures'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { NOT_STARTED, progressNoteList } from '@/pages/records/fixtures'
 import { renderAt } from '@/test/render'
-import { findToast } from '@/test/toast'
 import { adult, child } from './fixtures'
 import { PatientRecordPage } from './PatientRecordPage'
 
@@ -17,6 +17,7 @@ describe('PatientRecordPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-14T15:00:00Z'), shouldAdvanceTime: true })
     vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
+    vi.spyOn(careApi, 'get').mockResolvedValue(NEW_CARE)
     vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList())
     vi.spyOn(billingApi, 'summary').mockResolvedValue(NO_TOTALS)
     vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
@@ -53,50 +54,23 @@ describe('PatientRecordPage', () => {
     expect(screen.getByText('Nome civil').nextElementSibling).toHaveTextContent('Maria Oliveira')
   })
 
-  it('AC-7 · asks to confirm, naming the patient', async () => {
+  it.each([
+    ['going on', NEW_CARE, 'Em acompanhamento'],
+    ['closed', closedCare(), 'Encerrado em 30/12/2026'],
+    ['made inactive without a closing', { ...NEW_CARE, active: false }, 'Inativo'],
+  ])('SPEC-025 · AC-21 · says how the care %s stands and leads to it, without changing the status itself', async (_, care, status) => {
     // Arrange
-    vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
-    const setActive = vi.spyOn(patientsApi, 'setActive')
-    const { user } = renderRecord()
+    vi.spyOn(patientsApi, 'get').mockResolvedValue({ ...child, active: care.active })
+    vi.mocked(careApi.get).mockResolvedValue(care)
 
     // Act
-    await user.click(await screen.findByRole('button', { name: 'Marcar como inativo' }))
+    renderRecord()
 
     // Assert
-    expect(screen.getByRole('alertdialog')).toHaveTextContent(PATIENT_MESSAGES.confirmDeactivate('Lucas Lima'))
-    expect(setActive).not.toHaveBeenCalled()
-  })
-
-  it('AC-7 · marks the patient as inactive after the confirmation', async () => {
-    // Arrange
-    vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
-    const setActive = vi.spyOn(patientsApi, 'setActive').mockResolvedValue({ ...child, active: false })
-    const { user } = renderRecord()
-    await user.click(await screen.findByRole('button', { name: 'Marcar como inativo' }))
-
-    // Act
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Marcar como inativo' }))
-
-    // Assert
-    expect(setActive).toHaveBeenCalledWith('p2', false)
-    expect(await findToast(PATIENT_MESSAGES.deactivated)).toBeInTheDocument()
-    expect(screen.getByText('Inativo')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Reativar' })).toBeInTheDocument()
-  })
-
-  it('AC-9 · reactivates an inactive patient', async () => {
-    // Arrange
-    vi.spyOn(patientsApi, 'get').mockResolvedValue({ ...child, active: false })
-    const setActive = vi.spyOn(patientsApi, 'setActive').mockResolvedValue(child)
-    const { user } = renderRecord()
-
-    // Act
-    await user.click(await screen.findByRole('button', { name: 'Reativar' }))
-
-    // Assert
-    expect(setActive).toHaveBeenCalledWith('p2', true)
-    expect(await findToast(PATIENT_MESSAGES.reactivated)).toBeInTheDocument()
-    expect(screen.queryByText('Inativo')).not.toBeInTheDocument()
+    const section = await screen.findByRole('region', { name: 'Acompanhamento' })
+    expect(await within(section).findByText(status)).toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: 'Ver acompanhamento' })).toHaveAttribute('href', '/patients/p2/care')
+    expect(screen.queryByRole('button', { name: /inativo|Reativar/i })).not.toBeInTheDocument()
   })
 
   it('AC-14 · says the patient was not found, with the way back', async () => {

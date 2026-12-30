@@ -124,11 +124,12 @@ export class AnamnesesService {
     const patient = isUuid(patientId)
       ? await this.prisma.patient.findFirst({
           where: { id: patientId, accountId },
-          select: { anamnesis: { include: WITH_PSYCHOLOGIST } },
+          select: { anamnesis: { include: WITH_PSYCHOLOGIST }, careRecord: { select: { psychologistId: true } } },
         })
       : null
     if (!patient) throw new NotFoundException({ message: PATIENT_MESSAGES.notFound })
-    if (patient.anamnesis && patient.anamnesis.psychologistId !== userId) {
+    // The care may have been started before the anamnesis, by who follows the patient (SPEC-025)
+    if ([patient.anamnesis, patient.careRecord].some((part) => part && part.psychologistId !== userId)) {
       throw new ForbiddenException({ message: ANAMNESIS_MESSAGES.notYours })
     }
     return patient.anamnesis

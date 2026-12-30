@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { Appointment, AppointmentChanged, AppointmentChangeInput, AppointmentInput, ChangeScope, FeeChangeData } from '@favo/shared'
+import type { Appointment, AppointmentChanged, AppointmentChangeInput, AppointmentInput, ChangeScope, FeeChangeData, MissedData } from '@favo/shared'
 import { appointmentKeys } from '@/hooks/queryKeys'
 import { ApiRequestError, appointmentsApi } from '@/lib/api'
 
@@ -49,4 +49,13 @@ export function usePay(id: string) {
 
 export function useUndoPayment(id: string) {
   return useSaveAppointment<void>(id, async () => onlyThis(await appointmentsApi.undoPayment(id)))
+}
+
+/** The patient missed the session (SPEC-025). */
+export function useMiss(id: string) {
+  return useSaveAppointment(id, async (input: MissedData) => onlyThis(await appointmentsApi.miss(id, input)))
+}
+
+export function useUndoMiss(id: string) {
+  return useSaveAppointment<void>(id, async () => onlyThis(await appointmentsApi.undoMiss(id)))
 }

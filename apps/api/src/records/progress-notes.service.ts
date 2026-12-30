@@ -188,8 +188,9 @@ export class ProgressNotesService {
   }
 }
 
+/** A missed session had nothing to write about (SPEC-025, AC-15). */
 function startedSessions(accountId: string, patientId: string) {
-  return { accountId, patientId, status: 'scheduled', startsAt: { lte: new Date() } }
+  return { accountId, patientId, status: 'scheduled', missed: null, startsAt: { lte: new Date() } }
 }
 
 function sameContent(stored: ProgressNote, data: Pick<ProgressNoteData, 'date' | 'time' | 'text' | 'appointmentId'>) {

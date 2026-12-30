@@ -273,6 +273,7 @@ describe('home', () => {
       due: { amount: '0.00', appointments: 0, patients: 0, first: [] },
       patients: { active: 1, incompleteAnamneses: 0 },
       notes: { total: 0, first: [] },
+      reviews: { total: 0, first: [] },
     }
 
     it('AC-15 · has nothing of another account', async () => {

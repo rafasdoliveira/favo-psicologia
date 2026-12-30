@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BILLING_MESSAGES, formatAmount, greeting, HOME_MESSAGES, longDateBr, monthName, recentDay, saoPauloParts } from '@favo/shared'
+import { BILLING_MESSAGES, formatAmount, formatDateBr, greeting, HOME_MESSAGES, longDateBr, monthName, recentDay, saoPauloParts } from '@favo/shared'
 import type { Home, HomeNext } from '@favo/shared'
 import { Link } from 'react-router-dom'
 import { LoadFailure } from '@/components/LoadFailure'
@@ -36,7 +36,7 @@ function Waiting({ failed, onRetry }: Readonly<{ failed: boolean; onRetry: () =>
 }
 
 function Attention({ home, today }: Readonly<{ home: Home; today: string }>) {
-  const { month, due, patients, notes } = home
+  const { month, due, patients, notes, reviews } = home
   const thisMonth = monthName(today)
   return (
     <>
@@ -74,6 +74,15 @@ function Attention({ home, today }: Readonly<{ home: Home; today: string }>) {
           total={due.patients}
           rows={due.first.map(({ patientId, patientName, amount }) => ({ key: patientId, to: `/patients/${patientId}`, name: patientName, detail: formatAmount(amount) }))}
         />
+        {reviews.total > 0 && (
+          <List
+            title="Objetivos a rever"
+            summary={HOME_MESSAGES.reviews(reviews.total)}
+            empty=""
+            total={reviews.total}
+            rows={reviews.first.map(({ patientId, patientName, reviewOn }) => ({ key: patientId, to: `/patients/${patientId}/care`, name: patientName, detail: formatDateBr(reviewOn) }))}
+          />
+        )}
       </div>
     </>
   )
