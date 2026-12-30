@@ -113,6 +113,35 @@ describe('ScheduleSettingsPage', () => {
     expect(screen.getByText('Pacientes que aceitaram receber. No caso de menor de idade, o responsável.')).toBeInTheDocument()
   })
 
+  it('SPEC-031, AC-1 · says where the acceptance of each patient is recorded', async () => {
+    // Act
+    await openSettings()
+
+    // Assert
+    expect(screen.getByText('Marque "Aceita receber lembretes por e-mail" no cadastro de cada paciente que aceitou.')).toBeInTheDocument()
+  })
+
+  it('SPEC-031, AC-22 · with the reminders off in this environment, says so and offers nothing to turn on', async () => {
+    // Act
+    await openSettings({ ...SETTINGS, remindersAvailable: false })
+
+    // Assert
+    expect(screen.getByText(SCHEDULE_SETTINGS_MESSAGES.remindersUnavailable)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Enviar lembrete por e-mail')).not.toBeInTheDocument()
+  })
+
+  it('SPEC-030, AC-1 · unmarking a day and marking it again keeps its hours', async () => {
+    // Arrange
+    const { user } = await openSettings()
+    await user.click(thursday().getByRole('checkbox'))
+
+    // Act
+    await user.click(thursday().getByRole('checkbox'))
+
+    // Assert
+    expect(screen.getByLabelText('Quinta, fim')).toHaveValue('12:00')
+  })
+
   it('SPEC-031, AC-1 · saves the reminders', async () => {
     // Arrange
     const save = vi.spyOn(scheduleSettingsApi, 'save').mockResolvedValue(SETTINGS)
@@ -182,7 +211,7 @@ describe('outside of the working hours', () => {
       notes: null,
       revision: 1,
       progressNoteId: null,
-      receiptIssued: false,
+      receiptIssued: false, followingReceiptsIssued: 0,
     })
     const { user } = renderAt('/schedule/a1', '/*', <ScheduleRoutes />)
     await user.click(await screen.findByRole('button', { name: 'Remarcar' }))
@@ -207,9 +236,9 @@ describe('outside of the working hours', () => {
   })
 
   it.each([
-    ['inside of the hours', SETTINGS],
-    ['without any day set (AC-5)', NO_SETTINGS],
-  ])('SPEC-030, AC-3 · %s, nothing is said', async (_, settings) => {
+    ['AC-3 · inside of the hours', SETTINGS],
+    ['AC-5 · without any day set', NO_SETTINGS],
+  ])('SPEC-030, %s, nothing is said', async (_, settings) => {
     // Arrange
     const get = vi.spyOn(scheduleSettingsApi, 'get').mockResolvedValue(settings)
 

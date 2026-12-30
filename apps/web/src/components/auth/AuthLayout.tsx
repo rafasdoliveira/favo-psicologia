@@ -4,16 +4,27 @@ import { buttonStyles } from '@/components/ui/index'
 import { useWideScreen } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
 
+interface AuthLayoutProps {
+  title: string
+  /** When the title says what the button she chose did, and that button is gone. */
+  titleTakesFocus?: boolean
+  children: ReactNode
+}
+
 /** Frame of the screens a person sees before signing in; the brand panel only where there is room for it (SPEC-020). */
-export function AuthLayout({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
+export function AuthLayout({ title, titleTakesFocus = false, children }: Readonly<AuthLayoutProps>) {
   const wide = useWideScreen()
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (titleTakesFocus) heading.current?.focus()
+  }, [titleTakesFocus, title])
   return (
     <div className="flex min-h-dvh bg-surface">
       {wide && <BrandPanel />}
       <main className="flex min-w-0 flex-1 justify-center px-5 py-12 lg:items-center lg:px-10">
         <div className="w-full max-w-[26.25rem]">
           {!wide && <p className="mb-10 text-2xl font-bold tracking-[-0.02em] text-primary-strong">Favo</p>}
-          <h1 className="page-title mb-6">{title}</h1>
+          <h1 ref={heading} tabIndex={titleTakesFocus ? -1 : undefined} className="page-title mb-6 focus:outline-none">{title}</h1>
           {children}
         </div>
       </main>

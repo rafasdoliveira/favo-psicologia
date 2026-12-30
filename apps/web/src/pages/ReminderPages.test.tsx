@@ -1,4 +1,4 @@
-import { AUTH_MESSAGES, REMINDER_MESSAGES } from '@favo/shared'
+import { AUTH_MESSAGES, REMINDER_MESSAGES, TOO_MANY_ATTEMPTS } from '@favo/shared'
 import type { ReminderLink } from '@favo/shared'
 import { screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -11,6 +11,7 @@ import { StopRemindersPage } from './StopRemindersPage'
 
 const LINK: ReminderLink = { start: '2026-12-31T12:00:00.000Z', durationMinutes: 50, professionalName: 'Helena Prado', answer: null }
 const INVALID = new ApiRequestError(404, REMINDER_MESSAGES.invalidLink, { message: REMINDER_MESSAGES.invalidLink })
+const TOO_MANY = new ApiRequestError(429, TOO_MANY_ATTEMPTS, { message: TOO_MANY_ATTEMPTS })
 const OFFLINE = new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })
 
 function openAnswer(link: Partial<ReminderLink> = {}) {
@@ -54,6 +55,8 @@ describe('AnswerPage', () => {
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument()
     expect(screen.getByText(text)).toBeInTheDocument()
     expect(send).toHaveBeenCalledWith('t1', answer)
+    // The button that had the focus is gone: the result is heard
+    expect(screen.getByRole('heading', { name: title })).toHaveFocus()
   })
 
   it('AC-14 · "Mudar resposta" asks again', async () => {
@@ -65,6 +68,7 @@ describe('AnswerPage', () => {
 
     // Assert
     expect(screen.getByRole('button', { name: 'Confirmo' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Você vem?' })).toHaveFocus()
   })
 
   it('AC-15 · a link that is no longer valid says so', async () => {
@@ -79,6 +83,32 @@ describe('AnswerPage', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('AC-20 · too many attempts to open the link say so, with a way to try again', async () => {
+    // Arrange
+    vi.spyOn(reminderLinksApi, 'read').mockRejectedValueOnce(TOO_MANY).mockResolvedValue(LINK)
+    const { user } = renderAt('/answer?token=t1', '/answer', <AnswerPage />)
+    await screen.findByText(TOO_MANY_ATTEMPTS)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+
+    // Assert
+    expect(await screen.findByRole('button', { name: 'Confirmo' })).toBeInTheDocument()
+  })
+
+  it('AC-20 · too many attempts to answer keep the question', async () => {
+    // Arrange
+    vi.spyOn(reminderLinksApi, 'answer').mockRejectedValue(TOO_MANY)
+    const { user } = openAnswer()
+
+    // Act
+    await user.click(await screen.findByRole('button', { name: 'Confirmo' }))
+
+    // Assert
+    expect(await screen.findByRole('alert')).toHaveTextContent(TOO_MANY_ATTEMPTS)
+    expect(screen.getByRole('button', { name: 'Confirmo' })).toBeEnabled()
+  })
+
   it('AC-15 · a session cancelled while the page was open refuses the answer', async () => {
     // Arrange
     vi.spyOn(reminderLinksApi, 'answer').mockRejectedValue(INVALID)
@@ -90,6 +120,7 @@ describe('AnswerPage', () => {
     // Assert
     expect(await screen.findByText(REMINDER_MESSAGES.invalidLink)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Confirmo' })).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveFocus()
   })
 
   it('AC-15 · an address without a token asks nothing of the API', () => {
@@ -156,6 +187,7 @@ describe('StopRemindersPage', () => {
     // Assert
     expect(await screen.findByRole('heading', { name: 'Lembretes cancelados' })).toBeInTheDocument()
     expect(stop).toHaveBeenCalledWith('t1')
+    expect(screen.getByRole('heading', { name: 'Lembretes cancelados' })).toHaveFocus()
   })
 
   it.each([

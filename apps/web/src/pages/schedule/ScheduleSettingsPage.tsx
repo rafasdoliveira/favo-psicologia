@@ -1,8 +1,8 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { addDays, AUTH_MESSAGES, reminderSentence, SCHEDULE_SETTINGS_MESSAGES, scheduleSettingsSchema, todayInSaoPaulo, validate, WEEKDAYS } from '@favo/shared'
 import type { ReminderDays, ScheduleSettings, ScheduleSettingsData } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
+import { BackLink } from '@/components/BackLink'
 import { LoadFailure } from '@/components/LoadFailure'
 import { CheckField } from '@/components/ui/check-field'
 import { Button, Input } from '@/components/ui/index'
@@ -31,9 +31,7 @@ export function ScheduleSettingsPage() {
   const settings = useScheduleSettingsQuery()
   return (
     <div className="space-y-4">
-      <Link to="/schedule" className="text-sm text-link hover:underline">
-        Agenda
-      </Link>
+      <BackLink to="/schedule">Agenda</BackLink>
       <h1 className="page-title">Horários e lembretes</h1>
       {settings.data ? (
         <SettingsForm settings={settings.data} />
@@ -108,40 +106,11 @@ function SettingsForm({ settings }: Readonly<{ settings: ScheduleSettings }>) {
           </div>
         </Section>
         <Section title="Lembretes ao paciente">
-          <CheckField label="Enviar lembrete por e-mail" checked={reminders.enabled} onChange={(enabled) => changeReminders({ enabled })} />
-          <div className="grid items-start gap-4 sm:grid-cols-2">
-            <ChoiceField label="Quando enviar">
-              {(props) => (
-                <Select
-                  {...props}
-                  value={String(reminders.daysBefore)}
-                  options={DAYS_OPTIONS}
-                  onChange={(days) => changeReminders({ daysBefore: Number(days) as ReminderDays })}
-                />
-              )}
-            </ChoiceField>
-            <ChoiceField label="Resposta">
-              {(props) => (
-                <Select
-                  {...props}
-                  value={reminders.asksAnswer ? 'ask' : 'remind'}
-                  options={ANSWER_OPTIONS}
-                  onChange={(answer) => changeReminders({ asksAnswer: answer === 'ask' })}
-                />
-              )}
-            </ChoiceField>
-          </div>
-          <div className="space-y-1 text-sm">
-            <h3 className="font-medium text-ink">O que o paciente lê</h3>
-            <p className="rounded-lg bg-canvas p-3 text-body">
-              Olá, Beatriz. {reminderSentence(settings.professionalName, addDays(todayInSaoPaulo(), reminders.daysBefore), '09:00')}
-            </p>
-            <p className="text-muted">O e-mail não cita psicologia nem o tipo de atendimento.</p>
-          </div>
-          <div className="space-y-1 text-sm">
-            <h3 className="font-medium text-ink">Quem recebe</h3>
-            <p className="text-body">Pacientes que aceitaram receber. No caso de menor de idade, o responsável.</p>
-          </div>
+          {settings.remindersAvailable ? (
+            <Reminders reminders={reminders} professionalName={settings.professionalName} onChange={changeReminders} />
+          ) : (
+            <p className="text-sm text-muted">{SCHEDULE_SETTINGS_MESSAGES.remindersUnavailable}</p>
+          )}
         </Section>
       </fieldset>
       {formError && <FormAlert>{formError}</FormAlert>}
@@ -149,6 +118,54 @@ function SettingsForm({ settings }: Readonly<{ settings: ScheduleSettings }>) {
         {save.isPending ? 'Salvando...' : 'Salvar'}
       </Button>
     </form>
+  )
+}
+
+interface RemindersProps {
+  reminders: ScheduleSettingsData['reminders']
+  professionalName: string
+  onChange: (changes: Partial<ScheduleSettingsData['reminders']>) => void
+}
+
+function Reminders({ reminders, professionalName, onChange }: Readonly<RemindersProps>) {
+  return (
+    <>
+      <CheckField label="Enviar lembrete por e-mail" checked={reminders.enabled} onChange={(enabled) => onChange({ enabled })} />
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <ChoiceField label="Quando enviar">
+          {(props) => (
+            <Select
+              {...props}
+              value={String(reminders.daysBefore)}
+              options={DAYS_OPTIONS}
+              onChange={(days) => onChange({ daysBefore: Number(days) as ReminderDays })}
+            />
+          )}
+        </ChoiceField>
+        <ChoiceField label="Resposta">
+          {(props) => (
+            <Select
+              {...props}
+              value={reminders.asksAnswer ? 'ask' : 'remind'}
+              options={ANSWER_OPTIONS}
+              onChange={(answer) => onChange({ asksAnswer: answer === 'ask' })}
+            />
+          )}
+        </ChoiceField>
+      </div>
+      <div className="space-y-1 text-sm">
+        <h3 className="font-medium text-ink">O que o paciente lê</h3>
+        <p className="rounded-lg bg-canvas p-3 text-body">
+          Olá, Beatriz. {reminderSentence(professionalName, addDays(todayInSaoPaulo(), reminders.daysBefore), '09:00')}
+        </p>
+        <p className="text-muted">O e-mail não cita psicologia nem o tipo de atendimento.</p>
+      </div>
+      <div className="space-y-1 text-sm">
+        <h3 className="font-medium text-ink">Quem recebe</h3>
+        <p className="text-body">Pacientes que aceitaram receber. No caso de menor de idade, o responsável.</p>
+        <p className="text-muted">Marque "Aceita receber lembretes por e-mail" no cadastro de cada paciente que aceitou.</p>
+      </div>
+    </>
   )
 }
 
@@ -161,6 +178,12 @@ interface DayHoursProps {
 }
 
 function DayHours({ label, hours, error, onChange }: Readonly<DayHoursProps>) {
+  // Of a day just unmarked, so that marking it again, as after a slip, does not lose them
+  const last = useRef(FIRST_HOURS)
+  const toggle = (checked: boolean) => {
+    if (hours) last.current = hours
+    onChange(checked ? last.current : null)
+  }
   const errorId = useId()
   const time = (side: 'start' | 'end', name: string) =>
     hours && (
@@ -178,7 +201,7 @@ function DayHours({ label, hours, error, onChange }: Readonly<DayHoursProps>) {
     <fieldset aria-label={label} className="min-w-0 space-y-1">
       <div className="flex min-h-[2.875rem] flex-wrap items-center gap-x-3 gap-y-1">
         <div className="w-24">
-          <CheckField label={label} checked={hours !== undefined} onChange={(checked) => onChange(checked ? FIRST_HOURS : null)} />
+          <CheckField label={label} checked={hours !== undefined} onChange={toggle} />
         </div>
         {hours ? (
           <div className="flex items-center gap-1.5 text-sm text-muted">
