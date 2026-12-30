@@ -1,12 +1,12 @@
-import { screen, waitFor } from '@testing-library/react'
+import { AUTH_MESSAGES } from '@favo/shared'
+import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appointmentsApi, patientsApi } from '@/lib/api'
 import { remindersApi, scheduleBlocksApi } from '@/lib/schedule-api'
 import { renderAt } from '@/test/render'
-import { findToast } from '@/test/toast'
 import { appointment, PATIENTS } from './fixtures'
 import { SchedulePage } from './SchedulePage'
-import { openAppointment } from './test-support'
+import { OFFLINE, openAppointment } from './test-support'
 
 const open = () => renderAt('/schedule?date=2026-12-30', '/schedule', <SchedulePage />)
 
@@ -50,29 +50,116 @@ describe('answers of the reminders', () => {
       notes: null,
       revision: 1,
       progressNoteId: null,
-      receiptIssued: false,
+      receiptIssued: false, followingReceiptsIssued: 0,
     })
 
     // Assert
     expect(screen.getByText('Resposta ao lembrete').nextElementSibling).toHaveTextContent(text)
   })
 
-  it('AC-17 · says once who is not coming', async () => {
-    // Arrange
-    vi.spyOn(remindersApi, 'declined').mockResolvedValue({
-      reminders: [
-        { id: 'r1', patientName: 'Beatriz Sampaio', byGuardian: false, start: '2026-12-31T12:00:00.000Z' },
-        { id: 'r2', patientName: 'Theo Albuquerque', byGuardian: true, start: '2026-12-31T13:00:00.000Z' },
-      ],
+  describe('AC-17 · who is not coming', () => {
+    const BEATRIZ = { id: 'r1', appointmentId: 'a1', patientName: 'Beatriz Sampaio', byGuardian: false, start: '2026-12-31T12:00:00.000Z' }
+    const THEO = { id: 'r2', appointmentId: 'a2', patientName: 'Theo Albuquerque', byGuardian: true, start: '2026-12-31T13:00:00.000Z' }
+    const BEATRIZ_TEXT = 'Beatriz Sampaio avisou que não vai em 31/12.'
+    const list = async () => within(await screen.findByRole('region', { name: 'Não vão comparecer' }))
+    const seen = (text: string) => screen.getByRole('button', { name: `Já vi: ${text}` })
+
+    it('AC-17 · lists them, each with the way to the appointment, and marks none by itself', async () => {
+      // Arrange
+      vi.spyOn(remindersApi, 'declined').mockResolvedValue({ reminders: [BEATRIZ, THEO] })
+
+      // Act
+      open()
+
+      // Assert
+      const items = await list()
+      expect(items.getByRole('link', { name: BEATRIZ_TEXT })).toHaveAttribute('href', '/schedule/a1')
+      expect(items.getByRole('link', { name: 'O responsável avisou que Theo Albuquerque não vai em 31/12.' })).toHaveAttribute('href', '/schedule/a2')
+      expect(remindersApi.markSeen).not.toHaveBeenCalled()
     })
 
-    // Act
-    open()
+    it('AC-17 · "Já vi" takes away only that one, and the focus goes to the list', async () => {
+      // Arrange
+      vi.spyOn(remindersApi, 'declined').mockResolvedValue({ reminders: [BEATRIZ, THEO] })
+      const { user } = open()
+      await list()
 
-    // Assert
-    expect(await findToast('Beatriz Sampaio avisou que não vai em 31/12.')).toBeInTheDocument()
-    expect(await findToast('O responsável avisou que Theo Albuquerque não vai em 31/12.')).toBeInTheDocument()
-    await waitFor(() => expect(remindersApi.markSeen).toHaveBeenCalledWith(['r1', 'r2']))
-    expect(remindersApi.markSeen).toHaveBeenCalledTimes(1)
+      // Act
+      await user.click(seen(BEATRIZ_TEXT))
+
+      // Assert
+      await waitFor(() => expect(screen.queryByText(BEATRIZ_TEXT)).not.toBeInTheDocument())
+      expect(remindersApi.markSeen).toHaveBeenCalledWith(['r1'])
+      expect(screen.getAllByRole('button', { name: /^Já vi/ })).toHaveLength(1)
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'Não vão comparecer' })).toHaveFocus())
+    })
+
+    it('AC-17 · with the last one seen, the list leaves and the focus goes to the title of the page', async () => {
+      // Arrange
+      vi.spyOn(remindersApi, 'declined').mockResolvedValue({ reminders: [BEATRIZ] })
+      const { user } = open()
+      await list()
+
+      // Act
+      await user.click(seen(BEATRIZ_TEXT))
+
+      // Assert
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'Agenda' })).toHaveFocus())
+      expect(screen.queryByRole('region', { name: 'Não vão comparecer' })).not.toBeInTheDocument()
+    })
+
+    it('AC-17 · changing the week keeps the list', async () => {
+      // Arrange
+      vi.spyOn(remindersApi, 'declined').mockResolvedValue({ reminders: [BEATRIZ] })
+      const { user } = open()
+      await list()
+
+      // Act
+      await user.click(screen.getByRole('button', { name: 'Próxima' }))
+
+      // Assert
+      expect(await screen.findByText(BEATRIZ_TEXT)).toBeInTheDocument()
+    })
+
+    it('AC-17 · a failure to mark keeps it and says so', async () => {
+      // Arrange
+      vi.spyOn(remindersApi, 'declined').mockResolvedValue({ reminders: [BEATRIZ] })
+      vi.spyOn(remindersApi, 'markSeen').mockRejectedValue(OFFLINE)
+      const { user } = open()
+      await list()
+
+      // Act
+      await user.click(seen(BEATRIZ_TEXT))
+
+      // Assert
+      expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
+      expect(screen.getByText(BEATRIZ_TEXT)).toBeInTheDocument()
+    })
+
+    it('AC-17 · a failure to load is said, and trying again shows the list', async () => {
+      // Arrange
+      vi.spyOn(remindersApi, 'declined').mockRejectedValueOnce(OFFLINE).mockResolvedValue({ reminders: [BEATRIZ] })
+      const { user } = open()
+
+      // Act
+      await user.click(await screen.findByRole('button', { name: 'Tentar novamente' }))
+
+      // Assert
+      expect(await screen.findByText(BEATRIZ_TEXT)).toBeInTheDocument()
+    })
+
+    it('AC-17 · shows at most five and how many more there are', async () => {
+      // Arrange
+      const reminders = Array.from({ length: 7 }, (_, index) => ({ ...BEATRIZ, id: `r${index}` }))
+      vi.spyOn(remindersApi, 'declined').mockResolvedValue({ reminders })
+
+      // Act
+      open()
+
+      // Assert
+      const items = await list()
+      expect(items.getAllByRole('listitem')).toHaveLength(5)
+      expect(items.getByText('E mais 2.')).toBeInTheDocument()
+    })
   })
 })

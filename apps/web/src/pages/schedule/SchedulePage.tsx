@@ -1,43 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { addDays, APPOINTMENT_MESSAGES, isBlockedDay, isRealDate, REMINDER_ANSWER_LABELS, REMINDER_MESSAGES, saoPauloParts, todayInSaoPaulo, weekDays } from '@favo/shared'
+import { addDays, APPOINTMENT_MESSAGES, isBlockedDay, isRealDate, REMINDER_ANSWER_LABELS, saoPauloParts, todayInSaoPaulo, weekDays } from '@favo/shared'
 import type { AppointmentSummary, ScheduleBlock } from '@favo/shared'
 import { buttonLink } from '@/components/auth/AuthLayout'
-import { dismissNotices, notifyWarning } from '@/components/ui/sonner'
+import { dismissNotices } from '@/components/ui/sonner'
 import { LoadFailure } from '@/components/LoadFailure'
 import { PatientFilter } from '@/components/PatientPicker'
-import { Button } from '@/components/ui/index'
-import { useMarkDeclinedSeen } from '@/hooks/mutations/useScheduleMutations'
+import { Button, buttonStyles } from '@/components/ui/index'
 import { useAppointmentsQuery } from '@/hooks/queries/useAppointments'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
 import { useDeclinedRemindersQuery, useScheduleBlocksQuery } from '@/hooks/queries/useSchedule'
+import { useDrawerLink } from '@/hooks/useDrawerRoute'
 import { cn } from '@/lib/utils'
-import { BlockDialog } from './BlockDialog'
 import { BlockInDay } from './BlockDetails'
-import { dayLabel, scheduleLabel, shortDay, timeRange, typeLabel } from './format'
+import { DeclinedReminders } from './DeclinedReminders'
+import { dayLabel, scheduleLabel, timeRange, typeLabel } from './format'
 
 type View = 'week' | 'day'
 
-/** Says, once, who answered a reminder saying that they are not coming (SPEC-031, AC-17). */
-function useDeclinedNotices() {
-  const { data } = useDeclinedRemindersQuery()
-  const { mutate: markSeen } = useMarkDeclinedSeen()
-  // Shown already: marking them may still be on its way, or have failed
-  const shown = useRef(new Set<string>())
-  useEffect(() => {
-    const reminders = data?.reminders.filter(({ id }) => !shown.current.has(id)) ?? []
-    if (reminders.length === 0) return
-    for (const { id, patientName, byGuardian, start } of reminders) {
-      shown.current.add(id)
-      notifyWarning(REMINDER_MESSAGES.declined({ patientName, byGuardian, day: shortDay(start) }), id)
-    }
-    markSeen(reminders.map(({ id }) => id))
-  }, [data, markSeen])
-}
-
-/** `/schedule`: the week or the day, in Brasília time (SPEC-005, AC-12 to AC-16), with the cancelled ones (SPEC-006, AC-5) and the payments (SPEC-007, AC-15) and the blocks (SPEC-030). */
+/** `/schedule`: the week or the day, in Brasília time (SPEC-005, AC-12 to AC-16), with the cancelled ones (SPEC-006, AC-5) and the payments (SPEC-007, AC-15) the blocks (SPEC-030) and who is not coming (SPEC-031). */
 export function SchedulePage() {
-  useDeclinedNotices()
   const [params, setParams] = useSearchParams()
   const view: View = params.get('view') === 'day' ? 'day' : 'week'
   const requested = params.get('date')
@@ -49,8 +31,9 @@ export function SchedulePage() {
   // Of the whole account, whatever the patient in the filter
   const blocks = useScheduleBlocksQuery({ from: days[0], to: days[days.length - 1] })
   const patients = usePatientOptions('all')
-  const [blocking, setBlocking] = useState(false)
-  const failed = [query, blocks, patients].filter((read) => read.isError)
+  const block = useDrawerLink(`/schedule/block?date=${date}`)
+  const declined = useDeclinedRemindersQuery()
+  const failed = [query, blocks, patients, declined].filter((read) => read.isError)
 
   const go = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
@@ -73,15 +56,15 @@ export function SchedulePage() {
           <Link to="/schedule/settings" className="text-sm text-link hover:underline">
             Horários e lembretes
           </Link>
-          <Button variant="outline" onClick={() => setBlocking(true)}>
+          <Link {...block} className={buttonStyles({ variant: 'outline' })}>
             Bloquear horário
-          </Button>
+          </Link>
           <Link to={`/schedule/new?date=${date}`} className={cn(buttonLink, 'w-auto')}>
             Novo atendimento
           </Link>
         </div>
       </div>
-      {blocking && <BlockDialog date={date} onClose={() => setBlocking(false)} />}
+      <DeclinedReminders />
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex gap-1">

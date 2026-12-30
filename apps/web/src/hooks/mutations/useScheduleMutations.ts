@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { BlockInput, ReminderAnswer, ScheduleSettingsData } from '@favo/shared'
+import type { BlockInput, DeclinedReminderList, ReminderAnswer, ScheduleSettingsData } from '@favo/shared'
 import { appointmentKeys, reminderKeys, scheduleSettingsKeys } from '@/hooks/queryKeys'
 import { reminderLinksApi, remindersApi, scheduleBlocksApi, scheduleSettingsApi } from '@/lib/schedule-api'
 
@@ -32,7 +32,11 @@ export function useMarkDeclinedSeen() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (ids: string[]) => remindersApi.markSeen(ids),
-    onSuccess: () => queryClient.setQueryData(reminderKeys.declined, { reminders: [] }),
+    onSuccess: (_, ids) =>
+      queryClient.setQueryData<DeclinedReminderList>(
+        reminderKeys.declined,
+        (list) => list && { reminders: list.reminders.filter(({ id }) => !ids.includes(id)) },
+      ),
   })
 }
 

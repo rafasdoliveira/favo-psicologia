@@ -216,6 +216,7 @@ describe('AppointmentFormPage', () => {
 
     // Assert
     const warning = await screen.findByRole('alertdialog')
+    expect(warning).toHaveFocus()
     expect(warning).toHaveTextContent('Este horário coincide com: 16/12/2026 14:00–14:50 · Maria Oliveira.')
     expect(within(warning).getByRole('button', { name: 'Agendar mesmo assim' })).toBeInTheDocument()
     expect(within(warning).getByRole('button', { name: 'Escolher outro horário' })).toBeInTheDocument()

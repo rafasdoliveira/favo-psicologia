@@ -12,6 +12,7 @@ export const SETTINGS: ScheduleSettings = {
   ],
   reminders: { enabled: false, daysBefore: 1, asksAnswer: true },
   professionalName: 'Helena Prado',
+  remindersAvailable: true,
 }
 
 export const NO_SETTINGS: ScheduleSettings = { ...SETTINGS, workingHours: [] }
