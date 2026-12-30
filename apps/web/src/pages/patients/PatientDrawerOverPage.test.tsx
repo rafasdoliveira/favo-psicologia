@@ -169,6 +169,8 @@ describe('patient drawer over the page', () => {
 
     // Act
     await act(() => queryClient.invalidateQueries())
+    // The list would change the address only after it is drawn again
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
     // Assert
     expect(vi.mocked(patientsApi.list).mock.calls.length).toBeGreaterThan(calls)
