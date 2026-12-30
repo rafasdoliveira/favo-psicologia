@@ -77,3 +77,25 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/record-copy.test.ts` (shared), `apps/api/src/documents/record-page.spec.ts` (page), `apps/api/test/record-copy.e2e-spec.ts` (e2e), `apps/web/src/pages/documents/RecordCopy.test.tsx` (screens).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | screens · AC-1 | ✅ 👁 |
+| AC-2 | shared · AC-2; page · AC-2; e2e · AC-2; screens · AC-2 | ✅ 👁 |
+| AC-3 | shared · AC-3; page · AC-3; e2e · AC-3; screens · AC-3 | ✅ |
+| AC-4 | shared · AC-4; e2e · AC-4; screens · AC-4 | ✅ |
+| AC-5 | page · AC-5 | ✅ |
+| AC-6 | e2e · AC-6 | ✅ |
+| AC-7 | shared · AC-7; e2e · AC-7; screens · AC-7 | ✅ 👁 |
+| AC-8 | e2e · AC-8; screens · AC-8 | ✅ 👁 |
+| AC-9 | shared · AC-9; e2e · AC-9; screens · AC-9 | ✅ |
+| AC-10 | e2e · AC-10 | ✅ |
+| AC-11 | e2e · AC-11; screens · AC-11 | ✅ |
+
+- **Checked by eye** in Chrome, at 1280 and 390 px, with made-up data: the form and the copy; and the PDF of the browser, with the period, the parts and the protocol.
+- "Completo" starts on the first day with something of the record: a session, the anamnesis, a note, the goals or a document issued.
+- The copy has no CPF, as the printed anamnesis (SPEC-010, AC-14).

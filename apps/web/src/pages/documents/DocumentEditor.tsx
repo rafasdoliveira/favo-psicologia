@@ -69,6 +69,8 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
     void action()
   }
 
+  const ending = model.feminine ? 'a' : 'o'
+  const noWayBack = `Depois de emitid${ending}, o texto não muda. Para corrigir, você emite outr${ending}.`
   const page = documentPage(type, content, { signer, date: todayInSaoPaulo() })
   const alert = refusal.message && (
     <FormAlert key={refusal.attempt}>
@@ -85,6 +87,8 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
   }
   const layout = (children: ReactNode) => (
     <PatientPageLayout patient={patient} title={model.name} subtitle={subtitle()} back={backToDocuments(patient.id)} titleRef={title}>
+      {/* Printed now, it could be taken for the document itself */}
+      <p className="hidden font-semibold print:block">Prévia: documento ainda não emitido.</p>
       {children}
     </PatientPageLayout>
   )
@@ -97,6 +101,7 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
             {fieldsOf(model.parts[0])}
           </fieldset>
           {model.aside && <Aside title={model.aside.title}>{model.aside.text}</Aside>}
+          <p className="text-sm text-muted">{noWayBack}</p>
           {alert}
           <div className="flex flex-wrap gap-3">
             <Button type="submit" disabled={pending}>
@@ -122,7 +127,7 @@ export function DocumentEditor({ patient, draft, signer, demand }: Readonly<Docu
           <h2 id="document-issue" ref={heading} tabIndex={-1} className="text-base font-semibold text-ink focus:outline-none">
             Emitir não tem volta
           </h2>
-          <p className="text-sm text-body">Depois de emitido, o texto não muda. Para corrigir, você emite outro.</p>
+          <p className="text-sm text-body">{noWayBack}</p>
           {alert}
           <div className="flex flex-wrap gap-3">
             <Button type="button" disabled={pending} onClick={() => void issue()}>

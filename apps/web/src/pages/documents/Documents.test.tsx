@@ -154,6 +154,7 @@ describe('SPEC-026 · documents', () => {
       const { user } = open(`${BASE}/new/declaration`)
       await screen.findByLabelText('Finalidade')
       fill('Finalidade', 'Comprovação')
+      expect(screen.getByText('Depois de emitida, o texto não muda. Para corrigir, você emite outra.')).toBeInTheDocument()
 
       // Act
       await user.click(button('Emitir declaração'))

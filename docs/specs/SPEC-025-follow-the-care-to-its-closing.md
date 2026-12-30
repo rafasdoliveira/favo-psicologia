@@ -120,3 +120,39 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/care.test.ts` (shared), `apps/api/test/care.e2e-spec.ts` (care e2e), `apps/api/test/missed-sessions.e2e-spec.ts` (missed e2e), `apps/web/src/pages/care/CarePage.test.tsx` (page), `apps/web/src/pages/care/CareForms.test.tsx` (forms), `apps/web/src/pages/schedule/MissedSession.test.tsx` (session), `apps/web/src/hooks/mutations/useCareMutations.test.tsx` (hooks), `apps/web/src/pages/patients/PatientRecordPage.test.tsx` (patient), `apps/web/src/pages/home/HomePage.test.tsx` (home).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | care e2e · AC-1; page · AC-1 | ✅ |
+| AC-2 | shared · AC-2; care e2e · AC-2; page · AC-2; forms · AC-2 | ✅ |
+| AC-3 | shared · AC-3; care e2e · AC-3; page · AC-3; forms · AC-3 | ✅ |
+| AC-4 | shared · AC-4; care e2e · AC-4; forms · AC-4 | ✅ |
+| AC-5 | care e2e · AC-5; page · AC-5 | ✅ 👁 |
+| AC-6 | shared · AC-6; care e2e · AC-6; page · AC-6; forms · AC-6 | ✅ |
+| AC-7 | care e2e · AC-7; forms · AC-7 | ✅ |
+| AC-8 | care e2e · AC-8; forms · AC-8 | ✅ |
+| AC-9 | care e2e · AC-9; page · AC-9 | ✅ |
+| AC-10 | shared · AC-10; session · AC-10 | ✅ |
+| AC-11 | missed e2e · AC-11; page · AC-11; session · AC-11 | ✅ |
+| AC-12 | missed e2e · AC-12; session · AC-12 | ✅ |
+| AC-13 | missed e2e · AC-13; session · AC-13 | ✅ |
+| AC-14 | shared · AC-14; missed e2e · AC-14; session · AC-14 | ✅ |
+| AC-15 | missed e2e · AC-15 | ✅ |
+| AC-16 | shared · AC-16; care e2e · AC-16; page · AC-16; forms · AC-16 | ✅ |
+| AC-17 | care e2e · AC-17; forms · AC-17 | ✅ |
+| AC-18 | shared · AC-18; care e2e · AC-18; forms · AC-18; hooks · AC-18 | ✅ |
+| AC-19 | care e2e · AC-19; page · AC-19; forms · AC-19 | ✅ |
+| AC-20 | shared · AC-20; care e2e · AC-20; page · AC-20 | ✅ |
+| AC-21 | patient · AC-21 | ✅ |
+| AC-22 | care e2e · AC-22; home · AC-22 | ✅ |
+| AC-23 | care e2e · AC-23; missed e2e · AC-23; page · AC-23 | ✅ |
+| AC-24 | care e2e · AC-24 | ✅ |
+| AC-25 | care e2e · AC-25 | ✅ |
+| AC-26 | page · AC-26; forms · AC-26 | ✅ |
+
+- **Checked by eye** in Chrome, at 1280 and 390 px, with made-up data: the history of a care going on, with nothing past the side.
+- A revised contract is in the history on the day it was saved; the grid of the schedule does not mark a missed session.

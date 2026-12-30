@@ -108,3 +108,35 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `193-care-cycle-and-documents`. Tests: `packages/shared/src/documents.test.ts` (shared), `apps/api/src/documents/usual-times.spec.ts` (times), `apps/api/test/documents.e2e-spec.ts` (e2e), `apps/web/src/pages/documents/Documents.test.tsx` (screens), `apps/web/src/pages/patients/PatientRecordPage.test.tsx` (patient).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | screens · AC-1 | ✅ 👁 |
+| AC-2 | shared · AC-2; times · AC-2; e2e · AC-2; screens · AC-2 | ✅ 👁 |
+| AC-3 | shared · AC-3; e2e · AC-3 | ✅ |
+| AC-4 | shared · AC-4; screens · AC-4 | ✅ |
+| AC-5 | shared · AC-5; e2e · AC-5; screens · AC-5 | ✅ 👁 |
+| AC-6 | e2e · AC-6; screens · AC-6 | ✅ |
+| AC-7 | shared · AC-7; e2e · AC-7; screens · AC-7 | ✅ |
+| AC-8 | e2e · AC-8; screens · AC-8 | ✅ |
+| AC-9 | shared · AC-9; e2e · AC-9; screens · AC-9 | ✅ 👁 |
+| AC-10 | shared · AC-10; e2e · AC-10; screens · AC-10 | ✅ |
+| AC-11 | e2e · AC-11 | ✅ |
+| AC-12 | e2e · AC-12 | ✅ |
+| AC-13 | e2e · AC-13; screens · AC-13 | ✅ |
+| AC-14 | screens · AC-14 | ✅ 👁 |
+| AC-15 | shared · AC-15; e2e · AC-15; screens · AC-15 | ✅ |
+| AC-16 | shared · AC-16; e2e · AC-16; screens · AC-16 | ✅ |
+| AC-17 | shared · AC-17; e2e · AC-17; screens · AC-17 | ✅ |
+| AC-18 | shared · AC-18; e2e · AC-18; screens · AC-18; patient · AC-18 | ✅ 👁 |
+| AC-19 | e2e · AC-19; screens · AC-19 | ✅ |
+| AC-20 | e2e · AC-20 | ✅ |
+| AC-21 | screens · AC-21 | ✅ |
+
+- **Checked by eye** in Chrome, at 1280 and 390 px, with made-up data: the list, the kinds, a declaration, a part and the preview of a report, a document issued and its delivery, with nothing past the side; and the PDF of the browser, with the protocol on a page of its own.
+- The form of a declaration and of a certificate also says that the text does not change once issued, since they have no preview step.
+- The parts of a document are kept in `?part=`, so reloading the page goes back to the same one.
