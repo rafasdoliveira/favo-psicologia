@@ -159,17 +159,15 @@ export function BlockDialog({ date, onClose }: Readonly<{ date: string; onClose:
 
 function SessionsInside({ sessions }: Readonly<{ sessions: BlockedSession[] }>) {
   return (
-    <div role="status" className="space-y-1 rounded-lg border border-warning/40 bg-warning-soft p-4 text-sm text-warning">
-      <p className="font-medium">{BLOCK_MESSAGES.inPeriod(sessions.length)}</p>
-      <ul className="space-y-1">
-        {sessions.slice(0, LISTED).map(({ id, patientName, start }) => (
-          <li key={id}>
-            {patientName}, {shortDay(start)} às {saoPauloParts(start).time}.
-          </li>
-        ))}
-      </ul>
-      {sessions.length > LISTED && <p>E mais {sessions.length - LISTED}.</p>}
-    </div>
+    <output className="block space-y-1 rounded-lg border border-warning/40 bg-warning-soft p-4 text-sm text-warning">
+      <span className="block font-medium">{BLOCK_MESSAGES.inPeriod(sessions.length)}</span>
+      {sessions.slice(0, LISTED).map(({ id, patientName, start }) => (
+        <span key={id} className="block">
+          {patientName}, {shortDay(start)} às {saoPauloParts(start).time}.
+        </span>
+      ))}
+      {sessions.length > LISTED && <span className="block">E mais {sessions.length - LISTED}.</span>}
+    </output>
   )
 }
 

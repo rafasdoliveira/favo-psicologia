@@ -175,7 +175,7 @@ function DayHours({ label, hours, error, onChange }: Readonly<DayHoursProps>) {
       />
     )
   return (
-    <div role="group" aria-label={label} className="space-y-1">
+    <fieldset aria-label={label} className="min-w-0 space-y-1">
       <div className="flex min-h-[2.875rem] flex-wrap items-center gap-x-3 gap-y-1">
         <div className="w-24">
           <CheckField label={label} checked={hours !== undefined} onChange={(checked) => onChange(checked ? FIRST_HOURS : null)} />
@@ -195,7 +195,7 @@ function DayHours({ label, hours, error, onChange }: Readonly<DayHoursProps>) {
           {error}
         </p>
       )}
-    </div>
+    </fieldset>
   )
 }
 

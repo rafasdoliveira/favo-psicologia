@@ -14,9 +14,9 @@ export function StopRemindersPage() {
   if (stop.isSuccess) {
     return (
       <AuthLayout title="Lembretes cancelados">
-        <p role="status" className="text-sm text-body">
+        <output className="block text-sm text-body">
           Você não recebe mais lembretes. Você já pode fechar esta página.
-        </p>
+        </output>
       </AuthLayout>
     )
   }

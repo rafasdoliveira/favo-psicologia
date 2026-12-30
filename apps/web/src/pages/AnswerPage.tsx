@@ -49,9 +49,9 @@ export function AnswerPage() {
       <AuthLayout title={ANSWERED[given].title}>
         <div className="space-y-4">
           <When link={link.data} />
-          <p role="status" className="text-sm text-body">
+          <output className="block text-sm text-body">
             {ANSWERED[given].text}
-          </p>
+          </output>
           <Button variant="outline" onClick={() => setChanging(true)}>
             Mudar resposta
           </Button>
