@@ -100,22 +100,22 @@ The page does not say the encoding; the model file is ISO-8859-1 with CRLF betwe
 
 **File**
 
-- **AC-15** · Given ready payments in the period, when she chooses "Gerar arquivo", then a window shows how many receipts and their total, the first and the last day of payment, each payment that stays out with what it lacks, "Descrição no recibo" ("Atendimento psicológico" at first, with "Não escreva nada sobre o conteúdo das sessões."), her name and CRP, and "Sua responsabilidade". Without a ready payment, there is no button.
-- **AC-16** · Given that window, when she chooses "Baixar arquivo", then the browser saves `recibos-dezembro-2026.csv` (with another period, `recibos-2026-12-01-a-2026-12-15.csv`), with a line per ready payment, the oldest first, exactly as in the layout above, and the page "Falta importar na Receita" opens with the five steps.
+- **AC-15** · Given ready payments in the period, when she chooses "Gerar arquivo", then a window shows how many receipts and their total, the first and the last day of payment, each payment that stays out with what it lacks (five at most, and "E mais 3."), "Descrição no recibo" ("Atendimento psicológico" at first, with "Não escreva nada sobre o conteúdo das sessões."), her name and CRP, and "Sua responsabilidade". Without a ready payment, there is no button.
+- **AC-16** · Given that window, when she chooses "Baixar arquivo", then the browser saves `recibos-dezembro-2026.csv` (with another period, `recibos-2026-12-01-a-2026-12-15.csv`), with a line per ready payment, the oldest first, exactly as in the layout above, and the page "Falta importar na Receita" opens with the five steps, which say what to do when Receita refuses the file: correct the CPF in "Recibos", with the link, and make another.
 - **AC-17** · Given a description that is empty, over 255 characters, or with `;`, quotes, a line break or a character the file cannot hold, then the field says "Use até 255 caracteres, sem ponto e vírgula, aspas ou símbolos especiais.".
-- **AC-18** · Given her own CPF missing, when the window opens, then it asks for it with a link to "Minha conta" in place of the button, and the API answers 409 "Informe seu CPF em Dados fiscais antes de gerar o arquivo.".
+- **AC-18** · Given her own CPF missing, when the window opens, then it asks for it with a link to "Dados fiscais" of "Minha conta" in place of the button, and the API answers 409 "Informe seu CPF em Dados fiscais antes de gerar o arquivo.".
 - **AC-19** · Given ready payments of two years or over 1,000 in the period, when the file is asked for, then the API answers 409 "Gere um arquivo para cada ano." or "O arquivo aceita até 1.000 recibos. Escolha um período menor."; given none, "Nenhum pagamento pronto neste período.".
 - **AC-20** · Given a file already prepared, when she chooses "Baixar de novo", then the content is the same, even if a CPF was changed meanwhile.
 - **AC-21** · Given a file not confirmed, when the tab "Recibos" opens, then a notice says "Falta importar na Receita" and leads back to its page, so that she does not import the same payments twice.
 
 **Issued**
 
-- **AC-22** · Given the page of the file, when she chooses "Já importei os 7 recibos", then its payments become "Emitido", the tab "Recibos" opens and says "7 recibos marcados como emitidos."; a payment undone or changed since the file was made is not marked.
-- **AC-23** · Given an issued payment, when she undoes it in the page of the appointment, then the question says "O recibo deste pagamento já foi emitido. Desfazer aqui não cancela o recibo: cancele-o também no Receita Saúde.", and, undone, it is no longer issued; cancelling that appointment warns the same way.
+- **AC-22** · Given the page of the file, when she chooses "Já importei os 7 recibos", then "Confirmar importação" asks, with "Os 7 pagamentos passam a constar como emitidos e não entram em outro arquivo.", "Já importei" and "Voltar"; confirmed, its payments become "Emitido", the tab "Recibos" opens and says "7 recibos marcados como emitidos."; a payment undone or changed since the file was made is not marked.
+- **AC-23** · Given an issued payment, when she undoes it in the page of the appointment, then the question says "O recibo deste pagamento já foi emitido. Desfazer aqui não cancela o recibo: cancele-o também no Receita Saúde.", and, undone, it is no longer issued; cancelling that appointment warns the same way, and so does cancelling the following ones of its series or, by a block, the ones inside it (SPEC-030), with how many have a receipt. Another date of payment is refused with 409 "O recibo deste pagamento já foi emitido com esta data. Para mudar, desfaça o pagamento e cancele o recibo no Receita Saúde.".
 
 **Access and secrecy**
 
-- **AC-24** · Given the payments and files of another account, or an id that does not exist, when any route is called, then the list does not have them and the others answer 404; a file belongs only to who prepared it.
+- **AC-24** · Given the payments and files of another account, or an id that does not exist, when any route is called, then the list does not have them and the others answer 404; a file belongs only to who prepared it. Given a member of the account who does not own it, when she asks what a file would have, prepares or confirms one, then the API answers 403 "Só quem é responsável pela conta prepara e confirma os arquivos dos recibos.".
 - **AC-25** · Given no valid access token, then every route answers 401; given the platform admin, 403.
 - **AC-26** · Given any request or error of these routes, then no line of the log carries a name, a CPF or an amount, the file carries nothing of the record nor the names, and its answer is not kept by the browser (`Cache-Control: no-store`).
 
@@ -137,6 +137,7 @@ Implemented while in review, by the owner's order of 2026-12-30. Decided by the 
 - The CPF of a guardian is kept with the choice of who pays, not in the registration, where the prototype has no field for it.
 - An appointment paid and then cancelled leaves the list, as it leaves the totals of SPEC-007 (AC-14), even with a receipt issued: hence the warning (AC-23).
 - Undoing a payment erases the payer chosen only for it and its mark of issued: paid again, it starts over.
+- **Only the owner of the account prepares and confirms a file (AC-24):** it has every payment of the account, with the CPF of who prepares it as the professional, and an appointment does not say who attended. An account with more than one psychologist, which cannot be made yet, needs that first, and its screens still show "Gerar arquivo" to the others.
 - The notice of AC-21 looks only at the last file of who is signed in: a newer one takes the place of one never confirmed.
 
 ---
@@ -152,7 +153,7 @@ Checklist before approving (or run the `review-spec` skill):
 
 ## Implementation
 
-Branch `205-receipts-hours-and-reminders`. Tests: `apps/api/test/receipts.e2e-spec.ts` (e2e), `packages/shared/src/receipts.test.ts` (shared), `apps/web/src/pages/finances/Receipts.test.tsx` (web), `apps/web/src/pages/account/FiscalDataForm.test.tsx` (account), `apps/web/src/pages/schedule/AppointmentPayment.test.tsx` (appointment).
+Branch `205-receipts-hours-and-reminders`. Tests: `apps/api/test/receipts.e2e-spec.ts` (e2e), `packages/shared/src/receipts.test.ts` (shared), `apps/web/src/pages/finances/Receipts.test.tsx` (web), `apps/web/src/pages/account/FiscalDataForm.test.tsx` (account), `apps/web/src/pages/schedule/AppointmentPayment.test.tsx` (appointment), `apps/web/src/pages/schedule/ScheduleBlocks.test.tsx` (blocks), `apps/web/src/pages/account/AccountPage.test.tsx` (page).
 
 | Criterion | Tests | Status |
 | --------- | ----- | ------ |
@@ -163,7 +164,7 @@ Branch `205-receipts-hours-and-reminders`. Tests: `apps/api/test/receipts.e2e-sp
 | AC-5 | e2e · AC-5; web · AC-5 | ✅ |
 | AC-6 | e2e · AC-6 | ✅ |
 | AC-7 | e2e · AC-7; shared · AC-7; web · AC-7 | ✅ |
-| AC-8 | shared · AC-8; web · AC-8 | ✅ |
+| AC-8 | shared · AC-8; web · AC-8; page · AC-8 | ✅ |
 | AC-9 | web · AC-9 | ✅ |
 | AC-10 | e2e · AC-10 | ✅ |
 | AC-11 | e2e · AC-11; shared · AC-11; web · AC-11 | ✅ |
@@ -178,7 +179,7 @@ Branch `205-receipts-hours-and-reminders`. Tests: `apps/api/test/receipts.e2e-sp
 | AC-20 | e2e · AC-20; web · AC-20 | ✅ |
 | AC-21 | e2e · AC-21; web · AC-21 | ✅ |
 | AC-22 | e2e · AC-22; web · AC-22 | ✅ |
-| AC-23 | e2e · AC-23; appointment · AC-23 | ✅ |
+| AC-23 | e2e · AC-23; shared · AC-23; appointment · AC-23; blocks · AC-23 | ✅ |
 | AC-24 | e2e · AC-24; web · AC-24 | ✅ |
 | AC-25 | e2e · AC-25 | ✅ |
 | AC-26 | e2e · AC-26 | ✅ |

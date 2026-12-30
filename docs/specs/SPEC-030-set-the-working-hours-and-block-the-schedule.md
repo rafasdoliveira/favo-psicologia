@@ -44,18 +44,18 @@ A block goes from a day to another, both included, in Brasília time: whole days
 - **AC-1** · Given "Horários e lembretes" in the schedule, when she opens it (`/schedule/settings`), then "Horários de atendimento" shows the seven days, each with a check, its start and its end, or "Não atende"; "Fora deles a agenda avisa, mas deixa marcar."; "Salvar" shows "Horários e lembretes salvos.".
 - **AC-2** · Given a day checked whose end is not after its start, or without one of them, when she saves, then that day says "Informe um fim depois do início." and nothing is saved.
 - **AC-3** · Given Thursday from 08:00 to 12:00, when she schedules or reschedules to a Thursday at 11:30 with 50 minutes, or to a day without hours, then the form says "Fora do seu horário de atendimento." with the hours of that day, and saving works without another question.
-- **AC-4** · Given a series with sessions outside of the hours, then the form says how many of them are ("2 sessões ficam fora do seu horário de atendimento.").
+- **AC-4** · Given a series with sessions outside of the hours, then the form says how many of them are ("2 atendimentos ficam fora do seu horário de atendimento.").
 - **AC-5** · Given no day checked, as in an account that never set them, then nothing is said when scheduling.
 
 **Blocking**
 
-- **AC-6** · Given "Bloquear horário" in the schedule, when she chooses it, then a window asks "Motivo" (Férias, Feriado, Curso ou evento, Compromisso pessoal or Outro, with "Só você vê o motivo."), "De", "Até", "Dia inteiro", checked, and "Repetir toda semana"; without "Dia inteiro" it asks the start and the end of the hours too.
-- **AC-7** · Given sessions still to come inside the block, when she fills it in, then the window lists them ("2 atendimentos no período", each with the patient, the day and the time), and "Continuar" asks "O que fazer com os 2 atendimentos?", with "Cancelar e avisar", "Manter os 2" and "Voltar". Without any, "Bloquear" blocks at once.
+- **AC-6** · Given "Bloquear horário" in the schedule, when she chooses it, then a drawer over the schedule (`/schedule/block`) asks "Motivo" (Férias, Feriado, Curso ou evento, Compromisso pessoal or Outro, with "Só você vê o motivo."), "De", "Até", "Dia inteiro", checked, and "Repetir toda semana"; without "Dia inteiro" it asks the start and the end of the hours too, and with "Repetir toda semana" it says "Repete toda semana, sem data para acabar. Para parar, desbloqueie na agenda.".
+- **AC-7** · Given sessions still to come inside the block, when she fills it in, then the drawer lists them ("2 atendimentos no período", each with the patient, the day and the time), and "Continuar" asks "O que fazer com os 2 atendimentos?", with "Cancelar e avisar", "Manter os 2" and "Voltar", and says "Os atendimentos cancelados não podem ser reativados, nem ao desbloquear. Quem tem e-mail recebe o aviso.", with how many already have a receipt issued (SPEC-029, AC-23). Without any, "Bloquear" blocks at once.
 - **AC-8** · Given "Cancelar e avisar", when it is chosen, then the block is saved and those sessions are cancelled, as in SPEC-006, in one step, and the schedule says "Férias bloqueadas. 2 atendimentos cancelados." ("Horário bloqueado." for the other reasons).
 - **AC-9** · Given "Manter os 2", when it is chosen, then the block is saved, the sessions stay scheduled, and the schedule says "Férias bloqueadas. 2 atendimentos mantidos.".
-- **AC-10** · Given a session scheduled in the period after the window listed them, when she decides, then nothing is saved, the API answers 409 "Os atendimentos do período mudaram. Confira antes de continuar." and the window shows the current ones.
+- **AC-10** · Given a session scheduled in the period after the drawer listed them, when she decides, then nothing is saved, the API answers 409 "Os atendimentos do período mudaram. Confira antes de continuar." and the drawer shows the current ones.
 - **AC-11** · Given "Até" before "De", a period over 366 days, one that is over, an end of the hours not after the start, or a weekly block over 7 days, when it is sent, then the API answers 400 with the message of the field and nothing is saved.
-- **AC-12** · Given a cancelled session of a patient with an e-mail, when it is cancelled by a block, then they receive one e-mail with every session cancelled in it (for a minor, the first guardian with an e-mail); who has no e-mail receives nothing, and a failure to send does not undo the block. The e-mail has the name of the professional, the days and the times, and never the reason, psychology, or the name of a minor.
+- **AC-12** · Given a cancelled session of a patient with an e-mail, when it is cancelled by a block, then they receive one e-mail with every session cancelled in it (for a minor, the first guardian with an e-mail); who has no e-mail receives nothing, two people with the same address receive one each, and a failure to send does not undo the block. The notices go out one after another, and one that the provider refuses for too many requests or for a failure of its own is tried 3 times in all. The e-mail has the name of the professional, the days and the times, and never the reason, psychology, or the name of a minor.
 
 **What a block does**
 
@@ -90,6 +90,7 @@ Implemented while in review, by the owner's order of 2026-12-30. Decided by the 
 - With hours, a block of several days takes the same hours on each of them.
 - The prototype has no way to unblock (AC-18), nor to schedule a series over a vacation (AC-15): without them a block would be a trap.
 - The working hours and the blocks belong to the account, as the schedule does. An account with more than one psychologist, which cannot be made yet, will need them by person.
+- The notices wait in the memory of the API: if it is killed while it sends them, the ones left are lost, and nothing on the screen says who was not told. One without an answer of the provider is not tried again, since it may have gone out.
 - Two requests at the same instant, one that blocks and one that schedules, may both pass, as in the clash of SPEC-005 (AC-8): the session then appears inside the block.
 - When the working hours do not load, the forms that schedule say nothing about them: they only warn, and saving does not depend on them. The schedule itself shows no day while the blocks do not load.
 
@@ -106,7 +107,7 @@ Checklist before approving (or run the `review-spec` skill):
 
 ## Implementation
 
-Branch `205-receipts-hours-and-reminders`. Tests: `apps/api/test/schedule-blocks.e2e-spec.ts` (e2e), `packages/shared/src/schedule-blocks.test.ts` (shared), `packages/shared/src/schedule-settings.test.ts` (settings), `apps/web/src/pages/schedule/ScheduleBlocks.test.tsx` (web), `apps/web/src/pages/schedule/ScheduleSettingsPage.test.tsx` (page).
+Branch `205-receipts-hours-and-reminders`. Tests: `apps/api/test/schedule-blocks.e2e-spec.ts` (e2e), `apps/api/src/mail/mail-queue.service.spec.ts` (queue), `packages/shared/src/schedule-blocks.test.ts` (shared), `packages/shared/src/schedule-settings.test.ts` (settings), `apps/web/src/pages/schedule/ScheduleBlocks.test.tsx` (web), `apps/web/src/pages/schedule/ScheduleSettingsPage.test.tsx` (page).
 
 | Criterion | Tests | Status |
 | --------- | ----- | ------ |
@@ -114,14 +115,14 @@ Branch `205-receipts-hours-and-reminders`. Tests: `apps/api/test/schedule-blocks
 | AC-2 | e2e · AC-2; settings · AC-2; page · AC-2 | ✅ |
 | AC-3 | e2e · AC-3; settings · AC-3; page · AC-3 | ✅ |
 | AC-4 | page · AC-4 | ✅ |
-| AC-5 | e2e · AC-5; settings · AC-5 | ✅ |
+| AC-5 | settings · AC-5; page · AC-5 | ✅ |
 | AC-6 | web · AC-6 | ✅ |
-| AC-7 | e2e · AC-7; web · AC-7 | ✅ |
-| AC-8 | e2e · AC-8; web · AC-8 | ✅ |
-| AC-9 | e2e · AC-9; web · AC-9 | ✅ |
+| AC-7 | e2e · AC-7; shared · AC-7; web · AC-7 | ✅ |
+| AC-8 | e2e · AC-8; shared · AC-8; web · AC-8 | ✅ |
+| AC-9 | e2e · AC-9; shared · AC-9; web · AC-9 | ✅ |
 | AC-10 | e2e · AC-10; web · AC-10 | ✅ |
 | AC-11 | e2e · AC-11; shared · AC-11; web · AC-11 | ✅ |
-| AC-12 | e2e · AC-12 | ✅ |
+| AC-12 | e2e · AC-12; queue · AC-12 | ✅ |
 | AC-13 | e2e · AC-13; shared · AC-13; web · AC-13 | ✅ |
 | AC-14 | e2e · AC-14; shared · AC-14; web · AC-14 | ✅ |
 | AC-15 | e2e · AC-15; web · AC-15 | ✅ |

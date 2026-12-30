@@ -36,7 +36,7 @@ The contract with the psychologist (terms of use) has to say this split before p
 | `receipt_payers`, `receipts` | Name, relationship and `cpf` of who pays, when the receipt was issued | The CPFs and the payment together show who pays for the care of whom | Prepare the receipts for Receita Saúde (SPEC-029) | Legal obligation of the psychologist (art. 11, II, a) |
 | `receipt_files`, `receipt_file_items` | CPF of the professional, of who pays and of the patient, name and relationship of who pays, date and amount of each payment, `description` | Same | Give the same file again; kept with no period yet (#98) | Same |
 | `schedule_blocks`, `schedule_settings` | `reason` of a block (one of a list, only for the psychologist), working hours | No | Schedule of the psychologist (SPEC-030) | Contract with the psychologist (art. 7, V) |
-| `reminders` | The session reminded, when it was sent, `answer`, only the hash of the token of the links | The session itself reveals health care | Remind of the session and receive the answer (SPEC-031) | Consent, recorded by the psychologist and taken back by the link (art. 7, I, and art. 11, I) |
+| `reminders` | The session reminded and its time (erased when the session moves), when it was sent, `answer`, only the hash of the token of the links | The session itself reveals health care | Remind of the session and receive the answer (SPEC-031) | Consent, recorded by the psychologist and taken back by the link (art. 7, I, and art. 11, I) |
 
 ### 3. Clinical record (favo is the operator)
 

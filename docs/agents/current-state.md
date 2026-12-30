@@ -31,7 +31,7 @@ Rules for this file:
 - `Referrer-Policy: no-referrer` comes from the `<meta>` of `index.html` and the Vite dev and preview servers; in production Caddy sends it (ADR-029, proposed; SPEC-003, AC-10).
 - The API needs `JWT_SECRET` (see `.env.example`) and refuses to start when it is missing or blank; the e2e tests set a fake one in `apps/api/test/support/env.ts`.
 - The attempt limits (`RateLimiter`) count in the memory of the API: with more than one instance they move to PostgreSQL (#103; ADR-029, proposed, starts with one).
-- The reminders (SPEC-031) go out from the API itself, every 5 minutes, claimed in the database, so more than one instance is safe; while the API is down nothing is sent. They greet the patient by the first name, an exception to ADR-025 that waits for ADR-030 (proposed): keep them off in production until it is accepted and the privacy policy names them (#100).
+- The reminders (SPEC-031) go out from the API itself, every 5 minutes, claimed in the database, so more than one instance is safe; while the API is down nothing is sent. They only go out with `REMINDERS_ENABLED=true`, off by default. They greet the patient by the first name, an exception to ADR-025 that waits for ADR-030 (proposed): keep that variable off in production until it is accepted and the privacy policy names them (#100).
 - The sign-up with a registered CRP points to a support ticket, which needs a signed-in user: a public support channel is pending before production (SPEC-001, risks).
 - `/terms` and `/privacy` show a provisional text; the owner provides the final one, which also has to name Resend as an operator (LGPD), before production.
 
