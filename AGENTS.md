@@ -279,6 +279,7 @@ Read the reference before touching its topic. They are part of the project rules
 | `docs/agents/current-state.md`                                | Before starting any task: what is in transition, pending or different from what was agreed |
 | `docs/agents/code-map.md`                                     | To find where each thing lives; update it when creating, moving or removing files          |
 | `docs/privacy/data-map.md`                                    | When creating, changing or removing a table or field with personal data: update the map in the same PR (LGPD) |
+| `docs/legal/terms-of-use-draft.md`                            | When a feature changes what Favo promises or who answers for it, or when changing `/terms`: draft, not in force (#100) |
 | `docs/platform-admin.md`                                     | When giving or taking away the access of a platform admin, which is done in the database    |
 | `docs/agents/design.md`                                       | Before creating or changing a screen: layout, colors, components, states, texts, accessibility |
 | `docs/agents/tools.md`                                        | When configuring an AI tool or changing a permission                                       |

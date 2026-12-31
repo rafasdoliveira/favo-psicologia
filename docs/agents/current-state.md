@@ -37,7 +37,7 @@ Rules for this file:
 - The attempt limits (`RateLimiter`) count in the memory of the API: with more than one instance they move to PostgreSQL (#103; ADR-029, proposed, starts with one).
 - The reminders (SPEC-031) go out from the API itself, every 5 minutes, claimed in the database, so more than one instance is safe; while the API is down nothing is sent. They only go out with `REMINDERS_ENABLED=true`, off by default. They greet the patient by the first name, an exception to ADR-025 that waits for ADR-030 (proposed): keep that variable off in production until it is accepted and the privacy policy names them (#100).
 - The sign-up with a registered CRP points to a support ticket, which needs a signed-in user: a public support channel is pending before production (SPEC-001, risks).
-- `/terms` and `/privacy` show a provisional text; the owner provides the final one, which also has to name Resend as an operator (LGPD), before production.
+- `/terms` and `/privacy` show a provisional text; the owner provides the final one, which also has to name Resend as an operator (LGPD), before production. A draft of the terms, not in force, is in `docs/legal/terms-of-use-draft.md`, with what the lawyer and the owner still have to answer.
 
 ## Pending decisions
 
