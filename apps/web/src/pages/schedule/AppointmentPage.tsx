@@ -9,9 +9,11 @@ import {
   MISSED_MESSAGES,
   PAYMENT_MESSAGES,
   PAYMENT_STATUS_LABELS,
+  RECEIPT_MESSAGES,
 } from '@favo/shared'
 import type { Appointment, ChangeScope, MissedData } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
+import { BackLink } from '@/components/BackLink'
 import { LoadFailure } from '@/components/LoadFailure'
 import { dismissNotices, notifySuccess } from '@/components/ui/sonner'
 import {
@@ -30,7 +32,7 @@ import { useCancelAppointment, useMiss, useUndoMiss, useUndoPayment } from '@/ho
 import { useAppointmentQuery } from '@/hooks/queries/useAppointments'
 import { ApiRequestError } from '@/lib/api'
 import { Item, readFailure, SessionItems } from './form-parts'
-import { feeText, hasStarted } from './format'
+import { answerText, feeText, hasStarted } from './format'
 import { MissedDialog } from './MissedDialog'
 import { FeeForm, PaymentForm } from './PaymentForms'
 import { RescheduleForm } from './RescheduleForm'
@@ -39,11 +41,7 @@ const OUTLINE = buttonStyles({ variant: 'outline' })
 const LINK = 'inline-block text-sm font-medium text-link hover:underline'
 const DANGER = buttonStyles({ variant: 'destructive' })
 
-const backLink = (
-  <Link to="/schedule" className="text-sm text-link hover:underline">
-    Voltar para a agenda
-  </Link>
-)
+const backLink = <BackLink to="/schedule">Agenda</BackLink>
 
 /** `/schedule/:id`: one appointment (SPEC-005), to reschedule or cancel (SPEC-006), with its fee and payment (SPEC-007) and a miss (SPEC-025). */
 export function AppointmentPage() {
@@ -160,6 +158,7 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
           <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-line bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <SessionItems appointment={appointment} />
             <Item label="Situação" value={situationText(appointment)} />
+            {appointment.reminderAnswer && <Item label="Resposta ao lembrete" value={answerText(appointment.reminderAnswer)} />}
             {appointment.missed && appointment.fee && !isCharged(appointment.fee) ? (
               <Item label="Pagamento" value={PAYMENT_MESSAGES.noCharge} />
             ) : (
@@ -197,7 +196,7 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
                   Alterar valor
                 </Button>
               )}
-              {appointment.paymentStatus === 'paid' && <UndoPaymentDialog pending={busy} onConfirm={undoPayment} />}
+              {appointment.paymentStatus === 'paid' && <UndoPaymentDialog appointment={appointment} pending={busy} onConfirm={undoPayment} />}
               {hasStarted(appointment) && !appointment.missed && !appointment.progressNoteId && (
                 <MissedDialog appointment={appointment} pending={busy} onChoose={missWith} />
               )}
@@ -210,7 +209,7 @@ function AppointmentDetails({ appointment, loadCurrent }: Readonly<AppointmentDe
                   <Button variant="outline" disabled={busy} onClick={() => openForm('reschedule')}>
                     Remarcar
                   </Button>
-                  <CancelDialog series={appointment.seriesId !== null} pending={busy} onConfirm={cancelWith} />
+                  <CancelDialog appointment={appointment} pending={busy} onConfirm={cancelWith} />
                 </>
               )}
             </div>
@@ -257,7 +256,19 @@ function paymentText(appointment: Pick<Appointment, 'paymentStatus' | 'paidOn'>)
   return appointment.paymentStatus === 'paid' && appointment.paidOn ? `${label} em ${formatDateBr(appointment.paidOn)}` : label
 }
 
-function UndoPaymentDialog({ pending, onConfirm }: Readonly<{ pending: boolean; onConfirm: () => void }>) {
+function UndoPaymentDialog({ appointment, pending, onConfirm }: Readonly<{ appointment: Appointment; pending: boolean; onConfirm: () => void }>) {
+  // Receita does not know of what is undone here (SPEC-029, AC-23)
+  if (appointment.receiptIssued) {
+    return (
+      <ConfirmDialog
+        title="Desfazer pagamento"
+        question={`Desfazer o pagamento de ${appointment.patientName}?`}
+        description={RECEIPT_MESSAGES.undoIssued}
+        pending={pending}
+        actions={[{ label: 'Desfazer pagamento', onConfirm }]}
+      />
+    )
+  }
   return (
     <ConfirmDialog
       title="Desfazer pagamento"
@@ -269,20 +280,26 @@ function UndoPaymentDialog({ pending, onConfirm }: Readonly<{ pending: boolean; 
 }
 
 interface CancelDialogProps {
-  series: boolean
+  appointment: Appointment
   pending: boolean
   onConfirm: (scope: ChangeScope) => void
 }
 
-function CancelDialog({ series, pending, onConfirm }: Readonly<CancelDialogProps>) {
+/** Receita does not know of what is cancelled here, in this one or in the following ones (SPEC-029, AC-23). */
+function issuedReceipts({ receiptIssued, followingReceiptsIssued }: Appointment) {
+  if (followingReceiptsIssued > 0) return ` ${RECEIPT_MESSAGES.cancelIssuedFollowing(receiptIssued, followingReceiptsIssued)}`
+  return receiptIssued ? ` ${RECEIPT_MESSAGES.cancelIssued}` : ''
+}
+
+function CancelDialog({ appointment, pending, onConfirm }: Readonly<CancelDialogProps>) {
   return (
     <ConfirmDialog
       title="Cancelar atendimento"
-      description="O que for cancelado continua na agenda como cancelado e não pode ser reativado."
+      description={`O que for cancelado continua na agenda como cancelado e não pode ser reativado.${issuedReceipts(appointment)}`}
       pending={pending}
       actions={[
         { label: 'Cancelar somente este', onConfirm: () => onConfirm('this') },
-        ...(series ? [{ label: 'Cancelar este e os seguintes', onConfirm: () => onConfirm('following') }] : []),
+        ...(appointment.seriesId !== null ? [{ label: 'Cancelar este e os seguintes', onConfirm: () => onConfirm('following') }] : []),
       ]}
     />
   )
@@ -291,12 +308,14 @@ function CancelDialog({ series, pending, onConfirm }: Readonly<CancelDialogProps
 interface ConfirmDialogProps {
   /** Also the text of the button that opens it. */
   title: string
+  /** The title of the window, when it is not the same. */
+  question?: string
   description: string
   pending: boolean
   actions: { label: string; onConfirm: () => void }[]
 }
 
-function ConfirmDialog({ title, description, pending, actions }: Readonly<ConfirmDialogProps>) {
+function ConfirmDialog({ title, question = title, description, pending, actions }: Readonly<ConfirmDialogProps>) {
   return (
     <AlertDialog>
       <AlertDialogTrigger className={OUTLINE} disabled={pending}>
@@ -304,7 +323,7 @@ function ConfirmDialog({ title, description, pending, actions }: Readonly<Confir
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogTitle>{question}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <div className="flex flex-col gap-2">

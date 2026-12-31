@@ -4,7 +4,7 @@ import { TextField } from '@/components/auth/TextField'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Textarea } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
-import { CheckField } from '@/pages/care/CheckField'
+import { CheckField } from '@/components/ui/check-field'
 import { ChoiceField } from '@/pages/schedule/form-parts'
 
 const VALIDITY_OPTIONS = VALIDITIES.map((value) => ({ value, label: value }))

@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { formatCpf, formatPhone } from '@favo/shared'
+import { formatCpf, formatPhone, saoPauloParts } from '@favo/shared'
 import type { Patient } from '@favo/shared'
 import { buttonStyles } from '@/components/ui/index'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
@@ -34,6 +34,7 @@ function Registration({ patient }: Readonly<{ patient: Patient }>) {
     ['Telefone', [phoneOrDash(patient.phone)]],
     ['E-mail', [patient.email ?? '—']],
     ['CPF', [patient.cpf ? formatCpf(patient.cpf) : '—']],
+    ['Lembretes por e-mail', [patient.remindersAcceptedAt ? `Aceitou em ${formatDate(saoPauloParts(patient.remindersAcceptedAt).date)}` : 'Não aceitou']],
     ['Responsáveis', guardians.length > 0 ? guardians : ['Nenhum responsável cadastrado.']],
   ]
   return (

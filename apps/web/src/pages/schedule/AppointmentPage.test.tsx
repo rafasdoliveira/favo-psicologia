@@ -17,7 +17,7 @@ describe('AppointmentPage', () => {
 
   it('AC-20 · shows the appointment with its notes', async () => {
     // Arrange
-    vi.spyOn(appointmentsApi, 'get').mockResolvedValue({ ...appointment('2026-12-16T17:00:00.000Z'), notes: 'Primeira sessão', revision: 1, progressNoteId: null })
+    vi.spyOn(appointmentsApi, 'get').mockResolvedValue({ ...appointment('2026-12-16T17:00:00.000Z'), notes: 'Primeira sessão', revision: 1, progressNoteId: null, receiptIssued: false, followingReceiptsIssued: 0 })
 
     // Act
     renderAppointment()
@@ -39,13 +39,13 @@ describe('AppointmentPage', () => {
 
     // Assert
     expect(await screen.findByText(APPOINTMENT_MESSAGES.notFound)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Voltar para a agenda' })).toHaveAttribute('href', '/schedule')
+    expect(screen.getByRole('link', { name: 'Agenda' })).toHaveAttribute('href', '/schedule')
   })
 })
 
 // SPEC-011 · Write and read progress notes
 describe('progress note of the appointment', () => {
-  const STARTED = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1' }), notes: null, revision: 1, progressNoteId: null }
+  const STARTED = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1' }), notes: null, revision: 1, progressNoteId: null, receiptIssued: false, followingReceiptsIssued: 0 }
 
   beforeEach(() => {
     // The minute it starts

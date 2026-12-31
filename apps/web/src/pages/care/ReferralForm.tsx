@@ -6,7 +6,7 @@ import { Select } from '@/components/ui/select'
 import { useRefer } from '@/hooks/mutations/useCareMutations'
 import { ChoiceField } from '@/pages/schedule/form-parts'
 import type { CareFormProps } from './CareDrawer'
-import { CheckField } from './CheckField'
+import { CheckField } from '@/components/ui/check-field'
 import { FormShell, optionsOf, useSaveForm } from './form-shell'
 
 /** To another professional, going on with the care or not (SPEC-025, AC-16). */

@@ -15,6 +15,7 @@ import { ChoiceField } from '@/pages/schedule/form-parts'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
 import { FIRST_YEAR } from '@/components/ui/calendar'
+import { CheckField } from '@/components/ui/check-field'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Drawer, DrawerBody, DrawerCancel, DrawerFooter, useDrawerState } from '@/components/ui/drawer'
 import { LoadFailure } from '@/components/LoadFailure'
@@ -40,11 +41,12 @@ interface PatientForm {
   email: string
   cpf: string
   guardians: GuardianForm[]
+  acceptsReminders: boolean
 }
 
 type Fields = Record<string, string>
 
-const EMPTY: PatientForm = { name: '', socialName: '', birthDate: '', phone: '', email: '', cpf: '', guardians: [] }
+const EMPTY: PatientForm = { name: '', socialName: '', birthDate: '', phone: '', email: '', cpf: '', guardians: [], acceptsReminders: false }
 const NEW_GUARDIAN: GuardianForm = { name: '', relationship: '', phone: '', email: '' }
 
 function fromPatient(patient: Patient): PatientForm {
@@ -60,6 +62,7 @@ function fromPatient(patient: Patient): PatientForm {
       phone: formatPhone(guardian.phone),
       email: guardian.email ?? '',
     })),
+    acceptsReminders: patient.remindersAcceptedAt !== null,
   }
 }
 
@@ -127,7 +130,7 @@ function PatientEditor({ id, initial: read, onSaved }: Readonly<PatientEditorPro
     countBefore.current = guardianCount
   }, [guardianCount])
 
-  const set = (field: keyof Omit<PatientForm, 'guardians'>) => (event: React.ChangeEvent<HTMLInputElement>) =>
+  const set = (field: keyof Omit<PatientForm, 'guardians' | 'acceptsReminders'>) => (event: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [field]: event.target.value })
 
   const setGuardian = (index: number, field: keyof GuardianForm) => (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -152,10 +155,13 @@ function PatientEditor({ id, initial: read, onSaved }: Readonly<PatientEditorPro
     event.preventDefault()
     const result = validate(patientSchema, form)
     if (!result.success) return refuse(result.fields, AUTH_MESSAGES.invalidData)
+    const { acceptsReminders, ...registration } = result.data
+    // Left out when she did not touch it: they may have stopped the reminders meanwhile (SPEC-031, AC-4)
+    const data = form.acceptsReminders === initial.acceptsReminders ? registration : { ...registration, acceptsReminders }
     setFields({})
     setFormError('')
     try {
-      const saved = id ? await update.mutateAsync(result.data) : await create.mutateAsync(result.data)
+      const saved = id ? await update.mutateAsync(data) : await create.mutateAsync(data)
       notifySuccess(id ? PATIENT_MESSAGES.updated : PATIENT_MESSAGES.created)
       onSaved(saved.id)
     } catch (error) {
@@ -258,6 +264,13 @@ function PatientEditor({ id, initial: read, onSaved }: Readonly<PatientEditorPro
             </Button>
           )}
         </section>
+
+        <CheckField
+          label="Aceita receber lembretes por e-mail"
+          checked={form.acceptsReminders}
+          onChange={(acceptsReminders) => setForm({ ...form, acceptsReminders })}
+          error={fields.acceptsReminders}
+        />
       </DrawerBody>
       {/* The key makes each refusal a new text to read, even with the same words */}
       <DrawerFooter alert={formError && <FormAlert key={refusals}>{formError}</FormAlert>}>

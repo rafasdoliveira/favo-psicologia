@@ -3,6 +3,7 @@ import type { MyAccount, SessionResponse } from '@favo/shared'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi, authApi, myAccountApi, platformAccountsApi, session, supportTicketsApi } from '@/lib/api'
+import { fiscalDataApi } from '@/lib/receipts-api'
 import { renderApp } from '@/test/render-app'
 import { findToast } from '@/test/toast'
 import { wideScreen } from '@/test/wide-screen'
@@ -64,12 +65,24 @@ describe('AccountPage', () => {
   beforeEach(() => {
     vi.spyOn(authApi, 'refresh').mockResolvedValue(SIGNED_IN)
     vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
+    vi.spyOn(fiscalDataApi, 'get').mockResolvedValue({ taxRegime: null, cpf: null })
   })
 
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
     session.clear()
+  })
+
+  it('SPEC-029 AC-8 · the way to the fiscal data opens the page at them', async () => {
+    // Arrange
+    vi.spyOn(myAccountApi, 'get').mockResolvedValue(ACCOUNT)
+
+    // Act
+    renderApp('/account#fiscal-data')
+
+    // Assert
+    expect(await screen.findByRole('heading', { name: 'Dados fiscais' })).toHaveFocus()
   })
 
   it('AC-1 · shows what was registered, with the day in Brasília', async () => {

@@ -1,29 +1,31 @@
-import { useId } from 'react'
-import { Checkbox, Label } from '@/components/ui/index'
+import { useId, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+import { Checkbox } from './index'
 
 interface CheckFieldProps {
-  label: string
+  label: ReactNode
   checked: boolean
-  error?: string
   onChange: (checked: boolean) => void
+  error?: string
 }
 
-/** A checkbox with its label beside it. */
-export function CheckField({ label, checked, error, onChange }: Readonly<CheckFieldProps>) {
+/** A checkbox with its text, which also marks it. */
+export function CheckField({ label, checked, onChange, error }: Readonly<CheckFieldProps>) {
   const id = useId()
   return (
-    <div className="space-y-1.5 py-1">
-      <div className="flex items-center gap-2">
+    <div className="space-y-1.5">
+      <div className="flex items-start gap-2">
         <Checkbox
           id={id}
           checked={checked}
           onCheckedChange={(value) => onChange(value === true)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
+          className={cn('mt-0.5', error && 'border-danger')}
         />
-        <Label htmlFor={id} className="font-normal text-body">
+        <label htmlFor={id} className="text-sm text-body">
           {label}
-        </Label>
+        </label>
       </div>
       {error && (
         <p id={`${id}-error`} className="text-xs text-danger">

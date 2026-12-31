@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
+import { MailQueue } from './mail-queue.service'
 import { MailService } from './mail.service'
 import { MailpitMailService } from './mailpit-mail.service'
 import { ResendMailService } from './resend-mail.service'
@@ -14,7 +15,7 @@ export function createMailService(config: ConfigService): MailService {
 
 @Global()
 @Module({
-  providers: [{ provide: MailService, useFactory: createMailService, inject: [ConfigService] }],
-  exports: [MailService],
+  providers: [{ provide: MailService, useFactory: createMailService, inject: [ConfigService] }, MailQueue],
+  exports: [MailService, MailQueue],
 })
 export class MailModule {}

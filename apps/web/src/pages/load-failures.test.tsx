@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { anamnesesApi, appointmentsApi, billingApi, careApi, documentsApi, patientsApi, progressNotesApi } from '@/lib/api'
+import { remindersApi, scheduleBlocksApi, scheduleSettingsApi } from '@/lib/schedule-api'
 import { renderAt } from '@/test/render'
 import { NEW_CARE } from './care/fixtures'
 import { NO_DOCUMENTS } from './documents/fixtures'
@@ -15,11 +16,12 @@ import { PatientsPage } from './patients/PatientsPage'
 import { NOT_STARTED, progressNoteList } from './records/fixtures'
 import { AppointmentFormPage } from './schedule/AppointmentFormPage'
 import { AppointmentPage } from './schedule/AppointmentPage'
+import { NO_SETTINGS } from './schedule/block-fixtures'
 import { appointment } from './schedule/fixtures'
 import { SchedulePage } from './schedule/SchedulePage'
 import { OFFLINE } from './schedule/test-support'
 
-const SESSION: Appointment = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1' }), notes: null, revision: 1, progressNoteId: null }
+const SESSION: Appointment = { ...appointment('2026-12-16T17:00:00.000Z', { id: 'a1' }), notes: null, revision: 1, progressNoteId: null, receiptIssued: false, followingReceiptsIssued: 0 }
 
 /** The read that fails until the connection is back, and then answers. */
 const patients = {
@@ -57,6 +59,9 @@ describe('screens that did not load', () => {
     vi.spyOn(careApi, 'get').mockResolvedValue(NEW_CARE)
     vi.spyOn(documentsApi, 'list').mockResolvedValue(NO_DOCUMENTS)
     vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList())
+    vi.spyOn(scheduleBlocksApi, 'list').mockResolvedValue({ blocks: [] })
+    vi.spyOn(remindersApi, 'declined').mockResolvedValue({ reminders: [] })
+    vi.spyOn(scheduleSettingsApi, 'get').mockResolvedValue(NO_SETTINGS)
   })
 
   afterEach(() => {

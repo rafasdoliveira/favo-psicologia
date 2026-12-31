@@ -31,3 +31,4 @@ ADRs 001 to 019 are reserved for the template and apply to every project created
 | [027](ADR-027-platform-admin-sees-counts-by-account.md) | Let the platform admin see, by account, how many patients and appointments of the month it has | accepted |
 | [028](ADR-028-shared-shadcn-components-in-place-of-native-fields.md) | Build the lists and fields of the web app from shared shadcn/ui components, in place of native elements | accepted |
 | [029](ADR-029-run-production-on-lightsail-in-sao-paulo.md) | Run production on Amazon Lightsail in São Paulo, with a managed PostgreSQL | proposed |
+| [030](ADR-030-send-the-reminders-from-the-api-with-a-claim-in-the-database.md) | Send the reminders from the API, with a claim in the database, and greet who receives them by name | proposed |

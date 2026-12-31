@@ -3,8 +3,10 @@ import { onlineManager } from '@tanstack/react-query'
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appointmentsApi, patientsApi } from '@/lib/api'
+import { remindersApi, scheduleBlocksApi, scheduleSettingsApi } from '@/lib/schedule-api'
 import { renderAt } from '@/test/render'
 import { pageRegions } from '@/test/toast'
+import { NO_SETTINGS } from './block-fixtures'
 import { appointment, PATIENTS, PEDRO_ID } from './fixtures'
 import { OFFLINE } from './test-support'
 import { SchedulePage } from './SchedulePage'
@@ -18,6 +20,9 @@ describe('SchedulePage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-16T15:00:00Z'), shouldAdvanceTime: true })
     vi.spyOn(patientsApi, 'list').mockResolvedValue(PATIENTS)
+    vi.spyOn(scheduleBlocksApi, 'list').mockResolvedValue({ blocks: [] })
+    vi.spyOn(scheduleSettingsApi, 'get').mockResolvedValue(NO_SETTINGS)
+    vi.spyOn(remindersApi, 'declined').mockResolvedValue({ reminders: [] })
   })
 
   afterEach(() => {

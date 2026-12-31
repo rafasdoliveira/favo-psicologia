@@ -36,6 +36,8 @@ model User {
   progressNotes      ProgressNote[]
   careRecords        CareRecord[]
   supportTickets     SupportTicket[]
+  fiscalData         FiscalData?
+  receiptFiles       ReceiptFile[]
 
   @@map("users")
 }
@@ -58,6 +60,13 @@ model Account {
   progressNotes  ProgressNote[]
   careRecords    CareRecord[]
   supportTickets SupportTicket[]
+
+  receipts         Receipt[]
+  receiptPayers    ReceiptPayer[]
+  receiptFiles     ReceiptFile[]
+  scheduleSettings ScheduleSettings?
+  scheduleBlocks   ScheduleBlock[]
+  reminders        Reminder[]
 
   @@map("accounts")
 }
@@ -167,12 +176,16 @@ model Patient {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
+  /// When the reminders by e-mail were accepted; null when they are not (SPEC-031)
+  remindersAcceptedAt DateTime? @map("reminders_accepted_at") @db.Timestamptz
+
   account       Account        @relation(fields: [accountId], references: [id], onDelete: Restrict)
   guardians     Guardian[]
   appointments  Appointment[]
   careRecord    CareRecord?
   anamnesis     Anamnesis?
   progressNotes ProgressNote[]
+  receiptPayer  ReceiptPayer?
 
   @@unique([accountId, cpf])
   @@index([accountId, active, sortKey])
@@ -230,8 +243,13 @@ model Appointment {
   patient       Patient               @relation(fields: [patientId], references: [id], onDelete: Restrict)
   progressNote  ProgressNote?
   replacedNotes ProgressNoteVersion[]
+  receipt       Receipt?
+  receiptItems  ReceiptFileItem[]
+  reminders     Reminder[]
 
   @@index([accountId, startsAt])
+  /// The payments of a period, for the receipts (SPEC-029)
+  @@index([accountId, paidOn])
   @@index([accountId, patientId, startsAt])
   @@index([seriesId])
   @@map("appointments")
@@ -525,4 +543,172 @@ model SupportMessage {
 
   @@index([ticketId, createdAt])
   @@map("support_messages")
+}
+
+enum TaxRegime {
+  individual
+  company
+
+  @@map("tax_regime")
+}
+
+/// How a psychologist is paid, used only for the receipts of Receita Saúde (SPEC-029)
+model FiscalData {
+  userId    String    @id @map("user_id") @db.Uuid
+  taxRegime TaxRegime @map("tax_regime")
+  /// Digits only; null for who attends through a company
+  cpf       String?
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("fiscal_data")
+}
+
+/// Who pays for a patient, when it was chosen for the next receipts (SPEC-029, AC-12). A copy, not a link to the
+/// guardian: the guardians are written again at each change of the registration.
+model ReceiptPayer {
+  patientId    String  @id @map("patient_id") @db.Uuid
+  accountId    String  @map("account_id") @db.Uuid
+  /// Null, like the other two, when the patient pays
+  name         String?
+  relationship String?
+  /// Digits only
+  cpf          String?
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("receipt_payers")
+}
+
+/// What is only of one payment: who paid, when it is not as in ReceiptPayer, and if its receipt was issued (SPEC-029).
+/// Goes away when the payment is undone.
+model Receipt {
+  appointmentId     String    @id @map("appointment_id") @db.Uuid
+  accountId         String    @map("account_id") @db.Uuid
+  /// Null, like the other two, when the patient pays
+  payerName         String?   @map("payer_name")
+  payerRelationship String?   @map("payer_relationship")
+  payerCpf          String?   @map("payer_cpf")
+  /// When she said that she imported it; Favo does not ask Receita
+  issuedAt          DateTime? @map("issued_at") @db.Timestamptz
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  account     Account     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("receipts")
+}
+
+/// A file prepared for Carnê-Leão, with what it said when it was made, to be downloaded again as it was (SPEC-029, AC-20)
+model ReceiptFile {
+  id              String    @id @default(uuid()) @db.Uuid
+  accountId       String    @map("account_id") @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  from            DateTime  @map("from_day") @db.Date
+  to              DateTime  @map("to_day") @db.Date
+  description     String
+  professionalCpf String    @map("professional_cpf")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  confirmedAt     DateTime? @map("confirmed_at") @db.Timestamptz
+
+  account Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items   ReceiptFileItem[]
+
+  @@index([accountId, userId, createdAt])
+  @@index([userId])
+  @@map("receipt_files")
+}
+
+model ReceiptFileItem {
+  fileId            String   @map("file_id") @db.Uuid
+  appointmentId     String   @map("appointment_id") @db.Uuid
+  paidOn            DateTime @map("paid_on") @db.Date
+  amount            Decimal  @db.Decimal(10, 2)
+  payerName         String?  @map("payer_name")
+  payerRelationship String?  @map("payer_relationship")
+  payerCpf          String   @map("payer_cpf")
+  patientCpf        String   @map("patient_cpf")
+
+  file        ReceiptFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@id([fileId, appointmentId])
+  @@index([appointmentId])
+  @@map("receipt_file_items")
+}
+
+/// The working hours (SPEC-030) and the reminders (SPEC-031) of an account; without a row, none of them is set
+model ScheduleSettings {
+  accountId          String   @id @map("account_id") @db.Uuid
+  /// [{ weekday, start, end }], as in packages/shared
+  workingHours       Json     @map("working_hours")
+  remindersEnabled   Boolean  @default(false) @map("reminders_enabled")
+  reminderDaysBefore Int      @default(1) @map("reminder_days_before")
+  /// With the button to say if they are coming
+  reminderAsksAnswer Boolean  @default(true) @map("reminder_asks_answer")
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("schedule_settings")
+}
+
+/// Days or hours on which nothing is scheduled (SPEC-030)
+model ScheduleBlock {
+  id        String   @id @default(uuid()) @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  /// One of BLOCK_REASONS, in packages/shared
+  reason    String
+  from      DateTime @map("from_day") @db.Date
+  to        DateTime @map("to_day") @db.Date
+  /// HH:MM in Brasília, on each day; null, like the end, for whole days
+  startTime String?  @map("start_time")
+  endTime   String?  @map("end_time")
+  /// Repeats every seven days, without an end
+  weekly    Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, from])
+  @@map("schedule_blocks")
+}
+
+enum ReminderAnswer {
+  confirmed
+  declined
+
+  @@map("reminder_answer")
+}
+
+/// The reminder of a session at a time. The row is the claim: only the instance that inserts it sends (ADR-030).
+model Reminder {
+  id            String          @id @default(uuid()) @db.Uuid
+  accountId     String          @map("account_id") @db.Uuid
+  appointmentId String          @map("appointment_id") @db.Uuid
+  /// The time it reminds of; null once the session moved, which gets another reminder, even back at this time, while
+  /// the links of this one only stop the reminders
+  startsAt      DateTime?       @map("starts_at") @db.Timestamptz
+  /// SHA-256 of the token of its links
+  tokenHash     String          @unique @map("token_hash")
+  attempts      Int             @default(1)
+  sentAt        DateTime?       @map("sent_at") @db.Timestamptz
+  /// When the provider refused the last attempt; null, with no sentAt, while it is being sent
+  failedAt      DateTime?       @map("failed_at") @db.Timestamptz
+  answer        ReminderAnswer?
+  answeredAt    DateTime?       @map("answered_at") @db.Timestamptz
+  /// When the psychologist saw that they are not coming
+  answerSeenAt  DateTime?       @map("answer_seen_at") @db.Timestamptz
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz
+
+  account     Account     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@unique([appointmentId, startsAt])
+  @@index([accountId])
+  @@map("reminders")
 }

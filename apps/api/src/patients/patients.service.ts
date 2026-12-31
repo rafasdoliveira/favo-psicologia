@@ -1,6 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import {
   ageOn,
+  AUTH_MESSAGES,
+  hasReminderRecipient,
   Patient as PatientResponse,
   PatientCreated,
   PatientData,
@@ -49,7 +51,7 @@ export class PatientsService {
     await this.rejectTakenCpf(accountId, data.cpf)
     const patient = await this.prisma.patient
       .create({
-        data: { accountId, ...columns(data), guardians: { create: guardianRows(data) } },
+        data: { accountId, ...columns(data), remindersAcceptedAt: data.acceptsReminders ? new Date() : null, guardians: { create: guardianRows(data) } },
         select: { id: true },
       })
       .catch(cpfRace)
@@ -84,11 +86,15 @@ export class PatientsService {
     await this.prisma
       .$transaction(async (tx) => {
         // Two edits at once would each delete the guardians and insert theirs: the row lock makes the second wait for the first
-        await tx.$queryRaw`SELECT id FROM patients WHERE id = ${id}::uuid AND account_id = ${accountId}::uuid FOR UPDATE`
+        const [stored] = await tx.$queryRaw<{ accepted: Date | null }[]>`
+          SELECT reminders_accepted_at AS accepted FROM patients WHERE id = ${id}::uuid AND account_id = ${accountId}::uuid FOR UPDATE`
+        if (data.acceptsReminders === undefined && stored.accepted && !hasReminderRecipient(data)) throw noRecipient()
+        // Accepting again keeps the first date; left out, the choice stays as it is (SPEC-031, AC-4)
+        const reminders = data.acceptsReminders === undefined ? {} : { remindersAcceptedAt: data.acceptsReminders ? (stored.accepted ?? new Date()) : null }
         await tx.guardian.deleteMany({ where: { patientId: id, patient: { accountId } } })
         await tx.patient.update({
           where: { id, accountId },
-          data: { ...columns(data), guardians: { create: guardianRows(data) } },
+          data: { ...columns(data), ...reminders, guardians: { create: guardianRows(data) } },
         })
       })
       .catch(cpfRace)
@@ -167,6 +173,7 @@ function toPatient(
     email: patient.email,
     cpf: patient.cpf,
     createdAt: patient.createdAt.toISOString(),
+    remindersAcceptedAt: patient.remindersAcceptedAt?.toISOString() ?? null,
     guardians: patient.guardians.map(({ name, relationship, phone, email }) => ({ name, relationship, phone, email })),
     ...sessions,
   }
@@ -180,6 +187,11 @@ function notFound() {
   return new NotFoundException({ message: PATIENT_MESSAGES.notFound })
 }
 
+/** The same answer as the form's, when what accepted before would be left without an e-mail (SPEC-031, AC-3). */
+function noRecipient() {
+  return new BadRequestException({ message: AUTH_MESSAGES.invalidData, fields: { acceptsReminders: PATIENT_MESSAGES.remindersEmail } })
+}
+
 function cpfTaken() {
   return new ConflictException({ message: PATIENT_MESSAGES.cpfTaken, fields: { cpf: PATIENT_MESSAGES.cpfTaken } })
 }
@@ -188,8 +200,12 @@ const CPF_INDEX = 'patients_account_id_cpf_key'
 
 /** Another request stored the same CPF between the check and the write (AC-12). */
 function cpfRace(error: unknown): never {
-  if (isUniqueViolationOf(error, CPF_INDEX)) throw cpfTaken()
+  if (isCpfTaken(error)) throw cpfTaken()
   throw error
+}
+
+export function isCpfTaken(error: unknown) {
+  return isUniqueViolationOf(error, CPF_INDEX)
 }
 
 // With the pg driver adapter the violated index comes in meta.driverAdapterError, not in meta.target

@@ -446,7 +446,7 @@ describe('patient drawer over the page', () => {
       ...appointment(NEXT.start, { id: NEXT.id, patientId: 'p2', patientName: 'Lucas Lima' }),
       notes: null,
       revision: 1,
-      progressNoteId: null,
+      progressNoteId: null, receiptIssued: false, followingReceiptsIssued: 0,
     }
 
     /** Opened with what is read kept for a minute, as in the app: only what was changed loads again. */

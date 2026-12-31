@@ -5,9 +5,10 @@ import {
   isCharged,
   PAYMENT_MESSAGES,
   PAYMENT_STATUS_LABELS,
+  REMINDER_ANSWER_LABELS,
   saoPauloParts,
 } from '@favo/shared'
-import type { AppointmentSummary } from '@favo/shared'
+import type { AppointmentSummary, ReminderAnswer } from '@favo/shared'
 
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' })
 
@@ -31,6 +32,11 @@ export function dateAndTime(instant: string) {
   return `${formatDateBr(date)}, ${time}`
 }
 
+/** "16/12", in Brasília time. */
+export function shortDay(instant: string) {
+  return formatDateBr(saoPauloParts(instant).date).slice(0, 5)
+}
+
 /** "16/12/2026 às 14:00", in Brasília time: when something was saved. */
 export function dateAtTime(instant: string) {
   const { date, time } = saoPauloParts(instant)
@@ -50,6 +56,12 @@ export function typeLabel(appointment: Pick<AppointmentSummary, 'type'>) {
 export function scheduleLabel(appointment: Pick<AppointmentSummary, 'fee' | 'paymentStatus'>) {
   if (appointment.paymentStatus !== 'cancelled' && !isCharged(appointment.fee)) return null
   return PAYMENT_STATUS_LABELS[appointment.paymentStatus]
+}
+
+/** "Confirmou" or "Não vai", where it stands by itself. */
+export function answerText(answer: ReminderAnswer) {
+  const label = REMINDER_ANSWER_LABELS[answer]
+  return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
 export function feeText(fee: string | null) {

@@ -168,6 +168,7 @@ describe('progress note correction', () => {
           notes: null,
           revision: 1,
           progressNoteId: 'n9',
+          receiptIssued: false, followingReceiptsIssued: 0,
         }
         vi.spyOn(appointmentsApi, 'get').mockResolvedValue(cancelled)
         vi.spyOn(progressNotesApi, 'get').mockResolvedValue({ ...NOTE, appointmentId: APPOINTMENT_ID })

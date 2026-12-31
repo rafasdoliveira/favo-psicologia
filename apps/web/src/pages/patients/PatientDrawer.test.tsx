@@ -273,4 +273,84 @@ describe('PatientDrawer', () => {
     await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/patients/p2/registration'))
     expect(await findToast(PATIENT_MESSAGES.updated)).toBeInTheDocument()
   })
+
+  describe('SPEC-031 · reminders', () => {
+    const LABEL = 'Aceita receber lembretes por e-mail'
+    const openEdit = async (remindersAcceptedAt: string | null) => {
+      vi.spyOn(patientsApi, 'get').mockResolvedValue({ ...child, remindersAcceptedAt })
+      const view = renderAt('/patients/p2/edit', '/patients/:id/edit', <PatientDrawer />)
+      await screen.findByLabelText(LABEL)
+      return view
+    }
+
+    it('AC-2 · a new patient has not accepted, until it is checked', async () => {
+      // Arrange
+      const create = vi.spyOn(patientsApi, 'create').mockResolvedValue({ id: 'p1' })
+      const { user } = renderNew()
+      await fillAdult(user)
+      await user.type(screen.getByLabelText('E-mail'), 'maria@exemplo.com')
+      await user.click(screen.getByRole('checkbox', { name: LABEL, checked: false }))
+
+      // Act
+      await save(user)
+
+      // Assert
+      await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ acceptsReminders: true })))
+    })
+
+    it('AC-3 · without the e-mail of who would receive, says so and saves nothing', async () => {
+      // Arrange
+      const create = vi.spyOn(patientsApi, 'create')
+      const { user } = renderNew()
+      await fillAdult(user)
+      await user.click(screen.getByLabelText(LABEL))
+
+      // Act
+      await save(user)
+
+      // Assert
+      expect(screen.getByLabelText(LABEL)).toHaveAccessibleDescription(PATIENT_MESSAGES.remindersEmail)
+      expect(create).not.toHaveBeenCalled()
+    })
+
+    it('AC-4 · saved without touching it, the choice is not sent', async () => {
+      // Arrange
+      const update = vi.spyOn(patientsApi, 'update').mockResolvedValue(child)
+      const { user } = await openEdit('2026-03-09T12:00:00.000Z')
+
+      // Act
+      await save(user)
+
+      // Assert
+      await waitFor(() => expect(update).toHaveBeenCalled())
+      expect(update.mock.calls[0][1]).not.toHaveProperty('acceptsReminders')
+    })
+
+    it('AC-3 · taking away the e-mail of who had accepted says so and saves nothing', async () => {
+      // Arrange
+      const update = vi.spyOn(patientsApi, 'update')
+      const { user } = await openEdit('2026-03-09T12:00:00.000Z')
+      for (const field of screen.getAllByLabelText('E-mail')) await user.clear(field)
+
+      // Act
+      await save(user)
+
+      // Assert
+      expect(screen.getByLabelText(LABEL)).toHaveAccessibleDescription(PATIENT_MESSAGES.remindersEmail)
+      expect(update).not.toHaveBeenCalled()
+    })
+
+    it('AC-2 · taking it away is sent', async () => {
+      // Arrange
+      const update = vi.spyOn(patientsApi, 'update').mockResolvedValue(child)
+      const { user } = await openEdit('2026-03-09T12:00:00.000Z')
+      await user.click(screen.getByRole('checkbox', { name: LABEL, checked: true }))
+
+      // Act
+      await save(user)
+
+      // Assert
+      await waitFor(() => expect(update).toHaveBeenCalledWith('p2', expect.objectContaining({ acceptsReminders: false })))
+    })
+  })
 })

@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { RequireAuth } from '@/components/auth/RequireAuth'
 import { useAuth } from '@/contexts/AuthContext'
+import { AnswerPage } from '@/pages/AnswerPage'
 import { ConfirmEmailPage } from '@/pages/ConfirmEmailPage'
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage'
 import { Dashboard } from '@/pages/Dashboard'
@@ -10,6 +11,7 @@ import { ResendConfirmationPage } from '@/pages/ResendConfirmationPage'
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { SignInPage } from '@/pages/SignInPage'
 import { SignUpPage } from '@/pages/SignUpPage'
+import { StopRemindersPage } from '@/pages/StopRemindersPage'
 import '@/index.css'
 
 function LoadingScreen() {
@@ -40,6 +42,8 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/answer" element={<AnswerPage />} />
+      <Route path="/stop-reminders" element={<StopRemindersPage />} />
       <Route
         path="*"
         element={

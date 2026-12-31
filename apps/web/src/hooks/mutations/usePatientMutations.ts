@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { PatientInput } from '@favo/shared'
-import { patientKeys } from '@/hooks/queryKeys'
+import { patientKeys, receiptKeys } from '@/hooks/queryKeys'
 import { patientsApi } from '@/lib/api'
 
 function useInvalidatePatients() {
@@ -20,7 +20,8 @@ export function useUpdatePatient(id: string) {
     mutationFn: (input: PatientInput) => patientsApi.update(id, input),
     onSuccess: (patient) => {
       queryClient.setQueryData(patientKeys.detail(id), patient)
-      return Promise.all([patientKeys.lists(), patientKeys.options()].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+      // Who pays and the CPFs of the receipts come from the registration (SPEC-029)
+      return Promise.all([patientKeys.lists(), patientKeys.options(), receiptKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
     },
   })
 }

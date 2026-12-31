@@ -2,8 +2,10 @@ import { APPOINTMENT_MESSAGES, AUTH_MESSAGES, PAYMENT_MESSAGES } from '@favo/sha
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi, patientsApi } from '@/lib/api'
+import { remindersApi, scheduleBlocksApi, scheduleSettingsApi } from '@/lib/schedule-api'
 import { renderAt } from '@/test/render'
 import { findToast } from '@/test/toast'
+import { NO_SETTINGS } from './block-fixtures'
 import { appointment, MARIA_ID, PATIENTS } from './fixtures'
 import { AppointmentFormPage } from './AppointmentFormPage'
 import { ScheduleRoutes } from './ScheduleRoutes'
@@ -57,6 +59,9 @@ describe('AppointmentFormPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-14T15:00:00Z'), shouldAdvanceTime: true })
     vi.spyOn(patientsApi, 'list').mockResolvedValue(PATIENTS)
+    vi.spyOn(scheduleBlocksApi, 'list').mockResolvedValue({ blocks: [] })
+    vi.spyOn(scheduleSettingsApi, 'get').mockResolvedValue(NO_SETTINGS)
+    vi.spyOn(remindersApi, 'declined').mockResolvedValue({ reminders: [] })
   })
 
   afterEach(() => {
@@ -211,6 +216,7 @@ describe('AppointmentFormPage', () => {
 
     // Assert
     const warning = await screen.findByRole('alertdialog')
+    expect(warning).toHaveFocus()
     expect(warning).toHaveTextContent('Este horário coincide com: 16/12/2026 14:00–14:50 · Maria Oliveira.')
     expect(within(warning).getByRole('button', { name: 'Agendar mesmo assim' })).toBeInTheDocument()
     expect(within(warning).getByRole('button', { name: 'Escolher outro horário' })).toBeInTheDocument()

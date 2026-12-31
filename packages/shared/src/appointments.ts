@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { MissedKind } from './care.js'
 import { newFee } from './money.js'
 import type { PaymentStatus } from './payments.js'
+import type { ReminderAnswer } from './reminders.js'
 
 /** Texts of SPEC-005 and SPEC-006, as the psychologist reads them. */
 export const APPOINTMENT_MESSAGES = {
@@ -17,6 +18,8 @@ export const APPOINTMENT_MESSAGES = {
   period: 'Informe um período de até 42 dias.',
   notFound: 'Atendimento não encontrado.',
   overlap: 'Este horário coincide com outro atendimento.',
+  /** "A agenda está bloqueada em 31/12/2026 e 07/01/2027." */
+  blocked: (days: string[]) => `A agenda está bloqueada em ${listOf(days.map(formatDateBr))}.`,
   created: (count: number) => (count === 1 ? 'Atendimento agendado.' : `${count} atendimentos agendados.`),
   seriesPreview: (count: number, first: string, last: string) =>
     `Serão criados ${count} atendimentos, de ${formatDateBr(first)} a ${formatDateBr(last)}.`,
@@ -91,6 +94,12 @@ export function weekDays(date: string) {
   const fromMonday = (utcDate(date).getUTCDay() + 6) % 7
   const monday = addDays(date, -fromMonday)
   return Array.from({ length: 7 }, (_, i) => addDays(monday, i))
+}
+
+/** "a", "a e b" or "a, b e c"; past five, "a, b, c, d, e e mais 2". */
+function listOf(items: string[]) {
+  const shown = items.length > 5 ? [...items.slice(0, 5), `mais ${items.length - 5}`] : items
+  return shown.length < 2 ? shown.join('') : `${shown.slice(0, -1).join(', ')} e ${shown[shown.length - 1]}`
 }
 
 export function formatDateBr(date: string) {
@@ -230,6 +239,8 @@ export const appointmentSchema = z
     fee: newFee,
     repeat: repeatSchema.nullish().transform((value) => value ?? null),
     allowOverlap: z.boolean().default(false),
+    /** Schedules a series without its sessions on blocked days, instead of refusing it (SPEC-030, AC-15). */
+    skipBlocked: z.boolean().optional(),
   })
   .superRefine((input, context) => {
     // Without a real date there is no series to check: the date's own message already answers
@@ -311,9 +322,15 @@ export interface Appointment {
   revision: number
   /** The progress note of the session; null when there is none, or it belongs to someone else (SPEC-011). */
   progressNoteId: string | null
+  /** She said that the receipt of this payment was issued (SPEC-029). */
+  receiptIssued: boolean
+  /** How many of the following scheduled sessions of the series have the receipt issued. */
+  followingReceiptsIssued: number
+  /** What the patient, or the guardian, answered to the reminder of this time (SPEC-031). */
+  reminderAnswer: ReminderAnswer | null
 }
 
-export type AppointmentSummary = Omit<Appointment, 'notes' | 'revision' | 'progressNoteId'>
+export type AppointmentSummary = Omit<Appointment, 'notes' | 'revision' | 'progressNoteId' | 'receiptIssued' | 'followingReceiptsIssued'>
 
 export interface AppointmentList {
   appointments: AppointmentSummary[]
@@ -333,6 +350,12 @@ export interface AppointmentChanged {
 export interface AppointmentConflict {
   start: string
   appointment: { id: string; start: string; end: string; patientName: string }
+}
+
+/** The 409 of a time inside a block: the days in Brasília, without repeating one (SPEC-030, AC-14). */
+export interface AppointmentBlocked {
+  message: string
+  blocked: string[]
 }
 
 export interface AppointmentOverlap {

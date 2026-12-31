@@ -13,7 +13,7 @@ import { useWideScreen } from '@/hooks/useMediaQuery'
 import { AccountPage } from '@/pages/account/AccountPage'
 import { AdminRoutes } from '@/pages/admin/AdminRoutes'
 import { behindDrawerAt, DrawerRoutes } from '@/pages/drawers'
-import { FinancesPage } from '@/pages/finances/FinancesPage'
+import { FinancesRoutes } from '@/pages/finances/FinancesRoutes'
 import { HomePage } from '@/pages/home/HomePage'
 import { MorePage } from '@/pages/MorePage'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
@@ -96,7 +96,7 @@ function Page({ current, onSignOut }: Readonly<{ current: string; onSignOut: () 
     <>
       {current === HOME.path && <HomePage />}
       {current === '/schedule' && <ScheduleRoutes />}
-      {current === '/finances' && <FinancesPage />}
+      {current === '/finances' && <FinancesRoutes />}
       {current === '/patients' && <PatientRoutes />}
       {current === SUPPORT.path && <SupportRoutes />}
       {current === ACCOUNT.path && <AccountPage />}

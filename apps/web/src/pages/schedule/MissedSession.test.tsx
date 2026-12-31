@@ -8,7 +8,7 @@ import { findToast } from '@/test/toast'
 import { appointment, MARIA_ID } from './fixtures'
 import { click, openAppointment } from './test-support'
 
-const DONE: Appointment = { ...appointment('2026-12-14T12:00:00.000Z', { id: 'a1', fee: '180.00' }), notes: null, revision: 1, progressNoteId: null }
+const DONE: Appointment = { ...appointment('2026-12-14T12:00:00.000Z', { id: 'a1', fee: '180.00' }), notes: null, revision: 1, progressNoteId: null, receiptIssued: false, followingReceiptsIssued: 0 }
 const MISSED: Appointment = { ...DONE, missed: 'unnotified', revision: 2 }
 const item = (label: string) => screen.getByText(label).nextElementSibling
 const optionsOf = (dialog: HTMLElement) =>

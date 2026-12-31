@@ -10,7 +10,7 @@ Rules for this file:
 
 ## Frontend brought from the prototype
 
-- `apps/web` came from the prototype; every screen now uses the new API (SPEC-001 to SPEC-022 and SPEC-025 to SPEC-027), inside the dashboard, which sends a psychologist from `/` to `/home` and a platform admin to `/admin/accounts`. A path under one of the addresses of the menu (e.g. `/patients`) that matches none of their routes shows an empty panel.
+- `apps/web` came from the prototype; every screen now uses the new API (SPEC-001 to SPEC-022, SPEC-025 to SPEC-027 and SPEC-029 to SPEC-031), inside the dashboard, which sends a psychologist from `/` to `/home` and a platform admin to `/admin/accounts`. A path under one of the addresses of the menu (e.g. `/patients`) that matches none of their routes shows an empty panel.
 - The prototype's "Novo registro" and "Atendimentos" tabs, which mixed schedule and payment, were replaced by `/schedule` (SPEC-005); each appointment has its fee and payment (SPEC-007), and the totals and the filter by payment are in `/finances` and in the page of the patient (SPEC-008).
 - The anamnesis is filled in from the patient's page (SPEC-009), in the child and adolescent model or in the adult one, chosen when it starts (SPEC-019), and, once finished, corrected with its versions kept, and printed (SPEC-010). The browser's back button leaves it without asking, losing the section being typed or, in a correction, everything typed (SPEC-009, risks); so does a session ended in another tab (#56). A psychologist still has to validate the adult model, before production (#177); from then on the questions of a model do not change. The wrong model, once saved, is corrected only in the database.
 - The progress notes are written and read from the patient's page and from a session that started (SPEC-011), and corrected with their versions kept (SPEC-012). One written for the wrong patient cannot be moved or taken out: to be decided with the retention policy, before production (SPEC-012, risks). The back button and a session ended in another tab lose the text being typed, as in the anamnesis.
@@ -18,6 +18,8 @@ Rules for this file:
 - The texts of the documents have to be validated by a psychologist against Resolution CFP 6/2019 before production, with the adult anamnesis (#177). There are no files: the signed protocol, attachments and a digital signature wait for the storage, decided with the deploy (SPEC-026, out of scope).
 - A patient becomes inactive only by closing the care, and active by resuming it (SPEC-025); `PATCH /api/patients/:id/status` still exists in the API, without a screen.
 - The support tickets are opened, followed and replied to in `/support` (SPEC-013), and answered and closed by the platform admin in `/admin/tickets` (SPEC-015). Nobody is warned by e-mail of a new ticket or of an answer: the admin has to look at the list. What is done with a ticket that carries patient data goes with the retention policy (SPEC-013, risks).
+- The receipts of `/finances` only prepare a file for Carnê-Leão (SPEC-029): it was built from the published layout and never tried in the real system, which needs the gov.br account of a psychologist. Try one line with "Analisar Arquivo" before announcing it.
+- The tab "Recibos", "Bloquear horário" and "Horários e lembretes" are in the present layout of `/finances` and `/schedule`; the one of the prototype comes with the re-layout of each area.
 - The new look (SPEC-020) changed colors, font, controls, menus and the pages before signing in; the inside of each area keeps its layout until its own story, as listed in "Planned" of `docs/agents/design.md`.
 - Lint: 2 oxlint warnings came with the code (an accessibility one in `components/ui`, a constant expression in a test); tracked in #4. The build warns that the bundle is over 500 kB (no code splitting yet).
 
@@ -33,6 +35,7 @@ Rules for this file:
 - `Referrer-Policy: no-referrer` comes from the `<meta>` of `index.html` and the Vite dev and preview servers; in production Caddy sends it (ADR-029, proposed; SPEC-003, AC-10).
 - The API needs `JWT_SECRET` (see `.env.example`) and refuses to start when it is missing or blank; the e2e tests set a fake one in `apps/api/test/support/env.ts`.
 - The attempt limits (`RateLimiter`) count in the memory of the API: with more than one instance they move to PostgreSQL (#103; ADR-029, proposed, starts with one).
+- The reminders (SPEC-031) go out from the API itself, every 5 minutes, claimed in the database, so more than one instance is safe; while the API is down nothing is sent. They only go out with `REMINDERS_ENABLED=true`, off by default. They greet the patient by the first name, an exception to ADR-025 that waits for ADR-030 (proposed): keep that variable off in production until it is accepted and the privacy policy names them (#100).
 - The sign-up with a registered CRP points to a support ticket, which needs a signed-in user: a public support channel is pending before production (SPEC-001, risks).
 - `/terms` and `/privacy` show a provisional text; the owner provides the final one, which also has to name Resend as an operator (LGPD), before production.
 

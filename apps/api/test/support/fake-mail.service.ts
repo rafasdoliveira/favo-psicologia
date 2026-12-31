@@ -1,11 +1,11 @@
-import { MailMessage, MailService } from '../../src/mail/mail.service'
+import { MailMessage, MailRefused, MailService } from '../../src/mail/mail.service'
 
 export class FakeMailService extends MailService {
   readonly sent: MailMessage[] = []
   failing = false
 
   send(message: MailMessage) {
-    if (this.failing) return Promise.reject(new Error('Mail provider unavailable'))
+    if (this.failing) return Promise.reject(new MailRefused('The provider of the tests', 503))
     this.sent.push(message)
     return Promise.resolve()
   }

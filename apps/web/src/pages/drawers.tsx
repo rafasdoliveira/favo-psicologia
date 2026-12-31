@@ -6,6 +6,7 @@ import { DeliveryDrawer } from '@/pages/documents/DeliveryDrawer'
 import { documentPath, documentsPath } from '@/pages/documents/document-paths'
 import { RecordCopyDrawer } from '@/pages/documents/RecordCopyDrawer'
 import { PatientDrawer } from '@/pages/patients/PatientDrawer'
+import { BlockDrawer } from '@/pages/schedule/BlockDrawer'
 
 interface DrawerRoute {
   path: string
@@ -18,6 +19,7 @@ interface DrawerRoute {
 const DRAWERS: DrawerRoute[] = [
   { path: '/patients/new', behind: () => '/patients', element: <PatientDrawer /> },
   { path: '/patients/:id/edit', behind: ({ id }) => `/patients/${id}/registration`, element: <PatientDrawer /> },
+  { path: '/schedule/block', behind: () => '/schedule', element: <BlockDrawer /> },
   ...(['contract', 'goals', 'referral', 'closing'] as const).map((form) => ({
     path: `/patients/:id/care/${form}`,
     behind: ({ id = '' }) => carePath(id),

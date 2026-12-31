@@ -4,7 +4,7 @@ import { FormAlert } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/index'
 
 /** In place of what did not load: a total of zero would read as nothing to receive (SPEC-008, AC-21). */
-export function LoadFailure({ onRetry }: Readonly<{ onRetry: () => void }>) {
+export function LoadFailure({ onRetry, message = AUTH_MESSAGES.unexpected }: Readonly<{ onRetry: () => void; message?: string }>) {
   const retry = (event: MouseEvent<HTMLElement>) => {
     // The button leaves the screen: the focus goes to the title of what loads again, unless the page has another place for it
     const part = event.currentTarget.closest<HTMLElement>('section, [role="dialog"], main')
@@ -17,7 +17,7 @@ export function LoadFailure({ onRetry }: Readonly<{ onRetry: () => void }>) {
   }
   return (
     <div className="space-y-2">
-      <FormAlert>{AUTH_MESSAGES.unexpected}</FormAlert>
+      <FormAlert>{message}</FormAlert>
       <Button type="button" variant="outline" onClick={retry}>
         Tentar novamente
       </Button>

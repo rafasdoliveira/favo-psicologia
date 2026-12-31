@@ -5,7 +5,7 @@ import { Select } from '@/components/ui/select'
 import { useCloseCare } from '@/hooks/mutations/useCareMutations'
 import { ChoiceField } from '@/pages/schedule/form-parts'
 import type { CareFormProps } from './CareDrawer'
-import { CheckField } from './CheckField'
+import { CheckField } from '@/components/ui/check-field'
 import { FormShell, optionsOf, useSaveForm } from './form-shell'
 
 /** Closes the care; the patient leaves the active ones and the record is kept (SPEC-025, AC-17, AC-18). */
