@@ -12,7 +12,7 @@ import { blockTimeText } from './block-format'
 export function BlockInDay({ block, onRemoved }: Readonly<{ block: ScheduleBlock; onRemoved: () => void }>) {
   return (
     <Dialog>
-      <DialogTrigger className="block w-full rounded border border-dashed border-field bg-subtle px-2 py-1 text-left text-xs text-body hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <DialogTrigger className="flex h-full w-full flex-wrap content-start gap-x-1 overflow-hidden rounded-md border border-dashed border-field bg-subtle px-2 py-1 text-left text-xs leading-4 text-body hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         <span className="font-semibold">{BLOCK_REASON_LABELS[block.reason]}</span> <span>{blockTimeText(block)}</span>
       </DialogTrigger>
       <DialogContent>
@@ -48,10 +48,10 @@ function BlockDetails({ block, onRemoved }: Readonly<{ block: ScheduleBlock; onR
       </DialogHeader>
       {remove.isError && <FormAlert>{failureOf(remove.error).message}</FormAlert>}
       <DialogFooter>
-        <DialogClose className={buttonStyles({ variant: 'outline' })}>Voltar</DialogClose>
         <Button disabled={remove.isPending} onClick={unblock}>
           {remove.isPending ? 'Desbloqueando...' : 'Desbloquear'}
         </Button>
+        <DialogClose className={buttonStyles({ variant: 'outline' })}>Voltar</DialogClose>
       </DialogFooter>
     </>
   )

@@ -103,9 +103,18 @@ describe('AccountPage', () => {
 
     // Assert
     expect(region('Seus dados').getAllByRole('textbox')).toHaveLength(2)
-    const link = region('Seus dados').getByRole('link', { name: 'suporte' })
+    const link = region('Seus dados').getByRole('link', { name: 'Suporte' })
     expect(link).toHaveAttribute('href', '/support')
-    expect(link.closest('p')).toHaveTextContent('Para corrigir o CRP ou o e-mail, abra um chamado no suporte.')
+    expect(link.closest('p')).toHaveTextContent('Para corrigir o CRP ou o e-mail, abra um chamado no Suporte.')
+  })
+
+  it('SPEC-023, AC-27 · each section says what it is about', async () => {
+    // Act
+    await openAccount()
+
+    // Assert
+    expect(region('Dados fiscais').getByText('Usados só para gerar os recibos do Receita Saúde.')).toBeInTheDocument()
+    expect(region('Senha').getByText('Ao trocar a senha, você continua neste navegador e sai dos outros.')).toBeInTheDocument()
   })
 
   it('AC-3 · shows when and which version of the terms were accepted', async () => {
@@ -365,7 +374,7 @@ describe('AccountPage', () => {
     fill('Nome completo', 'Ana Souza Lima')
 
     // Act
-    await user.click(screen.getByRole('link', { name: 'Suporte' }))
+    await user.click(within(screen.getByRole('navigation')).getByRole('link', { name: 'Suporte' }))
 
     // Assert
     expect(await screen.findByRole('alertdialog')).toHaveTextContent(ACCOUNT_MESSAGES.leave)

@@ -53,12 +53,12 @@ describe('FinancesPage', () => {
     vi.restoreAllMocks()
   })
 
-  it('AC-1 · shows the totals of the month and the number of appointments', async () => {
+  it('AC-1 · shows the totals of the month, each with its appointments', async () => {
     // Act
     renderFinances('/finances?month=2026-12')
 
     // Assert
-    expect(await screen.findByText('4 atendimentos')).toBeInTheDocument()
+    expect(await screen.findByText('2 atendimentos')).toBeInTheDocument()
     expect(total('Recebido')).toHaveTextContent('R$ 330,50')
     expect(total('Pendente')).toHaveTextContent('R$ 200,00')
     expect(total('A realizar')).toHaveTextContent('R$ 200,00')
@@ -70,12 +70,12 @@ describe('FinancesPage', () => {
     renderFinances(entry)
 
     // Assert
-    expect(await screen.findByRole('heading', { name: 'dezembro de 2026' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Dezembro' })).toBeInTheDocument()
   })
 
   it.each([
-    ['Mês anterior', '2026-11', 'novembro de 2026'],
-    ['Próximo mês', '2027-01', 'janeiro de 2027'],
+    ['Mês anterior', '2026-11', 'Novembro'],
+    ['Próximo mês', '2027-01', 'Janeiro de 2027'],
   ])('AC-2 · "%s" changes the month and the URL', async (button, month, name) => {
     // Arrange
     const { user } = renderFinances()
@@ -98,8 +98,8 @@ describe('FinancesPage', () => {
     renderFinances()
 
     // Assert
-    expect(await screen.findByRole('link', { name: /31\/12\/2026 22:00–22:50/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'dezembro de 2026' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /31\/12\/2026 às 22:00/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Dezembro' })).toBeInTheDocument()
   })
 
   it.each([
@@ -121,7 +121,7 @@ describe('FinancesPage', () => {
     renderFinances()
 
     // Assert
-    expect(await screen.findByText('4 atendimentos')).toBeInTheDocument()
+    expect(await screen.findByText('2 atendimentos')).toBeInTheDocument()
     expect(screen.queryByText(/sem valor informado/)).not.toBeInTheDocument()
   })
 
@@ -139,8 +139,8 @@ describe('FinancesPage', () => {
 
     // Assert
     const [withoutFee, withoutCharge] = await cards()
-    expect(withoutFee).toHaveTextContent(/Valor não informado—$/)
-    expect(withoutCharge).toHaveTextContent(/Sem cobrança—$/)
+    expect(withoutFee).toHaveTextContent(/—Valor não informado$/)
+    expect(withoutCharge).toHaveTextContent(/—Sem cobrança$/)
   })
 
   it('AC-8 · lists each appointment with date, time, patient, amount and situation, leading to its page', async () => {
@@ -161,8 +161,8 @@ describe('FinancesPage', () => {
     // Assert
     const table = within(await screen.findByRole('table', { name: 'Atendimentos do período' }))
     const rows = table.getAllByRole('row').slice(1).map((row) => row.textContent)
-    expect(rows[0]).toBe('10/12/2026 14:00–14:50Maria OliveiraR$ 1.234,50Pago')
-    expect(rows.map((text) => /(Pago|Pendente|A realizar|Cancelado)$/.exec(text!)?.[0])).toEqual(['Pago', 'Pendente', 'A realizar', 'Cancelado'])
+    expect(rows[0]).toBe('10/12/2026 14:00Maria OliveiraPagoR$ 1.234,50')
+    expect(rows.map((text) => /Pago|Pendente|A realizar|Cancelado/.exec(text!)?.[0])).toEqual(['Pago', 'Pendente', 'A realizar', 'Cancelado'])
     expect(screen.getAllByRole('link')[0]).toHaveAttribute('href', '/schedule/a1')
   })
 
@@ -174,13 +174,13 @@ describe('FinancesPage', () => {
     renderFinances()
 
     // Assert
-    expect((await screen.findAllByRole('columnheader')).map((title) => title.textContent)).toEqual(['Data e horário', 'Paciente', 'Valor', 'Situação'])
+    expect((await screen.findAllByRole('columnheader')).map((title) => title.textContent)).toEqual(['Data e horário', 'Paciente', 'Situação', 'Valor'])
   })
 
   it('AC-9 · a situation filters the list and leaves the totals as they are', async () => {
     // Arrange
     const { user } = renderFinances()
-    await screen.findByText('4 atendimentos')
+    await screen.findByText('2 atendimentos')
 
     // Act
     await choose(user, 'Situação', 'Pendente')
@@ -250,7 +250,7 @@ describe('FinancesPage', () => {
     const { user } = renderFinances()
     await user.click(screen.getByRole('button', { name: 'Período personalizado' }))
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '01/12/2026' } })
-    fireEvent.change(screen.getByLabelText('até'), { target: { value: '15/12/2026' } })
+    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '15/12/2026' } })
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Aplicar' }))
@@ -258,7 +258,7 @@ describe('FinancesPage', () => {
     // Assert
     expect(screen.getByTestId('path')).toHaveTextContent('/finances?from=2026-12-01&to=2026-12-15')
     expect(screen.getByRole('heading', { name: '01/12/2026 a 15/12/2026' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Aplicar' })).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Período personalizado' })).toHaveFocus())
     const period = expect.objectContaining({ from: '2026-12-01', to: '2026-12-15' })
     await waitFor(() => expect(billingApi.summary).toHaveBeenLastCalledWith(period))
     expect(billingApi.list).toHaveBeenLastCalledWith(period)
@@ -269,27 +269,28 @@ describe('FinancesPage', () => {
     const { user } = renderFinances()
     await user.click(screen.getByRole('button', { name: 'Período personalizado' }))
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '15/12/2026' } })
-    fireEvent.change(screen.getByLabelText('até'), { target: { value: '01/12/2026' } })
+    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '01/12/2026' } })
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Aplicar' }))
 
     // Assert
-    expect(screen.getByRole('alert')).toHaveTextContent(BILLING_MESSAGES.period)
+    expect(screen.getByLabelText('Até')).toHaveAccessibleDescription(BILLING_MESSAGES.period)
     expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances$/)
   })
 
   it.each(['15/1', '31/02/2026'])('AC-18 · %s is refused as a date that is not valid, not as a long period', async (typed) => {
     // Arrange
     const { user } = renderFinances('/finances?from=2026-12-01&to=2026-12-15')
-    await user.clear(screen.getByLabelText('até'))
-    await user.type(screen.getByLabelText('até'), typed)
+    await user.click(screen.getByRole('button', { name: 'Período personalizado' }))
+    await user.clear(screen.getByLabelText('Até'))
+    await user.type(screen.getByLabelText('Até'), typed)
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Aplicar' }))
 
     // Assert
-    expect(screen.getByRole('alert')).toHaveTextContent('Informe uma data válida.')
+    expect(screen.getByLabelText('Até')).toHaveAccessibleDescription('Informe uma data válida.')
     expect(screen.getByTestId('path')).toHaveTextContent('/finances?from=2026-12-01&to=2026-12-15')
   })
 
@@ -335,7 +336,7 @@ describe('FinancesPage', () => {
 
     // Assert
     expect(await screen.findByText(BILLING_MESSAGES.empty)).toBeInTheDocument()
-    expect(screen.getByText('0 atendimentos')).toBeInTheDocument()
+    expect(screen.getAllByText('0 atendimentos')).toHaveLength(3)
     expect(screen.getAllByText('R$ 0,00')).toHaveLength(3)
   })
 
@@ -362,14 +363,14 @@ describe('FinancesPage', () => {
     queryClient.setDefaultOptions({ queries: { staleTime: 60_000, retry: false } })
     await user.click(await screen.findByRole('link', { name: /10\/12\/2026/ }))
     await user.click(await screen.findByRole('button', { name: 'Marcar como pago' }))
-    await user.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar pagamento' }))
     await screen.findByRole('button', { name: 'Desfazer pagamento' })
 
     // Act
     await user.click(screen.getByRole('button', { name: 'Voltar do navegador' }))
 
     // Assert
-    expect((await cards())[0]).toHaveTextContent(/Pago$/)
+    expect((await cards())[0]).toHaveTextContent(/Pago/)
     expect(total('Recebido')).toHaveTextContent('R$ 530,50')
   })
 
@@ -441,13 +442,13 @@ describe('FinancesPage', () => {
     renderFinances()
 
     // Assert
-    expect(await screen.findByRole('link', { name: '10/12/2026 14:00–14:50, Maria Oliveira' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Maria Oliveira, 10/12/2026 às 14:00' })).toBeInTheDocument()
   })
 
   it('#64 · totals already read stay on the screen when reading them again fails', async () => {
     // Arrange
     const { queryClient } = renderFinances()
-    await screen.findByText('4 atendimentos')
+    await screen.findByText('2 atendimentos')
     vi.mocked(billingApi.summary).mockRejectedValue(FAILURES[0][1])
     vi.mocked(billingApi.list).mockRejectedValue(FAILURES[0][1])
 
@@ -469,7 +470,75 @@ describe('FinancesPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Tentar novamente' }))
 
     // Assert
-    expect(await screen.findByText('4 atendimentos')).toBeInTheDocument()
+    expect(await screen.findByText('2 atendimentos')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  // SPEC-023 · The new finances
+  it.each([
+    ['on the computer, always with the year', true, '2026-12', 'Dezembro de 2026'],
+    ['on the phone, without the current year', false, '2026-12', 'Dezembro'],
+    ['on the phone, with another year', false, '2027-01', 'Janeiro de 2027'],
+  ])('SPEC-023, AC-22 · the title is the month, %s', (_, wide, month, title) => {
+    // Arrange
+    if (wide) wideScreen()
+
+    // Act
+    renderFinances(`/finances?month=${month}`)
+
+    // Assert
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(new RegExp(`^${title}$`))
+  })
+
+  it('SPEC-023, AC-23 · the dialog starts from the period shown, and "Voltar" changes nothing', async () => {
+    // Arrange
+    const { user } = renderFinances('/finances?month=2026-12')
+    await user.click(screen.getByRole('button', { name: 'Período personalizado' }))
+    const shown = [screen.getByLabelText('De'), screen.getByLabelText('Até')].map((field) => (field as HTMLInputElement).value)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Voltar' }))
+
+    // Assert
+    expect(shown).toEqual(['01/12/2026', '31/12/2026'])
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances\?month=2026-12$/)
+  })
+
+  it('SPEC-023, AC-23 · from a period, the arrow goes to the month after its first day', async () => {
+    // Arrange
+    const { user } = renderFinances('/finances?from=2026-11-20&to=2026-12-15')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Próximo mês' }))
+
+    // Assert
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances\?month=2026-12$/)
+  })
+
+  it('SPEC-023, AC-24 · each total says how many appointments it adds up', async () => {
+    // Act
+    renderFinances()
+
+    // Assert
+    await screen.findByText('2 atendimentos')
+    expect(['Recebido', 'Pendente', 'A realizar'].map((label) => screen.getByText(label, { selector: 'dt' }).parentElement?.textContent)).toEqual([
+      'RecebidoR$ 330,502 atendimentos',
+      'PendenteR$ 200,001 atendimento',
+      'A realizarR$ 200,001 atendimento',
+    ])
+  })
+
+  it('SPEC-023, AC-25 · asks for the most recent first and says how many there are', async () => {
+    // Arrange
+    vi.spyOn(billingApi, 'list').mockResolvedValue(billingList([billed('2026-12-31T13:00:00.000Z')], { total: 35 }))
+
+    // Act
+    renderFinances()
+
+    // Assert
+    expect(await screen.findByRole('heading', { name: '35 atendimentos no período' })).toBeInTheDocument()
+    expect(billingApi.list).toHaveBeenCalledWith(expect.objectContaining({ order: 'newest' }))
+    expect((await cards())[0]).toHaveTextContent('Maria Oliveira31/12 às 10:00PendenteR$ 200,00')
   })
 })

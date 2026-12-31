@@ -1,4 +1,4 @@
-import { AUTH_MESSAGES } from '@favo/shared'
+import { APPOINTMENT_MESSAGES, AUTH_MESSAGES } from '@favo/shared'
 import type { Appointment } from '@favo/shared'
 import { screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
@@ -14,7 +14,7 @@ import { PatientDrawer } from './patients/PatientDrawer'
 import { PatientRoutes } from './patients/PatientRoutes'
 import { PatientsPage } from './patients/PatientsPage'
 import { NOT_STARTED, progressNoteList } from './records/fixtures'
-import { AppointmentFormPage } from './schedule/AppointmentFormPage'
+import { NewAppointmentDrawer } from './schedule/NewAppointmentDrawer'
 import { AppointmentPage } from './schedule/AppointmentPage'
 import { NO_SETTINGS } from './schedule/block-fixtures'
 import { appointment } from './schedule/fixtures'
@@ -72,9 +72,9 @@ describe('screens that did not load', () => {
     ['the patients', '/patients', '/patients', PatientsPage, patients, () => screen.findByRole('link', { name: /Maria Oliveira/ })],
     ['the record', '/patients/p2', '*', PatientRoutes, patient, () => screen.findByRole('heading', { name: 'Lucas Lima' })],
     ['the edit of a patient', '/patients/p2/edit', '/patients/:id/edit', PatientDrawer, patient, () => screen.findByDisplayValue('Lucas Lima')],
-    ['the schedule', '/schedule', '/schedule', SchedulePage, schedule, () => screen.findByRole('link', { name: 'Agendar atendimento' })],
+    ['the schedule', '/schedule', '/schedule', SchedulePage, schedule, () => screen.findByText(APPOINTMENT_MESSAGES.emptyDay)],
     ['an appointment', '/schedule/a1', '/schedule/:id', AppointmentPage, session, () => screen.findByRole('heading', { name: SESSION.patientName })],
-    ['the patients of a new appointment', '/schedule/new', '/schedule/new', AppointmentFormPage, patients, offersMaria],
+    ['the patients of a new appointment', '/schedule/new', '/schedule/new', NewAppointmentDrawer, patients, offersMaria],
   ])('%s can be tried again', async (_, path, route, Page, read, findLoaded) => {
     // Arrange
     read.fail()

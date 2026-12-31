@@ -1,9 +1,13 @@
-import { useState } from 'react'
-import { addMonths, billingSummaryQuerySchema, formatPeriod, monthPeriod, todayInSaoPaulo, validate } from '@favo/shared'
-import { DateRangePicker } from '@/components/ui/date-picker'
-import { Button } from '@/components/ui/index'
-
-const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { addMonths, AUTH_MESSAGES, billingSummaryQuerySchema, formatPeriod, monthPeriod, todayInSaoPaulo, validate } from '@favo/shared'
+import { FormAlert } from '@/components/auth/AuthLayout'
+import { DatePicker } from '@/components/ui/date-picker'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Button, buttonStyles } from '@/components/ui/index'
+import { cn } from '@/lib/utils'
+import { ChoiceField, type Fields } from '@/pages/schedule/form-parts'
+import { monthTitle } from '@/pages/schedule/grid'
 
 export interface Period {
   from: string
@@ -23,85 +27,90 @@ export function readPeriod(params: URLSearchParams) {
   return { ...monthPeriod(month), month, custom: false }
 }
 
-/** The filters of the address that change with a period. */
-export type PeriodChange = { month: string | null; from: string | null; to: string | null }
+/** "Dezembro de 2026", "Dezembro" where there is less room, or "01/12/2026 a 15/12/2026" (SPEC-023, AC-22 and AC-23). */
+export function periodTitle({ from, to, custom }: ReturnType<typeof readPeriod>, wide: boolean) {
+  return custom ? formatPeriod({ from, to }) : monthTitle(from, wide ? null : todayInSaoPaulo())
+}
 
-interface PeriodPickerProps {
+/** The filters of the address that change with a period. */
+type PeriodChange = { month: string | null; from: string | null; to: string | null }
+
+interface PeriodProps {
   period: ReturnType<typeof readPeriod>
   onChange: (change: PeriodChange) => void
 }
 
-/** The month, one at a time, or any period; the same for the appointments and the receipts. */
-export function PeriodPicker({ period: { from, to, month, custom }, onChange }: Readonly<PeriodPickerProps>) {
+export function MonthArrows({ period: { month }, onChange }: Readonly<PeriodProps>) {
   const goToMonth = (step: number) => onChange({ month: addMonths(`${month}-01`, step).slice(0, 7), from: null, to: null })
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" onClick={() => goToMonth(-1)}>
-          Mês anterior
-        </Button>
-        <h2 aria-live="polite" className="order-first w-full text-sm font-medium text-body sm:order-none sm:w-auto sm:min-w-[10rem] sm:text-center">
-          {custom ? formatPeriod({ from, to }) : monthName.format(new Date(`${from}T00:00:00Z`))}
-        </h2>
-        <Button variant="outline" onClick={() => goToMonth(1)}>
-          Próximo mês
-        </Button>
-      </div>
-
-      <CustomPeriod current={{ from, to }} startOpen={custom} onApply={(period) => onChange({ month: null, ...period })} />
+      <Button variant="soft" size="icon" aria-label="Mês anterior" onClick={() => goToMonth(-1)}>
+        <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+      </Button>
+      <Button variant="soft" size="icon" aria-label="Próximo mês" onClick={() => goToMonth(1)}>
+        <ChevronRight className="h-5 w-5" aria-hidden="true" />
+      </Button>
     </>
   )
 }
 
-interface CustomPeriodProps {
-  current: Period
-  startOpen: boolean
-  onApply: (period: Period) => void
+/** "Período personalizado": any two dates, in a dialog that starts from the period shown (SPEC-023, AC-23). */
+export function CustomPeriod({ period, onChange, of, className }: Readonly<PeriodProps & { of: 'atendimentos' | 'pagamentos'; className?: string }>) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger className={cn(buttonStyles({ variant: 'outline' }), className)}>Período personalizado</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Período personalizado</DialogTitle>
+          <DialogDescription>Mostra os {of} entre as duas datas.</DialogDescription>
+        </DialogHeader>
+        <PeriodForm
+          shown={{ from: period.from, to: period.to }}
+          onApply={(chosen) => {
+            setOpen(false)
+            onChange({ month: null, ...chosen })
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  )
 }
 
-function CustomPeriod({ current, startOpen, onApply }: Readonly<CustomPeriodProps>) {
-  const [open, setOpen] = useState(startOpen)
-  const [period, setPeriod] = useState(current)
-  const [error, setError] = useState('')
-  // The period changed by another way: the fields follow it. A key would do, but takes the focus away from "Aplicar"
-  const [shown, setShown] = useState(current)
-  if (shown.from !== current.from || shown.to !== current.to) {
-    setShown(current)
-    setPeriod(current)
-    setError('')
-  }
+function PeriodForm({ shown, onApply }: Readonly<{ shown: Period; onApply: (period: Period) => void }>) {
+  const [period, setPeriod] = useState(shown)
+  const [fields, setFields] = useState<Fields>({})
+  const [refusals, setRefusals] = useState(0)
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (refusals > 0) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [refusals])
 
-  const apply = () => {
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault()
     const result = validate(billingSummaryQuerySchema, period)
-    setError(result.success ? '' : (Object.values(result.fields)[0] ?? ''))
-    if (result.success) onApply(period)
+    if (result.success) return onApply(period)
+    setFields(result.fields)
+    setRefusals((count) => count + 1)
   }
 
+  const field = (side: keyof Period, label: string) => (
+    <ChoiceField label={label} error={fields[side]}>
+      {(props) => <DatePicker {...props} label={label} value={period[side]} onChange={(date) => setPeriod((current) => ({ ...current, [side]: date }))} />}
+    </ChoiceField>
+  )
   return (
-    <div className="space-y-2">
-      <Button variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Período personalizado
-      </Button>
-      {open && (
-        <form
-          noValidate
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            apply()
-          }}
-        >
-          <div className="w-full sm:w-80">
-            <DateRangePicker name="Período" labels={{ from: 'De', to: 'até' }} value={period} onChange={setPeriod} errorId={error ? 'finances-period-error' : undefined} />
-          </div>
-          <Button type="submit">Aplicar</Button>
-          {error && (
-            <p id="finances-period-error" role="alert" className="w-full text-xs text-danger">
-              {error}
-            </p>
-          )}
-        </form>
-      )}
-    </div>
+    <form ref={form} onSubmit={handleSubmit} noValidate className="space-y-4">
+      <div className="grid items-start gap-3 min-[430px]:grid-cols-2">
+        {field('from', 'De')}
+        {field('to', 'Até')}
+      </div>
+      {/* The key makes each refusal a new text to read */}
+      {refusals > 0 && <FormAlert key={refusals}>{AUTH_MESSAGES.invalidData}</FormAlert>}
+      <DialogFooter>
+        <Button type="submit">Aplicar</Button>
+        <DialogClose className={buttonStyles({ variant: 'outline' })}>Voltar</DialogClose>
+      </DialogFooter>
+    </form>
   )
 }

@@ -1,26 +1,27 @@
 import { APPOINTMENT_MESSAGES, AUTH_MESSAGES, PAYMENT_MESSAGES } from '@favo/shared'
 import { screen, waitFor, within } from '@testing-library/react'
+import type { InitialEntry } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, appointmentsApi, patientsApi } from '@/lib/api'
 import { remindersApi, scheduleBlocksApi, scheduleSettingsApi } from '@/lib/schedule-api'
 import { renderAt } from '@/test/render'
 import { findToast } from '@/test/toast'
+import { WithDrawers } from '@/test/WithDrawers'
 import { NO_SETTINGS } from './block-fixtures'
-import { appointment, MARIA_ID, PATIENTS } from './fixtures'
-import { AppointmentFormPage } from './AppointmentFormPage'
+import { appointment, MARIA_ID, PATIENTS, PEDRO_ID } from './fixtures'
 import { ScheduleRoutes } from './ScheduleRoutes'
 import { choose } from '@/test/choose'
 
 /** The form with the schedule it leads to, to see what the schedule shows after saving. */
-function renderWithSchedule() {
-  return renderAt('/schedule/new', '*', <ScheduleRoutes />)
+function renderWithSchedule(entry: InitialEntry = '/schedule/new') {
+  return renderAt(entry, '*', <WithDrawers><ScheduleRoutes /></WithDrawers>)
 }
 
 const series = (count: number) =>
   Array.from({ length: count }, (_, i) => appointment(new Date(Date.UTC(2026, 11, 16 + 7 * i, 17)).toISOString()))
 
-function renderForm(entry = '/schedule/new') {
-  return renderAt(entry, '/schedule/new', <AppointmentFormPage />)
+function renderForm(entry: InitialEntry = '/schedule/new') {
+  return renderAt(entry, '*', <WithDrawers>{null}</WithDrawers>)
 }
 
 type User = ReturnType<typeof renderForm>['user']
@@ -55,7 +56,7 @@ function overlap(conflicts: { start: string; other: string }[]) {
   })
 }
 
-describe('AppointmentFormPage', () => {
+describe('NewAppointmentDrawer', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-14T15:00:00Z'), shouldAdvanceTime: true })
     vi.spyOn(patientsApi, 'list').mockResolvedValue(PATIENTS)
@@ -69,7 +70,7 @@ describe('AppointmentFormPage', () => {
     vi.restoreAllMocks()
   })
 
-  it('AC-1 · schedules with 50 minutes and "Atendimento", then opens the day in the schedule', async () => {
+  it('AC-1 · schedules with 50 minutes and "Atendimento", then opens the schedule at its date', async () => {
     // Arrange
     const create = vi.spyOn(appointmentsApi, 'create').mockResolvedValue({ appointments: [appointment('2026-12-16T17:00:00.000Z')] })
     const { user } = renderForm()
@@ -90,7 +91,7 @@ describe('AppointmentFormPage', () => {
       repeat: null,
       allowOverlap: false,
     })
-    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/schedule?view=day&date=2026-12-16'))
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/schedule?date=2026-12-16'))
   })
 
   it('AC-2 · shows how many appointments the series creates before saving', async () => {
@@ -105,7 +106,7 @@ describe('AppointmentFormPage', () => {
     expect(screen.getByText(APPOINTMENT_MESSAGES.seriesPreview(10, '2026-12-16', '2027-02-17'))).toBeInTheDocument()
   })
 
-  it('AC-1 · the schedule opens on the day with the message and the appointment', async () => {
+  it('AC-1 · the schedule opens at its date with the message and the appointment', async () => {
     // Arrange
     vi.spyOn(appointmentsApi, 'create').mockResolvedValue({ appointments: [appointment('2026-12-16T17:00:00.000Z')] })
     vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [appointment('2026-12-16T17:00:00.000Z')] })
@@ -117,7 +118,7 @@ describe('AppointmentFormPage', () => {
 
     // Assert
     expect(await findToast('Atendimento agendado.')).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: /14:00–14:50 · Maria Oliveira/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /14:00 às 14:50, Maria Oliveira/ })).toBeInTheDocument()
   })
 
   it('AC-2 · the count follows a change of the end', async () => {
@@ -125,7 +126,7 @@ describe('AppointmentFormPage', () => {
     const { user } = renderForm()
     await fillOne(user)
     await repeatWeekly(user, '10')
-    await user.click(screen.getByLabelText('Em'))
+    await user.click(screen.getByLabelText('Em uma data'))
 
     // Act
     await user.type(screen.getByLabelText('Data final'), '13/01/2027')
@@ -191,7 +192,7 @@ describe('AppointmentFormPage', () => {
 
   it('AC-3 · sends the series of 10 weekly sessions', async () => {
     // Arrange
-    const create = vi.spyOn(appointmentsApi, 'create').mockResolvedValue({ appointments: [] })
+    const create = vi.spyOn(appointmentsApi, 'create').mockResolvedValue({ appointments: series(10) })
     const { user } = renderForm()
     await fillOne(user)
     await repeatWeekly(user, '10')
@@ -215,8 +216,7 @@ describe('AppointmentFormPage', () => {
     await save(user)
 
     // Assert
-    const warning = await screen.findByRole('alertdialog')
-    expect(warning).toHaveFocus()
+    const warning = await screen.findByRole('alertdialog', { name: 'Horário ocupado' })
     expect(warning).toHaveTextContent('Este horário coincide com: 16/12/2026 14:00–14:50 · Maria Oliveira.')
     expect(within(warning).getByRole('button', { name: 'Agendar mesmo assim' })).toBeInTheDocument()
     expect(within(warning).getByRole('button', { name: 'Escolher outro horário' })).toBeInTheDocument()
@@ -237,7 +237,7 @@ describe('AppointmentFormPage', () => {
 
     // Assert
     expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ allowOverlap: true }))
-    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/schedule?view=day&date=2026-12-16'))
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/schedule?date=2026-12-16'))
   })
 
   it('AC-8 · after "Agendar mesmo assim" the schedule shows both appointments', async () => {
@@ -260,7 +260,7 @@ describe('AppointmentFormPage', () => {
     expect(screen.getByRole('link', { name: /Pedro Reis/ })).toBeInTheDocument()
   })
 
-  it('AC-8 · a change of the form after the warning closes it', async () => {
+  it('SPEC-023, AC-14 · Esc closes only the warning, and the form stays as it was', async () => {
     // Arrange
     vi.spyOn(appointmentsApi, 'create').mockRejectedValue(
       overlap([{ start: '2026-12-16T17:00:00.000Z', other: '2026-12-16T17:00:00.000Z' }]),
@@ -271,10 +271,11 @@ describe('AppointmentFormPage', () => {
     await screen.findByRole('alertdialog')
 
     // Act
-    await user.type(screen.getByLabelText('Observações'), 'x')
+    await user.keyboard('{Escape}')
 
     // Assert
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('dialog', { name: 'Agendar atendimento' })).getByLabelText('Horário')).toHaveValue('14:00')
   })
 
   it('AC-8 · after a change, saving checks the new time for clashes again', async () => {
@@ -286,7 +287,7 @@ describe('AppointmentFormPage', () => {
     const { user } = renderForm()
     await fillOne(user)
     await save(user)
-    await screen.findByRole('alertdialog')
+    await user.click(await screen.findByRole('button', { name: 'Escolher outro horário' }))
     const time = screen.getByLabelText('Horário')
     await user.clear(time)
     await user.type(time, '16:00')
@@ -314,6 +315,7 @@ describe('AppointmentFormPage', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(create).toHaveBeenCalledTimes(1)
     expect(screen.getByLabelText('Horário')).toHaveValue('14:00')
+    await waitFor(() => expect(screen.getByLabelText('Horário')).toHaveFocus())
   })
 
   it('AC-10 · lists each clashing session of a series', async () => {
@@ -499,5 +501,52 @@ describe('AppointmentFormPage', () => {
     expect(screen.getByLabelText('Valor (R$)')).toHaveAccessibleDescription(PAYMENT_MESSAGES.fee)
     expect(screen.getByLabelText('Valor (R$)')).toHaveValue('180,505')
     expect(create).not.toHaveBeenCalled()
+  })
+
+  describe('SPEC-023 · over the page it was opened from', () => {
+    const from = (pathname: string, search = '') => ({ pathname: '/schedule/new', state: { behind: { pathname, search, hash: '', state: null, key: 'k' } } })
+
+    it('AC-12 · what the address brings is filled in and does not count as typed', async () => {
+      // Arrange
+      const { user } = renderWithSchedule(`/schedule/new?date=2026-12-18&time=11:00&patientId=${MARIA_ID}`)
+      await waitFor(() => expect(screen.getByLabelText('Paciente')).toHaveTextContent('Maria Oliveira'))
+      const filled = [screen.getByLabelText('Data'), screen.getByLabelText('Horário')].map((field) => (field as HTMLInputElement).value)
+
+      // Act
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+      // Assert
+      expect(filled).toEqual(['18/12/2026', '11:00'])
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(screen.getByTestId('path')).toHaveTextContent(/^\/schedule$/)
+    })
+
+    it('AC-12 · what is not valid in the address is left out', async () => {
+      // Act
+      renderWithSchedule('/schedule/new?date=2026-02-30&time=25:00&patientId=outro')
+
+      // Assert
+      expect(await screen.findByLabelText('Data')).toHaveValue('14/12/2026')
+      expect(screen.getByLabelText('Horário')).toHaveValue('')
+      expect(screen.getByLabelText('Paciente')).toHaveTextContent('Escolha o paciente')
+    })
+
+    it.each([
+      ['in the day she was using, at the new date', '/schedule', '?view=day&date=2026-12-14', '/schedule?view=day&date=2026-12-16'],
+      ['without the filter of another patient', '/schedule', `?patientId=${PEDRO_ID}`, '/schedule?date=2026-12-16'],
+      ['with the filter of the same patient', '/schedule', `?patientId=${MARIA_ID}`, `/schedule?patientId=${MARIA_ID}&date=2026-12-16`],
+      ['in the week, coming from the start page', '/home', '', '/schedule?date=2026-12-16'],
+    ])('AC-13 · saved, the schedule opens %s', async (_, pathname, search, path) => {
+      // Arrange
+      vi.spyOn(appointmentsApi, 'create').mockResolvedValue({ appointments: [appointment('2026-12-16T17:00:00.000Z')] })
+      const { user } = renderForm(from(pathname, search))
+      await fillOne(user)
+
+      // Act
+      await save(user)
+
+      // Assert
+      await waitFor(() => expect(screen.getByTestId('path').textContent).toBe(path))
+    })
   })
 })

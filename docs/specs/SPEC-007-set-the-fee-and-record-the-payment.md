@@ -115,7 +115,7 @@ Checklist before approving (or run the `review-spec` skill):
 
 ## Implementation
 
-Branch `46-set-the-fee-and-record-the-payment` (#46). API in `apps/api/test/payments.e2e-spec.ts` (e2e), rules in `packages/shared/src/payments.test.ts` (shared), screens in `apps/web/src/pages/schedule/AppointmentPayment.test.tsx` (web), `AppointmentFormPage.test.tsx` (form) and `SchedulePage.test.tsx` (schedule).
+Branch `46-set-the-fee-and-record-the-payment` (#46). API in `apps/api/test/payments.e2e-spec.ts` (e2e), rules in `packages/shared/src/payments.test.ts` (shared), screens in `apps/web/src/pages/schedule/AppointmentPayment.test.tsx` (web), `NewAppointment.test.tsx` (form) and `SchedulePage.test.tsx` (schedule).
 
 | Criterion | Test | Status |
 | --------- | ---- | ------ |

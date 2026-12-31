@@ -33,14 +33,19 @@ import { type Session, ScheduleBlocksService } from './schedule-blocks.service'
 
 const PATIENT_NAMES = { patient: { select: { name: true, socialName: true } } } as const
 /** With the answers to its reminders, one for each time it had (SPEC-031). */
-const WITH_PATIENT = { ...PATIENT_NAMES, reminders: { select: { startsAt: true, answer: true }, where: { answer: { not: null } } } } as const
-/** Whose the progress note is, to tell only her about it (SPEC-011, AC-20), and if the receipt was issued (SPEC-029). */
-const WITH_NOTE = { ...WITH_PATIENT, progressNote: { select: { id: true, psychologistId: true } }, receipt: { select: { issuedAt: true } } } as const
+const WITH_PATIENT = {
+  // Whose the record is and whose the note is, to tell only her about it (SPEC-011, AC-20; SPEC-023, AC-29)
+  patient: { select: { name: true, socialName: true, anamnesis: { select: { psychologistId: true } }, careRecord: { select: { psychologistId: true } } } },
+  progressNote: { select: { id: true, psychologistId: true } },
+  reminders: { select: { startsAt: true, answer: true }, where: { answer: { not: null } } },
+} as const
+/** And if the receipt was issued (SPEC-029). */
+const WITH_RECEIPT = { ...WITH_PATIENT, receipt: { select: { issuedAt: true } } } as const
 /** What the clash warning needs; the notes, clinical content, are not loaded for it. */
 const CLASH_FIELDS = { id: true, startsAt: true, endsAt: true, ...PATIENT_NAMES } as const
 
 type StoredAppointment = Prisma.AppointmentGetPayload<{ include: typeof WITH_PATIENT }>
-type AppointmentWithNote = Prisma.AppointmentGetPayload<{ include: typeof WITH_NOTE }>
+type AppointmentWithReceipt = Prisma.AppointmentGetPayload<{ include: typeof WITH_RECEIPT }>
 
 /** A change of a whole series, up to 104 sessions, is one transaction: more than Prisma's 5 seconds on a slow database. */
 const CHANGE_TIMEOUT_MS = 20_000
@@ -59,7 +64,7 @@ export class AppointmentsService {
   ) {}
 
   /** The appointments that start on the days `from` to `to` in Brasília (AC-12, AC-16). */
-  async list(accountId: string, query: AppointmentListQuery): Promise<AppointmentList> {
+  async list({ accountId, userId }: AuthContext, query: AppointmentListQuery): Promise<AppointmentList> {
     if (query.patientId && !isUuid(query.patientId)) return { appointments: [] }
     const appointments = await this.prisma.appointment.findMany({
       where: {
@@ -70,10 +75,10 @@ export class AppointmentsService {
       include: WITH_PATIENT,
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
     })
-    return { appointments: appointments.map(toSummary) }
+    return { appointments: appointments.map((appointment) => toSummary(appointment, userId)) }
   }
 
-  async create(accountId: string, data: AppointmentData): Promise<AppointmentsCreated> {
+  async create({ accountId, userId }: AuthContext, data: AppointmentData): Promise<AppointmentsCreated> {
     await this.requireActivePatient(accountId, data.patientId)
     const dates = data.repeat ? seriesDates(data.date, data.repeat) : [data.date]
     const asked = dates.map((date) => {
@@ -104,7 +109,7 @@ export class AppointmentsService {
       include: WITH_PATIENT,
       orderBy: { startsAt: 'asc' },
     })
-    return { appointments: appointments.map(toSummary) }
+    return { appointments: appointments.map((appointment) => toSummary(appointment, userId)) }
   }
 
   /** Another account's appointment answers as one that does not exist (AC-20). */
@@ -202,7 +207,7 @@ export class AppointmentsService {
 
   private async find(accountId: string, id: string) {
     const appointment = isUuid(id)
-      ? await this.prisma.appointment.findFirst({ where: { id, accountId }, include: WITH_NOTE })
+      ? await this.prisma.appointment.findFirst({ where: { id, accountId }, include: WITH_RECEIPT })
       : null
     if (!appointment) throw new NotFoundException({ message: APPOINTMENT_MESSAGES.notFound })
     return appointment
@@ -283,10 +288,10 @@ function outdated() {
   return new ConflictException({ message: APPOINTMENT_MESSAGES.outdated })
 }
 
-function toResponse(appointment: AppointmentWithNote, userId: string, followingReceiptsIssued: number): AppointmentResponse {
+function toResponse(appointment: AppointmentWithReceipt, userId: string, followingReceiptsIssued: number): AppointmentResponse {
   const { notes, revision, progressNote, receipt } = appointment
   return {
-    ...toSummary(appointment),
+    ...toSummary(appointment, userId),
     notes,
     revision,
     progressNoteId: progressNote?.psychologistId === userId ? progressNote.id : null,
@@ -295,11 +300,11 @@ function toResponse(appointment: AppointmentWithNote, userId: string, followingR
   }
 }
 
-function shownName(appointment: Pick<StoredAppointment, 'patient'>) {
+function shownName(appointment: { patient: { name: string; socialName: string | null } }) {
   return appointment.patient.socialName ?? appointment.patient.name
 }
 
-function toSummary(appointment: StoredAppointment): AppointmentSummary {
+function toSummary(appointment: StoredAppointment, userId: string): AppointmentSummary {
   return {
     id: appointment.id,
     patientId: appointment.patientId,
@@ -316,7 +321,14 @@ function toSummary(appointment: StoredAppointment): AppointmentSummary {
     // The answer was about a time: a session moved has none (SPEC-031, AC-16)
     reminderAnswer: appointment.reminders.find(({ startsAt }) => startsAt?.getTime() === appointment.startsAt.getTime())?.answer ?? null,
     missed: appointment.missed as MissedKind | null,
+    needsNote: needsNote(appointment, userId),
   }
+}
+
+/** The same rule as the start page: the record belongs to who started it, and nobody else writes nor hears of its notes. */
+function needsNote({ status, missed, progressNote, patient }: StoredAppointment, userId: string) {
+  const another = [patient.anamnesis, patient.careRecord].some((record) => record && record.psychologistId !== userId)
+  return status === 'scheduled' && !missed && !progressNote && !another
 }
 
 /** A cancelled appointment is not paid nor pending, whatever was recorded (SPEC-007, AC-14). */

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appointmentsApi, patientsApi } from '@/lib/api'
 import { remindersApi, scheduleBlocksApi } from '@/lib/schedule-api'
 import { renderAt } from '@/test/render'
+import { wideScreen } from '@/test/wide-screen'
 import { appointment, PATIENTS } from './fixtures'
 import { SchedulePage } from './SchedulePage'
 import { OFFLINE, openAppointment } from './test-support'
@@ -13,6 +14,7 @@ const open = () => renderAt('/schedule?date=2026-12-30', '/schedule', <ScheduleP
 // SPEC-031 · Remind the patients by e-mail
 describe('answers of the reminders', () => {
   beforeEach(() => {
+    wideScreen()
     vi.useFakeTimers({ now: new Date('2026-12-30T15:00:00Z'), shouldAdvanceTime: true })
     vi.spyOn(patientsApi, 'list').mockResolvedValue(PATIENTS)
     vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
@@ -23,12 +25,13 @@ describe('answers of the reminders', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
   it.each([
-    ['confirmed', '09:00–09:50, confirmou · Maria Oliveira'],
-    ['declined', '09:00–09:50, não vai · Maria Oliveira'],
+    ['confirmed', 'Maria Oliveira09:00, confirmou'],
+    ['declined', 'Maria Oliveira09:00, não vai'],
   ] as const)('AC-16 · the schedule shows the answer "%s" beside the time', async (reminderAnswer, text) => {
     // Arrange
     vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [appointment('2026-12-31T12:00:00.000Z', { reminderAnswer })] })
@@ -104,7 +107,7 @@ describe('answers of the reminders', () => {
       await user.click(seen(BEATRIZ_TEXT))
 
       // Assert
-      await waitFor(() => expect(screen.getByRole('heading', { name: 'Agenda' })).toHaveFocus())
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
       expect(screen.queryByRole('region', { name: 'Não vão comparecer' })).not.toBeInTheDocument()
     })
 
@@ -115,7 +118,7 @@ describe('answers of the reminders', () => {
       await list()
 
       // Act
-      await user.click(screen.getByRole('button', { name: 'Próxima' }))
+      await user.click(screen.getByRole('button', { name: 'Próxima semana' }))
 
       // Assert
       expect(await screen.findByText(BEATRIZ_TEXT)).toBeInTheDocument()

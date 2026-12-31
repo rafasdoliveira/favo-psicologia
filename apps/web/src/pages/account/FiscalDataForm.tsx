@@ -20,18 +20,8 @@ const REGIME_OPTIONS = TAX_REGIMES.map((value) => ({ value, label: TAX_REGIME_LA
 /** "Dados fiscais": what the receipts of Receita Saúde need from her (SPEC-029, AC-1 and AC-2). */
 export function FiscalDataForm() {
   const query = useFiscalDataQuery()
-  return (
-    <>
-      <p className="text-sm text-muted">Usados só para gerar os recibos do Receita Saúde.</p>
-      {query.data ? (
-        <Form data={query.data} />
-      ) : query.isError ? (
-        <LoadFailure onRetry={() => void query.refetch()} />
-      ) : (
-        <p className="text-sm text-muted">Carregando...</p>
-      )}
-    </>
-  )
+  if (query.data) return <Form data={query.data} />
+  return query.isError ? <LoadFailure onRetry={() => void query.refetch()} /> : <p className="text-sm text-muted">Carregando...</p>
 }
 
 function Form({ data }: Readonly<{ data: FiscalData }>) {

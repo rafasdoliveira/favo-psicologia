@@ -18,7 +18,7 @@ export function PatientFinances() {
       <h2 className="sr-only">Financeiro</h2>
       {summary.isError && <LoadFailure onRetry={retry} />}
       {summary.isPending && <p className="text-sm text-muted">Carregando...</p>}
-      {summary.data && <Totals summary={summary.data} counted />}
+      {summary.data && <Totals summary={summary.data} ofPatient />}
       <section aria-labelledby="due-title" className="space-y-3">
         <h3 id="due-title" className="text-lg font-bold text-ink">
           Pagamentos pendentes

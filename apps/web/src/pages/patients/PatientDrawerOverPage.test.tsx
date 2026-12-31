@@ -492,7 +492,7 @@ describe('patient drawer over the page', () => {
       await screen.findByText('1 atendimento')
       await user.click(screen.getByRole('link', { name: 'Segunda, 4 de janeiro, 09:00' }))
       await user.click(await screen.findByRole('button', { name: 'Marcar como pago' }))
-      await user.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
+      await user.click(screen.getByRole('button', { name: 'Salvar pagamento' }))
       await findToast('Pagamento registrado.')
       await user.click(screen.getAllByRole('link', { name: 'Pacientes' })[0])
 

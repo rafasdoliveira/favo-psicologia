@@ -16,10 +16,12 @@ import { columnsOf, DataTable } from '@/components/ui/data-table'
 import { Button, Label } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
 import { useReceiptsQuery } from '@/hooks/queries/useReceipts'
+import { useFilters } from '@/hooks/useFilters'
 import { useListPosition } from '@/hooks/useListPosition'
 import { cn } from '@/lib/utils'
 import { FISCAL_DATA } from '@/pages/account/paths'
-import { PeriodPicker, readPeriod } from './period'
+import { Total, TOTALS_LIST } from './parts'
+import { readPeriod } from './period'
 import { payerText } from './receipt-format'
 import { ReceiptFileDialog } from './ReceiptFileDialog'
 import { ReceiptPayerDialog } from './ReceiptPayerDialog'
@@ -31,7 +33,8 @@ const SITUATION_OPTIONS = [
 
 /** The tab "Recibos" of `/finances`: the payments of a period and where the receipt of each one stands (SPEC-029). */
 export function ReceiptsTab() {
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
+  const go = useFilters()
   const period = readPeriod(params)
   const { from, to } = period
   const situation = RECEIPT_SITUATIONS.find((option) => option === params.get('situation'))
@@ -40,15 +43,6 @@ export function ReceiptsTab() {
   const situationField = useRef<HTMLButtonElement>(null)
   const [editing, setEditing] = useState<ReceiptPayment | null>(null)
 
-  /** A change of filter goes back to the first page. */
-  const go = (changes: Record<string, string | null>) => {
-    const next = new URLSearchParams(params)
-    for (const [key, value] of Object.entries({ page: null, ...changes })) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    setParams(next)
-  }
   const showEverySituation = () => {
     go({ situation: null })
     // The button goes away with the empty list
@@ -56,16 +50,15 @@ export function ReceiptsTab() {
   }
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-body">
+    <div className="space-y-5 lg:space-y-6">
+      <p className="text-base text-body">
         {issuingNotice(Number(from.slice(0, 4)), todayInSaoPaulo())}{' '}
         <Link to={FISCAL_DATA} className="text-link underline">
           Dados fiscais
         </Link>
       </p>
       {list.data?.waiting && <WaitingFile waiting={list.data.waiting} />}
-      <PeriodPicker period={period} onChange={go} />
-      {list.data && <Overview list={list.data} period={period} />}
+      {list.data && <Overview list={list.data} period={period} filtered={situation !== undefined} />}
       {list.isError && <LoadFailure onRetry={() => void list.refetch()} />}
       <DataTable
         label="Pagamentos do período"
@@ -129,28 +122,30 @@ const TOTALS = [
 interface OverviewProps {
   list: ReceiptList
   period: ReturnType<typeof readPeriod>
+  /** With a situation chosen, the title counts what is left in the list. */
+  filtered: boolean
 }
 
-function Overview({ list: { totals }, period }: Readonly<OverviewProps>) {
+function Overview({ list: { totals, total }, period, filtered }: Readonly<OverviewProps>) {
   const payments = totals.ready.payments + totals.missing_cpf.payments + totals.issued.payments
+  const listed = filtered ? total : payments
   return (
     <>
-      <dl className="grid gap-3 sm:grid-cols-3">
-        {TOTALS.map(([label, key]) => {
-          const attention = key === 'missing_cpf' && totals[key].payments > 0
-          return (
-            <div key={key} className={cn('rounded-xl border p-4', attention ? 'border-warning/40 bg-warning-soft' : 'border-line bg-surface')}>
-              <dt className={cn('text-xs', attention ? 'text-warning' : 'text-muted')}>{label}</dt>
-              <dd className={cn('whitespace-nowrap text-lg font-semibold', attention ? 'text-warning' : 'text-ink')}>{formatAmount(totals[key].amount)}</dd>
-              <dd className={cn('text-xs', attention ? 'text-warning' : 'text-muted')}>{RECEIPT_MESSAGES.payments(totals[key].payments)}</dd>
-            </div>
-          )
-        })}
+      <dl className={TOTALS_LIST}>
+        {TOTALS.map(([label, key]) => (
+          <Total
+            key={key}
+            label={label}
+            amount={totals[key].amount}
+            count={RECEIPT_MESSAGES.payments(totals[key].payments)}
+            attention={key === 'missing_cpf' && totals[key].payments > 0}
+          />
+        ))}
       </dl>
       {payments > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-ink">
-            {RECEIPT_MESSAGES.payments(payments)} {period.custom ? 'no período' : `em ${monthName(period.from)}`}
+          <h2 className="text-lg font-bold text-ink">
+            {listed > 0 ? RECEIPT_MESSAGES.payments(listed) : 'Pagamentos'} {period.custom ? 'no período' : `em ${monthName(period.from)}`}
           </h2>
           {totals.ready.payments > 0 && <ReceiptFileDialog period={{ from: period.from, to: period.to }} />}
         </div>
@@ -181,5 +176,5 @@ const COLUMNS = [
 
 function SituationBadge({ situation }: Readonly<{ situation: ReceiptSituation }>) {
   const look = situation === 'missing_cpf' ? 'bg-warning-soft text-warning' : 'bg-subtle text-muted'
-  return <span className={cn('whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium', look)}>{RECEIPT_SITUATION_LABELS[situation]}</span>
+  return <span className={cn('whitespace-nowrap rounded-md px-2 py-0.5 text-sm font-medium', look)}>{RECEIPT_SITUATION_LABELS[situation]}</span>
 }

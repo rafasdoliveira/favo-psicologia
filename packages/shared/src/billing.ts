@@ -6,11 +6,14 @@ import { pageFields } from './patients.js'
 export const BILLING_MESSAGES = {
   period: 'Informe um período de até 366 dias.',
   situation: 'Escolha uma situação válida.',
+  order: 'Escolha uma ordem válida.',
   empty: 'Nenhum atendimento neste período.',
   emptySituation: 'Nenhum atendimento com esta situação neste período.',
   nothingDue: 'Nenhum pagamento pendente.',
   appointments: (count: number) => (count === 1 ? '1 atendimento' : `${count} atendimentos`),
   paid: (count: number) => (count === 1 ? '1 atendimento pago' : `${count} atendimentos pagos`),
+  /** The title of the list, by how many are in it. */
+  inPeriod: (count: number) => (count === 1 ? '1 atendimento no período' : `${count} atendimentos no período`),
   withoutFee: (count: number) =>
     count === 1 ? '1 atendimento sem valor informado.' : `${count} atendimentos sem valor informado.`,
 } as const
@@ -27,6 +30,9 @@ export const SITUATION_LABELS: Record<Situation, string> = {
   upcoming: 'A realizar',
   cancelled: 'Cancelado',
 }
+
+/** By the date of the session. */
+export const BILLING_ORDERS = ['oldest', 'newest'] as const
 
 /** The first and the last day of a month (YYYY-MM). */
 export function monthPeriod(month: string) {
@@ -61,7 +67,12 @@ function checkPeriod(query: { from?: string; to?: string; patientId: string | nu
 export const billingSummaryQuerySchema = z.object(filters).superRefine(checkPeriod)
 
 export const billingListQuerySchema = z
-  .object({ ...filters, situation: z.enum(SITUATIONS, { error: BILLING_MESSAGES.situation }).optional(), ...pageFields })
+  .object({
+    ...filters,
+    situation: z.enum(SITUATIONS, { error: BILLING_MESSAGES.situation }).optional(),
+    order: z.enum(BILLING_ORDERS, { error: BILLING_MESSAGES.order }).default('oldest'),
+    ...pageFields,
+  })
   .superRefine(checkPeriod)
 
 export type BillingSummaryQuery = z.output<typeof billingSummaryQuerySchema>

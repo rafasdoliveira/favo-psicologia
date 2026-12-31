@@ -123,33 +123,33 @@ Checklist before approving (or run the `review-spec` skill):
 
 ## Implementation
 
-Branch `38-schedule-appointments` (#38). API in `apps/api/test/appointments.e2e-spec.ts` (e2e), rules in `packages/shared/src/appointments.test.ts` (shared), screens in `apps/web/src/pages/schedule/` (`AppointmentFormPage.test.tsx`, `SchedulePage.test.tsx`, `AppointmentPage.test.tsx`).
+Branch `38-schedule-appointments` (#38). API in `apps/api/test/appointments.e2e-spec.ts` (e2e), rules in `packages/shared/src/appointments.test.ts` (shared), screens in `apps/web/src/pages/schedule/` (`NewAppointment.test.tsx`, `SchedulePage.test.tsx`, `AppointmentPage.test.tsx`).
 
 | Criterion | Test | Status |
 | --------- | ---- | ------ |
-| AC-1 | e2e · AC-1; shared · AC-1 (2); `AppointmentFormPage.test.tsx` · AC-1 (2, one opening the schedule with the message and the appointment) | ✅ |
-| AC-2 | shared · AC-2 (2); `AppointmentFormPage.test.tsx` · AC-2 (4: the count and each change of the end, the frequency and the first date) | ✅ |
-| AC-3 | e2e · AC-3; `AppointmentFormPage.test.tsx` · AC-3 (2, the count as a toast since #89) | ✅ |
+| AC-1 | e2e · AC-1; shared · AC-1 (2); `NewAppointment.test.tsx` · AC-1 (2, one opening the schedule with the message and the appointment) | ✅ |
+| AC-2 | shared · AC-2 (2); `NewAppointment.test.tsx` · AC-2 (4: the count and each change of the end, the frequency and the first date) | ✅ |
+| AC-3 | e2e · AC-3; `NewAppointment.test.tsx` · AC-3 (2, the count as a toast since #89) | ✅ |
 | AC-4 | e2e · AC-4; shared · AC-4 | ✅ |
 | AC-5 | e2e · AC-5; shared · AC-5 | ✅ |
-| AC-6 | e2e · AC-6; shared · AC-6 (5, with the one-year limit also for "Após N sessões" and Portuguese messages for a malformed series); `AppointmentFormPage.test.tsx` · AC-6 | ✅ |
-| AC-7 | e2e · AC-7; `AppointmentFormPage.test.tsx` · AC-7 | ✅ |
-| AC-8 | e2e · AC-8; `AppointmentFormPage.test.tsx` · AC-8 (4: the resend, both appointments in the schedule, and a change after the warning closes it and is checked again) | ✅ |
-| AC-9 | `AppointmentFormPage.test.tsx` · AC-9 | ✅ |
-| AC-10 | e2e · AC-10 (2); `AppointmentFormPage.test.tsx` · AC-10 | ✅ |
+| AC-6 | e2e · AC-6; shared · AC-6 (5, with the one-year limit also for "Após N sessões" and Portuguese messages for a malformed series); `NewAppointment.test.tsx` · AC-6 | ✅ |
+| AC-7 | e2e · AC-7; `NewAppointment.test.tsx` · AC-7 | ✅ |
+| AC-8 | e2e · AC-8; `NewAppointment.test.tsx` · AC-8 (4: the resend, both appointments in the schedule, and a change after the warning closes it and is checked again) | ✅ |
+| AC-9 | `NewAppointment.test.tsx` · AC-9 | ✅ |
+| AC-10 | e2e · AC-10 (2); `NewAppointment.test.tsx` · AC-10 | ✅ |
 | AC-11 | e2e · AC-11 (2, also a cancelled appointment does not clash) | ✅ |
 | AC-12 | e2e · AC-12; shared · AC-12 (2); `SchedulePage.test.tsx` · AC-12 (4) | ✅ |
 | AC-13 | `SchedulePage.test.tsx` · AC-13 (2) | ✅ |
 | AC-14 | e2e · AC-14; `SchedulePage.test.tsx` · AC-14 (2) | ✅ |
-| AC-15 | `SchedulePage.test.tsx` · AC-15 (2, week and day); `AppointmentFormPage.test.tsx` · AC-15 | ✅ |
+| AC-15 | `SchedulePage.test.tsx` · AC-15 (2, week and day); `NewAppointment.test.tsx` · AC-15 | ✅ |
 | AC-16 | e2e · AC-16; shared · AC-16 (2, in Lisbon); `SchedulePage.test.tsx` · AC-16 | ✅ |
 | AC-17 | e2e · AC-17; shared · AC-17 (2) | ✅ |
-| AC-18 | e2e · AC-18 (2, also a series without a date); shared · AC-18 (3); `AppointmentFormPage.test.tsx` · AC-18 (4) | ✅ |
-| AC-19 | e2e · AC-19 (2); `AppointmentFormPage.test.tsx` · AC-19 (2) | ✅ |
+| AC-18 | e2e · AC-18 (2, also a series without a date); shared · AC-18 (3); `NewAppointment.test.tsx` · AC-18 (4) | ✅ |
+| AC-19 | e2e · AC-19 (2); `NewAppointment.test.tsx` · AC-19 (2) | ✅ |
 | AC-20 | e2e · AC-20 (3); `AppointmentPage.test.tsx` · AC-20 (2) | ✅ |
 | AC-21 | e2e · AC-21; `apps/web/src/App.test.tsx` · AC-21 | ✅ |
 | AC-22 | e2e · AC-22; shared · AC-22 | ✅ |
-| AC-23 | `AppointmentFormPage.test.tsx` · AC-23 (2, also the patients that could not be loaded) | ✅ |
+| AC-23 | `NewAppointment.test.tsx` · AC-23 (2, also the patients that could not be loaded) | ✅ |
 | AC-24 | e2e · AC-24 (4: clash, inactive patient, invalid fields, another account's read) | ✅ |
 
 Notes:

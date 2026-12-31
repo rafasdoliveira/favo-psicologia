@@ -12,6 +12,8 @@ function useSaveProgressNote<Input>(patientId: string, save: (input: Input) => P
     gcTime: 0,
     onSuccess: ({ appointmentId }) => {
       void queryClient.invalidateQueries({ queryKey: progressNoteKeys.patient(patientId) })
+      // The schedule says which sessions still need one
+      void queryClient.invalidateQueries({ queryKey: appointmentKeys.lists() })
       // Their pages offer "Ver evoluções" or "Escrever evolução"
       for (const id of new Set([previousAppointmentId, appointmentId])) {
         if (id) void queryClient.invalidateQueries({ queryKey: appointmentKeys.detail(id) })

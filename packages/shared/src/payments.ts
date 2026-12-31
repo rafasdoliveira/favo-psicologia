@@ -19,12 +19,6 @@ export const PAYMENT_MESSAGES = {
 
 export type PaymentStatus = 'paid' | 'pending' | 'cancelled'
 
-export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  paid: 'Pago',
-  pending: 'Pendente',
-  cancelled: 'Cancelado',
-}
-
 /** The fee is required, or null to take it out: a body without it would silently erase the one stored. */
 export const feeChangeSchema = z.object({ fee: amount.nullable(), scope: changeScope })
 

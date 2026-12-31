@@ -14,7 +14,7 @@ export class AppointmentsController {
     @Auth() auth: AuthContext,
     @Query(new SchemaValidationPipe((query) => validate(appointmentListQuerySchema, query))) query: AppointmentListQuery,
   ) {
-    return this.appointments.list(auth.accountId, query)
+    return this.appointments.list(auth, query)
   }
 
   @Post()
@@ -22,7 +22,7 @@ export class AppointmentsController {
     @Auth() auth: AuthContext,
     @Body(new SchemaValidationPipe((body) => validate(appointmentSchema, body))) body: AppointmentData,
   ) {
-    return this.appointments.create(auth.accountId, body)
+    return this.appointments.create(auth, body)
   }
 
   @Get(':id')

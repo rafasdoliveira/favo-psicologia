@@ -40,7 +40,6 @@ describe('FiscalDataForm', () => {
     // Assert
     expect(await findToast(RECEIPT_MESSAGES.fiscalDataSaved)).toBeInTheDocument()
     expect(save).toHaveBeenCalledWith({ taxRegime: 'individual', cpf: '52998224725' })
-    expect(screen.getByText('Usados só para gerar os recibos do Receita Saúde.')).toBeInTheDocument()
   })
 
   it('AC-2 · a CPF that is not valid is not saved', async () => {

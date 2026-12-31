@@ -6,6 +6,7 @@ import { appointmentsApi, patientsApi } from '@/lib/api'
 import { scheduleSettingsApi } from '@/lib/schedule-api'
 import { choose } from '@/test/choose'
 import { renderAt } from '@/test/render'
+import { WithDrawers } from '@/test/WithDrawers'
 import { findToast } from '@/test/toast'
 import { NO_SETTINGS, SETTINGS } from './block-fixtures'
 import { appointment, PATIENTS } from './fixtures'
@@ -186,7 +187,7 @@ describe('outside of the working hours', () => {
   })
 
   const openForm = async (date: string, time: string) => {
-    const { user } = renderAt(`/schedule/new?date=${date}`, '/*', <ScheduleRoutes />)
+    const { user } = renderAt(`/schedule/new?date=${date}`, '*', <WithDrawers>{null}</WithDrawers>)
     await screen.findByRole('heading', { name: 'Agendar atendimento' })
     fill('Horário', time)
     return user

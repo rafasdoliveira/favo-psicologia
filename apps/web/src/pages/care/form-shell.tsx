@@ -93,15 +93,15 @@ interface FormShellProps {
   /** How many times it was refused: each one takes the focus to the first field to correct. */
   refusals: number
   onSubmit: (event: FormEvent) => void
-  asking: boolean
-  onAnswer: (yes: boolean) => void
+  asking?: boolean
+  onAnswer?: (yes: boolean) => void
   /** Asked before saving, in a form with `asks`. */
   question?: { title: string; description: string }
   children: ReactNode
 }
 
 /** The form inside a `Drawer`; the rest of its props are the `shell` of `useSaveForm`. */
-export function FormShell({ submitLabel, pendingLabel = 'Salvando...', pending, formError, refusals, onSubmit, asking, onAnswer, question, children }: Readonly<FormShellProps>) {
+export function FormShell({ submitLabel, pendingLabel = 'Salvando...', pending, formError, refusals, onSubmit, asking = false, onAnswer, question, children }: Readonly<FormShellProps>) {
   const submitButton = useRef<HTMLButtonElement>(null)
   const element = useRef<HTMLFormElement>(null)
   // What it is filled in with may arrive after the drawer opened, with the focus still on the drawer itself
@@ -111,6 +111,13 @@ export function FormShell({ submitLabel, pendingLabel = 'Salvando...', pending, 
   useEffect(() => {
     if (refusals > 0) element.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }, [refusals])
+  // Without a field to correct: the button that saves lost the focus while it was off
+  const answered = useRef(0)
+  useEffect(() => {
+    if (pending || answered.current === refusals) return
+    answered.current = refusals
+    if (document.activeElement === null || !element.current?.contains(document.activeElement)) submitButton.current?.focus()
+  }, [pending, refusals])
   return (
     <form ref={element} onSubmit={onSubmit} noValidate aria-label={submitLabel} className="flex min-h-0 flex-1 flex-col">
       <DrawerBody>{children}</DrawerBody>
@@ -121,7 +128,7 @@ export function FormShell({ submitLabel, pendingLabel = 'Salvando...', pending, 
         </Button>
         <DrawerCancel disabled={pending} />
       </DrawerFooter>
-      <AlertDialog open={asking} onOpenChange={(open) => !open && onAnswer(false)}>
+      <AlertDialog open={asking} onOpenChange={(open) => !open && onAnswer?.(false)}>
         <AlertDialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault()
@@ -133,7 +140,7 @@ export function FormShell({ submitLabel, pendingLabel = 'Salvando...', pending, 
             <AlertDialogDescription>{question?.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogAction className={buttonStyles()} onClick={() => onAnswer(true)}>
+            <AlertDialogAction className={buttonStyles()} onClick={() => onAnswer?.(true)}>
               {submitLabel}
             </AlertDialogAction>
             <AlertDialogCancel className={buttonStyles({ variant: 'outline' })}>Voltar</AlertDialogCancel>

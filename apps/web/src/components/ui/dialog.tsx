@@ -62,11 +62,13 @@ export function DialogClose({ onClick, ...props }: Readonly<React.ComponentProps
 interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
   /** While something typed would be lost, closing asks first, in these words. */
   unsaved?: LeaveTexts | null
+  /** What was sent is on its way: nothing closes the window, or its answer would be lost. */
+  busy?: boolean
 }
 
-export function DialogContent({ className, children, unsaved, onOpenAutoFocus, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside, ...props }: Readonly<DialogContentProps>) {
+export function DialogContent({ className, children, unsaved, busy, onOpenAutoFocus, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside, ...props }: Readonly<DialogContentProps>) {
   const setOpen = React.useContext(SetOpen)
-  const { requestClose, hold, question } = useLeaveGuard({ unsaved, close: () => setOpen(false) })
+  const { requestClose, hold, question } = useLeaveGuard({ unsaved, busy, close: () => setOpen(false) })
   // Radix gives the focus back only to a `DialogTrigger`, and a dialog opened by state has none
   const opener = React.useRef<Element | null>(null)
 
@@ -107,6 +109,7 @@ export function DialogContent({ className, children, unsaved, onOpenAutoFocus, o
         <button
           type="button"
           aria-label="Fechar janela"
+          disabled={busy}
           onClick={requestClose}
           className={cn(buttonStyles({ variant: 'ghost', size: 'icon' }), 'absolute right-3 top-3 text-muted hover:text-ink')}
         >

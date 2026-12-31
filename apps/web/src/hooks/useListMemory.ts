@@ -49,7 +49,7 @@ export const FROM_START = { fromStart: true }
  */
 export function useRememberedSearch() {
   const memory = useContext(ListMemoryContext)
-  const { key, pathname, search: query, state } = useLocation()
+  const { key, state } = useLocation()
   const routerCameBy = useNavigationType()
   const cameBy = useContext(CameByContext) ?? routerCameBy
   const { list, fromStart } = (state ?? {}) as { list?: string; fromStart?: boolean }
@@ -68,11 +68,22 @@ export function useRememberedSearch() {
     }
   }
 
+  useRemember(search)
+
+  return { search, setSearch, typed, setTyped }
+}
+
+function useRemember(search: string) {
+  const memory = useContext(ListMemoryContext)
+  const { key, pathname, search: query } = useLocation()
   useEffect(() => {
     memory?.remember(key, { pathname, address: pathname + query, search })
   }, [memory, key, pathname, query, search])
+}
 
-  return { search, setSearch, typed, setTyped }
+/** For a page whose address says all it shows, such as the schedule: what opens from it goes back to it as it was. */
+export function useRememberedList() {
+  useRemember('')
 }
 
 /** The props of the link to a list as she left it; to its start when she has been in another part of the app since. */
@@ -80,5 +91,6 @@ export function useWayBack(list: string) {
   const memory = useContext(ListMemoryContext)
   const last = memory?.last()
   const seen = last ? memory?.recall(last) : undefined
-  return seen ? { to: seen.address, state: { list: last } } : { to: list }
+  // The memory forgets a list only after the page of another part is on the screen
+  return seen?.pathname === list ? { to: seen.address, state: { list: last } } : { to: list }
 }
