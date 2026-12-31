@@ -64,6 +64,12 @@ export function seatsText(seats: number) {
   return seats >= GROUP_FROM ? `grupo, até ${seats}` : `até ${seats}`
 }
 
+/** "Sala 1, até 3 pessoas" or "Sala 3, grupo, até 10" (SPEC-034, AC-1). */
+export function roomTitle({ name, seats }: Pick<Room, 'name' | 'seats'>) {
+  const people = seats === 1 ? ' pessoa' : ' pessoas'
+  return `${name}, ${seatsText(seats)}${seats >= GROUP_FROM ? '' : people}`
+}
+
 /** "04000000" as "04000-000". */
 export function formatZipCode(zipCode: string) {
   return `${zipCode.slice(0, 5)}-${zipCode.slice(5)}`

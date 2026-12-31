@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
-import { BILLING_MESSAGES, formatAmount, formatDateBr, greeting, HOME_MESSAGES, longDateBr, monthName, recentDay, saoPauloParts } from '@favo/shared'
+import { BILLING_MESSAGES, formatAmount, formatDateBr, HOME_MESSAGES, monthName, recentDay, saoPauloParts } from '@favo/shared'
 import type { Home, HomeNext } from '@favo/shared'
 import { Link } from 'react-router-dom'
-import { useOwnName } from '@/components/AppMenu'
 import { LoadFailure } from '@/components/LoadFailure'
 import { buttonStyles } from '@/components/ui/index'
 import { useAuth } from '@/contexts/AuthContext'
@@ -11,28 +10,13 @@ import { useDrawerLink } from '@/hooks/useDrawerRoute'
 import { nowInSaoPaulo } from '@/lib/now'
 import { cn } from '@/lib/utils'
 import { years } from '@/pages/patients/format'
+import { Figure, FIGURES, Greeting } from './parts'
+import { RoomsHome } from './RoomsHome'
 
 /** `/home`: the first page of who signs in, by what the account does (SPEC-021, SPEC-032). */
 export function HomePage() {
   const { seesPatients } = useAuth()
   return seesPatients ? <PatientsHome /> : <RoomsHome />
-}
-
-function Greeting({ name, withYear = false }: Readonly<{ name?: string; withYear?: boolean }>) {
-  const now = nowInSaoPaulo()
-  return (
-    <div className="min-w-0">
-      <h1 className="page-title break-words">
-        {greeting(now.time)}, {name}
-      </h1>
-      <p className="mt-1 text-base text-muted">{withYear ? `${longDateBr(now.date)} de ${now.date.slice(0, 4)}` : longDateBr(now.date)}</p>
-    </div>
-  )
-}
-
-/** Who only sublets rooms is greeted by the name of the place, whole (SPEC-032, AC-10). */
-function RoomsHome() {
-  return <Greeting name={useOwnName()} withYear />
 }
 
 /** What needs the attention of the psychologist now (SPEC-021). */
@@ -60,7 +44,7 @@ function Attention({ home, today }: Readonly<{ home: Home; today: string }>) {
   return (
     <>
       <Highlight next={home.next} />
-      <dl className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
+      <dl className={cn(FIGURES, 'xl:grid-cols-4')}>
         <Figure label={`Atendimentos em ${thisMonth}`} value={month.appointments.toLocaleString('pt-BR')} detail={HOME_MESSAGES.progress(month.done, month.upcoming)} />
         <Figure label={`Recebido em ${thisMonth}`} value={formatAmount(month.received)} detail={HOME_MESSAGES.paid(month.paid)} />
         <Figure label="Pendente" value={formatAmount(due.amount)} detail={HOME_MESSAGES.due(due.appointments, due.patients)} warns={due.patients > 0} />
@@ -151,18 +135,6 @@ function Hexagons() {
       <polygon points="66,260 2,223 2,149 66,112 130,149 130,223" />
       <polygon points="326,260 262,223 262,149 326,112 390,149 390,223" className="fill-surface/50" />
     </svg>
-  )
-}
-
-function Figure({ label, value, detail, warns = false }: Readonly<{ label: string; value: string; detail: string; warns?: boolean }>) {
-  return (
-    <div className={cn('min-w-0 rounded-xl p-3 sm:p-4 lg:p-5', warns ? 'bg-warning-soft' : 'bg-canvas')}>
-      <dt className={cn('text-sm font-medium', warns ? 'text-warning' : 'text-muted')}>{label}</dt>
-      <dd>
-        <span className="block whitespace-nowrap text-xl font-bold tracking-[-0.02em] text-ink tabular-nums max-sm:text-[clamp(1rem,5vw,1.25rem)] lg:text-3xl">{value}</span>
-        <span className="mt-1 block text-sm text-body">{detail}</span>
-      </dd>
-    </div>
   )
 }
 

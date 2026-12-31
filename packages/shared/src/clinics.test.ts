@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLINIC_MESSAGES, inOrderOfName, placeSchema, renterSchema, roomSchema, seatsText } from './clinics.js'
+import { CLINIC_MESSAGES, inOrderOfName, placeSchema, renterSchema, roomSchema, roomTitle, seatsText } from './clinics.js'
 import { validate } from './index.js'
 
 const PLACE = { name: 'Espaço Ipê', zipCode: '04000-000', number: 'S/N', street: 'Rua das Flores', district: 'Centro', city: 'São Paulo', state: 'SP', amenities: ['wifi'] }
@@ -76,5 +76,17 @@ describe('clinics', () => {
 
     // Assert
     expect(result.map(({ name }) => name)).toEqual(['ápice', 'Sala 2', 'Sala 10'])
+  })
+
+  it.each([
+    [1, 'Sala 1, até 1 pessoa'],
+    [3, 'Sala 1, até 3 pessoas'],
+    [10, 'Sala 1, grupo, até 10'],
+  ])('SPEC-034 AC-1 · a room for %i is titled "%s"', (seats, expected) => {
+    // Act
+    const title = roomTitle({ name: 'Sala 1', seats })
+
+    // Assert
+    expect(title).toBe(expected)
   })
 })

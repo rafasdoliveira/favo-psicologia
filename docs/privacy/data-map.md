@@ -64,6 +64,7 @@ The text is free: a user may write patient data in it, against the guidance of t
 | Table | Personal fields | Sensitive? | Purpose | Legal basis of the controller (proposal) |
 | ----- | --------------- | ---------- | ------- | ---------------------------------------- |
 | `renters` | `name`, `crp` (and `crp_key`), `phone`, `email` | No | Know who rents each room and how to reach the person; nothing tells the clinic whether that person uses favo (SPEC-033). How long it is kept after the renter leaves is an open point (#98) | Contract between the clinic and the renter (art. 7, V) |
+| `rentals` | Which renter had which room and when, `amount` and `paid_on` | No | Rent the rooms without two at the same time, and know who has paid (SPEC-034). No notes and nothing of patients; a cancelled one stays, with the moment | Contract between the clinic and the renter (art. 7, V) |
 
 ## Who reads each group
 

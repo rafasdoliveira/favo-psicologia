@@ -172,7 +172,7 @@ interface SaveQuestionProps {
 }
 
 /** Asked over the drawer before saving, which stays as it was filled in (SPEC-023, AC-14 and AC-16). */
-function SaveQuestion({ title, description, children, actions, back, onClose, returnsTo }: Readonly<SaveQuestionProps>) {
+export function SaveQuestion({ title, description, children, actions, back, onClose, returnsTo }: Readonly<SaveQuestionProps>) {
   const id = useId()
   return (
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>

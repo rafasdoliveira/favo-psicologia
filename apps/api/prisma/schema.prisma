@@ -72,6 +72,7 @@ model Account {
   clinicPlace ClinicPlace?
   rooms       Room[]
   renters     Renter[]
+  rentals     Rental[]
 
   receipts         Receipt[]
   receiptPayers    ReceiptPayer[]
@@ -795,7 +796,8 @@ model Room {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  rentals Rental[]
 
   @@unique([accountId, nameKey])
   @@map("rooms")
@@ -815,8 +817,46 @@ model Renter {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  rentals Rental[]
 
   @@unique([accountId, crpKey])
   @@map("renters")
+}
+
+/// A room taken for a time (SPEC-034). Who writes one locks its room, so two never share a time. The checks of the migration keep
+/// the end after the start, and the amount only where there is a renter. It has nothing about patients.
+model Rental {
+  id          String    @id @default(uuid()) @db.Uuid
+  accountId   String    @map("account_id") @db.Uuid
+  roomId      String    @map("room_id") @db.Uuid
+  /// Null when the clinic keeps the room for itself ("Uso próprio")
+  renterId    String?   @map("renter_id") @db.Uuid
+  /// The rentals booked together by "Repetir toda semana" share it
+  seriesId    String?   @map("series_id") @db.Uuid
+  startsAt    DateTime  @map("starts_at") @db.Timestamptz
+  endsAt      DateTime  @map("ends_at") @db.Timestamptz
+  /// hour or shift
+  charge      String
+  /// In reais; null only in "Uso próprio", zero when there is no charge
+  amount      Decimal?  @db.Decimal(7, 2)
+  paidOn      DateTime? @map("paid_on") @db.Date
+  /// scheduled or cancelled
+  status      String    @default("scheduled")
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz
+  /// Goes up at each change, so an outdated form never undoes a newer one
+  revision    Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  // Not Restrict, which would stop an account from being deleted with all it has
+  room    Room    @relation(fields: [roomId], references: [id], onDelete: NoAction)
+  renter  Renter? @relation(fields: [renterId], references: [id], onDelete: NoAction)
+
+  @@index([accountId, startsAt])
+  @@index([roomId, startsAt])
+  @@index([renterId])
+  @@index([seriesId])
+  @@map("rentals")
 }

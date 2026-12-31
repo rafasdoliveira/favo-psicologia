@@ -121,12 +121,12 @@ export function DrawerFooter({ alert, children }: Readonly<DrawerFooterProps>) {
   )
 }
 
-/** "Cancelar", beside the button that saves. */
-export function DrawerCancel({ disabled }: Readonly<{ disabled?: boolean }>) {
+/** "Cancelar", beside the button that saves; "Fechar" where there is nothing to save. */
+export function DrawerCancel({ disabled, children = 'Cancelar' }: Readonly<{ disabled?: boolean; children?: string }>) {
   const { requestClose } = React.useContext(Controls)
   return (
     <Button type="button" variant="outline" disabled={disabled} onClick={requestClose}>
-      Cancelar
+      {children}
     </Button>
   )
 }

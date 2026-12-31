@@ -1,5 +1,6 @@
-import { useId, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { RENTAL_MESSAGES } from '@favo/shared'
 import { CheckField } from '@/components/ui/check-field'
 import { buttonStyles } from '@/components/ui/index'
 import { useDrawerLink } from '@/hooks/useDrawerRoute'
@@ -7,6 +8,27 @@ import { cn } from '@/lib/utils'
 
 /** Two short fields side by side, also on the phone. */
 export const PAIR = 'grid grid-cols-2 items-start gap-3'
+
+/** Who comes from the form of the place, whose button had the focus and is gone. */
+export const PLACE_SAVED = { placeSaved: true }
+const hasSavedPlace = (state: unknown) => typeof state === 'object' && state !== null && 'placeSaved' in state
+
+/** The title of a part of the clinic and what is done in it. */
+export function PartHeading({ title, live = false, children }: Readonly<{ title: string; live?: boolean; children?: ReactNode }>) {
+  const { state } = useLocation()
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (hasSavedPlace(state)) heading.current?.focus()
+  }, [state])
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <h1 ref={heading} tabIndex={-1} aria-live={live ? 'polite' : undefined} className="page-title focus:outline-none">
+        {title}
+      </h1>
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
+    </div>
+  )
+}
 
 /** What the place or the room has, or how it is shown: checkboxes under a title. */
 export function CheckGroup({ title, className, children }: Readonly<{ title: string; className?: string; children: ReactNode }>) {
@@ -59,4 +81,16 @@ const BADGE = 'whitespace-nowrap rounded-md px-2 py-0.5 text-sm font-medium text
 
 export function Badge({ outlined = false, children }: Readonly<{ outlined?: boolean; children: ReactNode }>) {
   return <span className={cn(BADGE, outlined ? 'border border-field' : 'bg-subtle')}>{children}</span>
+}
+
+/** A room is needed before it can be rented (SPEC-034, AC-6). */
+export function NoRooms() {
+  return (
+    <div className="space-y-4">
+      <p className="text-base text-muted">{RENTAL_MESSAGES.noRooms}</p>
+      <Link to="/clinic/rooms" className={buttonStyles()}>
+        Ver salas
+      </Link>
+    </div>
+  )
 }

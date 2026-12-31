@@ -16,6 +16,7 @@ import { RecordsModule } from './records/records.module'
 import { PlatformAdminModule } from './platform-admin/platform-admin.module'
 import { PrismaModule } from './prisma/prisma.module'
 import { RemindersModule } from './reminders/reminders.module'
+import { RentalsModule } from './rentals/rentals.module'
 import { SupportModule } from './support/support.module'
 
 @Module({
@@ -36,6 +37,7 @@ import { SupportModule } from './support/support.module'
     CareModule,
     DocumentsModule,
     ClinicsModule,
+    RentalsModule,
     SupportModule,
     PlatformAdminModule,
   ],

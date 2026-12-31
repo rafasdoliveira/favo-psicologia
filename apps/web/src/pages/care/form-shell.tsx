@@ -19,11 +19,13 @@ import {
 } from '@/components/ui/index'
 import { type Fields, readFailure } from '@/pages/schedule/form-parts'
 
-interface SaveFormOptions<Form, Data> {
+interface SaveFormOptions<Form, Data, Saved> {
   initial: () => Form
   check: (form: Form) => ValidationResult<Data>
-  mutation: UseMutationResult<unknown, Error, Data>
-  onSaved: () => void
+  mutation: UseMutationResult<Saved, Error, Data>
+  onSaved: (saved: Saved) => void
+  /** A refusal with a place of its own in the form, and not beside the buttons: true when it is one. */
+  refused?: (error: unknown) => boolean
   /** What cannot be changed later: the `question` of the shell comes before it is sent. */
   asks?: boolean
   /** The question when leaving, when it has words of its own; a constant. */
@@ -31,7 +33,7 @@ interface SaveFormOptions<Form, Data> {
 }
 
 /** What a form of the record in a drawer has in common: what was typed, the refusals and the question when leaving. */
-export function useSaveForm<Form extends object, Data>({ initial, check, mutation, onSaved, asks = false, leave }: SaveFormOptions<Form, Data>) {
+export function useSaveForm<Form extends object, Data, Saved>({ initial, check, mutation, onSaved, refused, asks = false, leave }: SaveFormOptions<Form, Data, Saved>) {
   const [first] = useState(initial)
   const [form, setForm] = useState(first)
   const [fields, setFields] = useState<Fields>({})
@@ -47,15 +49,17 @@ export function useSaveForm<Form extends object, Data>({ initial, check, mutatio
   const send = async (data: Data) => {
     setFields({})
     setFormError('')
+    let saved: Saved
     try {
-      await mutation.mutateAsync(data)
+      saved = await mutation.mutateAsync(data)
     } catch (error) {
+      if (refused?.(error)) return refuse({}, '')
       const failure = readFailure(error)
       if ('message' in failure) refuse(failure.fields, failure.message)
       return
     }
     // Not a callback of `mutate`, which is lost if what was saved takes this form off the screen
-    onSaved()
+    onSaved(saved)
   }
   // What waits for her answer, in a form that asks before it saves
   const [asked, setAsked] = useState<{ data: Data } | null>(null)
@@ -70,6 +74,8 @@ export function useSaveForm<Form extends object, Data>({ initial, check, mutatio
     form,
     change: (changes: Partial<Form>) => setForm((current) => ({ ...current, ...changes })),
     fields,
+    /** For a form that asks something of its own before it is sent. */
+    send,
     shell: {
       formError,
       refusals,

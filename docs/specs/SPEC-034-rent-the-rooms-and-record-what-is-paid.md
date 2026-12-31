@@ -148,3 +148,64 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Tests: rentals = `apps/api/test/rentals.e2e-spec.ts`; schema = `packages/shared/src/rentals.test.ts`; web = `apps/web/src/pages/clinic/Rentals.test.tsx`.
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | web · AC-1 | ✅ |
+| AC-2 | rentals and web · AC-2 | ✅ |
+| AC-3 | rentals and web · AC-3 | ✅ |
+| AC-4 | web · AC-4 | ✅ |
+| AC-5 | web · AC-5 | ✅ |
+| AC-6 | web · AC-6 | ✅ |
+| AC-7 | rentals, schema and web · AC-7 | ✅ |
+| AC-8 | rentals, schema and web · AC-8 | ✅ |
+| AC-9 | schema and web · AC-9 | ✅ |
+| AC-10 | rentals, schema and web · AC-10 | ✅ |
+| AC-11 | rentals, schema and web · AC-11 | ✅ |
+| AC-12 | rentals, schema and web · AC-12 | ✅ |
+| AC-13 | rentals, schema and web · AC-13 | ✅ |
+| AC-14 | rentals, schema and web · AC-14 | ✅ |
+| AC-15 | rentals · AC-15 | ✅ |
+| AC-16 | rentals · AC-16 | ✅ |
+| AC-17 | rentals and web · AC-17 | ✅ |
+| AC-18 | rentals and web · AC-18 | ✅ |
+| AC-19 | rentals, schema and web · AC-19 | ✅ |
+| AC-20 | rentals and web · AC-20 | ✅ |
+| AC-21 | rentals and web · AC-21 | ✅ |
+| AC-22 | rentals and web · AC-22 | ✅ |
+| AC-23 | rentals, schema and web · AC-23 | ✅ |
+| AC-24 | rentals · AC-24 | ✅ |
+| AC-25 | rentals and web · AC-25 | ✅ |
+| AC-26 | rentals and web · AC-26 | ✅ |
+| AC-27 | rentals and web · AC-27 | ✅ |
+| AC-28 | rentals and web · AC-28 | ✅ |
+| AC-29 | rentals and web · AC-29 | ✅ |
+| AC-30 | rentals · AC-30 | ✅ |
+| AC-31 | rentals, schema and web · AC-31 | ✅ |
+| AC-32 | rentals and web · AC-32 | ✅ |
+| AC-33 | web · AC-33 | ✅ |
+| AC-34 | web · AC-34 | ✅ |
+| AC-35 | rentals and web · AC-35 | ✅ |
+| AC-36 | rentals · AC-36 | ✅ |
+| AC-37 | rentals · AC-37 | ✅ |
+| AC-38 | By hand, in the browser at 1440, 390 and 360 px, with a room of 60 characters and a renter of 200, both without spaces, and with 12 rooms | ✅ |
+
+Decided while implementing:
+
+- AC-16 is kept by a lock on the rows of the rooms (`FOR UPDATE`, always in the order of the ids), taken before looking for what overlaps, so it needs no extension of PostgreSQL.
+- A repetition with a single date is a rental out of a series. In a change of "Esta e as seguintes", one that was moved to another room before stays in its room and is checked there; one that would cross midnight, or two that would be in one room at the same time, refuse the whole change. To another shift they all go to it, and one charged by the shift that leaves its hours is charged by the hour, with the same amount.
+- A rental in a room that went out of use may still be changed and stay in it.
+- "Valor" appears in "Mudar horário" only when the time, the charge or the price changes, as in the prototype: the amount alone is not edited, so a wrong one is corrected by cancelling and booking again (for the owner to confirm).
+- With an amount typed by hand, the box shows what will be charged and "Pelo valor da sala, seriam R$ 80,00."; a room without the price of the charge chosen says so under "Valor".
+- After a refusal for being outdated, the form shows the rental as it is now and may be saved again over it.
+- The rental itself closes with "Fechar", and not with the "Cancelar" of the prototype, which beside "Cancelar locação" could be taken for it.
+- On the phone the free time goes from 08:00 to 22:00, also before the first rental and after the last one. A room out of use, there only for the rental it still has, offers none.
+- Marking as paid what is already paid keeps the first day. A rental with the amount zero is in the list of the month, without a situation.
+- After saving, the occupation it was opened from shows the day of the rental, and "mudada para 31/12, às 14:00" says the date when it is another one.
+- The question before cancelling also says, of a paid rental, "O pagamento deixa de contar em Recebimentos." and, of a series, "As canceladas que já foram pagas deixam de contar em Recebimentos." (for the owner to confirm).
+- "A Sala 3 está ocupada" and "Sala 3 locada" are for a name that starts with "Sala"; another one, such as "Consultório 1", has a text that agrees with no gender.
+- "Locatário" has a search by part of the name, as the list grows with the clinic. In a series, "Valor" says "De cada locação.".

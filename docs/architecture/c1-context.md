@@ -16,7 +16,7 @@ C4Context
   title Context of favo-psicologia
 
   Person(psychologist, "Psychologist", "Keeps patients, schedule, clinical records and the finances of her appointments")
-  Person(owner, "Clinic owner (planned)", "Registers rooms and sublets their time")
+  Person(owner, "Clinic owner", "Registers rooms, sublets their time and records what is paid")
   Person(renter, "Renter (planned)", "Books a room of a clinic, with her own account")
   Person(admin, "Platform admin", "Manages accounts and answers support tickets, without clinical data")
 
@@ -37,7 +37,7 @@ C4Context
 | Element | Kind | Technology | Responsibility | Where it lives |
 | ------- | ---- | ---------- | -------------- | -------------- |
 | Psychologist | Person | — | Sees patients; one person can also be a clinic owner or a renter | Glossary in `AGENTS.md` |
-| Clinic owner (planned) | Person | — | Owns rooms and sublets them | Glossary in `AGENTS.md`; no user story yet |
+| Clinic owner | Person | — | Owns rooms and sublets them; one person can also be a psychologist | US-020, SPEC-032 to SPEC-034 |
 | Renter (planned) | Person | — | Rents a room; a renter without an account is only a record kept by the owner and does not use the system | Glossary in `AGENTS.md` |
 | Platform admin | Person | — | Runs the SaaS; never reads patient or clinical data | ADR-023 |
 | favo-psicologia | System | NestJS, React, PostgreSQL | The whole product: today patients, schedule, records, finances, support and the platform admin | This repository |
