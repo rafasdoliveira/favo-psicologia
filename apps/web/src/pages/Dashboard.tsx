@@ -18,6 +18,7 @@ import { FinancesRoutes } from '@/pages/finances/FinancesRoutes'
 import { HomePage } from '@/pages/home/HomePage'
 import { MorePage } from '@/pages/MorePage'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
+import { RoomsRoutes } from '@/pages/rooms/RoomsRoutes'
 import { ScheduleRoutes } from '@/pages/schedule/ScheduleRoutes'
 import { SupportRoutes } from '@/pages/support/SupportRoutes'
 
@@ -102,6 +103,7 @@ function Page({ current, onSignOut }: Readonly<{ current: string; onSignOut: () 
       {current === '/schedule' && <ScheduleRoutes />}
       {current === '/finances' && <FinancesRoutes />}
       {current === '/patients' && <PatientRoutes />}
+      {current === '/rooms' && <RoomsRoutes />}
       {current.startsWith('/clinic') && <ClinicRoutes />}
       {current === SUPPORT.path && <SupportRoutes />}
       {current === ACCOUNT.path && <AccountPage />}

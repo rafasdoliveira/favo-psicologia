@@ -41,16 +41,28 @@ export class RentalsService {
     return toResponse(await this.find(this.prisma, accountId, id))
   }
 
-  async create(accountId: string, { date, start, end, repeatUntil, roomId, renterId, charge, amount }: RentalData): Promise<RentalList> {
+  create(accountId: string, data: RentalData): Promise<RentalList> {
+    return this.book(accountId, data, async (tx) => {
+      await requireRenter(tx, accountId, data.renterId)
+      return data.renterId
+    })
+  }
+
+  /** Who rents may come from what else is stored with the rentals, in the same transaction (SPEC-035, AC-20). */
+  async book(
+    accountId: string,
+    { date, start, end, repeatUntil, roomId, charge, amount }: Omit<RentalData, 'renterId'>,
+    renterOf: (tx: Prisma.TransactionClient) => Promise<string | null>,
+  ): Promise<RentalList> {
     const times = rentalDates(date, repeatUntil).map((day) => ({ start: saoPauloInstant(day, start), end: saoPauloInstant(day, end) }))
     const seriesId = times.length > 1 ? randomUUID() : null
-    const rows = times.map((time) => ({ id: randomUUID(), accountId, roomId, renterId, seriesId, startsAt: time.start, endsAt: time.end, charge, amount }))
+    const rows = times.map((time) => ({ id: randomUUID(), accountId, roomId, seriesId, startsAt: time.start, endsAt: time.end, charge, amount }))
     await this.write(async (tx) => {
-      await requireRenter(tx, accountId, renterId)
+      const renterId = await renterOf(tx)
       const [room] = await lockRooms(tx, accountId, [roomId])
       if (!room || room.outOfUse) throw refusedField('roomId', RENTAL_MESSAGES.room)
       await rejectTaken(tx, accountId, roomId, times.map((time) => ({ ...time, roomId })))
-      await tx.rental.createMany({ data: rows })
+      await tx.rental.createMany({ data: rows.map((row) => ({ ...row, renterId })) })
     })
     const created = await this.prisma.rental.findMany({ where: { accountId, id: { in: rows.map(({ id }) => id) } }, include: WITH_NAMES, orderBy: { startsAt: 'asc' } })
     return { rentals: created.map((rental) => toSummary(rental)) }

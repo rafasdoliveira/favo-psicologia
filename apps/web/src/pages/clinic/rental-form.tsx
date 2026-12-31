@@ -1,8 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { CHARGE_LABELS, CHARGES, formatAmount, isRealDate, minutesBetween, proposedAmount, RENTAL_MESSAGES, SHIFT_LABELS, SHIFT_TIMES, SHIFTS, saoPauloParts, takenText, todayInSaoPaulo } from '@favo/shared'
+import {
+  addMonths,
+  amountOrigin,
+  CHARGE_LABELS,
+  CHARGES,
+  formatAmount,
+  isRealDate,
+  minutesBetween,
+  parseFee,
+  proposedAmount,
+  RENTAL_MESSAGES,
+  rentalDates,
+  SHIFT_LABELS,
+  SHIFT_TIMES,
+  SHIFTS,
+  saoPauloParts,
+  takenText,
+  todayInSaoPaulo,
+  totalAmount,
+  typedAmount,
+  typedFee,
+} from '@favo/shared'
 import type { Charge, RentalSummary, RentalTaken, Room, Shift } from '@favo/shared'
 import { TextField } from '@/components/auth/TextField'
+import { CheckField } from '@/components/ui/check-field'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Button } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
@@ -67,10 +89,12 @@ interface WhenFieldsProps {
   form: WhenForm
   fields: Fields
   rooms: Room[]
+  dateLabel?: string
+  dateHint?: string
   onChange: (changes: Partial<WhenForm>) => void
 }
 
-export function WhenFields({ form, fields, rooms, onChange }: Readonly<WhenFieldsProps>) {
+export function WhenFields({ form, fields, rooms, dateLabel = 'Data', dateHint, onChange }: Readonly<WhenFieldsProps>) {
   return (
     <>
       <div className={PAIR}>
@@ -81,8 +105,8 @@ export function WhenFields({ form, fields, rooms, onChange }: Readonly<WhenField
           {(props) => <Select {...props} value={form.charge} options={optionsOf(CHARGES, CHARGE_LABELS)} onChange={(charge) => onChange({ charge })} />}
         </ChoiceField>
       </div>
-      <ChoiceField label="Data" error={fields.date}>
-        {(props) => <DatePicker {...props} label="Data" value={form.date} onChange={(date) => onChange({ date })} />}
+      <ChoiceField label={dateLabel} error={fields.date} hint={dateHint}>
+        {(props) => <DatePicker {...props} label={dateLabel} value={form.date} onChange={(date) => onChange({ date })} />}
       </ChoiceField>
       {form.charge === 'shift' ? (
         <ChoiceField label="Turno" error={fields.shift}>
@@ -224,3 +248,85 @@ function TakenAlert({ taken, onUse }: Readonly<{ taken: RentalTaken['taken']; on
 
 /** "R$ 640,00" of one or of many, as the title of the box. */
 export const amountTitle = (amount: string, count: number) => (count > 1 ? `${RENTAL_MESSAGES.count(count)}, ${formatAmount(amount)}` : formatAmount(amount))
+
+// ── Booking ────────────────────────────────────────────────────────────────
+
+/** One rental or one every week, as typed. */
+export interface BookForm extends WhenForm {
+  repeats: boolean
+  until: string
+  /** Null while the one of the room is not touched (AC-9). */
+  amount: string | null
+}
+
+const roomOf = ({ roomId }: WhenForm, rooms: Room[]) => rooms.find(({ id }) => id === roomId)
+
+/** The amount on the screen: the one typed or, until then, what the room costs. */
+export const amountOf = (form: BookForm, rooms: Room[]) => form.amount ?? typedFee(proposalOf(form, roomOf(form, rooms)))
+
+export function bookInput(form: BookForm, amount: string) {
+  // Asked for but still empty, the last date is refused as one that is not real
+  return { ...whenInput(form), amount: parseFee(amount), repeatUntil: form.repeats ? form.until : null }
+}
+
+/** Every date it is for, as far as what is typed can say. */
+function datesOf({ date, repeats, until }: BookForm) {
+  const last = repeats && isRealDate(date) && isRealDate(until) && until <= addMonths(date, 12) ? until : null
+  return rentalDates(date, last)
+}
+
+interface BookFieldsProps {
+  form: BookForm
+  fields: Fields
+  rooms: Room[]
+  taken: ReturnType<typeof useTaken>
+  dateLabel?: string
+  dateHint?: string
+  repeatLabel?: string
+  /** Own use costs nothing. */
+  charged?: boolean
+  onChange: (changes: Partial<BookForm>) => void
+}
+
+/** Where, when, how many times and for how much. */
+export function BookFields({ form, fields, rooms, taken, dateLabel, dateHint, repeatLabel = 'Repetir toda semana', charged = true, onChange }: Readonly<BookFieldsProps>) {
+  const edit = (changes: Partial<BookForm>) => {
+    taken.clear()
+    onChange(changes)
+  }
+  const room = roomOf(form, rooms)
+  const amount = amountOf(form, rooms)
+  return (
+    <>
+      <WhenFields form={form} fields={fields} rooms={rooms} dateLabel={dateLabel} dateHint={dateHint} onChange={edit} />
+      <CheckField label={repeatLabel} checked={form.repeats} onChange={(repeats) => edit({ repeats })} />
+      {form.repeats && (
+        <ChoiceField label="Repetir até" error={fields.repeatUntil}>
+          {(props) => <DatePicker {...props} label="Repetir até" value={form.until} onChange={(until) => edit({ until })} />}
+        </ChoiceField>
+      )}
+      <TakenNotice taken={taken.taken} count={taken.count} onUse={(roomId) => edit({ roomId })} />
+      {charged && (
+        <>
+          <Price form={form} room={room} amount={amount} hidden={taken.taken !== null} />
+          <AmountField value={amount} error={fields.amount} form={form} room={room} each={form.repeats} onChange={(typed) => onChange({ amount: typed })} />
+        </>
+      )}
+    </>
+  )
+}
+
+/** "R$ 90,00": "2 horas a R$ 45,00. Você pode mudar o valor." (AC-7, AC-8); of an amount typed by hand, what the room would cost. */
+function Price({ form, room, amount, hidden }: Readonly<{ form: BookForm; room: Room | undefined; amount: string; hidden: boolean }>) {
+  const dates = datesOf(form)
+  const proposed = proposalOf(form, room)
+  const price = priceOf(room, form.charge)
+  const minutes = minutesOfForm(form)
+  const charged = typedAmount(amount)
+  if (hidden || !minutes || !charged) return <AmountBox />
+  // Nothing to compare it with, but of a series the total still says what the amount is of
+  if (!proposed || !price) return dates.length > 1 ? <AmountBox amount={amountTitle(totalAmount(charged, dates.length), dates.length)} text={`${formatAmount(charged)} cada uma.`} /> : <AmountBox />
+  const each = dates.length > 1 ? ' cada uma' : ''
+  const text = charged === proposed ? `${amountOrigin(price, form.charge, minutes, dates)} Você pode mudar o valor.` : `Pelo valor da sala, seriam ${formatAmount(proposed)}${each}.`
+  return <AmountBox amount={amountTitle(totalAmount(charged, dates.length), dates.length)} text={text} />
+}

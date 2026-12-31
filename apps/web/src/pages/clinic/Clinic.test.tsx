@@ -464,8 +464,8 @@ describe('the clinic', () => {
 
       // Assert
       expect(await findToast(CLINIC_MESSAGES.renterUpdated)).toBeInTheDocument()
-      const { id, ...input } = renter({ phone: '11912349999' })
-      expect(updateRenter).toHaveBeenCalledWith(id, input)
+      const { id, name, crp, phone, email } = renter({ phone: '11912349999' })
+      expect(updateRenter).toHaveBeenCalledWith(id, { name, crp, phone, email })
     })
 
     it('AC-20 · says what is wrong under each field, and keeps what was typed', async () => {

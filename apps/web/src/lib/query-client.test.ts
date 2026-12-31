@@ -1,5 +1,6 @@
 import { focusManager, MutationObserver, onlineManager, QueryObserver, type QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiRequestError } from './api'
 import { createQueryClient } from './query-client'
 
 const KEY = ['patients']
@@ -18,6 +19,23 @@ describe('createQueryClient', () => {
     client.unmount()
     focusManager.setFocused(undefined)
     onlineManager.setOnline(true)
+  })
+
+  it.each([
+    [404, 1],
+    [429, 2],
+    [500, 2],
+  ])('a reading answered with %i is asked for %i time(s)', async (status, times) => {
+    // Arrange
+    const read = vi.fn<() => Promise<string>>().mockRejectedValue(new ApiRequestError(status, 'Não deu certo.', { message: 'Não deu certo.' }))
+    const app = createQueryClient({ queries: { retryDelay: 0 } })
+
+    // Act
+    const reading = app.fetchQuery({ queryKey: KEY, queryFn: read, retry: app.getDefaultOptions().queries?.retry })
+
+    // Assert
+    await expect(reading).rejects.toThrow('Não deu certo.')
+    expect(read).toHaveBeenCalledTimes(times)
   })
 
   it('a save without a connection fails at once', async () => {

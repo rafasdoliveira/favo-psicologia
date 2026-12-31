@@ -15,7 +15,7 @@ What runs separately in favo-psicologia, the technology of each part and how the
 C4Container
   title Containers of favo-psicologia
 
-  Person(user, "User", "Psychologist, clinic owner or platform admin; the renter is planned")
+  Person(user, "User", "Psychologist, clinic owner, renter or platform admin")
 
   System_Boundary(favo, "favo-psicologia") {
     Container(web, "Web app", "React, Vite, TanStack Query", "Screens of every profile, in the browser")

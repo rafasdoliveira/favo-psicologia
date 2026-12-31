@@ -315,7 +315,7 @@ describe('clinics', () => {
 
       // Assert
       expect(response.status).toBe(201)
-      expect(response.body).toEqual({ id: expect.any(String), name: 'Lúcia Amaral', crp: '06/678901', phone: '11912341105', email })
+      expect(response.body).toEqual({ id: expect.any(String), name: 'Lúcia Amaral', crp: '06/678901', phone: '11912341105', email, access: 'record', linkedAt: null, inviteUntil: null })
       expect((await owner.renters()).body).toEqual({ renters: [response.body] })
       expect(t.mail.to(email)).toEqual([])
     })
@@ -329,7 +329,7 @@ describe('clinics', () => {
       const response = await owner.addRenter({ name: 'Bianca Torres', crp: '', phone: '', email: '' })
 
       // Assert
-      expect(response.body).toEqual({ id: expect.any(String), name: 'Bianca Torres', crp: null, phone: null, email: null })
+      expect(response.body).toEqual({ id: expect.any(String), name: 'Bianca Torres', crp: null, phone: null, email: null, access: 'record', linkedAt: null, inviteUntil: null })
       expect(names((await owner.renters()).body.renters)).toEqual(['Bianca Torres', 'Íris Campos'])
     })
 
@@ -383,7 +383,7 @@ describe('clinics', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      expect((await owner.renters()).body.renters).toEqual([{ id, name: 'Caio Prates Lima', crp: '06/04700', phone: '11912341102', email: null }])
+      expect((await owner.renters()).body.renters).toEqual([{ id, name: 'Caio Prates Lima', crp: '06/04700', phone: '11912341102', email: null, access: 'record', linkedAt: null, inviteUntil: null }])
     })
 
     it('AC-20 · invalid fields are refused, each with its message', async () => {

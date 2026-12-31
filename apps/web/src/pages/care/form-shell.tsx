@@ -4,7 +4,7 @@ import type { ValidationResult } from '@favo/shared'
 import type { UseMutationResult } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import type { LeaveTexts } from '@/hooks/useUnsavedChanges'
-import { DrawerBody, DrawerCancel, DrawerFooter, useDrawerState } from '@/components/ui/drawer'
+import { DrawerBody, DrawerCancel, DrawerFooter, firstOf, useDrawerState } from '@/components/ui/drawer'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,18 +28,21 @@ interface SaveFormOptions<Form, Data, Saved> {
   refused?: (error: unknown) => boolean
   /** What cannot be changed later: the `question` of the shell comes before it is sent. */
   asks?: boolean
+  /** Something else of the same drawer is on its way. */
+  busy?: boolean
   /** The question when leaving, when it has words of its own; a constant. */
   leave?: LeaveTexts
 }
 
 /** What a form of the record in a drawer has in common: what was typed, the refusals and the question when leaving. */
-export function useSaveForm<Form extends object, Data, Saved>({ initial, check, mutation, onSaved, refused, asks = false, leave }: SaveFormOptions<Form, Data, Saved>) {
+export function useSaveForm<Form extends object, Data, Saved>({ initial, check, mutation, onSaved, refused, asks = false, busy = false, leave }: SaveFormOptions<Form, Data, Saved>) {
+  const pending = mutation.isPending || busy
   const [first] = useState(initial)
   const [form, setForm] = useState(first)
   const [fields, setFields] = useState<Fields>({})
   const [formError, setFormError] = useState('')
   const [refusals, setRefusals] = useState(0)
-  useDrawerState({ unsaved: JSON.stringify(form) !== JSON.stringify(first), busy: mutation.isPending, texts: leave })
+  useDrawerState({ unsaved: JSON.stringify(form) !== JSON.stringify(first), busy: pending, texts: leave })
 
   const refuse = (errors: Fields, message: string) => {
     setFields(errors)
@@ -80,7 +83,7 @@ export function useSaveForm<Form extends object, Data, Saved>({ initial, check, 
       formError,
       refusals,
       onSubmit: submit,
-      pending: mutation.isPending,
+      pending,
       asking: asked !== null,
       onAnswer: (yes: boolean) => {
         setAsked(null)
@@ -112,7 +115,7 @@ export function FormShell({ submitLabel, pendingLabel = 'Salvando...', pending, 
   const element = useRef<HTMLFormElement>(null)
   // What it is filled in with may arrive after the drawer opened, with the focus still on the drawer itself
   useEffect(() => {
-    if (element.current?.closest('[role="dialog"]') === document.activeElement) element.current?.querySelector<HTMLElement>('input, textarea, button')?.focus()
+    if (element.current?.closest('[role="dialog"]') === document.activeElement) firstOf(element.current, 'input, textarea, button')?.focus()
   }, [])
   useEffect(() => {
     if (refusals > 0) element.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()

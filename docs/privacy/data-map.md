@@ -63,8 +63,9 @@ The text is free: a user may write patient data in it, against the guidance of t
 
 | Table | Personal fields | Sensitive? | Purpose | Legal basis of the controller (proposal) |
 | ----- | --------------- | ---------- | ------- | ---------------------------------------- |
-| `renters` | `name`, `crp` (and `crp_key`), `phone`, `email` | No | Know who rents each room and how to reach the person; nothing tells the clinic whether that person uses favo (SPEC-033). How long it is kept after the renter leaves is an open point (#98) | Contract between the clinic and the renter (art. 7, V) |
+| `renters` | `name`, `crp` (and `crp_key`), `phone`, `email`, the account it is linked to and since when, and the invitation (only the hash of its token, valid for 7 days) | No | Know who rents each room and how to reach the person; nothing tells the clinic whether that person uses favo (SPEC-033), except when the person accepts an invitation or asks for a room, and then sees the own rentals (SPEC-035). How long it is kept after the renter leaves is an open point (#98) | Contract between the clinic and the renter (art. 7, V) |
 | `rentals` | Which renter had which room and when, `amount` and `paid_on` | No | Rent the rooms without two at the same time, and know who has paid (SPEC-034). No notes and nothing of patients; a cancelled one stays, with the moment | Contract between the clinic and the renter (art. 7, V) |
+| `room_requests` | `name`, `crp` (and `crp_key`), `phone` and `message` of who asks, the room and the time asked for, and the answer | No; the form asks not to mention patients | Take the request to who sublets the room (SPEC-035). The name and the CRP are the ones of the account when it was sent. How long it is kept, the refused ones included, is an open point (#98) | Steps before a contract, asked for by the person (art. 7, V) |
 
 ## Who reads each group
 
@@ -74,7 +75,7 @@ The text is free: a user may write patient data in it, against the guidance of t
 | 2. Patients and guardians | Those of the account | Never; only platform-wide totals of appointments (SPEC-016) and, by account, how many patients and appointments of the month it has, without any attribute of them (SPEC-017, ADR-027) | Resend: e-mail and first name of who receives a reminder or the notice of a cancelled session, with the name of the professional and the day and time (SPEC-030, SPEC-031, ADR-030 proposed). The file for Receita Saúde is downloaded and sent by the psychologist, never by favo |
 | 3. Clinical record | Only who wrote it (SPEC-009, SPEC-011) and, in the care and the documents, who follows the patient (SPEC-025, SPEC-026) | Never (ADR-023) | None |
 | 4. Support | Their own tickets | Every ticket (SPEC-015) | None |
-| 5. Renters of the rooms | The members of the account that sublets | Never | None |
+| 5. Renters of the rooms | The members of the account that sublets; who rents sees only the own requests and rentals, without what the clinic wrote (SPEC-035) | Never | Resend: e-mail of who is invited, with the name of the place |
 
 Every access rule above is checked in the API, never only in the screen, and proven by an e2e test that tries the forbidden access (`AGENTS.md`, "Tests").
 

@@ -26,11 +26,14 @@ export const ACCOUNT: Place = { path: '/account', label: 'Minha conta', icon: Ci
 /** On the phone, the page with what does not fit in the menu at the bottom. */
 export const MORE: Place = { path: '/more', label: 'Mais', icon: Ellipsis }
 
+/** The rooms of others: who only sublets does not search (SPEC-035, AC-41). */
+const ROOMS: Place = { path: '/rooms', label: 'Salas', icon: DoorClosed, inMore: true }
 const PSYCHOLOGIST_PLACES: Place[] = [
   HOME,
   { path: '/schedule', label: 'Agenda', icon: CalendarDays },
   { path: '/patients', label: 'Pacientes', icon: Users },
   FINANCES,
+  ROOMS,
 ]
 const CLINIC: Place = { path: '/clinic', label: 'Clínica', icon: Building2, inMore: true }
 /** The parts of the clinic, straight in the menu of who only sublets. */
@@ -39,6 +42,7 @@ const ROOMS_PLACES: Place[] = [
   { path: '/clinic', label: 'Ocupação', icon: CalendarDays },
   { path: '/clinic/rooms', covers: '/clinic/place', label: 'Salas', icon: DoorClosed },
   { path: '/clinic/renters', label: 'Locatários', icon: Users, inMore: true },
+  { path: '/clinic/requests', label: 'Pedidos', icon: Inbox },
   { path: '/clinic/payments', label: 'Recebimentos', icon: Wallet, inMore: true },
 ]
 const ADMIN_PLACES: Place[] = [

@@ -139,7 +139,7 @@ describe('Dashboard', () => {
 
       // Assert
       await screen.findByRole('heading', { name: WEEK_TITLE })
-      expect(menuItems()).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza'])
+      expect(menuItems()).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Salas', 'Suporte', 'ASAna Souza'])
       // No group to open and close: the only button is the one that signs out
       expect(menu().getAllByRole('button').map((button) => button.title)).toEqual(['Sair'])
       expect(container.querySelector('header')).toBeNull()
@@ -184,13 +184,13 @@ describe('Dashboard', () => {
       const reached: Element[] = []
 
       // Act
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 8; i++) {
         await user.tab()
         reached.push(document.activeElement!)
       }
 
       // Assert
-      expect(reached.map((item) => item.textContent || item.getAttribute('aria-label'))).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza', 'Sair'])
+      expect(reached.map((item) => item.textContent || item.getAttribute('aria-label'))).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Salas', 'Suporte', 'ASAna Souza', 'Sair'])
       for (const item of reached) expect(item).toHaveClass('focus-visible:ring-brand-on', 'focus-visible:ring-offset-brand')
     })
 
@@ -236,7 +236,7 @@ describe('Dashboard', () => {
 
       // Assert
       expect(await screen.findByText('Nenhuma evolução a escrever.')).toBeInTheDocument()
-      expect(menuItems()).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza'])
+      expect(menuItems()).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Salas', 'Suporte', 'ASAna Souza'])
     })
 
     it('SPEC-021 AC-21 · the menu shows the next session on the other pages', async () => {

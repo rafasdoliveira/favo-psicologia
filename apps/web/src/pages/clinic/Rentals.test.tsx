@@ -941,7 +941,7 @@ describe('the rentals', () => {
 
       // Assert
       const table = await screen.findByRole('table', { name: 'Locações de hoje' })
-      expect(screen.getAllByRole('definition').map(({ textContent }) => textContent)).toEqual(['1em 1 sala', 'R$ 2.860,0021 locações', 'R$ 420,003 locações'])
+      expect(screen.getAllByRole('definition').map(({ textContent }) => textContent)).toEqual(['1em 1 sala', 'R$ 2.860,0021 locações', 'R$ 420,003 locações', '0esperando resposta'])
       expect(cells(within(table).getAllByRole('row')[1])).toEqual(['14:00 às 16:00', 'Íris Campos', 'Sala 3', 'A realizar'])
       expect(screen.getByRole('link', { name: 'Locar sala' })).toHaveAttribute('href', '/clinic/rentals/new')
     })
@@ -1003,7 +1003,7 @@ describe('the rentals', () => {
 
     // Assert
     const tabs = await screen.findByRole('navigation', { name: 'Partes da clínica' })
-    expect(within(tabs).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Ocupação', 'Salas', 'Locatários', 'Recebimentos'])
+    expect(within(tabs).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Ocupação', 'Salas', 'Locatários', 'Pedidos', 'Recebimentos'])
     expect(within(tabs).getByRole('link', { name: 'Ocupação' })).toHaveAttribute('aria-current', 'page')
   })
 })

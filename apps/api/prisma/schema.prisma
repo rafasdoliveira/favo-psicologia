@@ -73,6 +73,11 @@ model Account {
   rooms       Room[]
   renters     Renter[]
   rentals     Rental[]
+  /// The records of clinics that this account sees as its own rentals
+  rentedFrom  Renter[]     @relation("RenterAccount")
+
+  receivedRoomRequests RoomRequest[] @relation("RequestedClinic")
+  sentRoomRequests     RoomRequest[] @relation("RequestingAccount")
 
   receipts         Receipt[]
   receiptPayers    ReceiptPayer[]
@@ -796,31 +801,77 @@ model Room {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  account Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  rentals Rental[]
+  account  Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  rentals  Rental[]
+  requests RoomRequest[]
 
   @@unique([accountId, nameKey])
   @@map("rooms")
 }
 
+/// Who wants to rent a room, asked through the search (SPEC-035)
+model RoomRequest {
+  id          String    @id @default(uuid()) @db.Uuid
+  /// The clinic, which answers
+  accountId   String    @map("account_id") @db.Uuid
+  roomId      String    @map("room_id") @db.Uuid
+  /// Who asks
+  requesterId String    @map("requester_id") @db.Uuid
+  /// As they were when it was sent
+  name        String
+  crp         String
+  crpKey      String    @map("crp_key")
+  /// Digits only
+  phone       String
+  message     String?
+  /// From Monday (1) to Sunday (7), every week; null for a single day
+  weekday     Int?
+  /// morning, afternoon or evening
+  shift       String
+  startsOn    DateTime  @map("starts_on") @db.Date
+  /// waiting, accepted or declined
+  status      String    @default("waiting")
+  /// True while it waits and null after it: only one waits for each room and account (AC-15)
+  waiting     Boolean?  @default(true)
+  answeredAt  DateTime? @map("answered_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  account   Account @relation("RequestedClinic", fields: [accountId], references: [id], onDelete: Cascade)
+  requester Account @relation("RequestingAccount", fields: [requesterId], references: [id], onDelete: Cascade)
+  room      Room    @relation(fields: [roomId], references: [id], onDelete: NoAction)
+
+  @@unique([requesterId, roomId, waiting])
+  @@index([accountId, createdAt])
+  @@map("room_requests")
+}
+
 /// Who rents a room, as a record of the account that sublets it; the person may have no account in Favo (SPEC-033)
 model Renter {
-  id        String   @id @default(uuid()) @db.Uuid
-  accountId String   @map("account_id") @db.Uuid
-  name      String
-  crp       String?
+  id              String    @id @default(uuid()) @db.Uuid
+  accountId       String    @map("account_id") @db.Uuid
+  name            String
+  crp             String?
   /// The CRP without leading zeros, compared only inside the account (AC-18, AC-19)
-  crpKey    String?  @map("crp_key")
+  crpKey          String?   @map("crp_key")
   /// Digits only
-  phone     String?
-  email     String?
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  phone           String?
+  email           String?
+  /// The account that sees these rentals as its own (SPEC-035)
+  linkedAccountId String?   @map("linked_account_id") @db.Uuid
+  linkedAt        DateTime? @map("linked_at") @db.Timestamptz
+  /// Only the hash of the link of the invitation; null once used or voided
+  inviteTokenHash String?   @unique @map("invite_token_hash")
+  inviteExpiresAt DateTime? @map("invite_expires_at") @db.Timestamptz
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  account Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  rentals Rental[]
+  account       Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  linkedAccount Account? @relation("RenterAccount", fields: [linkedAccountId], references: [id], onDelete: SetNull)
+  rentals       Rental[]
 
   @@unique([accountId, crpKey])
+  @@unique([accountId, linkedAccountId])
+  @@index([linkedAccountId])
   @@map("renters")
 }
 

@@ -1,5 +1,6 @@
 import { MutationCache, onlineManager, QueryClient, type DefaultOptions } from '@tanstack/react-query'
 import { homeKeys } from '@/hooks/queryKeys'
+import { isFinalRefusal } from '@/lib/api'
 
 const isOnline = () => onlineManager.isOnline()
 
@@ -16,7 +17,7 @@ export function createQueryClient({ queries, mutations }: DefaultOptions = {}): 
     defaultOptions: {
       queries: {
         staleTime: 1000 * 60,
-        retry: 1,
+        retry: (failures, error) => failures < 1 && !isFinalRefusal(error),
         networkMode: 'always',
         // What was already read is read again when the connection comes back. Changing a filter or the week still tries:
         // the screens show the data they have next to the failure

@@ -316,6 +316,8 @@ export interface ClinicHome {
   month: { received: string; paid: number }
   /** Of any date. */
   due: { amount: string; rentals: number }
+  /** Waiting for an answer (SPEC-035, AC-25). */
+  newRequests: number
 }
 
 export const renterText = (name: string | null) => name ?? OWN_USE_LABEL

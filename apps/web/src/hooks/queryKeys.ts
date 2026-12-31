@@ -67,6 +67,23 @@ export const rentalKeys = {
   home: ['clinic', 'rentals', 'home'] as const,
 }
 
+/** What who sees patients finds and rents (SPEC-035). */
+export const roomKeys = {
+  all: ['rooms'] as const,
+  places: ['rooms', 'places'] as const,
+  search: (filters: object | null) => ['rooms', 'search', filters] as const,
+  detail: (id: string) => ['rooms', 'detail', id] as const,
+  mines: ['rooms', 'mine'] as const,
+  mine: (position: object) => ['rooms', 'mine', position] as const,
+  invite: (token: string) => ['rental-invite', token] as const,
+}
+
+/** The requests received by who sublets. */
+export const requestKeys = {
+  all: ['clinic', 'requests'] as const,
+  list: (position: object) => ['clinic', 'requests', position] as const,
+}
+
 export const reminderKeys = {
   declined: ['reminders', 'declined'] as const,
   link: (token: string) => ['reminders', 'link', token] as const,
