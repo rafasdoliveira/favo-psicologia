@@ -8,7 +8,9 @@ import { useRoomToRentQuery } from '@/hooks/queries/useRooms'
 import { useDrawerLink } from '@/hooks/useDrawerRoute'
 import { useFocusWhenGone } from '@/hooks/useFocusWhenGone'
 import { ApiRequestError } from '@/lib/api'
+import { useWideScreen } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
+import { Gallery } from './Gallery'
 import { readSearch, roomPath, ROOMS } from './search'
 
 /** `/rooms/:id`: one room, with the search it came from in the address (SPEC-035, AC-9 to AC-11, AC-13). */
@@ -50,16 +52,22 @@ function Details({ room }: Readonly<{ room: RoomToRent }>) {
   const keepFocus = useFocusWhenGone<HTMLAnchorElement>()
   const ask = useDrawerLink(`${roomPath(room.id)}/request?${params}`)
   const { hourlyPrice, shiftPrice } = room
+  const wide = useWideScreen()
+  const gallery = room.photos.length > 0 && <Gallery room={room} />
   // The hour first; a room without its price is known by the one of the shift
   const [main, other] = [hourlyPrice && `${formatAmount(hourlyPrice)} por hora`, shiftPrice && `${formatAmount(shiftPrice)} por turno de 4 horas`].filter(Boolean)
   return (
     <>
+      {!wide && gallery}
       <div className="[overflow-wrap:anywhere]">
         <h1 className="page-title">{roomName(room)}</h1>
         <p className="mt-1 text-base text-muted">{addressText(room)}</p>
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-8">
-        <p className="text-base text-body">{aboutRoom(room)}</p>
+        <div className="min-w-0 space-y-4">
+          {wide && gallery}
+          <p className="text-base text-body">{aboutRoom(room)}</p>
+        </div>
         <div className="space-y-4">
           <section aria-label="Valor e horários livres" className="space-y-3 rounded-xl bg-primary-soft p-4 lg:p-5">
             <div>

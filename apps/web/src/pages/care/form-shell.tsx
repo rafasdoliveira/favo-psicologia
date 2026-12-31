@@ -30,19 +30,21 @@ interface SaveFormOptions<Form, Data, Saved> {
   asks?: boolean
   /** Something else of the same drawer is on its way. */
   busy?: boolean
+  /** Something else of the same drawer would be lost. */
+  unsaved?: boolean
   /** The question when leaving, when it has words of its own; a constant. */
   leave?: LeaveTexts
 }
 
 /** What a form of the record in a drawer has in common: what was typed, the refusals and the question when leaving. */
-export function useSaveForm<Form extends object, Data, Saved>({ initial, check, mutation, onSaved, refused, asks = false, busy = false, leave }: SaveFormOptions<Form, Data, Saved>) {
+export function useSaveForm<Form extends object, Data, Saved>({ initial, check, mutation, onSaved, refused, asks = false, busy = false, unsaved = false, leave }: SaveFormOptions<Form, Data, Saved>) {
   const pending = mutation.isPending || busy
   const [first] = useState(initial)
   const [form, setForm] = useState(first)
   const [fields, setFields] = useState<Fields>({})
   const [formError, setFormError] = useState('')
   const [refusals, setRefusals] = useState(0)
-  useDrawerState({ unsaved: JSON.stringify(form) !== JSON.stringify(first), busy: pending, texts: leave })
+  useDrawerState({ unsaved: unsaved || JSON.stringify(form) !== JSON.stringify(first), busy: pending, texts: leave })
 
   const refuse = (errors: Fields, message: string) => {
     setFields(errors)

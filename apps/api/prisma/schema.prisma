@@ -772,7 +772,8 @@ model ClinicPlace {
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  photos  ClinicPhoto[]
 
   @@map("clinic_places")
 }
@@ -804,9 +805,30 @@ model Room {
   account  Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
   rentals  Rental[]
   requests RoomRequest[]
+  photos   ClinicPhoto[]
 
   @@unique([accountId, nameKey])
   @@map("rooms")
+}
+
+/// A photo of the place or, with a room, of that room; the order is the one they were sent in (SPEC-036). Only what the API
+/// made of it is stored, never the original
+model ClinicPhoto {
+  id        String   @id @default(uuid()) @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  /// Null for the place
+  roomId    String?  @map("room_id") @db.Uuid
+  caption   String?
+  /// Random: the two files are this key and the name of the size (ADR-031)
+  fileKey   String   @unique @map("file_key") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  place ClinicPlace @relation(fields: [accountId], references: [accountId], onDelete: Cascade)
+  room  Room?       @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+  @@index([roomId])
+  @@map("clinic_photos")
 }
 
 /// Who wants to rent a room, asked through the search (SPEC-035)

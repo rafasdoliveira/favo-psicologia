@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { freeDays, freePeriod, ROOM_MESSAGES, samePlace, searchKey } from '@favo/shared'
-import type { FoundRoom, FreeDay, RoomPlaces, RoomSearch, RoomSearchQuery, RoomToRent } from '@favo/shared'
+import type { FoundRoom, FreeDay, RoomPlaces, RoomSearch, RoomPhoto, RoomSearchQuery, RoomToRent } from '@favo/shared'
+import { PhotoAddressesService } from '../clinics/photo-addresses.service'
+import { PHOTO_ORDER } from '../clinics/photos.service'
 import { isUuid } from '../common/uuid'
 import type { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
@@ -11,6 +13,7 @@ const byText = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' }
 /** Nothing of the owner, of the renters or of the rentals but when they are (SPEC-035, AC-11). */
 const TO_RENT = {
   id: true,
+  accountId: true,
   name: true,
   seats: true,
   hourlyPrice: true,
@@ -27,7 +30,10 @@ export const inSearch = (searcherId: string) =>
 /** SPEC-035: the rooms to rent in all of Favo, the only place where an account reads what is of another. */
 @Injectable()
 export class RoomSearchService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly addresses: PhotoAddressesService,
+  ) {}
 
   async places(accountId: string): Promise<RoomPlaces> {
     const places = await this.prisma.clinicPlace.findMany({
@@ -62,17 +68,21 @@ export class RoomSearchService {
     const stored = await this.prisma.room.findMany({ where: { AND: [inSearch(accountId), { accountId: { in: accounts } }] }, select: TO_RENT })
     const free = await this.freeOf(stored.map(({ id }) => id))
     const inCity = stored
-      .map((room) => ({ ...toFound(room), free: chosenDay(free.get(room.id) ?? [], weekday, shift) }))
+      .map((room) => ({ ...toFound(room), accountId: room.accountId, free: chosenDay(free.get(room.id) ?? [], weekday, shift) }))
       // Without a day or a shift asked for, one that is all taken is shown too (AC-5)
       .filter((room) => room.free !== null || (weekday === null && shift === null))
       .sort((a, b) => byText.compare(a.placeName, b.placeName) || byText.compare(a.name, b.name) || a.id.localeCompare(b.id))
     const found = neighbourhood ? inCity.filter((room) => samePlace(room.district, neighbourhood)) : inCity
-    return { rooms: found.slice((page - 1) * size, page * size), total: found.length, page, size, elsewhere: neighbourhood && found.length === 0 ? busiest(inCity) : null }
+    const onPage = found.slice((page - 1) * size, page * size)
+    const photos = await this.photosOf(onPage)
+    const rooms = onPage.map(({ accountId: owner, ...room }) => ({ ...room, photos: photos(room.id, owner).slice(0, 1) }))
+    return { rooms, total: found.length, page, size, elsewhere: neighbourhood && found.length === 0 ? busiest(inCity) : null }
   }
 
   async room(accountId: string, id: string): Promise<RoomToRent> {
     const room = await this.find(accountId, id)
-    const [free, waiting, last] = await Promise.all([
+    const [photos, free, waiting, last] = await Promise.all([
+      this.photosOf([room]),
       this.freeOf([id]),
       this.prisma.roomRequest.count({ where: { requesterId: accountId, roomId: id, status: 'waiting' } }),
       this.prisma.roomRequest.findFirst({ where: { requesterId: accountId }, orderBy: { createdAt: 'desc' }, select: { phone: true } }),
@@ -86,6 +96,7 @@ export class RoomSearchService {
       amenities: room.amenities,
       placeAmenities: place.amenities,
       free: free.get(id) ?? [],
+      photos: photos(id, room.accountId),
       requested: waiting > 0,
       phone: last?.phone ?? null,
     }
@@ -95,6 +106,18 @@ export class RoomSearchService {
     const room = isUuid(id) ? await this.prisma.room.findFirst({ where: { AND: [inSearch(accountId), { id }] }, select: TO_RENT }) : null
     if (!room) throw new NotFoundException({ message: ROOM_MESSAGES.gone })
     return room
+  }
+
+  /** Of each room, its photos and then the ones of the place (SPEC-036, AC-11, AC-12). */
+  private async photosOf(rooms: { id: string; accountId: string }[]) {
+    const stored = await this.prisma.clinicPhoto.findMany({
+      where: { OR: [{ roomId: { in: rooms.map(({ id }) => id) } }, { roomId: null, accountId: { in: rooms.map(({ accountId }) => accountId) } }] },
+      orderBy: [...PHOTO_ORDER],
+    })
+    return (id: string, accountId: string): RoomPhoto[] => [
+      ...stored.filter((photo) => photo.roomId === id).map((photo) => ({ ...this.addresses.photo(photo), of: 'room' as const })),
+      ...stored.filter((photo) => photo.roomId === null && photo.accountId === accountId).map((photo) => ({ ...this.addresses.photo(photo), of: 'place' as const })),
+    ]
   }
 
   private async freeOf(ids: string[]) {
@@ -116,7 +139,7 @@ function placeOf({ account }: StoredRoom) {
   return account.clinicPlace!
 }
 
-function toFound(room: StoredRoom): Omit<FoundRoom, 'free'> {
+function toFound(room: StoredRoom): Omit<FoundRoom, 'free' | 'photos'> {
   const { name, street, number, district } = placeOf(room)
   return {
     id: room.id,
@@ -136,7 +159,7 @@ function chosenDay(free: FreeDay[], weekday: number | null, shift: RoomSearchQue
 }
 
 /** The neighbourhood with the most rooms; between two with the same, the first by the name (AC-7). */
-function busiest(rooms: FoundRoom[]) {
+function busiest(rooms: Pick<FoundRoom, 'district'>[]) {
   const counts = new Map<string, { neighbourhood: string; rooms: number }>()
   for (const { district } of rooms) {
     const known = counts.get(searchKey(district)) ?? { neighbourhood: district, rooms: 0 }

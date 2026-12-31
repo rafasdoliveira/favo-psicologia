@@ -17,6 +17,7 @@ import { PlatformAdminModule } from './platform-admin/platform-admin.module'
 import { PrismaModule } from './prisma/prisma.module'
 import { RemindersModule } from './reminders/reminders.module'
 import { RentalsModule } from './rentals/rentals.module'
+import { StorageModule } from './storage/storage.module'
 import { SupportModule } from './support/support.module'
 
 @Module({
@@ -25,6 +26,7 @@ import { SupportModule } from './support/support.module'
     PrismaModule,
     CommonModule,
     MailModule,
+    StorageModule,
     HealthModule,
     AuthModule,
     AccountsModule,

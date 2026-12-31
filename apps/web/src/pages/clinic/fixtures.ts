@@ -1,4 +1,4 @@
-import type { ClinicHome, Place, Rental, RentalMonth, Renter, Room } from '@favo/shared'
+import type { ClinicHome, Photo, Place, Rental, RentalMonth, Renter, Room } from '@favo/shared'
 
 export const PLACE: Place = {
   name: 'Espaço Ipê',
@@ -20,8 +20,11 @@ export const room = (changes: Partial<Room> = {}): Room => ({
   amenities: ['soundproofing'],
   listed: true,
   outOfUse: false,
+  photos: [],
   ...changes,
 })
+
+export const photo = (changes: Partial<Photo> = {}): Photo => ({ id: 'f1', caption: 'Fachada', small: '/api/photos/f1/small?expires=1', large: '/api/photos/f1/large?expires=1', ...changes })
 
 export const renter = (changes: Partial<Renter> = {}): Renter => ({
   id: 'l1',

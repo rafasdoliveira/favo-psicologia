@@ -43,7 +43,7 @@ describe('the clinic', () => {
     wideScreen()
     vi.spyOn(authApi, 'refresh').mockResolvedValue(signedIn(false, true))
     vi.spyOn(homeApi, 'get').mockResolvedValue(NOTHING)
-    vi.spyOn(clinicApi, 'place').mockResolvedValue({ place: PLACE })
+    vi.spyOn(clinicApi, 'place').mockResolvedValue({ place: PLACE, photos: [] })
     vi.spyOn(clinicApi, 'rooms').mockResolvedValue({ hasPlace: true, rooms: [room()] })
     vi.spyOn(clinicApi, 'renters').mockResolvedValue({ renters: [renter()] })
   })
@@ -57,7 +57,7 @@ describe('the clinic', () => {
   describe('the place', () => {
     it('AC-1 · starts with the name of the account', async () => {
       // Arrange
-      vi.mocked(clinicApi.place).mockResolvedValue({ place: null })
+      vi.mocked(clinicApi.place).mockResolvedValue({ place: null, photos: [] })
 
       // Act
       renderApp('/clinic/place')
@@ -71,11 +71,11 @@ describe('the clinic', () => {
 
     it('AC-2 · the first save goes on to the first room', async () => {
       // Arrange
-      vi.mocked(clinicApi.place).mockResolvedValue({ place: null })
+      vi.mocked(clinicApi.place).mockResolvedValue({ place: null, photos: [] })
       vi.mocked(clinicApi.rooms).mockResolvedValue({ hasPlace: false, rooms: [] })
       const savePlace = vi.spyOn(clinicApi, 'savePlace').mockImplementation(() => {
         vi.mocked(clinicApi.rooms).mockResolvedValue({ hasPlace: true, rooms: [] })
-        return Promise.resolve({ place: PLACE })
+        return Promise.resolve({ place: PLACE, photos: [] })
       })
       const { user } = renderApp('/clinic/place')
       await screen.findByLabelText('Nome do local')
@@ -95,7 +95,7 @@ describe('the clinic', () => {
 
     it('AC-3 · correcting it goes back to the rooms', async () => {
       // Arrange
-      const savePlace = vi.spyOn(clinicApi, 'savePlace').mockResolvedValue({ place: { ...PLACE, number: '301' } })
+      const savePlace = vi.spyOn(clinicApi, 'savePlace').mockResolvedValue({ place: { ...PLACE, number: '301' }, photos: [] })
       const { user } = renderApp('/clinic/rooms')
       await user.click(await screen.findByRole('link', { name: 'Dados do local' }))
       await screen.findByLabelText('Número')
@@ -114,7 +114,7 @@ describe('the clinic', () => {
     it('AC-3 · saved after she left the page, does not take her back', async () => {
       // Arrange
       let answer = () => {}
-      vi.spyOn(clinicApi, 'savePlace').mockReturnValue(new Promise((resolve) => (answer = () => resolve({ place: PLACE }))))
+      vi.spyOn(clinicApi, 'savePlace').mockReturnValue(new Promise((resolve) => (answer = () => resolve({ place: PLACE, photos: [] }))))
       const { user } = renderApp('/clinic/renters')
       await user.click(await screen.findByRole('link', { name: 'Salas' }))
       await user.click(await screen.findByRole('link', { name: 'Dados do local' }))
@@ -133,7 +133,7 @@ describe('the clinic', () => {
 
     it('AC-4 · says what is wrong under each field, and keeps what was typed', async () => {
       // Arrange
-      vi.mocked(clinicApi.place).mockResolvedValue({ place: null })
+      vi.mocked(clinicApi.place).mockResolvedValue({ place: null, photos: [] })
       const savePlace = vi.spyOn(clinicApi, 'savePlace')
       const { user } = renderApp('/clinic/place')
       await screen.findByLabelText('Nome do local')
@@ -305,7 +305,7 @@ describe('the clinic', () => {
 
       // Assert
       expect(await findToast(CLINIC_MESSAGES.roomUpdated)).toBeInTheDocument()
-      const { id, ...input } = room({ seats: 4 })
+      const { id, photos: _photos, ...input } = room({ seats: 4 })
       expect(updateRoom).toHaveBeenCalledWith(id, input)
     })
 

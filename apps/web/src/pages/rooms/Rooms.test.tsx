@@ -85,8 +85,8 @@ describe('the rooms of others', () => {
       // Assert
       expect(await screen.findByRole('heading', { name: '3 salas em Pinheiros', level: 2 })).toBeInTheDocument()
       const cards = screen.getAllByRole('article').map((card) => [...card.children].map(({ textContent }) => textContent))
-      expect(cards[0]).toEqual(['Sala 1, Espaço Ipê', 'Rua Exemplo, 120, Pinheiros', 'R$ 45,00 por hora, R$ 150,00 por turno', 'Livre quinta de manhã'])
-      expect(cards[1][2]).toBe('R$ 150,00 por turno')
+      expect(cards[0]).toEqual(['Sem foto', 'Sala 1, Espaço Ipê', 'Rua Exemplo, 120, Pinheiros', 'R$ 45,00 por hora, R$ 150,00 por turno', 'Livre quinta de manhã'])
+      expect(cards[1][3]).toBe('R$ 150,00 por turno')
     })
 
     it('AC-2 · with only one city, it comes chosen and is looked for', async () => {

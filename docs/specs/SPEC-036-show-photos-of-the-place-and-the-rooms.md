@@ -95,6 +95,49 @@ Interface texts in pt-BR, as they must appear.
 - Who has a signed address can open the photo for up to 1 hour without signing in. Accepted: it is a photo of a room offered to every psychologist of Favo.
 - The backup of the files is not the one of the database: a restore may bring back a photo whose file no longer exists, which AC-14 covers.
 
+## Implementation
+
+Tests: photos = `apps/api/test/photos.e2e-spec.ts`; schema = `packages/shared/src/photos.test.ts`; clinic = `apps/web/src/pages/clinic/Photos.test.tsx`; rooms = `apps/web/src/pages/rooms/Photos.test.tsx`. The driver of the storage: `apps/api/src/storage/storage.module.spec.ts`.
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | photos and clinic · AC-1 | ✅ |
+| AC-2 | clinic · AC-2 | ✅ |
+| AC-3 | clinic · AC-3 | ✅ |
+| AC-4 | schema and clinic · AC-4 | ✅ |
+| AC-5 | photos · AC-5 | ✅ |
+| AC-6 | photos · AC-6 | ✅ |
+| AC-7 | photos and clinic · AC-7 | ✅ |
+| AC-8 | photos and clinic · AC-8 | ✅ |
+| AC-9 | photos and clinic · AC-9 | ✅ |
+| AC-10 | photos, schema and clinic · AC-10 | ✅ |
+| AC-11 | photos and rooms · AC-11 | ✅ |
+| AC-12 | photos and rooms · AC-12 | ✅ |
+| AC-13 | schema · AC-13 | ✅ |
+| AC-14 | rooms · AC-14 | ✅ |
+| AC-15 | photos and rooms · AC-15 | ✅ |
+| AC-16 | photos · AC-16 | ✅ |
+| AC-17 | photos · AC-17 | ✅ |
+| AC-18 | photos · AC-18 | ✅ |
+| AC-19 | photos and clinic · AC-19 | ✅ |
+| AC-20 | photos · AC-20 | ✅ |
+| AC-21 | Looked at in Chrome, at 1440, 390 and 360 px, with 8 photos of the place, 8 of the room and names of 40 characters | ✅ |
+
+Decided while implementing:
+
+- Only the driver of the disk exists, and the API does not start with it when `NODE_ENV` is `production`: the private bucket of ADR-031 comes with the deploy (#96), after the acceptance.
+- The images are stored in WebP. A small photo keeps its size.
+- In the same half hour a photo has the same address, so the browser does not download it again at each reading: an address is good for 30 minutes to 1 hour. When one is over, the page asks for the data again by itself.
+- `/api/rooms` brings at most one photo of each room, the one it shows. Each photo of the search says if it is of the room or of the place (`of`), for its alternative text.
+- The photos of a new place wait, as the ones of a new room, until it is saved. Of what already exists, each photo and each name is stored at once, without "Salvar"; the name, when the field is left.
+- The progress of each photo is "Na fila" and "Enviando...", without a percentage. While one is on its way, "Salvar" waits.
+- Leaving while photos are on their way asks first, and the ones still waiting do not go. A photo that failed also asks when leaving, and saving says that it did not go.
+- Each clinic sends at most 2 photos at the same moment, and all of them together 12, since each one stays in the memory of the server until it is stored. The others are refused before they are read, with "Há muitas fotos sendo enviadas. Tente novamente em instantes.".
+- Of more photos than what fits, the first ones go, and the screen says how many stayed out.
+- Nothing is refused only by the name of the file. In the browser, a file of another type or over 10 MB is refused before it is sent.
+- On the page of a room the large photo is shown whole, also a tall one; the small ones fill their space. A room without any photo has no gallery.
+- Removing deletes the record first and then the files: if the storage fails there, what stays is a file no address opens, said in the log by its random key.
+
 ---
 
 Checklist before approving (or run the `review-spec` skill):

@@ -1,8 +1,9 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import { addressText, elsewhereText, foundText, freeDayText, notFoundText, pricesText, ROOM_MESSAGES, roomName, samePlace, SHIFT_NAMES, SHIFTS, WEEKDAYS } from '@favo/shared'
-import type { FoundRoom, RoomCity, RoomSearch } from '@favo/shared'
+import { addressText, elsewhereText, foundText, freeDayText, notFoundText, photoAlt, pricesText, ROOM_MESSAGES, roomName, samePlace, SHIFT_NAMES, SHIFTS, WEEKDAYS } from '@favo/shared'
+import type { FoundRoom, RoomCity, RoomPhoto, RoomSearch } from '@favo/shared'
 import { LoadFailure } from '@/components/LoadFailure'
 import { Paged } from '@/components/Paged'
+import { PhotoImage } from '@/components/PhotoImage'
 import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
@@ -120,10 +121,12 @@ function Results({ city, neighbourhood }: Readonly<{ city: Pick<RoomCity, 'city'
 }
 
 function RoomCard({ room, search }: Readonly<{ room: FoundRoom; search: string }>) {
+  const [photo] = room.photos as [RoomPhoto?]
   return (
-    <article className="relative flex h-full flex-col items-start gap-1 rounded-xl border border-line p-4 text-base text-body transition-colors [overflow-wrap:anywhere] focus-within:ring-2 focus-within:ring-primary hover:bg-canvas lg:p-5">
+    <article className="group relative flex h-full flex-col items-start gap-1 rounded-xl text-base text-body [overflow-wrap:anywhere] focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-4">
+      <PhotoImage src={photo?.small} alt={photo ? photoAlt(photo, room) : ''} className="mb-2 aspect-[5/3] w-full rounded-xl" />
       <h3 className="font-bold text-ink">
-        <Link to={`${roomPath(room.id)}?${search}`} className="after:absolute after:inset-0 focus:outline-none">
+        <Link to={`${roomPath(room.id)}?${search}`} className="after:absolute after:inset-0 focus:outline-none group-hover:underline">
           {roomName(room)}
         </Link>
       </h3>
