@@ -8,6 +8,7 @@
 | `adr/`          | **Why** the system is built one way: decisions, alternatives and costs                                 | `templates/adr.md`                                             |
 | `postmortems/`  | **What** failed, the cause and where to fix it                                                         | `templates/postmortem.md`                                      |
 | `privacy/`      | **Which** personal data the system keeps, why and who reads it (LGPD): data map and RIPD               | —                                                              |
+| `legal/`        | **What** the person agrees to: the draft of the terms of use, in pt-BR, with what is still open for the lawyer and the owner | —                                                              |
 | `agents/`       | Support for AI agents: current state, code map and tools                                               | —                                                              |
 | `templates/`    | Templates for the documents above, the user story body included                                       | —                                                              |
 
