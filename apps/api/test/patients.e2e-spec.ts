@@ -46,7 +46,7 @@ describe('patients', () => {
       crp: fakeCrp(),
       email,
       password: PASSWORD,
-      acceptedTerms: true,
+      acceptedTerms: true, features: { seesPatients: true, subletsRooms: false },
     }).expect(201)
     await post('/api/auth/confirm-email', { token: t.mail.lastLinkTo(email) }).expect(200)
     const signedIn = await post('/api/auth/sign-in', { email, password: PASSWORD }).expect(200)

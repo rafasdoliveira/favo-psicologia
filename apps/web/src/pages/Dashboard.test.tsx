@@ -20,6 +20,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'u1', name: role.name },
     isAdmin: role.isAdmin,
+    seesPatients: !role.isAdmin,
     isLoading: false,
     sessionEnded: false,
     signIn: vi.fn<() => Promise<void>>(),

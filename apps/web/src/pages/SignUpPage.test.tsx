@@ -5,8 +5,8 @@ import { ApiRequestError, authApi } from '@/lib/api'
 import { renderAt } from '@/test/render'
 import { SignUpPage } from './SignUpPage'
 
-function renderPage() {
-  return renderAt('/sign-up', '/sign-up', <SignUpPage />)
+function renderPage(profile = 'patients') {
+  return renderAt(`/sign-up?profile=${profile}`, '/sign-up', <SignUpPage />)
 }
 
 async function fillIn(user: ReturnType<typeof renderPage>['user'], values: Partial<Record<string, string>> = {}) {
@@ -42,10 +42,12 @@ describe('SignUpPage', () => {
     expect(await screen.findByText(AUTH_MESSAGES.signUpSent('ana.souza@exemplo.com'))).toBeInTheDocument()
     expect(signUp).toHaveBeenCalledWith({
       name: 'Ana Souza',
-      crp: '06/123456',
       email: 'ana.souza@exemplo.com',
       password: 'Segura#2026',
       acceptedTerms: true,
+      features: { seesPatients: true, subletsRooms: false },
+      crp: '06/123456',
+      document: null,
     })
   })
 
@@ -168,5 +170,102 @@ describe('SignUpPage', () => {
     // Assert
     expect(screen.getByText('Número')).toHaveTextContent('Número: atendido.')
     expect(screen.getByText('Caractere especial')).toHaveTextContent('Caractere especial: falta.')
+  })
+
+  describe('SPEC-032 · how the account uses Favo', () => {
+    const PASSWORD = 'Segura#2026'
+
+    async function sendRooms(user: ReturnType<typeof renderPage>['user'], document: string) {
+      await fillIn(user, { crp: '', password: PASSWORD })
+      if (document) await user.type(screen.getByLabelText('CPF ou CNPJ'), document)
+      await user.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
+      await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+    }
+
+    it('AC-1 · asks how she will use it, without a word about a price', () => {
+      // Act
+      renderAt('/sign-up', '/sign-up', <SignUpPage />)
+
+      // Assert
+      expect(screen.getByRole('heading', { name: 'Como você vai usar o Favo?' })).toBeInTheDocument()
+      expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'Atendo pacientesAgenda, prontuário, documentos e financeiro. Também encontra salas para alugar.',
+        'Atendo pacientes e alugo salasTudo do anterior, mais a gestão das suas salas.',
+        'Só alugo salasOcupação, locatários e recebimentos. Sem agenda clínica nem prontuário.',
+      ])
+      expect(screen.getByText('Você pode mudar depois, em Minha conta.')).toBeInTheDocument()
+      expect(document.body).not.toHaveTextContent(/R\$|preço|plano|grátis/i)
+    })
+
+    it.each([
+      ['Atendo pacientes ?Agenda', 'patients', 'CRP'],
+      ['Atendo pacientes e alugo salas', 'patients-and-rooms', 'CRP'],
+      ['Só alugo salas', 'rooms', 'CPF ou CNPJ'],
+    ])('AC-4 · "%s" opens its form, at an address of its own', async (name, profile, field) => {
+      // Arrange
+      const { user } = renderAt('/sign-up', '/sign-up', <SignUpPage />)
+
+      // Act
+      await user.click(screen.getByRole('link', { name: new RegExp(`^${name}`) }))
+
+      // Assert
+      expect(screen.getByLabelText(field)).toBeInTheDocument()
+      expect(screen.getByTestId('path')).toHaveTextContent(`/sign-up?profile=${profile}`)
+      expect(screen.getByRole('heading', { name: 'Criar conta' })).toHaveFocus()
+    })
+
+    it('AC-4 · going back shows the choices again', async () => {
+      // Arrange
+      const { user } = renderPage('rooms')
+
+      // Act
+      await user.click(screen.getByRole('link', { name: 'Como você vai usar o Favo' }))
+
+      // Assert
+      expect(screen.getByRole('heading', { name: 'Como você vai usar o Favo?' })).toHaveFocus()
+    })
+
+    it('AC-4 · choosing again keeps what was typed, except the password', async () => {
+      // Arrange
+      const { user } = renderPage('rooms')
+      await fillIn(user, { crp: '', password: PASSWORD })
+      await user.click(screen.getByRole('link', { name: 'Como você vai usar o Favo' }))
+
+      // Act
+      await user.click(screen.getByRole('link', { name: /^Atendo pacientes ?Agenda/ }))
+
+      // Assert
+      expect(screen.getByLabelText('Nome completo')).toHaveValue('Ana Souza')
+      expect(screen.getByLabelText('E-mail')).not.toHaveValue('')
+      expect(screen.getByLabelText('Senha')).toHaveValue('')
+    })
+
+    it('AC-3 · who only sublets sends the CPF or CNPJ and no CRP', async () => {
+      // Arrange
+      const signUp = vi.spyOn(authApi, 'signUp').mockResolvedValue({ message: AUTH_MESSAGES.signUpSent('ana.souza@exemplo.com') })
+      const { user } = renderPage('rooms')
+
+      // Act
+      await sendRooms(user, '12.abc.345/01de-35')
+
+      // Assert
+      await screen.findByText(AUTH_MESSAGES.signUpSent('ana.souza@exemplo.com'))
+      expect(signUp).toHaveBeenCalledWith(expect.objectContaining({ features: { seesPatients: false, subletsRooms: true }, document: '12ABC34501DE35', crp: null }))
+    })
+
+    it('AC-5 · an invalid document is told under the field, and what was typed stays, except the password', async () => {
+      // Arrange
+      const signUp = vi.spyOn(authApi, 'signUp')
+      const { user } = renderPage('rooms')
+
+      // Act
+      await sendRooms(user, '111.111.111-11')
+
+      // Assert
+      expect(screen.getByLabelText('CPF ou CNPJ')).toHaveAccessibleDescription(expect.stringContaining(SIGN_UP_MESSAGES.document))
+      expect(screen.getByLabelText('CPF ou CNPJ')).toHaveValue('111.111.111-11')
+      expect(screen.getByLabelText('Senha')).toHaveValue('')
+      expect(signUp).not.toHaveBeenCalled()
+    })
   })
 })

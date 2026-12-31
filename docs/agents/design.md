@@ -68,10 +68,11 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | The look of a button in a link or a part of a dialog | `buttonStyles({ variant })`, in the same file |
 | Choice among a few fixed options (type, situation, items per page) | `Select`, in `apps/web/src/components/ui/select.tsx` (Radix Select, ADR-028). The list opens over the page; a value that is not among the options shows the placeholder ("Escolha"). Never a native `<select>` |
 | Choice between two or three options that need an explanation | Native radios in cards, the name and the description tied to each one by `aria-labelledby` and `aria-describedby`, the chosen one on `primary-soft`, as in `apps/web/src/pages/records/AnamnesisModelChoice.tsx` |
+| Choice that opens a page of its own (how the account will use Favo) | Links in cards with a border, the name and the description in each, as `Choice` in `apps/web/src/pages/SignUpPage.tsx`: the choice stays in the address |
 | Choice in a long list, with a search by part of the name | `Combobox`, in `apps/web/src/components/ui/combobox.tsx` (Radix Popover and cmdk); the patients are always `PatientPicker` or `PatientFilter`, in `apps/web/src/components/PatientPicker.tsx`, which search in the API when there are more than 100 |
 | Surface | `Card`, in the same file |
 | Field where a password is created | `NewPasswordField`, in `apps/web/src/components/auth/NewPasswordField.tsx`: the rules of `PASSWORD_RULES` as a checklist while typing |
-| Checkbox with its text | `CheckField`, in `apps/web/src/components/ui/check-field.tsx`, with the error under it |
+| Checkbox with its text | `CheckField`, in `apps/web/src/components/ui/check-field.tsx`, with the error under it; `refusedBy` when the error is of the group |
 | Warning that stays on the page, next to what it is about (outside of the working hours, sessions in a block) | A box with `border-warning/40 bg-warning-soft text-warning`, as in `apps/web/src/pages/schedule/OutsideHours.tsx`; never a toast, which goes away before she decides |
 | Date field | `DatePicker`, in `apps/web/src/components/ui/date-picker.tsx`, inside a `ChoiceField`: typed as `dd/mm/aaaa` or chosen in the calendar; the form keeps `YYYY-MM-DD`, or what is typed until it is whole, for the schema to refuse. `max` and `firstYear` only limit the calendar |
 | Period of a filter | `DateRangePicker`, in the same file: start and end in one field, with one calendar |
@@ -79,7 +80,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | Link that looks like the main button | `buttonLink`, in `apps/web/src/components/auth/AuthLayout.tsx` |
 | Text field with label, hint and error | `TextField`, in `apps/web/src/components/auth/TextField.tsx` |
 | Creating or editing a record without leaving the page (a patient, a block of the schedule) | `Drawer`, in `apps/web/src/components/ui/drawer.tsx`: 540 px at the right on the computer, the whole screen on the phone, only the fields scrolling. It has an address of its own, entered in `apps/web/src/pages/drawers.tsx` with the page that shows behind it when opened directly; open it with `useDrawerLink` and leave it with `useDrawerExit` (`apps/web/src/hooks/useDrawerRoute.ts`), so the page behind stays as it was. `useDrawerState` asks before losing what was typed and holds it open while it saves. Why it was not saved goes in the `alert` of `DrawerFooter`, always in sight |
-| Link back | `BackLink`, in `apps/web/src/components/BackLink.tsx` |
+| Link back | `BackLink`, in `apps/web/src/components/BackLink.tsx`, above the title; before signing in, the `back` of `AuthLayout` |
 | Labeled `Select`, `Combobox` or textarea with error | `ChoiceField`, in `apps/web/src/pages/schedule/form-parts.tsx` |
 | Success after an action | `notifySuccess`, a toast (shadcn/ui Sonner) in `apps/web/src/components/ui/sonner.tsx` |
 | Information or warning that needs nothing typed (signed out, session expired) | `notifyInfo` and `notifyWarning`, in the same file |

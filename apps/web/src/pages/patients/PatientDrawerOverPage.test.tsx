@@ -16,7 +16,7 @@ import { Dashboard } from '../Dashboard'
 import { adultSummary, child, childSummary, page } from './fixtures'
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'u1', name: 'Ana Souza' }, isAdmin: false, isLoading: false, sessionEnded: false }),
+  useAuth: () => ({ user: { id: 'u1', name: 'Ana Souza' }, isAdmin: false, seesPatients: true, isLoading: false, sessionEnded: false }),
 }))
 
 const open = (path: string) => renderAt(path, '*', <Dashboard />)

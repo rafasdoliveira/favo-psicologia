@@ -1,9 +1,10 @@
-import { ACCOUNT_MESSAGES, AUTH_MESSAGES, PASSWORD_RESET_MESSAGES, SESSION_MESSAGES, SIGN_UP_MESSAGES } from '@favo/shared'
+import { ACCOUNT_FEATURES_MESSAGES, ACCOUNT_MESSAGES, AUTH_MESSAGES, PASSWORD_RESET_MESSAGES, SESSION_MESSAGES, SIGN_UP_MESSAGES } from '@favo/shared'
 import type { MyAccount, SessionResponse } from '@favo/shared'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiRequestError, appointmentsApi, authApi, myAccountApi, platformAccountsApi, session, supportTicketsApi } from '@/lib/api'
+import { ApiRequestError, appointmentsApi, authApi, homeApi, myAccountApi, platformAccountsApi, session, supportTicketsApi } from '@/lib/api'
 import { fiscalDataApi } from '@/lib/receipts-api'
+import { BUSY, NOW } from '@/pages/home/fixtures'
 import { renderApp } from '@/test/render-app'
 import { findToast } from '@/test/toast'
 import { wideScreen } from '@/test/wide-screen'
@@ -18,11 +19,13 @@ const ACCOUNT: MyAccount = {
   createdAt: '2026-12-15T02:30:00.000Z',
   termsAcceptedAt: '2026-12-14T13:30:00.000Z',
   termsVersion: '2026-12-14',
+  document: null,
+  features: { seesPatients: true, subletsRooms: false },
 }
 const SIGNED_IN: SessionResponse = {
   accessToken: 'token-acesso',
   expiresIn: 900,
-  user: { id: 'u1', name: 'Ana Souza', email: ACCOUNT.email, platformAdmin: false, account: { id: 'a1', name: 'Ana Souza' } },
+  user: { id: 'u1', name: 'Ana Souza', email: ACCOUNT.email, platformAdmin: false, account: { id: 'a1', name: 'Ana Souza', features: { seesPatients: true, subletsRooms: false } } },
 }
 const PASSWORDS = { currentPassword: 'Antiga#2026', password: 'Nova#Senha2026', confirmation: 'Nova#Senha2026' }
 const OFFLINE = new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })
@@ -409,5 +412,186 @@ describe('AccountPage', () => {
     // Assert
     expect(await screen.findByText('Clínica Açucena')).toBeInTheDocument()
     expect(screen.getByLabelText('Nome completo')).toHaveValue('Ana Souza Lima')
+  })
+
+  describe('SPEC-032 · how the account uses Favo', () => {
+    const PATIENTS = 'Atendo pacientes'
+    const ROOMS = 'Alugo salas para outros profissionais'
+    const BOTH = { seesPatients: true, subletsRooms: true }
+    const ONLY_ROOMS = { features: { seesPatients: false, subletsRooms: true }, crp: null, document: '12ABC34501DE35' }
+    const form = () => region('Como você usa o Favo')
+    const save = (user: User) => user.click(form().getByRole('button', { name: 'Salvar' }))
+
+    it('AC-12 · shows what the account has on', async () => {
+      // Act
+      await openAccount()
+
+      // Assert
+      expect(form().getByRole('checkbox', { name: PATIENTS })).toBeChecked()
+      expect(form().getByRole('checkbox', { name: ROOMS })).not.toBeChecked()
+      expect(form().getByText('Define o que aparece no menu.')).toBeInTheDocument()
+      expect(form().getByText('Desligar esconde do menu, mas não apaga nada.')).toBeInTheDocument()
+    })
+
+    it('AC-13 · turning one on saves both and says it', async () => {
+      // Arrange
+      const setFeatures = vi.spyOn(myAccountApi, 'setFeatures').mockResolvedValue({ ...ACCOUNT, features: BOTH })
+      const { user } = await openAccount()
+      await user.click(form().getByRole('checkbox', { name: ROOMS }))
+
+      // Act
+      await save(user)
+
+      // Assert
+      expect(await screen.findByText(ACCOUNT_MESSAGES.updated)).toBeInTheDocument()
+      expect(setFeatures).toHaveBeenCalledWith({ ...BOTH, crp: null })
+    })
+
+    it('AC-14 · turning the patients off changes the menu at once', async () => {
+      // Arrange
+      vi.spyOn(myAccountApi, 'setFeatures').mockResolvedValue({ ...ACCOUNT, features: ONLY_ROOMS.features })
+      const { user } = await openAccount({ features: BOTH })
+      await user.click(form().getByRole('checkbox', { name: PATIENTS }))
+
+      // Act
+      await save(user)
+
+      // Assert
+      await screen.findByText(ACCOUNT_MESSAGES.updated)
+      const menu = within(screen.getByRole('navigation', { name: 'Menu' }))
+      expect(menu.queryByRole('link', { name: 'Pacientes' })).not.toBeInTheDocument()
+      expect(menu.getByRole('link', { name: 'Início' })).toBeInTheDocument()
+    })
+
+    it('AC-14 · nothing of a patient stays in the menu of the computer', async () => {
+      // Arrange
+      wideScreen()
+      vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+      vi.spyOn(homeApi, 'get').mockResolvedValue(BUSY)
+      vi.spyOn(myAccountApi, 'setFeatures').mockResolvedValue({ ...ACCOUNT, features: ONLY_ROOMS.features })
+      const { user } = await openAccount({ features: BOTH })
+      await screen.findByText('Lívia Barreto')
+      await user.click(form().getByRole('checkbox', { name: PATIENTS }))
+
+      // Act
+      await save(user)
+
+      // Assert
+      await screen.findByText(ACCOUNT_MESSAGES.updated)
+      expect(screen.queryByText('Lívia Barreto')).not.toBeInTheDocument()
+      expect(within(screen.getByRole('navigation', { name: 'Menu' })).getByRole('link', { name: 'Início' })).toBeInTheDocument()
+      vi.useRealTimers()
+    })
+
+    it('AC-14 · asks before losing the fiscal data typed and not saved', async () => {
+      // Arrange
+      const setFeatures = vi.spyOn(myAccountApi, 'setFeatures')
+      const { user } = await openAccount({ features: BOTH })
+      await screen.findByLabelText('Seu CPF')
+      fill('Seu CPF', '529.982.247-25')
+      await user.click(form().getByRole('checkbox', { name: PATIENTS }))
+
+      // Act
+      await save(user)
+
+      // Assert
+      expect(screen.getByRole('alertdialog', { name: 'Salvar sem os dados fiscais?' })).toBeInTheDocument()
+      expect(setFeatures).not.toHaveBeenCalled()
+    })
+
+    it('AC-15 · with none on, asks for one and sends nothing', async () => {
+      // Arrange
+      const setFeatures = vi.spyOn(myAccountApi, 'setFeatures')
+      const { user } = await openAccount()
+      await user.click(form().getByRole('checkbox', { name: PATIENTS }))
+
+      // Act
+      await save(user)
+
+      // Assert
+      expect(form().getByRole('checkbox', { name: PATIENTS })).toHaveAccessibleDescription(ACCOUNT_FEATURES_MESSAGES.none)
+      await waitFor(() => expect(form().getByRole('checkbox', { name: PATIENTS })).toHaveFocus())
+      expect(setFeatures).not.toHaveBeenCalled()
+    })
+
+    it('AC-16 · without a CRP, seeing patients asks for it', async () => {
+      // Arrange
+      const setFeatures = vi.spyOn(myAccountApi, 'setFeatures')
+      const { user } = await openAccount(ONLY_ROOMS)
+      await user.click(form().getByRole('checkbox', { name: PATIENTS }))
+
+      // Act
+      await save(user)
+
+      // Assert
+      expect(form().getByLabelText('CRP')).toHaveAccessibleDescription(expect.stringContaining(SIGN_UP_MESSAGES.crp))
+      await waitFor(() => expect(form().getByLabelText('CRP')).toHaveFocus())
+      expect(setFeatures).not.toHaveBeenCalled()
+    })
+
+    it('AC-16 · a valid CRP is sent, and the menu gets the patients', async () => {
+      // Arrange
+      vi.mocked(authApi.refresh).mockResolvedValue({ ...SIGNED_IN, user: { ...SIGNED_IN.user, account: { id: 'a1', name: 'Espaço Ipê', features: ONLY_ROOMS.features } } })
+      const setFeatures = vi.spyOn(myAccountApi, 'setFeatures').mockResolvedValue({ ...ACCOUNT, features: BOTH })
+      const { user } = await openAccount(ONLY_ROOMS)
+      await user.click(form().getByRole('checkbox', { name: PATIENTS }))
+      fill('CRP', '06/012345')
+
+      // Act
+      await save(user)
+
+      // Assert
+      expect(await screen.findByRole('link', { name: 'Pacientes' })).toBeInTheDocument()
+      expect(setFeatures).toHaveBeenCalledWith({ ...BOTH, crp: '06/012345' })
+      await waitFor(() => expect(form().queryByLabelText('CRP')).not.toBeInTheDocument())
+    })
+
+    it('AC-16 · a CRP of someone else is told under it', async () => {
+      // Arrange
+      vi.spyOn(myAccountApi, 'setFeatures').mockRejectedValue(new ApiRequestError(409, SIGN_UP_MESSAGES.crpTaken, { message: SIGN_UP_MESSAGES.crpTaken, fields: { crp: SIGN_UP_MESSAGES.crpTaken } }))
+      const { user } = await openAccount(ONLY_ROOMS)
+      await user.click(form().getByRole('checkbox', { name: PATIENTS }))
+      fill('CRP', '06/123456')
+
+      // Act
+      await save(user)
+
+      // Assert
+      expect(await form().findByText(SIGN_UP_MESSAGES.crpTaken)).toBeInTheDocument()
+      expect(form().getByLabelText('CRP')).toHaveValue('06/123456')
+    })
+
+    it('AC-18 · without a CRP, shows the CNPJ with its symbols and how to correct it', async () => {
+      // Act
+      await openAccount(ONLY_ROOMS)
+
+      // Assert
+      expect(region('Seus dados').getByText('12.ABC.345/01DE-35')).toBeInTheDocument()
+      expect(region('Seus dados').queryByText('CRP')).not.toBeInTheDocument()
+      expect(region('Seus dados').getByRole('link', { name: 'Suporte' }).closest('p')).toHaveTextContent('Para corrigir o CPF, o CNPJ ou o e-mail, abra um chamado no Suporte.')
+      expect(screen.queryByRole('region', { name: 'Dados fiscais' })).not.toBeInTheDocument()
+    })
+
+    it('AC-19 · a member who is not the owner does not see it', async () => {
+      // Act
+      await openAccount({ role: 'member' })
+
+      // Assert
+      expect(screen.queryByRole('region', { name: 'Como você usa o Favo' })).not.toBeInTheDocument()
+    })
+
+    it.each(FAILURES)('AC-26 · %s keeps what was marked', async (_, failure) => {
+      // Arrange
+      vi.spyOn(myAccountApi, 'setFeatures').mockRejectedValue(failure)
+      const { user } = await openAccount()
+      await user.click(form().getByRole('checkbox', { name: ROOMS }))
+
+      // Act
+      await save(user)
+
+      // Assert
+      expect(await form().findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
+      expect(form().getByRole('checkbox', { name: ROOMS })).toBeChecked()
+    })
   })
 })

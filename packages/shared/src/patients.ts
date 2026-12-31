@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isValidCpf } from './tax-document.js'
 import { normalizeEmail } from './auth.js'
 
 /** Texts of SPEC-004 (register patients and their guardians), as the screens show them. */
@@ -49,22 +50,9 @@ export function searchKey(text: string) {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
 }
 
-export function isValidCpf(digits: string) {
-  if (!/^\d{11}$/.test(digits) || /^(\d)\1{10}$/.test(digits)) return false
-  const check = (length: number) => {
-    const sum = digits.slice(0, length).split('').reduce((total, digit, i) => total + Number(digit) * (length + 1 - i), 0)
-    return ((sum * 10) % 11) % 10
-  }
-  return check(9) === Number(digits[9]) && check(10) === Number(digits[10])
-}
-
 export function formatPhone(digits: string) {
   const local = digits.slice(2)
   return `(${digits.slice(0, 2)}) ${local.slice(0, -4)}-${local.slice(-4)}`
-}
-
-export function formatCpf(digits: string) {
-  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`
 }
 
 function isRealDate(value: string) {

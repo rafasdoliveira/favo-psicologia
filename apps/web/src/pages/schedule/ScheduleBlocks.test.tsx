@@ -15,7 +15,7 @@ import { appointment, MARIA_ID, PATIENTS } from './fixtures'
 import { OFFLINE } from './test-support'
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'u1', name: 'Ana Souza' }, isAdmin: false, isLoading: false, sessionEnded: false }),
+  useAuth: () => ({ user: { id: 'u1', name: 'Ana Souza' }, isAdmin: false, seesPatients: true, isLoading: false, sessionEnded: false }),
 }))
 
 const WEEK = '/schedule?date=2026-12-30'

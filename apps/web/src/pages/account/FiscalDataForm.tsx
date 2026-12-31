@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { AUTH_MESSAGES, fiscalDataSchema, formatCpf, RECEIPT_MESSAGES, TAX_REGIME_LABELS, TAX_REGIMES, validate } from '@favo/shared'
 import type { FiscalData, TaxRegime } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
@@ -17,14 +17,19 @@ import { useFocusAfterSaving } from './useFocusAfterSaving'
 const LEAVE = { description: RECEIPT_MESSAGES.fiscalDataLeave, stay: 'Continuar editando' }
 const REGIME_OPTIONS = TAX_REGIMES.map((value) => ({ value, label: TAX_REGIME_LABELS[value] }))
 
+interface FiscalDataFormProps {
+  /** Told whether there is something typed and not saved. */
+  onUnsaved: (unsaved: boolean) => void
+}
+
 /** "Dados fiscais": what the receipts of Receita Saúde need from her (SPEC-029, AC-1 and AC-2). */
-export function FiscalDataForm() {
+export function FiscalDataForm({ onUnsaved }: Readonly<FiscalDataFormProps>) {
   const query = useFiscalDataQuery()
-  if (query.data) return <Form data={query.data} />
+  if (query.data) return <Form data={query.data} onUnsaved={onUnsaved} />
   return query.isError ? <LoadFailure onRetry={() => void query.refetch()} /> : <p className="text-sm text-muted">Carregando...</p>
 }
 
-function Form({ data }: Readonly<{ data: FiscalData }>) {
+function Form({ data, onUnsaved }: Readonly<FiscalDataFormProps & { data: FiscalData }>) {
   const save = useSaveFiscalData()
   // Only what she changed: the rest follows what is stored
   const [typed, setTyped] = useState<{ taxRegime?: TaxRegime; cpf?: string }>({})
@@ -34,7 +39,12 @@ function Form({ data }: Readonly<{ data: FiscalData }>) {
   const stored = data.cpf ? formatCpf(data.cpf) : ''
   const taxRegime = typed.taxRegime ?? data.taxRegime
   const cpf = typed.cpf ?? stored
-  useUnsavedChanges(taxRegime !== data.taxRegime || cpf !== stored, LEAVE)
+  const unsaved = taxRegime !== data.taxRegime || cpf !== stored
+  useUnsavedChanges(unsaved, LEAVE)
+  useEffect(() => {
+    onUnsaved(unsaved)
+    return () => onUnsaved(false)
+  }, [unsaved, onUnsaved])
 
   const refuse = (errors: Record<string, string>, message: string) => {
     setFields(errors)

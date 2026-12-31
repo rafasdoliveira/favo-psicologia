@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt'
 import { SESSION_MESSAGES } from '@favo/shared'
 import type { Request } from 'express'
 import { AUDIENCE, type Audience } from './audience.decorator'
+import { FEATURE, type RequiredFeature } from './feature.decorator'
 import { IS_PUBLIC } from './public.decorator'
 import { ACCESS_TOKEN_TYPE, SessionService } from './session.service'
 
@@ -28,9 +29,10 @@ interface AccessTokenPayload {
 type AuthenticatedRequest = Request & { auth?: SessionContext }
 
 /**
- * Requires a valid access token on every route not marked `@Public()`, of who the route is for (`@For()`). For an
- * account it does not read the database, so a token issued before a deactivation works until it expires, at most
- * 15 minutes (SPEC-002, AC-14); a platform admin, who reaches every account, is checked each time (SPEC-014, AC-4).
+ * Requires a valid access token on every route not marked `@Public()`, of who the route is for (`@For()`), and of an
+ * account that has what the route needs on (`@Needs()`), read each time: turning it off closes the routes at once
+ * (SPEC-032, AC-20). A token issued before a deactivation still works until it expires, at most 15 minutes (SPEC-002,
+ * AC-14); a platform admin, who reaches every account, is checked each time (SPEC-014, AC-4).
  */
 @Injectable()
 export class AccessTokenGuard implements CanActivate {
@@ -54,8 +56,16 @@ export class AccessTokenGuard implements CanActivate {
     if (audience === 'platform-admin' && !(await this.sessions.isPlatformAdmin(auth.userId))) {
       throw new UnauthorizedException({ message: SESSION_MESSAGES.signInRequired })
     }
+    if (audience === 'account' && auth.accountId !== null) await this.requireFeature(auth.accountId, context)
     request.auth = auth
     return true
+  }
+
+  private async requireFeature(accountId: string, context: ExecutionContext) {
+    const feature = this.reflector.getAllAndOverride<RequiredFeature | undefined>(FEATURE, [context.getHandler(), context.getClass()]) ?? 'seesPatients'
+    if (feature !== 'any' && !(await this.sessions.hasFeature(accountId, feature))) {
+      throw new ForbiddenException({ message: SESSION_MESSAGES.noAccess })
+    }
   }
 
   private async read(token: string): Promise<SessionContext> {

@@ -262,6 +262,18 @@ describe('reminders', () => {
       expect([cancelled, deactivated, silent].flatMap(({ email }) => t.mail.to(email))).toEqual([])
     })
 
+    it('SPEC-032 AC-20 · sends nothing while the account does not see patients', async () => {
+      // Arrange
+      const { owner, email, before } = await session()
+      await owner.as('put', '/api/account/features').send({ seesPatients: false, subletsRooms: true }).expect(200)
+
+      // Act
+      await send(before)
+
+      // Assert
+      expect(t.mail.to(email)).toEqual([])
+    })
+
     it('AC-9 · two checks at once, and another later, send only one e-mail', async () => {
       // Arrange
       const { email, before } = await session()

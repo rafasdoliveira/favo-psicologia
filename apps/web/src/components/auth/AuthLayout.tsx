@@ -8,11 +8,13 @@ interface AuthLayoutProps {
   title: string
   /** When the title says what the button she chose did, and that button is gone. */
   titleTakesFocus?: boolean
+  /** The way back, above the title. */
+  back?: ReactNode
   children: ReactNode
 }
 
 /** Frame of the screens a person sees before signing in; the brand panel only where there is room for it (SPEC-020). */
-export function AuthLayout({ title, titleTakesFocus = false, children }: Readonly<AuthLayoutProps>) {
+export function AuthLayout({ title, titleTakesFocus = false, back, children }: Readonly<AuthLayoutProps>) {
   const wide = useWideScreen()
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -24,6 +26,7 @@ export function AuthLayout({ title, titleTakesFocus = false, children }: Readonl
       <main className="flex min-w-0 flex-1 justify-center px-5 py-12 lg:items-center lg:px-10">
         <div className="w-full max-w-[26.25rem]">
           {!wide && <p className="mb-10 text-2xl font-bold tracking-[-0.02em] text-primary-strong">Favo</p>}
+          {back && <div className="mb-4">{back}</div>}
           <h1 ref={heading} tabIndex={titleTakesFocus ? -1 : undefined} className="page-title mb-6 focus:outline-none">{title}</h1>
           {children}
         </div>

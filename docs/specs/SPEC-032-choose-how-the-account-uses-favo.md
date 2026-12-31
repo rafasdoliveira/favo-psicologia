@@ -111,7 +111,7 @@ Interface texts in pt-BR, as they must appear.
 
 - The places, rooms, renters and rentals, with their pages and menu items: SPEC-033 to SPEC-036.
 - Prices, plans, limits or trial periods by profile: none is defined, and the choice of the profile says nothing about a price.
-- The section "Dados fiscais" of "Minha conta", which comes with the receipts.
+- The section "Dados fiscais" of "Minha conta" itself (SPEC-029): it is only shown to who sees patients.
 - Showing to the platform admin what each account uses, and the registration data of the accounts (US-013).
 - Correcting a CRP, a CPF or a CNPJ without the support.
 - Checking the CPF or the CNPJ with the Receita Federal.
@@ -121,7 +121,7 @@ Interface texts in pt-BR, as they must appear.
 - The owner ordered the development of the approved prototype without stops (2026-12-30), so this spec is implemented while it is in review: its approval comes with the pull request that brings it (blocks no AC).
 - Who only sublets may be a company: the approved screen asks for "CPF ou CNPJ". The person who signs in still gives the full name.
 - Decided here, for the owner to confirm: the document is not unique (AC-8), because it proves nothing about who types it, and refusing it would tell that someone is a customer. The CRP goes on being unique.
-- Decided here: turning off "Atendo pacientes" also closes the routes of the API (AC-20), not only the menu; the records are read again by turning it on. The appointments already scheduled stay as they are, hidden. What sends messages by itself to patients (reminders) says in its own spec what happens then.
+- Decided here: turning off "Atendo pacientes" also closes the routes of the API (AC-20), not only the menu; the records are read again by turning it on. The appointments already scheduled stay as they are, hidden. The reminders of SPEC-031 stop going out while it is off, since nobody would see the answers, and go on when it is turned on again.
 - Between this spec and SPEC-034, `/home` of who only sublets has just the greeting. The four specs go to production together (nothing is in production yet).
 - `users_psychologist_complete`, a check of the database, requires a CRP of every user who is not a platform admin: it has to stop requiring it, and the rule passes to the service (AC-7 and AC-16).
 - The CNPJ with letters follows the rule of the Receita Federal in force since July 2026; the implementer confirms the calculation of the check digits in its documentation (AC-6).
@@ -136,3 +136,47 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+---
+
+## Implementation
+
+Tests: features = `apps/api/test/account-features.e2e-spec.ts`; reminders = `apps/api/test/reminders.e2e-spec.ts`; sign-up = `apps/web/src/pages/SignUpPage.test.tsx`; profiles = `apps/web/src/pages/AccountProfiles.test.tsx`; account = `apps/web/src/pages/account/AccountPage.test.tsx`; document = `packages/shared/src/tax-document.test.ts`; schema = `packages/shared/src/auth.test.ts`.
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | sign-up · AC-1 | ✅ |
+| AC-2 | features · AC-2; sign-up · AC-2 | ✅ |
+| AC-3 | features, sign-up and schema · AC-3 | ✅ |
+| AC-4 | sign-up · AC-4 | ✅ |
+| AC-5 | features, sign-up and document · AC-5 | ✅ |
+| AC-6 | features and document · AC-6 | ✅ |
+| AC-7 | features and schema · AC-7 | ✅ |
+| AC-8 | features · AC-8 | ✅ |
+| AC-9 | features and profiles · AC-9 | ✅ |
+| AC-10 | profiles · AC-10 | ✅ |
+| AC-11 | profiles · AC-11 | ✅ |
+| AC-12 | account · AC-12 | ✅ |
+| AC-13 | features and account · AC-13 | ✅ |
+| AC-14 | features and account · AC-14 | ✅ |
+| AC-15 | features and account · AC-15 | ✅ |
+| AC-16 | features and account · AC-16 | ✅ |
+| AC-17 | features · AC-17 | ✅ |
+| AC-18 | features, account and document · AC-18 | ✅ |
+| AC-19 | features and account · AC-19 | ✅ |
+| AC-20 | features · AC-20; reminders · SPEC-032 | ✅ |
+| AC-21 | profiles · AC-21 | ✅ |
+| AC-22 | features · AC-22 | ✅ |
+| AC-23 | features · AC-23 | ✅ |
+| AC-24 | features · AC-24 | ✅ |
+| AC-25 | features · AC-25 | ✅ |
+| AC-26 | account · AC-26 | ✅ |
+| AC-27 | By hand, in the browser at 1440, 390 and 360 px, with an account name of 200 characters without spaces | ✅ |
+
+Decided while implementing:
+
+- The choice of the sign-up is in the address (`/sign-up?profile=rooms`), so a reload keeps it and the back button of the browser returns to the three choices.
+- A route of an account needs `seesPatients` unless it says otherwise: a new route of the clinical area is closed to who only sublets even if someone forgets to say it.
+- Going back to choose again keeps what was typed, except the password.
+- Turning "Atendo pacientes" off with something typed in "Dados fiscais" asks first, since that section goes away. What was read of the patients also leaves the memory of the browser.
+- Who turned "Atendo pacientes" off keeps the CRP, and "Seus dados" goes on showing it.

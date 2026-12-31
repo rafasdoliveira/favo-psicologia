@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { BILLING_MESSAGES, formatAmount, formatDateBr, greeting, HOME_MESSAGES, longDateBr, monthName, recentDay, saoPauloParts } from '@favo/shared'
 import type { Home, HomeNext } from '@favo/shared'
 import { Link } from 'react-router-dom'
+import { useOwnName } from '@/components/AppMenu'
 import { LoadFailure } from '@/components/LoadFailure'
 import { buttonStyles } from '@/components/ui/index'
 import { useAuth } from '@/contexts/AuthContext'
@@ -11,27 +12,44 @@ import { nowInSaoPaulo } from '@/lib/now'
 import { cn } from '@/lib/utils'
 import { years } from '@/pages/patients/format'
 
-/** `/home`: the first page of the psychologist, with what needs attention now (SPEC-021). */
+/** `/home`: the first page of who signs in, by what the account does (SPEC-021, SPEC-032). */
 export function HomePage() {
+  const { seesPatients } = useAuth()
+  return seesPatients ? <PatientsHome /> : <RoomsHome />
+}
+
+function Greeting({ name, withYear = false }: Readonly<{ name?: string; withYear?: boolean }>) {
+  const now = nowInSaoPaulo()
+  return (
+    <div className="min-w-0">
+      <h1 className="page-title break-words">
+        {greeting(now.time)}, {name}
+      </h1>
+      <p className="mt-1 text-base text-muted">{withYear ? `${longDateBr(now.date)} de ${now.date.slice(0, 4)}` : longDateBr(now.date)}</p>
+    </div>
+  )
+}
+
+/** Who only sublets rooms is greeted by the name of the place, whole (SPEC-032, AC-10). */
+function RoomsHome() {
+  return <Greeting name={useOwnName()} withYear />
+}
+
+/** What needs the attention of the psychologist now (SPEC-021). */
+function PatientsHome() {
   const { user } = useAuth()
   const query = useHomeQuery()
-  const now = nowInSaoPaulo()
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="page-title break-words">
-            {greeting(now.time)}, {user?.name.trim().split(/\s+/)[0]}
-          </h1>
-          <p className="mt-1 text-base text-muted">{longDateBr(now.date)}</p>
-        </div>
+        <Greeting name={user?.name.trim().split(/\s+/)[0]} />
         <Link {...useDrawerLink('/schedule/new')} className={cn(buttonStyles({ variant: 'outline' }), 'w-full sm:w-auto')}>
           Novo atendimento
         </Link>
       </div>
       {query.isError && <LoadFailure onRetry={() => void query.refetch()} />}
       {query.isPending && <p className="text-sm text-muted">Carregando...</p>}
-      {query.data && <Attention home={query.data} today={now.date} />}
+      {query.data && <Attention home={query.data} today={nowInSaoPaulo().date} />}
     </div>
   )
 }

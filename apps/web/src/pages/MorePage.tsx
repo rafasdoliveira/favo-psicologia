@@ -1,6 +1,6 @@
 import { ChevronRight, LogOut } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { ACCOUNT, MORE, SUPPORT } from '@/components/AppMenu'
+import { ACCOUNT, MORE, SUPPORT, useOwnName } from '@/components/AppMenu'
 import { SignOutButton } from '@/components/SignOut'
 import { useAuth } from '@/contexts/AuthContext'
 import { cn } from '@/lib/utils'
@@ -10,11 +10,15 @@ const ROW =
 
 /** On the phone, what does not fit in the menu at the bottom (SPEC-020, AC-11). */
 export function MorePage({ onSignOut }: Readonly<{ onSignOut: () => void }>) {
-  const { user } = useAuth()
+  const { seesPatients } = useAuth()
+  const name = useOwnName()
   return (
     <div className="space-y-5">
       <h1 className="page-title">{MORE.label}</h1>
-      <p className="truncate rounded-xl bg-primary-soft p-4 text-lg font-bold text-ink">{user?.name}</p>
+      <div className="rounded-xl bg-primary-soft p-4 text-ink">
+        <p className="truncate text-lg font-bold">{name}</p>
+        {!seesPatients && <p className="text-sm">Só aluga salas</p>}
+      </div>
       <ul className="divide-y divide-line border-b border-line">
         {[SUPPORT, ACCOUNT].map((place) => (
           <li key={place.path}>

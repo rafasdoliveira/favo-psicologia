@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ACCOUNT_FEATURES_MESSAGES } from './account-features.js'
 import { crpKey, fieldErrors, isStrongPassword, normalizeEmail, PASSWORD_RULES, signUpSchema, SIGN_UP_MESSAGES } from './auth.js'
 
 const valid = {
@@ -7,6 +8,7 @@ const valid = {
   email: 'ana.souza@exemplo.com',
   password: 'Segura#2026',
   acceptedTerms: true,
+  features: { seesPatients: true, subletsRooms: false },
 }
 
 function errorsOf(input: unknown) {
@@ -55,6 +57,22 @@ describe('signUpSchema', () => {
 
     // Assert
     expect(errors).toEqual({})
+  })
+
+  it('SPEC-032 AC-7 · who sees patients needs a CRP', () => {
+    // Act
+    const errors = errorsOf({ ...valid, crp: undefined })
+
+    // Assert
+    expect(errors).toEqual({ crp: SIGN_UP_MESSAGES.crp })
+  })
+
+  it('SPEC-032 AC-3 · who only sublets rooms has the document and no CRP', () => {
+    // Act
+    const result = signUpSchema.parse({ ...valid, features: { seesPatients: false, subletsRooms: true }, document: '529.982.247-25' })
+
+    // Assert
+    expect(result).toMatchObject({ crp: null, document: '52998224725' })
   })
 
   it('AC-11 · rejects a name with fewer than 3 characters after trimming', () => {
@@ -147,7 +165,7 @@ describe('signUpSchema', () => {
     // Assert
     expect(errors).toEqual({
       name: SIGN_UP_MESSAGES.name,
-      crp: SIGN_UP_MESSAGES.crp,
+      features: ACCOUNT_FEATURES_MESSAGES.none,
       email: SIGN_UP_MESSAGES.email,
       password: SIGN_UP_MESSAGES.password,
       acceptedTerms: SIGN_UP_MESSAGES.acceptedTerms,

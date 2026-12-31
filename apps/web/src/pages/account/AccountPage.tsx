@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { formatDateBr } from '@favo/shared'
 import type { MyAccount } from '@favo/shared'
 import { LoadFailure } from '@/components/LoadFailure'
 import { useMyAccountQuery } from '@/hooks/queries/useMyAccount'
 import { dateAtTime } from '@/pages/schedule/format'
+import { FeaturesForm } from './FeaturesForm'
 import { FiscalDataForm } from './FiscalDataForm'
 import { NamesForm } from './NamesForm'
 import { FISCAL_DATA_ID } from './paths'
@@ -30,6 +31,7 @@ interface ContentProps {
 }
 
 function Content({ account, failed, onRetry }: Readonly<ContentProps>) {
+  const [fiscalDataUnsaved, setFiscalDataUnsaved] = useState(false)
   // A failure to read it again keeps what is on the screen, with what is being typed
   if (!account) return failed ? <LoadFailure onRetry={onRetry} /> : <p className="text-sm text-muted">Carregando...</p>
   return (
@@ -38,7 +40,7 @@ function Content({ account, failed, onRetry }: Readonly<ContentProps>) {
         title="Seus dados"
         about={
           <>
-            Para corrigir o CRP ou o e-mail, abra um chamado no{' '}
+            Para corrigir {account.crp ? 'o CRP' : 'o CPF, o CNPJ'} ou o e-mail, abra um chamado no{' '}
             <Link to="/support" className={LINK}>
               Suporte
             </Link>
@@ -48,9 +50,16 @@ function Content({ account, failed, onRetry }: Readonly<ContentProps>) {
       >
         <NamesForm account={account} />
       </Section>
-      <Section title="Dados fiscais" about="Usados só para gerar os recibos do Receita Saúde." id={FISCAL_DATA_ID}>
-        <FiscalDataForm />
-      </Section>
+      {account.features.seesPatients && (
+        <Section title="Dados fiscais" about="Usados só para gerar os recibos do Receita Saúde." id={FISCAL_DATA_ID}>
+          <FiscalDataForm onUnsaved={setFiscalDataUnsaved} />
+        </Section>
+      )}
+      {account.role === 'owner' && (
+        <Section title="Como você usa o Favo" about="Define o que aparece no menu.">
+          <FeaturesForm account={account} fiscalDataUnsaved={fiscalDataUnsaved} />
+        </Section>
+      )}
       <Section title="Senha" about="Ao trocar a senha, você continua neste navegador e sai dos outros.">
         <PasswordForm />
       </Section>

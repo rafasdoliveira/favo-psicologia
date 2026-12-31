@@ -16,7 +16,7 @@ const INDIVIDUAL: FiscalData = { taxRegime: 'individual', cpf: '52998224725' }
 
 async function open(data: FiscalData) {
   vi.spyOn(fiscalDataApi, 'get').mockResolvedValue(data)
-  const view = renderAt('/account', '/account', <FiscalDataForm />)
+  const view = renderAt('/account', '/account', <FiscalDataForm onUnsaved={() => {}} />)
   await screen.findByLabelText('Como você atende')
   return view
 }
@@ -87,7 +87,7 @@ describe('FiscalDataForm', () => {
     vi.spyOn(fiscalDataApi, 'get').mockRejectedValue(new ApiRequestError(500, 'Internal', { message: 'Internal' }))
 
     // Act
-    renderAt('/account', '/account', <FiscalDataForm />)
+    renderAt('/account', '/account', <FiscalDataForm onUnsaved={() => {}} />)
 
     // Assert
     expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()

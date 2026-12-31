@@ -129,7 +129,13 @@ describe('platform admin and accounts', () => {
       expect(await t.prisma.user.findUnique({ where: { email: owner.email } })).toMatchObject({ name: 'Ana Souza', platformAdmin: false })
     })
 
-    it.each(['crp', 'crpKey', 'passwordHash', 'termsAcceptedAt', 'termsVersion'])('AC-3 · the database refuses a psychologist without %s', async (field) => {
+    it.each([
+      ['crp', /users_crp_with_its_key/],
+      ['crpKey', /users_crp_with_its_key/],
+      ['passwordHash', /users_with_account_complete/],
+      ['termsAcceptedAt', /users_with_account_complete/],
+      ['termsVersion', /users_with_account_complete/],
+    ])('AC-3 · the database refuses a psychologist without %s', async (field, constraint) => {
       // Arrange
       const crp = fakeCrp()
       const data = { name: 'Ana Souza', email: fakeEmail(), crp, crpKey: crp, passwordHash: 'x', termsAcceptedAt: new Date(), termsVersion: '1' }
@@ -138,7 +144,7 @@ describe('platform admin and accounts', () => {
       const creating = t.prisma.user.create({ data: { ...data, [field]: null } })
 
       // Assert
-      await expect(creating).rejects.toThrow(/users_psychologist_complete/)
+      await expect(creating).rejects.toThrow(constraint)
     })
   })
 

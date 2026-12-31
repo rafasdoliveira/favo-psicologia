@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
-import { ACCOUNT, ADMIN_PLACES, BottomMenu, HOME, MORE, PSYCHOLOGIST_PLACES, SideMenu, SUPPORT } from '@/components/AppMenu'
+import { ACCOUNT, BottomMenu, HOME, MORE, SideMenu, SUPPORT, usePlaces } from '@/components/AppMenu'
 import { ListMemoryProvider } from '@/components/ListMemoryProvider'
 import { PageBehind } from '@/components/PageBehind'
 import { SignOutFailure, useSignOut } from '@/components/SignOut'
@@ -40,15 +40,16 @@ function keepsTheScroll(state: unknown) {
 }
 
 function DashboardLayout() {
-  const { isAdmin } = useAuth()
+  const { isAdmin, seesPatients } = useAuth()
   const address = useLocation()
   const behind = behindDrawerAt(address.pathname)
   // A drawer does not take the place of the page: the one behind it stays as it was (SPEC-022)
   const shown = behind === null ? address : pageBehind(address, behind)
   const { pathname } = shown
   const wide = useWideScreen()
-  // Only the menu of the computer shows it; the start page asks for its own
-  const home = useHomeQuery({ enabled: wide && !isAdmin })
+  // Only the menu of the computer shows it; the start page asks for its own. What was read stays here when the account stops
+  // seeing patients, so it is also left out below
+  const home = useHomeQuery({ enabled: wide && seesPatients })
   const signOut = useSignOut()
   const { clear } = signOut
   // The failure talks about the page where she tried: another page does not keep it
@@ -61,16 +62,17 @@ function DashboardLayout() {
     // Only when the page changes
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the way she came belongs to that same change
   }, [pathname])
-  const menu = isAdmin ? ADMIN_PLACES : PSYCHOLOGIST_PLACES
+  const menu = usePlaces()
   // On the computer the side menu has everything of "Mais" (SPEC-020, AC-13)
   const others = wide ? [SUPPORT, ACCOUNT] : [SUPPORT, ACCOUNT, MORE]
   const current = (isAdmin ? menu : [...menu, ...others]).find((place) => isUnder(pathname, place.path))?.path
-  // Also the screens of the other role: an admin never stays at a patient's address (SPEC-014, AC-11 and AC-12)
+  // Also the screens of another role or of what the account does not do: an admin never stays at a patient's address (SPEC-014,
+  // AC-11 and AC-12), nor who only sublets rooms (SPEC-032, AC-21)
   if (!current) return <Navigate to={menu[0].path} replace />
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface lg:flex-row print:block print:h-auto print:overflow-visible print:bg-white">
-      {wide && <SideMenu current={current} onSignOut={signOut.confirm} home={home.data} />}
+      {wide && <SideMenu current={current} onSignOut={signOut.confirm} home={seesPatients ? home.data : undefined} />}
       {/* The key keeps the page, with what was typed, when the screen changes width and the menus change place */}
       <main key="page" ref={page} className="relative min-h-0 min-w-0 flex-1 overflow-auto print:overflow-visible">
         {signOut.failed && (
