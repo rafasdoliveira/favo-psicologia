@@ -4,7 +4,9 @@ import { onlineManager } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesProvider } from '@/components/UnsavedChanges'
-import { anamnesesApi, ApiRequestError, appointmentsApi, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
+import { anamnesesApi, ApiRequestError, appointmentsApi, billingApi, careApi, documentsApi, patientsApi, progressNotesApi } from '@/lib/api'
+import { NEW_CARE } from '@/pages/care/fixtures'
+import { NO_DOCUMENTS } from '@/pages/documents/fixtures'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { child } from '@/pages/patients/fixtures'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
@@ -53,6 +55,8 @@ describe('progress notes', () => {
     vi.spyOn(billingApi, 'summary').mockResolvedValue(NO_TOTALS)
     vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
     vi.spyOn(anamnesesApi, 'get').mockResolvedValue(incomplete())
+    vi.spyOn(careApi, 'get').mockResolvedValue(NEW_CARE)
+    vi.spyOn(documentsApi, 'list').mockResolvedValue(NO_DOCUMENTS)
     vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList())
     vi.spyOn(progressNotesApi, 'appointments').mockResolvedValue({
       appointments: [{ id: APPOINTMENT_ID, start: '2026-12-09T17:00:00.000Z', type: 'parent_guidance' }],

@@ -294,8 +294,11 @@ describe('anamnesis models', () => {
       await user.click(button('Finalizar anamnese'))
 
       // Assert
-      expect(await screen.findByText(/^Finalizada em 15\/12\/2026\./)).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeInTheDocument()
+      // Finished, the page only leaves the address of the correction after it is read again
+      await waitFor(() => {
+        expect(screen.getByText(/^Finalizada em 15\/12\/2026\./)).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeInTheDocument()
+      })
     })
 
     it.each([

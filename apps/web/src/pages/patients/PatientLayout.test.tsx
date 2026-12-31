@@ -1,11 +1,12 @@
 import { ANAMNESIS_MESSAGES, AUTH_MESSAGES, PATIENT_MESSAGES, PROGRESS_NOTE_MESSAGES } from '@favo/shared'
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { anamnesesApi, ApiRequestError, billingApi, patientsApi, progressNotesApi } from '@/lib/api'
+import { anamnesesApi, ApiRequestError, billingApi, careApi, documentsApi, patientsApi, progressNotesApi } from '@/lib/api'
+import { NEW_CARE } from '@/pages/care/fixtures'
+import { NO_DOCUMENTS } from '@/pages/documents/fixtures'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { incomplete, NOT_STARTED, progressNoteList } from '@/pages/records/fixtures'
 import { renderAt } from '@/test/render'
-import { findToast } from '@/test/toast'
 import { wideScreen } from '@/test/wide-screen'
 import { adult, child } from './fixtures'
 import { PatientRoutes } from './PatientRoutes'
@@ -18,6 +19,8 @@ describe('page of the patient', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-14T15:00:00Z'), shouldAdvanceTime: true })
     vi.spyOn(anamnesesApi, 'get').mockResolvedValue(NOT_STARTED)
+    vi.spyOn(careApi, 'get').mockResolvedValue(NEW_CARE)
+    vi.spyOn(documentsApi, 'list').mockResolvedValue(NO_DOCUMENTS)
     vi.spyOn(progressNotesApi, 'list').mockResolvedValue(progressNoteList())
     vi.spyOn(billingApi, 'summary').mockResolvedValue(NO_TOTALS)
     vi.spyOn(billingApi, 'list').mockResolvedValue(billingList())
@@ -55,56 +58,19 @@ describe('page of the patient', () => {
     expect(screen.getByText('Nome civil').nextElementSibling).toHaveTextContent('Maria Oliveira')
   })
 
-  it('AC-7, SPEC-022 AC-25 · asks to confirm, naming the patient', async () => {
+  it('SPEC-025 · AC-21 · the status is not changed in "Cadastro", but by closing or resuming the care', async () => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
-    const setActive = vi.spyOn(patientsApi, 'setActive')
-    const { user } = open('/patients/p2/registration')
 
     // Act
-    await user.click(await screen.findByRole('button', { name: 'Marcar como inativo' }))
+    open('/patients/p2/registration')
 
     // Assert
-    const dialog = screen.getByRole('alertdialog')
-    expect(dialog).toHaveTextContent(PATIENT_MESSAGES.confirmDeactivate('Lucas Lima'))
-    expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['Marcar como inativo', 'Voltar'])
-    expect(setActive).not.toHaveBeenCalled()
+    expect(await screen.findByRole('link', { name: 'Editar' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /inativo|Reativar/i })).not.toBeInTheDocument()
   })
 
-  it('AC-7 · marks the patient as inactive after the confirmation', async () => {
-    // Arrange
-    vi.spyOn(patientsApi, 'get').mockResolvedValue(child)
-    const setActive = vi.spyOn(patientsApi, 'setActive').mockResolvedValue({ ...child, active: false })
-    const { user } = open('/patients/p2/registration')
-    await user.click(await screen.findByRole('button', { name: 'Marcar como inativo' }))
-
-    // Act
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Marcar como inativo' }))
-
-    // Assert
-    expect(setActive).toHaveBeenCalledWith('p2', false)
-    expect(await findToast(PATIENT_MESSAGES.deactivated)).toBeInTheDocument()
-    expect(screen.getByText('Inativo')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Reativar' })).toBeInTheDocument()
-  })
-
-  it('AC-9, SPEC-022 AC-25 · reactivates an inactive patient at once', async () => {
-    // Arrange
-    vi.spyOn(patientsApi, 'get').mockResolvedValue({ ...child, active: false })
-    const setActive = vi.spyOn(patientsApi, 'setActive').mockResolvedValue(child)
-    const { user } = open('/patients/p2/registration')
-
-    // Act
-    await user.click(await screen.findByRole('button', { name: 'Reativar' }))
-
-    // Assert
-    expect(setActive).toHaveBeenCalledWith('p2', true)
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(await findToast(PATIENT_MESSAGES.reactivated)).toBeInTheDocument()
-    expect(screen.queryByText('Inativo')).not.toBeInTheDocument()
-  })
-
-  it.each(['', '/anamnesis', '/notes', '/finances', '/registration'])('AC-14, SPEC-022 AC-29 · at "%s", says the patient was not found, with the way back', async (path) => {
+  it.each(['', '/care', '/anamnesis', '/notes', '/documents', '/finances', '/registration'])('AC-14, SPEC-022 AC-29 · at "%s", says the patient was not found, with the way back', async (path) => {
     // Arrange
     vi.spyOn(patientsApi, 'get').mockRejectedValue(
       new ApiRequestError(404, PATIENT_MESSAGES.notFound, { message: PATIENT_MESSAGES.notFound }),
@@ -184,8 +150,10 @@ describe('page of the patient', () => {
 
     it.each([
       ['', 'Visão geral'],
+      ['/care', 'Acompanhamento'],
       ['/anamnesis', 'Anamnese'],
       ['/notes', 'Evoluções'],
+      ['/documents', 'Documentos'],
       ['/finances', 'Financeiro'],
       ['/registration', 'Cadastro'],
     ])('AC-32 · at "%s" the open tab is "%s"', async (path, name) => {
@@ -197,7 +165,7 @@ describe('page of the patient', () => {
 
       // Assert
       const tabs = within(await screen.findByRole('navigation', { name: 'Partes da ficha' })).getAllByRole('link')
-      expect(tabs.map((tab) => tab.textContent)).toEqual(['Visão geral', 'Anamnese', 'Evoluções', 'Financeiro', 'Cadastro'])
+      expect(tabs.map((tab) => tab.textContent)).toEqual(['Visão geral', 'Acompanhamento', 'Anamnese', 'Evoluções', 'Documentos', 'Financeiro', 'Cadastro'])
       expect(tabs.filter((tab) => tab.getAttribute('aria-current') === 'page').map((tab) => tab.textContent)).toEqual([name])
     })
 

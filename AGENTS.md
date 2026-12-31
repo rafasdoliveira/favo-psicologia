@@ -2,7 +2,7 @@
 
 ## Overview
 
-favo-psicologia is a SaaS for psychologists in Brazil: patients, schedule, clinical records (anamnesis and progress notes) and the finances of each appointment, plus, for psychologists who own a clinic, the sublet of their rooms by the hour or shift. It rebuilds the prototype `rafasdoliveira/psycho` (private, test data only): its business rules are requirements, its React frontend lives in `apps/web`, and the backend is rewritten in NestJS. Today the API has `GET /health`, the account and session routes of `/api/auth`, the patients of `/api/patients`, the schedule of `/api/appointments`, the totals of `/api/billing`, what the start page shows (`/api/home`), the anamnesis of each patient with its versions (`/api/patients/:id/anamnesis`), the progress notes, with their versions too (`/api/patients/:id/progress-notes`), the support tickets of who opens them (`/api/support-tickets`), and the accounts, support tickets and usage numbers for the platform admin (`/api/platform-admin`); each feature arrives through a user story and a spec (what is in transition is in `docs/agents/current-state.md`).
+favo-psicologia is a SaaS for psychologists in Brazil: patients, schedule, clinical records (anamnesis and progress notes) and the finances of each appointment, plus, for psychologists who own a clinic, the sublet of their rooms by the hour or shift. It rebuilds the prototype `rafasdoliveira/psycho` (private, test data only): its business rules are requirements, its React frontend lives in `apps/web`, and the backend is rewritten in NestJS. Today the API has `GET /health`, the account and session routes of `/api/auth`, the patients of `/api/patients`, the schedule of `/api/appointments`, the totals of `/api/billing`, what the start page shows (`/api/home`), the anamnesis of each patient with its versions (`/api/patients/:id/anamnesis`), the progress notes, with their versions too (`/api/patients/:id/progress-notes`), the care of each patient, from the contract to the closing (`/api/patients/:id/care`), the psychological documents and the copy of the whole record (`/api/patients/:id/documents`), the support tickets of who opens them (`/api/support-tickets`), and the accounts, support tickets and usage numbers for the platform admin (`/api/platform-admin`); each feature arrives through a user story and a spec (what is in transition is in `docs/agents/current-state.md`).
 
 The API contract is the code of `apps/api` and the shared types and schemas in `packages/shared`: the agent does not invent fields or endpoints, it checks them there and in the approved spec. External systems: PostgreSQL and Resend (e-mails, ADR-025); Google Calendar comes after the MVP, connected per psychologist.
 
@@ -20,6 +20,8 @@ The API contract is the code of `apps/api` and the shared types and schemas in `
 | Clinical record    | Prontuário                  | Anamnesis and progress notes of a patient; kept, not deleted (CFP retention) |
 | Anamnesis          | Anamnese                    | Intake form by sections, in the child and adolescent model (infantojuvenil) or the adult one, chosen when it starts (SPEC-019) |
 | Progress note      | Evolução                    | Note of a session; requires the patient's anamnesis first |
+| Care               | Acompanhamento              | From the contract to the closing: contract, goals, missed sessions, referrals and closing, with their history (SPEC-025) |
+| Psychological document | Documento               | Declaration, certificate, report, assessment (laudo) or opinion (parecer) of Resolution CFP 6/2019; once issued it never changes (SPEC-026) |
 | Room               | Sala                        | A room of a clinic that can be sublet |
 | Rental             | Locação                     | Booking of a room by a renter for a period, one-off or recurring, without overlapping another |
 | Support ticket     | Chamado de suporte          | Message from a user to the platform admin: `open`, `answered`, `closed` |
@@ -46,7 +48,7 @@ docs/                specs, ADRs, C4 architecture, postmortems, agent references
 ```
 
 - `apps/web` and `apps/api` never import each other; what both need goes to `packages/shared`, which imports neither
-- In the API, only services touch `PrismaService`; controllers call services. Planned contexts: `auth`, `accounts`, `patients`, `appointments`, `billing`, `home`, `records`, `clinics`, `rentals`, `support`, `platform-admin`
+- In the API, only services touch `PrismaService`; controllers call services. Planned contexts: `auth`, `accounts`, `patients`, `appointments`, `billing`, `home`, `records`, `care`, `documents`, `clinics`, `rentals`, `support`, `platform-admin`
 - In the web, components never call `fetch`: they use the hooks in `hooks/`, which use `lib/api.ts`
 
 The inventory of what exists today, file by file, is in `docs/agents/code-map.md`: use it to find where each thing lives, and update it in the same PR that creates, moves or removes files.

@@ -3,6 +3,8 @@ import { ConfigModule } from '@nestjs/config'
 import { AccountsModule } from './accounts/accounts.module'
 import { AuthModule } from './auth/auth.module'
 import { BillingModule } from './billing/billing.module'
+import { CareModule } from './care/care.module'
+import { DocumentsModule } from './documents/documents.module'
 import { HomeModule } from './home/home.module'
 import { CommonModule } from './common/common.module'
 import { HealthModule } from './health/health.module'
@@ -28,6 +30,8 @@ import { SupportModule } from './support/support.module'
     BillingModule,
     HomeModule,
     RecordsModule,
+    CareModule,
+    DocumentsModule,
     SupportModule,
     PlatformAdminModule,
   ],

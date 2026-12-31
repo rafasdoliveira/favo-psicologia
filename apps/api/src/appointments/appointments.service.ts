@@ -4,6 +4,7 @@ import {
   addDays,
   APPOINTMENT_MESSAGES,
   AUTH_MESSAGES,
+  MISSED_MESSAGES,
   saoPauloInstant,
   seriesDates,
   shiftLike,
@@ -21,6 +22,7 @@ import type {
   AppointmentSummary,
   AppointmentType,
   ChangeScope,
+  MissedKind,
   PaymentStatus,
 } from '@favo/shared'
 import type { AuthContext } from '../auth/access-token.guard'
@@ -119,7 +121,7 @@ export class AppointmentsService {
 
   /** How many were changed; null, with nothing changed, when a following one was changed since it was read (#44). */
   private async tryChange(accountId: string, id: string, data: AppointmentChangeData): Promise<number | null> {
-    const target = await this.findScheduled(accountId, id)
+    const target = await this.findChangeable(accountId, id)
     if (target.revision !== data.revision) throw outdated()
     const start = saoPauloInstant(data.date, data.time)
     const moved = start.getTime() !== target.startsAt.getTime()
@@ -151,7 +153,7 @@ export class AppointmentsService {
         for (const { id: changeId, revision, ...values } of changes) {
           // One cancelled since it was read is not changed (AC-7, AC-8), and one changed since then is not overwritten
           const result = await tx.appointment.updateMany({
-            where: { id: changeId, accountId, status: 'scheduled', revision },
+            where: { id: changeId, accountId, status: 'scheduled', missed: null, revision },
             data: { ...values, ...(differs ? { revision: { increment: 1 } } : {}) },
           })
           if (result.count === 0) {
@@ -173,10 +175,10 @@ export class AppointmentsService {
   /** Cancels one appointment, or it and the following ones of its series; nothing is deleted (SPEC-006, AC-5). */
   async cancel(auth: AuthContext, id: string, scope: ChangeScope): Promise<AppointmentChanged> {
     const { accountId } = auth
-    const target = await this.findScheduled(accountId, id)
+    const target = await this.findChangeable(accountId, id)
     const changed = await this.prisma.$transaction(async (tx) => {
       const cancellation = { status: 'cancelled', cancelledAt: new Date() }
-      const { count } = await tx.appointment.updateMany({ where: { id: target.id, accountId, status: 'scheduled' }, data: cancellation })
+      const { count } = await tx.appointment.updateMany({ where: { id: target.id, accountId, status: 'scheduled', missed: null }, data: cancellation })
       if (count === 0) throw alreadyCancelled()
       if (scope === 'this' || !target.seriesId) return count
       const following = await tx.appointment.updateMany({ where: followingOf(target, target.seriesId), data: cancellation })
@@ -197,6 +199,13 @@ export class AppointmentsService {
   async findScheduled(accountId: string, id: string) {
     const appointment = await this.find(accountId, id)
     if (appointment.status === 'cancelled') throw alreadyCancelled()
+    return appointment
+  }
+
+  /** A missed session is history: the miss is undone before it is rescheduled or cancelled (SPEC-025, AC-15). */
+  private async findChangeable(accountId: string, id: string) {
+    const appointment = await this.findScheduled(accountId, id)
+    if (appointment.missed) throw new ConflictException({ message: MISSED_MESSAGES.undoFirst })
     return appointment
   }
 
@@ -248,9 +257,9 @@ export class AppointmentsService {
   }
 }
 
-/** The scheduled appointments of the series that start after this one (SPEC-006). */
+/** The scheduled appointments of the series that start after this one (SPEC-006), without the missed ones (SPEC-025). */
 export function followingOf(target: StoredAppointment, seriesId: string) {
-  return { accountId: target.accountId, seriesId, status: 'scheduled', startsAt: { gt: target.startsAt } }
+  return { accountId: target.accountId, seriesId, status: 'scheduled', missed: null, startsAt: { gt: target.startsAt } }
 }
 
 function alreadyCancelled() {
@@ -284,6 +293,7 @@ function toSummary(appointment: StoredAppointment): AppointmentSummary {
     fee: appointment.fee?.toFixed(2) ?? null,
     paymentStatus: paymentStatus(appointment),
     paidOn: appointment.paidOn?.toISOString().slice(0, 10) ?? null,
+    missed: appointment.missed as MissedKind | null,
   }
 }
 

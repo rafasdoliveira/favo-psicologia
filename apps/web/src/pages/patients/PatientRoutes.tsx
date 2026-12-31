@@ -1,4 +1,9 @@
 import { Route, Routes } from 'react-router-dom'
+import { CarePage } from '@/pages/care/CarePage'
+import { DocumentPage } from '@/pages/documents/DocumentPage'
+import { DocumentsPage } from '@/pages/documents/DocumentsPage'
+import { DocumentTypesPage } from '@/pages/documents/DocumentTypesPage'
+import { NewDocumentPage } from '@/pages/documents/NewDocumentPage'
 import { PatientFinances } from '@/pages/finances/PatientFinances'
 import { AnamnesisPage } from '@/pages/records/AnamnesisPage'
 import { AnamnesisVersionPage } from '@/pages/records/AnamnesisVersionPage'
@@ -18,11 +23,16 @@ export function PatientRoutes() {
       <Route path="patients" element={<PatientsPage />} />
       <Route path="patients/:id" element={<PatientLayout />}>
         <Route index element={<PatientOverview />} />
+        <Route path="care" element={<CarePage />} />
         <Route path="anamnesis" element={<AnamnesisPage />} />
         <Route path="notes" element={<ProgressNotesPage />} />
+        <Route path="documents" element={<DocumentsPage />} />
         <Route path="finances" element={<PatientFinances />} />
         <Route path="registration" element={<PatientRegistration />} />
       </Route>
+      <Route path="patients/:id/documents/new" element={<DocumentTypesPage />} />
+      <Route path="patients/:id/documents/new/:type" element={<NewDocumentPage />} />
+      <Route path="patients/:id/documents/:documentId" element={<DocumentPage />} />
       <Route path="patients/:id/anamnesis/versions/:number" element={<AnamnesisVersionPage />} />
       <Route path="patients/:id/notes/new" element={<ProgressNoteFormPage />} />
       <Route path="patients/:id/notes/:noteId/edit" element={<ProgressNoteEditPage />} />

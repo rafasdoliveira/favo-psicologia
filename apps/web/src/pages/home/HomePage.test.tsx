@@ -256,4 +256,26 @@ describe('SPEC-021 · HomePage', () => {
     expect(next.getByText(/^10 anos/)).toHaveClass('break-words')
     for (const list of ['Hoje', 'Evoluções a escrever', 'A receber']) expect(within(await region(list)).getByText(name)).toHaveClass('min-w-0', 'truncate')
   })
+
+  it('SPEC-025 · AC-22 · lists the goals to review, leading to the care', async () => {
+    // Act
+    open()
+
+    // Assert
+    const list = await region('Objetivos a rever')
+    expect(list).toHaveTextContent('1 paciente com objetivos a rever')
+    expect(linksOf(list)).toEqual([['Marina Duarte28/12/2026', '/patients/p5/care']])
+  })
+
+  it('SPEC-025 · AC-22 · without goals to review, the list is not shown', async () => {
+    // Arrange
+    vi.mocked(homeApi.get).mockResolvedValue(NOTHING)
+
+    // Act
+    open()
+
+    // Assert
+    await region('A receber')
+    expect(screen.queryByRole('region', { name: 'Objetivos a rever' })).not.toBeInTheDocument()
+  })
 })

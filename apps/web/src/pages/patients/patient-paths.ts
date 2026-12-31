@@ -1,7 +1,9 @@
 export const TABS = [
   { label: 'Visão geral', path: '' },
+  { label: 'Acompanhamento', path: '/care' },
   { label: 'Anamnese', path: '/anamnesis' },
   { label: 'Evoluções', path: '/notes' },
+  { label: 'Documentos', path: '/documents' },
   { label: 'Financeiro', path: '/finances' },
   { label: 'Cadastro', path: '/registration' },
 ] as const
