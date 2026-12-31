@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, type Location } from 'react-router-dom'
+import { UnsavedChangesContext } from './useUnsavedChanges'
 
 /** Goes with the navigation that opens a drawer: the page that stays behind it. */
 interface DrawerEntry {
@@ -28,6 +29,8 @@ export function useDrawerExit(fallback: string) {
   const navigate = useNavigate()
   const { state } = useLocation()
   const behind = (state as DrawerEntry | null)?.behind
+  // Asked as it opens, before the drawer has something of its own to lose
+  const [behindUnsaved] = useState(useContext(UnsavedChangesContext).unsaved)
   const isOpen = useRef(false)
   useEffect(() => {
     isOpen.current = true
@@ -41,14 +44,14 @@ export function useDrawerExit(fallback: string) {
     if (behind) navigate(-1)
     else navigate(fallback, { replace: true })
   }, [behind, fallback, navigate])
-  /** After saving, to `to`; the back button does not return to the drawer. */
+  /** After saving, to `to`, unless the page behind would lose what was typed in it; the back button does not return to the drawer. */
   const leaveTo = useCallback(
     (to: string) => {
       if (!isOpen.current) return
-      if (behind?.pathname === to) navigate(-1)
+      if (behind && (behindUnsaved || behind.pathname === to)) navigate(-1)
       else navigate(to, { replace: true })
     },
-    [behind, navigate],
+    [behind, behindUnsaved, navigate],
   )
   return { close, leaveTo }
 }

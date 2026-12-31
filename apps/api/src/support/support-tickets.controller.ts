@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Header, HttpStatus, Param, Post, Query, Res } from '@nestjs/common'
-import { supportReplySchema, supportTicketListQuerySchema, supportTicketSchema, validate } from '@favo/shared'
-import type { SupportReplyData, SupportTicketData, SupportTicketListQuery } from '@favo/shared'
+import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, Post, Query, Res } from '@nestjs/common'
+import { supportReplySchema, supportTicketListQuerySchema, supportTicketSchema, ticketCloseSchema, validate } from '@favo/shared'
+import type { SupportReplyData, SupportTicketData, SupportTicketListQuery, TicketCloseInput } from '@favo/shared'
 import type { Response } from 'express'
 import { Auth, type AuthContext } from '../auth/access-token.guard'
 import { SchemaValidationPipe } from '../common/schema-validation.pipe'
@@ -39,13 +39,29 @@ export class SupportTicketsController {
     return this.tickets.get(auth, id)
   }
 
+  /** 201, or 200 when this very message was already stored (SPEC-024, AC-13). */
   @Post(':id/replies')
   @Header('Cache-Control', 'no-store')
-  reply(
+  async reply(
     @Auth() auth: AuthContext,
     @Param('id') id: string,
     @Body(new SchemaValidationPipe((body) => validate(supportReplySchema, body ?? {}))) body: SupportReplyData,
+    @Res({ passthrough: true }) response: Response,
   ) {
-    return this.tickets.reply(auth, id, body)
+    const { ticket, created } = await this.tickets.reply(auth, id, body)
+    response.status(created ? HttpStatus.CREATED : HttpStatus.OK)
+    return ticket
+  }
+
+  /** 200 also when it was already closed (SPEC-024, AC-15). */
+  @Post(':id/close')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  close(
+    @Auth() auth: AuthContext,
+    @Param('id') id: string,
+    @Body(new SchemaValidationPipe((body) => validate(ticketCloseSchema, body ?? {}))) body: TicketCloseInput,
+  ) {
+    return this.tickets.close(auth, id, body)
   }
 }

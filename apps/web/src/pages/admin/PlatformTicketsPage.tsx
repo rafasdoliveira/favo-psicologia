@@ -1,75 +1,64 @@
-import { useSearchParams } from 'react-router-dom'
-import { PLATFORM_TICKET_MESSAGES } from '@favo/shared'
-import type { PlatformTicketSummary, TicketStatus } from '@favo/shared'
-import { columnsOf, DataTable } from '@/components/ui/data-table'
-import { Button } from '@/components/ui/index'
-import { usePlatformTicketsQuery } from '@/hooks/queries/usePlatformTickets'
-import { useListPosition } from '@/hooks/useListPosition'
-import { lastMessage } from '@/pages/support/parts'
-import { listQuery, readStatus } from './ticket-list-query'
+import { useQueryClient } from '@tanstack/react-query'
+import { PLATFORM_TICKET_MESSAGES, SUPPORT_MESSAGES, todayInSaoPaulo } from '@favo/shared'
+import type { PlatformTicket } from '@favo/shared'
+import { useAnswerTicket, useCloseTicket } from '@/hooks/mutations/usePlatformTicketMutations'
+import { usePlatformTicketQuery, usePlatformTicketsQuery } from '@/hooks/queries/usePlatformTickets'
+import { platformTicketKeys } from '@/hooks/queryKeys'
+import { Conversation } from '@/pages/support/Conversation'
+import { openedText } from '@/pages/support/format'
+import { TicketsLayout, type ConversationProps } from '@/pages/support/TicketsLayout'
+import { TicketView } from '@/pages/support/TicketView'
 
-const FILTERS: { status: TicketStatus; label: string }[] = [
-  { status: 'open', label: 'Abertos' },
-  { status: 'answered', label: 'Respondidos' },
-  { status: 'closed', label: 'Fechados' },
-]
+const PATH = '/admin/tickets'
 
-/** `/admin/tickets`: the tickets of every account with one status, the open ones by default (SPEC-015). */
+/** `/admin/tickets` and `/admin/tickets/:id`: the tickets of every account, to read, answer and close (SPEC-015, SPEC-024). */
 export function PlatformTicketsPage() {
-  const [params, setParams] = useSearchParams()
-  const status = readStatus(params)
-  const { position, openPage, openSize } = useListPosition()
-  const tickets = usePlatformTicketsQuery({ status, ...position })
-
   return (
-    <div className="space-y-4">
-      <h1 className="page-title">Chamados</h1>
-      <DataTable
-        label="Chamados"
-        columns={COLUMNS}
-        items={tickets.data?.tickets}
-        idOf={(ticket) => ticket.id}
-        query={tickets}
-        linkTo={(ticket) => `/admin/tickets/${ticket.id}${listQuery(status, position)}`}
-        linkName={(ticket) => `${ticket.subject}, ${ticket.openedBy.name}, ${lastMessage(ticket)}`}
-        filters={
-          <fieldset className="flex min-w-0 flex-wrap gap-1">
-            <legend className="sr-only">Status do chamado</legend>
-            {FILTERS.map((filter) => (
-              <Button
-                key={filter.status}
-                variant={filter.status === status ? 'default' : 'outline'}
-                aria-pressed={filter.status === status}
-                onClick={() => setParams(listQuery(filter.status, { ...position, page: 1 }))}
-              >
-                {filter.label}
-              </Button>
-            ))}
-          </fieldset>
-        }
-        empty={PLATFORM_TICKET_MESSAGES.none[status]}
-        paging={{ list: tickets.data, position, loading: tickets.isPlaceholderData, onPage: openPage, onSize: openSize }}
-      />
-    </div>
+    <TicketsLayout
+      title="Chamados"
+      path={PATH}
+      useList={usePlatformTicketsQuery}
+      search={{ placeholder: 'Assunto, código ou conta', notFoundHint: PLATFORM_TICKET_MESSAGES.notFoundAnyHint }}
+      none={<p className="text-base text-muted">{SUPPORT_MESSAGES.none}</p>}
+      conversation={(props) => <PlatformConversation key={props.id} {...props} />}
+    />
   )
 }
 
-const column = columnsOf<PlatformTicketSummary>()
-const COLUMNS = [
-  column.accessor('subject', { header: 'Assunto', meta: { card: 'title', className: 'min-w-48 [overflow-wrap:anywhere]' } }),
-  column.accessor('openedBy', {
-    header: 'Aberto por',
-    meta: { card: 'plain', className: 'min-w-40 [overflow-wrap:anywhere]' },
-    cell: (cell) => (
-      <>
-        <span className="block">{cell.getValue().name}</span>
-        <span className="block break-all text-muted">{cell.getValue().email}</span>
-      </>
-    ),
-  }),
-  column.accessor(lastMessage, {
-    id: 'lastMessage',
-    header: 'Última mensagem',
-    meta: { card: 'plain', className: 'whitespace-nowrap' },
-  }),
-]
+function PlatformConversation({ id, listPath, ...opening }: Readonly<ConversationProps>) {
+  const queryClient = useQueryClient()
+  const query = usePlatformTicketQuery(id)
+  const answer = useAnswerTicket(id)
+  const close = useCloseTicket(id)
+  return (
+    <Conversation query={query} listPath={listPath}>
+      {(ticket) => (
+        <TicketView
+          {...opening}
+          ticket={ticket}
+          path={PATH}
+          opener={ticket.openedBy.name}
+          about={
+            <div className="text-base text-muted [overflow-wrap:anywhere]">
+              <p>
+                {ticket.accountName}. {openedText(ticket, todayInSaoPaulo())}
+              </p>
+              <p>{ticket.openedBy.email}</p>
+            </div>
+          }
+          waiting={waitingFor(ticket)}
+          composer={ticket.status === 'open' ? { label: 'Resposta', submitLabel: 'Enviar resposta', sent: SUPPORT_MESSAGES.replied } : undefined}
+          close={{ label: 'Fechar chamado', effect: PLATFORM_TICKET_MESSAGES.closeEffect, mutation: close }}
+          send={answer}
+          onChanged={(changed) => queryClient.setQueryData(platformTicketKeys.detail(id), changed)}
+          onOutdated={() => void query.refetch()}
+        />
+      )}
+    </Conversation>
+  )
+}
+
+function waitingFor({ status, openedBy }: PlatformTicket) {
+  if (status === 'open') return PLATFORM_TICKET_MESSAGES.waiting
+  return status === 'answered' ? PLATFORM_TICKET_MESSAGES.waitingFor(openedBy.name) : undefined
+}

@@ -15,6 +15,8 @@ interface DrawerState {
   unsaved: boolean
   /** What was sent is on its way: nothing closes the drawer. */
   busy: boolean
+  /** The question, when what would be lost has words of its own; a constant. */
+  texts?: LeaveTexts
 }
 
 const IDLE: DrawerState = { unsaved: false, busy: false }
@@ -27,14 +29,14 @@ interface DrawerControls {
 const Controls = React.createContext<DrawerControls>({ setState: () => {}, requestClose: () => {} })
 
 /** What the form in the drawer has, for its ways out to ask or to wait. */
-export function useDrawerState({ unsaved, busy }: DrawerState) {
+export function useDrawerState({ unsaved, busy, texts = LEAVE }: DrawerState) {
   const { setState } = React.useContext(Controls)
   // Closing or reloading the tab, which the drawer does not see, asks too
-  useUnsavedChanges(unsaved, LEAVE)
+  useUnsavedChanges(unsaved, texts)
   React.useEffect(() => {
-    setState({ unsaved, busy })
+    setState({ unsaved, busy, texts })
     return () => setState(IDLE)
-  }, [setState, unsaved, busy])
+  }, [setState, unsaved, busy, texts])
 }
 
 const FIELDS = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])'
@@ -52,7 +54,7 @@ interface DrawerProps {
  */
 export function Drawer({ title, onClose, children }: Readonly<DrawerProps>) {
   const [state, setState] = React.useState(IDLE)
-  const { requestClose, hold, question } = useLeaveGuard({ unsaved: state.unsaved ? LEAVE : null, busy: state.busy, close: onClose })
+  const { requestClose, hold, question } = useLeaveGuard({ unsaved: state.unsaved ? (state.texts ?? LEAVE) : null, busy: state.busy, close: onClose })
   const opener = React.useRef(document.activeElement)
   const content = React.useRef<HTMLDivElement>(null)
 

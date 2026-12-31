@@ -154,3 +154,53 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `198-support-tickets-as-a-history`. Tests: `apps/api/test/support-history.e2e-spec.ts` (history), `apps/api/test/support-history-migration.e2e-spec.ts` (migration), `apps/api/test/support-tickets.e2e-spec.ts` (support), `apps/api/test/platform-admin-tickets.e2e-spec.ts` (admin), `packages/shared/src/support.test.ts` (shared), `apps/web/src/pages/support/Support.test.tsx` (web), `apps/web/src/pages/admin/PlatformTickets.test.tsx` (admin web).
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | history · AC-1; web · AC-1 | ✅ |
+| AC-2 | history · AC-2; shared · AC-2; web · AC-2 | ✅ |
+| AC-3 | history · AC-3; shared · AC-3; web · AC-3 | ✅ |
+| AC-4 | web · AC-4 | ✅ |
+| AC-5 | web · AC-5 | ✅ |
+| AC-6 | web · AC-6 | ✅ |
+| AC-7 | web · AC-7 | ✅ |
+| AC-8 | web · AC-8 | ✅ |
+| AC-9 | web · AC-9 | ✅ |
+| AC-10 | web · AC-10 | ✅ |
+| AC-11 | history · AC-11; web · AC-11 | ✅ |
+| AC-12 | history · AC-12; support · AC-12; web · AC-12 | ✅ |
+| AC-13 | history · AC-13; web · AC-13 | ✅ |
+| AC-14 | history · AC-14; web · AC-14 | ✅ |
+| AC-15 | history · AC-15; web · AC-15 | ✅ |
+| AC-16 | support · AC-16; web · AC-16 | ✅ |
+| AC-17 | web · AC-17 | ✅ |
+| AC-18 | shared · AC-18; web · AC-18 | ✅ |
+| AC-19 | history · AC-19; shared · AC-19; web · AC-19 | ✅ |
+| AC-20 | history · AC-20; web · AC-20 | ✅ |
+| AC-21 | history · AC-21; admin web · AC-21 | ✅ |
+| AC-22 | admin web · AC-22 | ✅ |
+| AC-23 | history · AC-23; admin web · AC-23 | ✅ |
+| AC-24 | history · AC-24; admin web · AC-24 | ✅ |
+| AC-25 | migration · AC-25; web · AC-8 (the text without a date) | ✅ |
+| AC-26 | history · AC-26 | ✅ |
+| AC-27 | history · AC-27; web · AC-27 | ✅ |
+| AC-28 | history · AC-28 | ✅ |
+| AC-29 | history · AC-29; admin · AC-29; shared · AC-29 | ✅ |
+| AC-30 | web · AC-30 | ✅ |
+| AC-31 | history · AC-31 | ✅ |
+| AC-32 | By hand, in the browser at 1440, 390 and 360 px, with a subject of 120 characters without spaces | ✅ |
+| AC-33 | web · AC-33 | ✅ |
+
+Decided while implementing:
+
+- Writing in the ticket `/support` shows by itself puts it in the address (`/support/<id>`), so a search does not take the text away.
+- The last ticket of a filter that leaves it because of what was just done in it, such as an answer with "Aberto" chosen, stays on the screen while the list says that nothing was found (AC-6).
+- What was refused gives the focus back to where it is tried again: the field or the button that closes.
+- A new ticket sent while a reply is being typed goes back to the reply, with "Chamado enviado.", instead of opening the new one.
+- A search that finds nothing hides the conversation instead of closing it: what was typed is there when the search is cleared.
+- With a search and a situation at once, the button is "Limpar filtros" and clears both.
+- After an answer or a closing refused because a message arrived, the ticket is read again by itself, on both sides.

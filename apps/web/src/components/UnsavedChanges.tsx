@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useLocation, useNavigate } from 'react-router-dom'
 import { LeaveQuestion } from '@/components/ui/leave-question'
 import { KEEPS_THE_PAGE } from '@/hooks/useDrawerRoute'
-import { UnsavedChangesContext, type LeaveTexts } from '@/hooks/useUnsavedChanges'
+import { runAll, UnsavedChangesContext, type LeaveTexts } from '@/hooks/useUnsavedChanges'
 
 /** The link of the app this click would follow in this tab, if it is one. */
 function linkOf(event: MouseEvent) {
@@ -24,10 +24,19 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
   // The drawer, which comes last, speaks before the page behind it
   const unsaved = Object.values(owners).reverse().find((texts) => texts !== null) ?? null
   const [leaving, setLeaving] = useState<{ go: () => void; texts: LeaveTexts } | null>(null)
+  // Where the focus goes when the question closes: to where she was, unless she leaves
+  const focusNext = useRef<(() => void) | undefined>(undefined)
+  const afterLeaving = useRef<(() => void) | undefined>(undefined)
+  const ask = useCallback((go: () => void, texts: LeaveTexts, after?: () => void) => {
+    const before = document.activeElement
+    focusNext.current = () => before instanceof HTMLElement && before.focus()
+    afterLeaving.current = after
+    setLeaving({ go, texts })
+  }, [])
 
   const confirmed = useRef<HTMLAnchorElement | null>(null)
-  const leave = useCallback((go: () => void) => (unsaved ? setLeaving({ go, texts: unsaved }) : go()), [unsaved])
-  const value = useMemo(() => ({ setUnsaved, leave }), [setUnsaved, leave])
+  const leave = useCallback((go: () => void, after?: () => void) => (unsaved ? ask(go, unsaved, after) : runAll(go, after)), [unsaved, ask])
+  const value = useMemo(() => ({ setUnsaved, leave, unsaved: unsaved !== null }), [setUnsaved, leave, unsaved])
 
   useEffect(() => {
     if (!unsaved) return
@@ -47,7 +56,7 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
         link.click()
         confirmed.current = null
       }
-      setLeaving({ go: follow, texts: unsaved })
+      ask(follow, unsaved)
     }
     const onUnload = (event: BeforeUnloadEvent) => event.preventDefault()
     document.addEventListener('click', onClick, true)
@@ -56,7 +65,7 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
       document.removeEventListener('click', onClick, true)
       window.removeEventListener('beforeunload', onUnload)
     }
-  }, [unsaved, navigate, pathname, search])
+  }, [unsaved, ask, navigate, pathname, search])
 
   return (
     <UnsavedChangesContext.Provider value={value}>
@@ -65,7 +74,14 @@ export function UnsavedChangesProvider({ children }: Readonly<{ children: ReactN
         open={leaving !== null}
         onOpenChange={(open) => !open && setLeaving(null)}
         texts={leaving?.texts}
-        onLeave={() => leaving?.go()}
+        onLeave={() => {
+          focusNext.current = afterLeaving.current
+          leaving?.go()
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          focusNext.current?.()
+        }}
       />
     </UnsavedChangesContext.Provider>
   )

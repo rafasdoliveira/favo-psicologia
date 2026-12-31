@@ -7,6 +7,7 @@ import { documentPath, documentsPath } from '@/pages/documents/document-paths'
 import { RecordCopyDrawer } from '@/pages/documents/RecordCopyDrawer'
 import { PatientDrawer } from '@/pages/patients/PatientDrawer'
 import { BlockDrawer } from '@/pages/schedule/BlockDrawer'
+import { NewTicketDrawer } from '@/pages/support/NewTicketDrawer'
 
 interface DrawerRoute {
   path: string
@@ -31,6 +32,7 @@ const DRAWERS: DrawerRoute[] = [
     behind: ({ id = '', documentId = '' }) => documentPath(id, documentId),
     element: <DeliveryDrawer />,
   },
+  { path: '/support/new', behind: () => '/support', element: <NewTicketDrawer /> },
 ]
 
 /** The page behind the drawer of this address when it is opened directly; null for an address without a drawer. */

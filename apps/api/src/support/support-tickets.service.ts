@@ -1,33 +1,24 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
-import { SUPPORT_MESSAGES } from '@favo/shared'
-import type {
-  SupportReplyData,
-  SupportTicket as SupportTicketResponse,
-  SupportTicketData,
-  SupportTicketList,
-  SupportTicketListQuery,
-  SupportTicketSummary,
-} from '@favo/shared'
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common'
+import { AUTH_MESSAGES, searchKey, SUPPORT_MESSAGES, ticketNumberOf } from '@favo/shared'
+import type { SupportReplyData, SupportTicket, SupportTicketData, SupportTicketList, SupportTicketListQuery, TicketCloseInput } from '@favo/shared'
 import type { AuthContext } from '../auth/access-token.guard'
 import { isUuid } from '../common/uuid'
-import { Prisma, type SupportMessage, type SupportTicket } from '../generated/prisma/client'
+import { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
+import { closeTicket, DETAIL, messageAt, noReplyNow, notFound, searched, SUMMARY, toSummary, toTicket } from './ticket'
 
-const WITH_MESSAGES = { messages: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } } satisfies Prisma.SupportTicketInclude
-
-type TicketWithMessages = SupportTicket & { messages: SupportMessage[] }
-
-/** SPEC-013: the tickets of a person, seen only by who opened them. */
+/** SPEC-013 and SPEC-024: the tickets of a person, seen only by who opened them. */
 @Injectable()
 export class SupportTicketsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(auth: AuthContext, { page, size }: SupportTicketListQuery): Promise<SupportTicketList> {
-    const where = ownedBy(auth)
+  async list(auth: AuthContext, { search, status, page, size }: SupportTicketListQuery): Promise<SupportTicketList> {
+    const where = { AND: [ownedBy(auth), searched(search)], status }
     const [tickets, total] = await this.prisma.$transaction([
       this.prisma.supportTicket.findMany({
         where,
-        orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
+        select: SUMMARY,
+        orderBy: [{ lastActivityAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * size,
         take: size,
       }),
@@ -36,15 +27,16 @@ export class SupportTicketsService {
     return { tickets: tickets.map(toSummary), total, page, size }
   }
 
-  async get(auth: AuthContext, id: string): Promise<SupportTicketResponse> {
+  async get(auth: AuthContext, id: string): Promise<SupportTicket> {
     const ticket = isUuid(id) ? await this.find(auth, id) : null
     if (!ticket) throw notFound()
-    return toResponse(ticket)
+    return toTicket(ticket)
   }
 
-  async open(auth: AuthContext, data: SupportTicketData): Promise<{ ticket: SupportTicketResponse; created: boolean }> {
+  async open(auth: AuthContext, data: SupportTicketData): Promise<{ ticket: SupportTicket; created: boolean }> {
     const stored = await this.alreadyStored(auth, data)
-    if (stored) return { ticket: toResponse(stored), created: false }
+    if (stored) return { ticket: toTicket(stored), created: false }
+    const linkedToId = await this.closedWithCode(auth, data.linkedCode)
     const now = new Date()
     try {
       const ticket = await this.prisma.supportTicket.create({
@@ -52,51 +44,85 @@ export class SupportTicketsService {
           id: data.id,
           ...ownedBy(auth),
           subject: data.subject,
+          searchKey: searchKey(data.subject),
           createdAt: now,
-          lastMessageAt: now,
+          ...messageAt(now),
+          waitingSince: now,
+          linkedToId,
           messages: { create: { author: 'user', text: data.message, createdAt: now } },
         },
-        include: WITH_MESSAGES,
+        select: DETAIL,
       })
-      return { ticket: toResponse(ticket), created: true }
+      return { ticket: toTicket(ticket), created: true }
     } catch (error) {
-      if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error
+      if (!isTaken(error)) throw error
       // Stored since it was looked for, or the id is of someone else: reading again tells which
       const winner = await this.alreadyStored(auth, data)
-      if (winner) return { ticket: toResponse(winner), created: false }
+      if (winner) return { ticket: toTicket(winner), created: false }
       throw alreadySent()
     }
   }
 
-  /** Only an answered ticket takes a reply, which opens it again (AC-9, AC-11). */
-  async reply(auth: AuthContext, id: string, { message }: SupportReplyData): Promise<SupportTicketResponse> {
+  /** Any ticket not closed takes a message, which opens again an answered one (SPEC-024, AC-11 to AC-13). */
+  async reply(auth: AuthContext, id: string, { id: messageId, message }: SupportReplyData): Promise<{ ticket: SupportTicket; created: boolean }> {
     if (!isUuid(id)) throw notFound()
-    const ticket = await this.prisma.$transaction(async (tx) => {
-      const now = new Date()
-      // The status is checked by the update itself: of two replies at once, only one finds it answered
-      const { count } = await tx.supportTicket.updateMany({
-        where: { id, ...ownedBy(auth), status: 'answered' },
-        data: { status: 'open', lastMessageAt: now },
+    const { accountId, userId } = auth
+    const created = await this.prisma
+      .$transaction(async (tx) => {
+        // Messages, answers and closings of the ticket wait for this one: its status and what was sent are the last ones
+        const [ticket] = await tx.$queryRaw<{ status: string }[]>`
+          SELECT status::text FROM support_tickets
+          WHERE id = ${id}::uuid AND account_id = ${accountId}::uuid AND user_id = ${userId}::uuid FOR UPDATE`
+        if (!ticket) throw notFound()
+        const stored = await tx.supportMessage.findUnique({ where: { id: messageId } })
+        if (stored) {
+          if (stored.ticketId === id.toLowerCase() && stored.author === 'user' && stored.text === message) return false
+          throw messageAlreadySent()
+        }
+        if (ticket.status === 'closed') throw noReplyNow()
+        const now = new Date()
+        await tx.supportMessage.create({ data: { id: messageId, ticketId: id, author: 'user', text: message, createdAt: now } })
+        await tx.supportTicket.update({
+          where: { id },
+          // Still open, it keeps its place among the ones that wait for the platform (AC-12)
+          data: { ...messageAt(now), ...(ticket.status === 'answered' ? { status: 'open', waitingSince: now } : {}) },
+        })
+        return true
       })
-      if (count > 0) await tx.supportMessage.create({ data: { ticketId: id, author: 'user', text: message, createdAt: now } })
-      const current = await tx.supportTicket.findFirst({ where: { id, ...ownedBy(auth) }, include: WITH_MESSAGES })
-      if (!current) throw notFound()
-      if (count === 0) throw new ConflictException({ message: SUPPORT_MESSAGES.noReplyNow })
-      return current
-    })
-    return toResponse(ticket)
+      .catch((error: unknown) => {
+        // The same id sent at once to another ticket
+        throw isTaken(error) ? messageAlreadySent() : error
+      })
+    return { ticket: await this.get(auth, id), created }
+  }
+
+  async close(auth: AuthContext, id: string, { lastMessageId }: TicketCloseInput): Promise<SupportTicket> {
+    await closeTicket(this.prisma, ownedBy(auth), id, lastMessageId, 'user')
+    return this.get(auth, id)
   }
 
   private find(auth: AuthContext, id: string) {
-    return this.prisma.supportTicket.findFirst({ where: { id, ...ownedBy(auth) }, include: WITH_MESSAGES })
+    return this.prisma.supportTicket.findFirst({ where: { id, ...ownedBy(auth) }, select: DETAIL })
   }
 
-  /** The ticket when it is sent again; the same id with other content is not it (AC-4). */
+  /** The ticket when it is sent again; the same id with other content is not it (SPEC-013, AC-4; SPEC-024, AC-20). */
   private async alreadyStored(auth: AuthContext, data: SupportTicketData) {
     const stored = await this.find(auth, data.id)
     if (!stored) return null
-    if (stored.subject !== data.subject || stored.messages[0].text !== data.message) throw alreadySent()
+    const linked = data.linkedCode === null ? null : ticketNumberOf(data.linkedCode)
+    if (stored.subject !== data.subject || stored.messages[0].text !== data.message || (stored.linkedTo?.number ?? null) !== linked) throw alreadySent()
     return stored
+  }
+
+  /** The same answer for a code that does not exist and for a ticket of someone else or not closed (SPEC-024, AC-19). */
+  private async closedWithCode(auth: AuthContext, code: string | null) {
+    if (code === null) return null
+    const linked = await this.prisma.supportTicket.findFirst({
+      where: { ...ownedBy(auth), status: 'closed', number: ticketNumberOf(code)! },
+      select: { id: true },
+    })
+    if (!linked) throw new BadRequestException({ message: AUTH_MESSAGES.invalidData, fields: { linkedCode: SUPPORT_MESSAGES.linkedCode } })
+    return linked.id
   }
 }
 
@@ -104,19 +130,14 @@ function ownedBy({ accountId, userId }: AuthContext) {
   return { accountId, userId }
 }
 
-function notFound() {
-  return new NotFoundException({ message: SUPPORT_MESSAGES.notFound })
+function isTaken(error: unknown) {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
 }
 
 function alreadySent() {
   return new ConflictException({ message: SUPPORT_MESSAGES.alreadySent })
 }
 
-function toSummary({ id, subject, status, createdAt, lastMessageAt }: SupportTicket): SupportTicketSummary {
-  return { id, subject, status, openedAt: createdAt.toISOString(), lastMessageAt: lastMessageAt.toISOString() }
-}
-
-function toResponse(ticket: TicketWithMessages): SupportTicketResponse {
-  const messages = ticket.messages.map(({ id, author, text, createdAt }) => ({ id, author, text, sentAt: createdAt.toISOString() }))
-  return { ...toSummary(ticket), messages }
+function messageAlreadySent() {
+  return new ConflictException({ message: SUPPORT_MESSAGES.messageAlreadySent })
 }

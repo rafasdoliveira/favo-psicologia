@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { isRealDate, scheduleDate } from './appointments.js'
 import { pageFields } from './patients.js'
-import { SUPPORT_MESSAGES } from './support.js'
-import type { SupportMessage, SupportTicketSummary, TicketStatus } from './support.js'
+import { supportTicketListQuerySchema } from './support.js'
+import type { SupportTicket, SupportTicketSummary } from './support.js'
 
 /** Texts of SPEC-014 (sign in as the platform admin and manage the accounts), as the admin reads them. */
 export const PLATFORM_ADMIN_MESSAGES = {
@@ -74,34 +74,20 @@ export interface AccountList {
   size: number
 }
 
-// ── Support tickets, as the platform admin answers them (SPEC-015) ─────────
+// ── Support tickets, as the platform admin answers them (SPEC-015, SPEC-024) ─
 
 export const PLATFORM_TICKET_MESSAGES = {
-  none: { open: 'Nenhum chamado aberto.', answered: 'Nenhum chamado respondido.', closed: 'Nenhum chamado fechado.' },
-  status: 'Escolha entre abertos, respondidos e fechados.',
-  team: 'Equipe da plataforma',
-  confirmClose: 'Fechar este chamado?',
-  closeEffect: 'Quem abriu não poderá mais responder nele.',
-  closed: 'Chamado fechado.',
-  newMessage: 'Chegou uma mensagem nova neste chamado. Recarregue a página antes de fechar.',
+  notFoundAnyHint: 'Nenhum chamado tem esse assunto, código ou conta.',
+  closeEffect: 'Ele não poderá ser reaberto. Quem abriu pode vincular um chamado novo a este pelo código.',
+  waiting: 'Aguardando a sua resposta',
+  waitingFor: (name: string) => `Aguardando a resposta de ${name}`,
+  newMessage: 'Chegou uma mensagem nova neste chamado. Leia antes de responder.',
 } as const
 
-export const TICKET_STATUSES = ['open', 'answered', 'closed'] as const satisfies readonly TicketStatus[]
-
-export const platformTicketListQuerySchema = z.object({
-  status: z.enum(TICKET_STATUSES, { error: PLATFORM_TICKET_MESSAGES.status }).default('open'),
-  ...pageFields,
-})
-
-export const ticketCloseSchema = z.object({
-  /** The last message the admin saw: one that arrived after it keeps the ticket open (AC-10). */
-  lastMessageId: z.guid({ error: SUPPORT_MESSAGES.id }).toLowerCase(),
-})
-
+export const platformTicketListQuerySchema = supportTicketListQuerySchema
 export type PlatformTicketListQuery = z.output<typeof platformTicketListQuerySchema>
-export type TicketCloseInput = z.output<typeof ticketCloseSchema>
 
-/** Of who opened the ticket, only this (AC-15). */
+/** Of who opened the ticket, only this and the name of the account (AC-15; SPEC-024, AC-31). */
 export interface TicketOpener {
   name: string
   email: string
@@ -109,9 +95,10 @@ export interface TicketOpener {
 
 export interface PlatformTicketSummary extends SupportTicketSummary {
   openedBy: TicketOpener
+  accountName: string
 }
 
-/** Open ones: who has waited longest first; the others: the most recent last message first. */
+/** The latest activity first; only the open ones: who has waited longest first. */
 export interface PlatformTicketList {
   tickets: PlatformTicketSummary[]
   total: number
@@ -119,10 +106,7 @@ export interface PlatformTicketList {
   size: number
 }
 
-/** With every message, the oldest first. */
-export interface PlatformTicket extends PlatformTicketSummary {
-  messages: SupportMessage[]
-}
+export interface PlatformTicket extends SupportTicket, PlatformTicketSummary {}
 
 // ── Usage numbers of the platform (SPEC-016) ───────────────────────────────
 

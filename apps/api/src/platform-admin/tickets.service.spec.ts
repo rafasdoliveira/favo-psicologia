@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common'
-import { PLATFORM_TICKET_MESSAGES } from '@favo/shared'
+import { SUPPORT_MESSAGES } from '@favo/shared'
 import { PrismaService } from '../prisma/prisma.service'
 import { TicketsService } from './tickets.service'
 
@@ -10,10 +10,17 @@ const AT = new Date('2026-12-17T12:00:00Z')
 function ticket(status: 'open' | 'answered' | 'closed', lastMessageId = SEEN) {
   return {
     id: ID,
+    number: 1038,
     subject: 'Agenda não abre',
     status,
     createdAt: AT,
     lastMessageAt: AT,
+    lastActivityAt: AT,
+    closedAt: null,
+    closedBy: null,
+    linkedTo: null,
+    continuedIn: [],
+    account: { name: 'Consultório Ana Souza' },
     user: { name: 'Ana Souza', email: 'ana.souza@exemplo.com' },
     messages: [{ id: lastMessageId, author: 'user', text: 'Não abre.', createdAt: AT }],
   }
@@ -23,9 +30,9 @@ function ticket(status: 'open' | 'answered' | 'closed', lastMessageId = SEEN) {
 function serviceWhereTheCloseFindsItChanged(after: ReturnType<typeof ticket>) {
   const prisma = {
     supportTicket: {
-      findUnique: () => Promise.resolve(ticket('answered')),
+      findFirst: jest.fn().mockResolvedValueOnce(ticket('answered')).mockResolvedValue(after),
       updateMany: () => Promise.resolve({ count: 0 }),
-      findUniqueOrThrow: () => Promise.resolve(after),
+      findUnique: () => Promise.resolve(after),
     },
   } as unknown as PrismaService
   return new TicketsService(prisma)
@@ -42,7 +49,7 @@ describe('TicketsService.close', () => {
 
     // Assert
     await expect(closing).rejects.toThrow(ConflictException)
-    await expect(closing).rejects.toThrow(PLATFORM_TICKET_MESSAGES.newMessage)
+    await expect(closing).rejects.toThrow(SUPPORT_MESSAGES.newMessage)
   })
 
   it('AC-10 · answers with the ticket when another admin closed it in the meantime', async () => {

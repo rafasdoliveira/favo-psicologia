@@ -1,4 +1,4 @@
-import { AUTH_MESSAGES, PLATFORM_TICKET_MESSAGES, SESSION_MESSAGES, SUPPORT_MESSAGES } from '@favo/shared'
+import { AUTH_MESSAGES, SESSION_MESSAGES, SUPPORT_MESSAGES } from '@favo/shared'
 import type { PlatformTicketSummary } from '@favo/shared'
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
@@ -49,13 +49,18 @@ describe('platform admin and support tickets', () => {
 
   /** Every message, and the ticket, at `at`. */
   async function dated(id: string, at: Date) {
-    await t.prisma.supportTicket.update({ where: { id }, data: { createdAt: at, lastMessageAt: at } })
+    await t.prisma.supportTicket.update({ where: { id }, data: { createdAt: at, lastMessageAt: at, lastActivityAt: at, waitingSince: at } })
     await t.prisma.supportMessage.updateMany({ where: { ticketId: id }, data: { createdAt: at } })
   }
 
   async function lastMessageId(id: string) {
     const messages = await t.prisma.supportMessage.findMany({ where: { ticketId: id }, orderBy: { createdAt: 'desc' }, take: 1 })
     return messages[0].id
+  }
+
+  /** To the last message, as who read all of them. */
+  async function answer(id: string, message: string) {
+    return admin.answer(id, { message, lastMessageId: await lastMessageId(id) })
   }
 
   function stored(id: string) {
@@ -69,7 +74,7 @@ describe('platform admin and support tickets', () => {
 
   async function answered(at?: Date) {
     const opened = await ticket()
-    await admin.answer(opened.id, { message: ANSWER }).expect(201)
+    expect((await answer(opened.id, ANSWER)).status).toBe(201)
     if (at) await dated(opened.id, at)
     return opened
   }
@@ -89,18 +94,23 @@ describe('platform admin and support tickets', () => {
       const done = await answered(new Date('1990-01-01T06:00:00Z'))
 
       // Act
-      const response = await admin.tickets({ size: '100' })
+      const response = await admin.tickets({ status: 'open', size: '100' })
 
       // Assert
       expect(response.status).toBe(200)
       expect(mine(response.body, [recent.id, oldest.id, done.id])).toEqual([oldest.id, recent.id])
       expect(response.body.tickets[0]).toEqual({
         id: oldest.id,
+        code: expect.stringMatching(/^CH-\d{4,}$/),
         subject: 'Senha não chega',
         status: 'open',
         openedBy: { name: 'Ana Souza', email: oldest.owner.email },
         openedAt: '1990-01-01T12:00:00.000Z',
         lastMessageAt: '1990-01-01T12:00:00.000Z',
+        lastActivityAt: '1990-01-01T12:00:00.000Z',
+        closedAt: null,
+        closedBy: null,
+        accountName: 'Ana Souza',
       })
     })
 
@@ -122,13 +132,13 @@ describe('platform admin and support tickets', () => {
       expect(response.body.tickets.every((item: PlatformTicketSummary) => item.status === status)).toBe(true)
     })
 
-    it('refuses a status that does not exist (the screen asks for the open ones instead, AC-2)', async () => {
+    it('SPEC-024 AC-29 · refuses a status that does not exist', async () => {
       // Act
       const response = await admin.tickets({ status: 'pending' })
 
       // Assert
       expect(response.status).toBe(400)
-      expect(response.body).toEqual({ message: AUTH_MESSAGES.invalidData, fields: { status: PLATFORM_TICKET_MESSAGES.status } })
+      expect(response.body).toEqual({ message: AUTH_MESSAGES.invalidData, fields: { status: SUPPORT_MESSAGES.status } })
     })
 
     it('AC-3 · answers one page at a time, with the total', async () => {
@@ -172,11 +182,18 @@ describe('platform admin and support tickets', () => {
       expect(response.status).toBe(200)
       expect(response.body).toEqual({
         id,
+        code: expect.stringMatching(/^CH-\d{4,}$/),
         subject: 'Agenda não abre',
         status: 'answered',
         openedBy: { name: 'Ana Souza', email: owner.email },
         openedAt: expect.any(String),
         lastMessageAt: response.body.messages[1].sentAt,
+        lastActivityAt: response.body.messages[1].sentAt,
+        closedAt: null,
+        closedBy: null,
+        accountName: 'Ana Souza',
+        linkedTo: null,
+        continuedIn: [],
         messages: [
           { id: expect.any(String), author: 'user', text: QUESTION, sentAt: response.body.openedAt },
           { id: expect.any(String), author: 'platform', text: ANSWER, sentAt: expect.any(String) },
@@ -189,7 +206,7 @@ describe('platform admin and support tickets', () => {
       const { owner, id } = await ticket()
 
       // Act
-      const response = await admin.answer(id, { message: ANSWER })
+      const response = await answer(id, ANSWER)
 
       // Assert
       expect(response.status).toBe(201)
@@ -222,7 +239,7 @@ describe('platform admin and support tickets', () => {
       const { id } = await ticket()
 
       // Act
-      const response = await admin.answer(id, { message })
+      const response = await answer(id, message)
 
       // Assert
       expect(response.status).toBe(400)
@@ -238,7 +255,7 @@ describe('platform admin and support tickets', () => {
       const { id } = await make()
 
       // Act
-      const response = await admin.answer(id, { message: 'Outra resposta.' })
+      const response = await answer(id, 'Outra resposta.')
 
       // Assert
       expect(response.status).toBe(409)
@@ -251,7 +268,7 @@ describe('platform admin and support tickets', () => {
       const { id } = await ticket()
 
       // Act
-      const responses = await Promise.all([admin.answer(id, { message: 'Primeira.' }), admin.answer(id, { message: 'Segunda.' })])
+      const responses = await Promise.all([answer(id, 'Primeira.'), answer(id, 'Segunda.')])
 
       // Assert
       expect(responses.map((response) => response.status).sort((a, b) => a - b)).toEqual([201, 409])
@@ -300,7 +317,7 @@ describe('platform admin and support tickets', () => {
 
       // Assert
       expect(response.status).toBe(409)
-      expect(response.body).toEqual({ message: PLATFORM_TICKET_MESSAGES.newMessage })
+      expect(response.body).toEqual({ message: SUPPORT_MESSAGES.newMessage })
       expect(await stored(id)).toMatchObject({ status: 'open' })
     })
 
@@ -320,7 +337,7 @@ describe('platform admin and support tickets', () => {
   describe('errors and access', () => {
     const routes = [
       ['GET /:id', (id: string) => admin.ticket(id)],
-      ['POST /:id/answers', (id: string) => admin.answer(id, { message: ANSWER })],
+      ['POST /:id/answers', (id: string) => admin.answer(id, { message: ANSWER, lastMessageId: randomUUID() })],
       ['POST /:id/close', (id: string) => admin.close(id, { lastMessageId: randomUUID() })],
     ] as const
 
@@ -378,7 +395,7 @@ describe('platform admin and support tickets', () => {
     it.each([
       ['GET /', () => admin.tickets({ size: '1' })],
       ['GET /:id', (id: string) => admin.ticket(id)],
-      ['POST /:id/answers', (id: string) => admin.answer(id, { message: ANSWER })],
+      ['POST /:id/answers', (id: string) => answer(id, ANSWER)],
     ])('AC-15 · %s is not cached', async (_, call) => {
       // Arrange
       const { id } = await ticket()
@@ -409,7 +426,7 @@ describe('platform admin and support tickets', () => {
       const before = t.logger.lines.length
 
       // Act
-      const response = await admin.answer(id, { message: 'Relato sigiloso' })
+      const response = await answer(id, 'Relato sigiloso')
 
       // Assert
       expect(response.status).toBe(409)
@@ -424,7 +441,7 @@ describe('platform admin and support tickets', () => {
       jest.spyOn(t.prisma, '$transaction').mockRejectedValue(new Error(`Failed with "Relato sigiloso" of ${owner.email}`))
 
       // Act
-      const response = await admin.answer(id, { message: 'Relato sigiloso' })
+      const response = await answer(id, 'Relato sigiloso')
 
       // Assert
       expect(response.status).toBe(500)
