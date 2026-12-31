@@ -58,6 +58,15 @@ export const clinicKeys = {
   renters: ['clinic', 'renters'] as const,
 }
 
+/** The rentals, by day, by month and one by one, and the first page of who only sublets (SPEC-034). */
+export const rentalKeys = {
+  all: ['clinic', 'rentals'] as const,
+  day: (date: string) => [...rentalKeys.all, 'day', date] as const,
+  detail: (id: string) => [...rentalKeys.all, 'detail', id] as const,
+  month: (query: { month: string; page: number; size: number }) => [...rentalKeys.all, 'month', query] as const,
+  home: ['clinic', 'rentals', 'home'] as const,
+}
+
 export const reminderKeys = {
   declined: ['reminders', 'declined'] as const,
   link: (token: string) => ['reminders', 'link', token] as const,

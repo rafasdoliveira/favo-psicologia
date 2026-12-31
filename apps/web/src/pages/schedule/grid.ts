@@ -32,11 +32,11 @@ export function spanOf({ id, start, durationMinutes }: Pick<AppointmentSummary, 
   return { id, start: from, end: Math.min(from + durationMinutes, DAY_MINUTES) }
 }
 
-/** The first and the last hour of a grid with these spans. */
-export function hoursOf(spans: Span[]) {
+/** The first and the last hour of a grid with these spans, at least until `lastHour`. */
+export function hoursOf(spans: Span[], lastHour = LAST_HOUR) {
   return {
     first: Math.min(FIRST_HOUR, ...spans.map(({ start }) => Math.floor(start / 60))),
-    last: Math.max(LAST_HOUR, ...spans.map(({ end }) => Math.ceil(end / 60))),
+    last: Math.max(lastHour, ...spans.map(({ end }) => Math.ceil(end / 60))),
   }
 }
 

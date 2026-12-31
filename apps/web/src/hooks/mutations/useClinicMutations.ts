@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { PlaceInput, RenterInput, RoomInput } from '@favo/shared'
-import { clinicKeys } from '@/hooks/queryKeys'
+import { clinicKeys, rentalKeys } from '@/hooks/queryKeys'
 import { clinicApi } from '@/lib/clinic-api'
 
 export function useSavePlace() {
@@ -21,7 +21,11 @@ export function useSaveRoom(id?: string) {
   return useMutation({
     mutationFn: (input: RoomInput) => (id ? clinicApi.updateRoom(id, input) : clinicApi.createRoom(input)),
     // Refused too: the list may be what is old
-    onSettled: () => queryClient.invalidateQueries({ queryKey: clinicKeys.rooms }),
+    onSettled: () => {
+      // They show the name of the room
+      void queryClient.invalidateQueries({ queryKey: rentalKeys.all })
+      return queryClient.invalidateQueries({ queryKey: clinicKeys.rooms })
+    },
   })
 }
 
@@ -30,6 +34,9 @@ export function useSaveRenter(id?: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: RenterInput) => (id ? clinicApi.updateRenter(id, input) : clinicApi.createRenter(input)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: clinicKeys.renters }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: rentalKeys.all })
+      return queryClient.invalidateQueries({ queryKey: clinicKeys.renters })
+    },
   })
 }

@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import { CLINIC_MESSAGES, formatPhone, renterSchema, validate } from '@favo/shared'
 import type { Renter } from '@favo/shared'
 import { TextField } from '@/components/auth/TextField'
@@ -18,7 +18,9 @@ export function RenterDrawer() {
   const { id } = useParams()
   const { leaveTo, close } = useDrawerExit(RENTERS)
   const renters = useRentersQuery()
-  const onSaved = () => leaveTo(RENTERS)
+  // "Cadastrar locatário", in a rental being filled in, comes back to it
+  const { state } = useLocation()
+  const onSaved = () => leaveTo((state as { backTo?: string } | null)?.backTo ?? RENTERS)
   return (
     <Drawer title={id ? 'Editar locatário' : 'Novo locatário'} onClose={close}>
       {id ? (

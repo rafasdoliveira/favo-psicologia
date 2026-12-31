@@ -13,7 +13,7 @@ export interface Place {
   path: string
   label: string
   icon: LucideIcon
-  /** The addresses it is the place of, when they are more than the ones under `path`. */
+  /** Another address that is its place too, besides the ones under `path`. */
   covers?: string
   /** On the phone it is in "Mais", since it does not fit in the menu at the bottom. */
   inMore?: boolean
@@ -36,8 +36,10 @@ const CLINIC: Place = { path: '/clinic', label: 'Clínica', icon: Building2, inM
 /** The parts of the clinic, straight in the menu of who only sublets. */
 const ROOMS_PLACES: Place[] = [
   HOME,
-  { path: '/clinic/rooms', covers: '/clinic', label: 'Salas', icon: DoorClosed },
+  { path: '/clinic', label: 'Ocupação', icon: CalendarDays },
+  { path: '/clinic/rooms', covers: '/clinic/place', label: 'Salas', icon: DoorClosed },
   { path: '/clinic/renters', label: 'Locatários', icon: Users, inMore: true },
+  { path: '/clinic/payments', label: 'Recebimentos', icon: Wallet, inMore: true },
 ]
 const ADMIN_PLACES: Place[] = [
   { path: '/admin/accounts', label: 'Contas', icon: Users },
@@ -55,7 +57,7 @@ export function usePlaces() {
 
 /** The place an address belongs to: the closest one, since a part of the clinic is under another. */
 export function placeAt(places: Place[], pathname: string) {
-  const reach = ({ path, covers = path }: Place) => (pathname === covers || pathname.startsWith(`${covers}/`) ? covers.length : 0)
+  const reach = ({ path, covers = path }: Place) => Math.max(...[path, covers].map((address) => (pathname === address || pathname.startsWith(`${address}/`) ? address.length : 0)))
   return places.filter((place) => reach(place) > 0).sort((a, b) => reach(b) - reach(a))[0]
 }
 

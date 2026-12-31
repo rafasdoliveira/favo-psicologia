@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { createColumnHelper, flexRender, tableFeatures, useTable, type Cell, type ColumnDef, type Row } from '@tanstack/react-table'
 import type { PageSize } from '@favo/shared'
 import { Link } from 'react-router-dom'
 import { LoadFailure } from '@/components/LoadFailure'
 import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/index'
+import { useDrawerLink } from '@/hooks/useDrawerRoute'
 import { useWideScreen } from '@/hooks/useMediaQuery'
 import { useKeepFocus } from '@/hooks/useKeepFocus'
 import { usePageTurn } from '@/hooks/usePageTurn'
@@ -60,6 +61,8 @@ interface DataTableProps<Item extends object> {
   linkTo?: (item: Item) => string
   /** For who does not see the row, when its title alone does not say what the link opens; starts with the title. */
   linkName?: (item: Item) => string
+  /** What each row opens is a drawer, over this page. */
+  opensDrawer?: boolean
   action?: { title: string; of: (item: Item) => ReactNode }
   /** A line under the rows, such as the total. */
   foot?: ReactNode
@@ -133,7 +136,7 @@ export function DataTable<Item extends object>(props: Readonly<DataTableProps<It
           // Beside an open menu, 1024 px may not fit every column: the table then scrolls in here, not the page. `relative`
           // keeps in it the hidden titles, which are absolute and would widen the page
           <div className="relative overflow-x-auto" aria-busy={paging?.loading ?? false}>
-            <View label={label} table={table} rows={rows} linkTo={props.linkTo} linkName={props.linkName} action={props.action} />
+            <View label={label} table={table} rows={rows} linkTo={props.linkTo} linkName={props.linkName} opensDrawer={props.opensDrawer} action={props.action} />
           </div>
         )}
       </section>
@@ -160,12 +163,12 @@ function countOf({ total, page, size }: { total: number; page: number; size: num
   return lastPage > 1 ? `${items}, página ${page} de ${lastPage}` : items
 }
 
-interface ViewProps<Item extends object> extends Pick<DataTableProps<Item>, 'label' | 'linkTo' | 'linkName' | 'action'> {
+interface ViewProps<Item extends object> extends Pick<DataTableProps<Item>, 'label' | 'linkTo' | 'linkName' | 'opensDrawer' | 'action'> {
   table: ReturnType<typeof useTable<Features, Item>>
   rows: Row<Features, Item>[]
 }
 
-function TableView<Item extends object>({ label, table, rows, linkTo, linkName, action }: Readonly<ViewProps<Item>>) {
+function TableView<Item extends object>({ label, table, rows, linkTo, linkName, opensDrawer, action }: Readonly<ViewProps<Item>>) {
   const titleLook = 'whitespace-nowrap py-3 pr-6 text-left font-medium last:pr-0'
   return (
     <table aria-label={label} className="w-full text-base">
@@ -196,7 +199,7 @@ function TableView<Item extends object>({ label, table, rows, linkTo, linkName, 
                 if (look?.card === 'title') {
                   return (
                     <th key={cell.id} scope="row" className={cn('relative break-words py-4 pr-6 text-left font-semibold text-ink last:pr-0', look.className)}>
-                      <RowTitle to={to} name={linkName?.(row.original)}>
+                      <RowTitle to={to} name={linkName?.(row.original)} opensDrawer={opensDrawer}>
                         {content(cell)}
                       </RowTitle>
                     </th>
@@ -206,7 +209,7 @@ function TableView<Item extends object>({ label, table, rows, linkTo, linkName, 
                   <td key={cell.id} className={cn('relative py-4 pr-6 text-body last:pr-0', look?.align === 'right' && 'text-right tabular-nums text-ink', look?.className)}>
                     {content(cell)}
                     {/* Until 2026 Safari ignored `relative` on a `<tr>`: a link over the row would cover the whole table and open another item */}
-                    {to && <Link to={to} aria-hidden tabIndex={-1} className="absolute inset-0" />}
+                    {to && <RowLink to={to} opensDrawer={opensDrawer} aria-hidden tabIndex={-1} className="absolute inset-0" />}
                   </td>
                 )
               })}
@@ -220,7 +223,7 @@ function TableView<Item extends object>({ label, table, rows, linkTo, linkName, 
 }
 
 /** On the phone: what names the item first, and the other values under or beside it. */
-function RowsView<Item extends object>({ label, rows, linkTo, linkName, action }: Readonly<ViewProps<Item>>) {
+function RowsView<Item extends object>({ label, rows, linkTo, linkName, opensDrawer, action }: Readonly<ViewProps<Item>>) {
   return (
     <ul aria-label={label} className="divide-y divide-line border-y border-line">
       {rows.map((row) => {
@@ -234,7 +237,7 @@ function RowsView<Item extends object>({ label, rows, linkTo, linkName, action }
               <div className="min-w-0 space-y-1">
                 {at('title').map((cell) => (
                   <p key={cell.id} className="break-words font-semibold text-ink">
-                    <RowTitle to={linkTo?.(row.original)} name={linkName?.(row.original)}>
+                    <RowTitle to={linkTo?.(row.original)} name={linkName?.(row.original)} opensDrawer={opensDrawer}>
                       {content(cell)}
                     </RowTitle>
                   </p>
@@ -277,15 +280,21 @@ function content<Item extends object>(cell: Cell<Features, Item>) {
 }
 
 /** The link covers what is `relative` around it, the whole row of the phone or the first cell of the table, and the focus is drawn there. */
-function RowTitle({ to, name, children }: Readonly<{ to?: string; name?: string; children: ReactNode }>) {
+function RowTitle({ to, name, opensDrawer, children }: Readonly<{ to?: string; name?: string; opensDrawer?: boolean; children: ReactNode }>) {
   if (!to) return children
   return (
-    <Link
+    <RowLink
       to={to}
+      opensDrawer={opensDrawer}
       aria-label={name}
       className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
     >
       {children}
-    </Link>
+    </RowLink>
   )
+}
+
+function RowLink({ to, opensDrawer, ...props }: Readonly<Omit<ComponentProps<typeof Link>, 'to'> & { to: string; opensDrawer?: boolean }>) {
+  const drawer = useDrawerLink(to)
+  return <Link {...(opensDrawer ? drawer : { to })} {...props} />
 }

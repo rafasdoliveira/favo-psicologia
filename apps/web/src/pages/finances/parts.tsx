@@ -117,7 +117,7 @@ const SITUATION_STYLES: Record<Situation, string> = {
 }
 
 /** An appointment without a fee, or without charge, has no situation (AC-7). */
-function SituationBadge({ situation }: Readonly<{ situation: Situation | null }>) {
+export function SituationBadge({ situation }: Readonly<{ situation: Situation | null }>) {
   if (!situation) return '—'
   return <span className={cn('whitespace-nowrap rounded-md px-2 py-0.5 text-sm font-medium', SITUATION_STYLES[situation])}>{SITUATION_LABELS[situation]}</span>
 }

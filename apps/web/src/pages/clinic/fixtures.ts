@@ -1,4 +1,4 @@
-import type { Place, Renter, Room } from '@favo/shared'
+import type { ClinicHome, Place, Rental, RentalMonth, Renter, Room } from '@favo/shared'
 
 export const PLACE: Place = {
   name: 'Espaço Ipê',
@@ -29,5 +29,43 @@ export const renter = (changes: Partial<Renter> = {}): Renter => ({
   crp: '06/234567',
   phone: '11912341101',
   email: 'bianca@exemplo.com',
+  ...changes,
+})
+
+/** Íris in "Sala 3", from 14:00 to 16:00 of 30/12/2026 in Brasília. */
+export const rental = (changes: Partial<Rental> = {}): Rental => ({
+  id: 't1',
+  roomId: 'r3',
+  roomName: 'Sala 3',
+  renterName: 'Íris Campos',
+  start: '2026-12-30T17:00:00.000Z',
+  end: '2026-12-30T19:00:00.000Z',
+  amount: '90.00',
+  situation: 'upcoming',
+  charge: 'hour',
+  status: 'scheduled',
+  paidOn: null,
+  seriesId: null,
+  revision: 1,
+  ...changes,
+})
+
+export const month = (changes: Partial<RentalMonth> = {}): RentalMonth => ({
+  received: '330.00',
+  due: '140.00',
+  upcoming: '380.00',
+  counts: { received: 3, due: 1, upcoming: 3 },
+  rentals: [rental()],
+  total: 1,
+  page: 1,
+  size: 20,
+  ...changes,
+})
+
+export const clinicHome = (changes: Partial<ClinicHome> = {}): ClinicHome => ({
+  today: [rental()],
+  rooms: 1,
+  month: { received: '2860.00', paid: 21 },
+  due: { amount: '420.00', rentals: 3 },
   ...changes,
 })

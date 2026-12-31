@@ -15,20 +15,10 @@ import {
 import type { Appointment, ChangeScope, MissedData } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { BackLink } from '@/components/BackLink'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadFailure } from '@/components/LoadFailure'
 import { dismissNotices, notifySuccess } from '@/components/ui/sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Button,
-  buttonStyles,
-} from '@/components/ui/index'
+import { Button } from '@/components/ui/index'
 import { useCancelAppointment, useMiss, useUndoMiss, useUndoPayment } from '@/hooks/mutations/useAppointmentMutations'
 import { useAppointmentQuery } from '@/hooks/queries/useAppointments'
 import { useWayBack } from '@/hooks/useListMemory'
@@ -41,7 +31,6 @@ import { MissedDialog } from './MissedDialog'
 import { FeeDialog, PayDialog } from './PaymentDialogs'
 import { RescheduleDrawer } from './RescheduleDrawer'
 
-const OUTLINE = buttonStyles({ variant: 'outline' })
 const LINK = 'inline-block text-base font-semibold text-link hover:underline'
 
 /** To the week or the day as she left it (SPEC-023, AC-18). */
@@ -325,40 +314,5 @@ function CancelDialog({ appointment, pending, onConfirm }: Readonly<CancelDialog
         ...(appointment.seriesId !== null ? [{ label: 'Cancelar este e os seguintes', onConfirm: () => onConfirm('following') }] : []),
       ]}
     />
-  )
-}
-
-interface ConfirmDialogProps {
-  /** Also the text of the button that opens it. */
-  title: string
-  /** The title of the window, when it is not the same. */
-  question?: string
-  description: string
-  pending: boolean
-  /** In red, what cannot be undone. */
-  actions: { label: string; danger?: boolean; onConfirm: () => void }[]
-}
-
-function ConfirmDialog({ title, question = title, description, pending, actions }: Readonly<ConfirmDialogProps>) {
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger className={OUTLINE} disabled={pending}>
-        {title}
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{question}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <div className="flex flex-col gap-2">
-          {actions.map(({ label, danger, onConfirm }, index) => (
-            <AlertDialogAction key={label} className={buttonStyles({ variant: danger ? 'destructive' : index === 0 ? 'default' : 'outline' })} onClick={onConfirm}>
-              {label}
-            </AlertDialogAction>
-          ))}
-          <AlertDialogCancel className={OUTLINE}>Voltar</AlertDialogCancel>
-        </div>
-      </AlertDialogContent>
-    </AlertDialog>
   )
 }

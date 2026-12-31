@@ -16,8 +16,7 @@ import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { failureOf } from '@/pages/account/failure'
 import { useFocusAfterSaving } from '@/pages/account/useFocusAfterSaving'
 import { ChoiceField } from '@/pages/schedule/form-parts'
-import { PLACE_SAVED } from './ClinicLayout'
-import { Amenities, PAIR } from './parts'
+import { Amenities, PAIR, PLACE_SAVED } from './parts'
 
 const LEAVE = { description: 'O que você preencheu nos dados do local ainda não foi salvo.', stay: 'Continuar editando' }
 const STATE_OPTIONS = STATES.map((value) => ({ value, label: value }))
