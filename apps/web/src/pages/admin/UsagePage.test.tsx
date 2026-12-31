@@ -19,14 +19,28 @@ describe('UsagePage', () => {
     vi.restoreAllMocks()
   })
 
-  it('AC-1 · shows the number of accounts and of active ones', async () => {
+  it('AC-1, SPEC-022 AC-26 · shows the number of accounts and of active ones', async () => {
     // Act
     open()
 
     // Assert
     await screen.findByText('Contas ativas')
     expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Contas', 'Contas ativas'])
-    expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual(['12', '9'])
+    expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual(['12', 'criadas na plataforma', '9', '3 desativadas'])
+  })
+
+  it.each([
+    [12, 'nenhuma desativada'],
+    [11, '1 desativada'],
+  ])('SPEC-022 AC-26 · with %i of 12 active, says "%s"', async (activeAccounts, detail) => {
+    // Arrange
+    vi.mocked(platformUsageApi.get).mockResolvedValue({ ...USAGE, activeAccounts })
+
+    // Act
+    open()
+
+    // Assert
+    expect(await screen.findByText(detail)).toBeInTheDocument()
   })
 
   it('AC-2 · shows the appointments of the last 12 months in a table, the current one first', async () => {

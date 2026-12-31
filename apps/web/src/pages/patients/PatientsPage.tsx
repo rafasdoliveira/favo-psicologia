@@ -6,6 +6,7 @@ import { buttonLink } from '@/components/auth/AuthLayout'
 import { columnsOf, DataTable } from '@/components/ui/data-table'
 import { Input, Label } from '@/components/ui/index'
 import { useHasPatientsQuery, usePatientsQuery } from '@/hooks/queries/usePatients'
+import { useDrawerLink } from '@/hooks/useDrawerRoute'
 import { useRememberedSearch } from '@/hooks/useListMemory'
 import { useListPosition } from '@/hooks/useListPosition'
 import { withPosition } from '@/lib/page-param'
@@ -21,6 +22,7 @@ export function PatientsPage() {
   // Not in the address, as the other filters are: it is the name of a patient, which would stay in the browser's history
   const { search, setSearch, typed, setTyped } = useRememberedSearch()
   const searchField = useRef<HTMLInputElement>(null)
+  const newPatient = useDrawerLink('/patients/new')
 
   // The router changes the address in a transition: outside of one, the new search would first ask for the old page
   const searchFor = useCallback(
@@ -69,7 +71,7 @@ export function PatientsPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="page-title">Pacientes</h1>
-        <Link to="/patients/new" className={cn(buttonLink, 'w-auto')}>
+        <Link {...newPatient} className={cn(buttonLink, 'w-auto')}>
           Novo paciente
         </Link>
       </div>
@@ -96,7 +98,7 @@ export function PatientsPage() {
         empty={noneActive && hasPatients.data ? PATIENT_MESSAGES.onlyInactive : (
           <div className="space-y-3 py-2 text-center">
             <p>{PATIENT_MESSAGES.noPatients}</p>
-            <Link to="/patients/new" className={cn(buttonLink, 'w-auto px-6')}>
+            <Link {...newPatient} className={cn(buttonLink, 'w-auto px-6')}>
               Cadastrar paciente
             </Link>
           </div>
@@ -111,8 +113,9 @@ export function PatientsPage() {
 const column = columnsOf<PatientSummary>()
 const COLUMNS = [
   column.accessor('displayName', { header: 'Paciente', meta: { card: 'title' }, cell: (cell) => <PatientName patient={cell.row.original} /> }),
-  column.accessor((patient) => years(patient.age), { id: 'age', header: 'Idade', meta: { className: 'whitespace-nowrap tabular-nums' } }),
-  column.display({ id: 'phone', header: 'Telefone', meta: { className: 'tabular-nums' }, cell: (cell) => <PatientPhone patient={cell.row.original} /> }),
+  column.accessor((patient) => years(patient.age), { id: 'age', header: 'Idade', meta: { only: 'table', className: 'whitespace-nowrap tabular-nums' } }),
+  column.accessor(ageAndGuardian, { id: 'summary', header: 'Idade', meta: { card: 'plain', only: 'phone' } }),
+  column.display({ id: 'phone', header: 'Telefone', meta: { only: 'table', className: 'tabular-nums' }, cell: (cell) => <PatientPhone patient={cell.row.original} /> }),
 ]
 
 function PatientName({ patient }: Readonly<{ patient: PatientSummary }>) {
@@ -122,6 +125,11 @@ function PatientName({ patient }: Readonly<{ patient: PatientSummary }>) {
       {!patient.active && <span className="ml-2 rounded bg-subtle px-1.5 py-0.5 text-xs font-medium text-muted">Inativo</span>}
     </>
   )
+}
+
+/** On the phone: "10 anos. Responsável: Paula Lima", or only the age (SPEC-022, AC-14). */
+function ageAndGuardian({ age, phone, firstGuardian }: PatientSummary) {
+  return phone || !firstGuardian ? years(age) : `${years(age)}. Responsável: ${firstGuardian.name}`
 }
 
 /** Of an underage patient without a phone, who to call: the first guardian (AC-4). */

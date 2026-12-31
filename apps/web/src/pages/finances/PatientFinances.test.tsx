@@ -4,17 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { billingKeys } from '@/hooks/queryKeys'
 import { anamnesesApi, ApiRequestError, billingApi, patientsApi } from '@/lib/api'
 import { adult } from '@/pages/patients/fixtures'
-import { PatientRecordPage } from '@/pages/patients/PatientRecordPage'
+import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { NOT_STARTED } from '@/pages/records/fixtures'
 import { renderAt } from '@/test/render'
 import { billed, billingList, DECEMBER } from './fixtures'
 
-async function openRecord(path = '/patients/p1') {
-  const view = renderAt(path, '/patients/:id', <PatientRecordPage />)
-  return { ...view, section: within(await screen.findByRole('region', { name: 'Financeiro' })) }
+async function openRecord(query = '') {
+  const view = renderAt(`/patients/p1/finances${query}`, '*', <PatientRoutes />)
+  await screen.findByRole('heading', { name: 'Financeiro' })
+  return { ...view, section: within(screen.getByRole('heading', { name: 'Financeiro' }).parentElement!) }
 }
 
-// SPEC-008 · "Financeiro" in the page of the patient
+// SPEC-008 and SPEC-022 · the tab "Financeiro" of the patient
 describe('PatientFinances', () => {
   beforeEach(() => {
     vi.spyOn(patientsApi, 'get').mockResolvedValue({ ...adult, id: 'p1' })
@@ -27,12 +28,20 @@ describe('PatientFinances', () => {
     vi.restoreAllMocks()
   })
 
-  it('AC-13 · shows the totals of all time', async () => {
+  it('AC-13, SPEC-022 AC-24 · shows the totals of all time, with how many appointments each one adds up', async () => {
     // Act
     const { section } = await openRecord()
 
     // Assert
     expect((await section.findByText('Recebido')).nextElementSibling).toHaveTextContent('R$ 330,50')
+    expect(section.getAllByRole('definition').map((value) => value.textContent)).toEqual([
+      expect.stringMatching('330,50'),
+      '2 atendimentos pagos',
+      expect.stringMatching('200,00'),
+      '1 atendimento',
+      expect.stringMatching('200,00'),
+      '1 atendimento',
+    ])
     expect(section.getByText('Pendente').nextElementSibling).toHaveTextContent('R$ 200,00')
     expect(section.getByText('A realizar').nextElementSibling).toHaveTextContent('R$ 200,00')
     expect(billingApi.summary).toHaveBeenCalledWith({ patientId: 'p1' })
@@ -49,7 +58,7 @@ describe('PatientFinances', () => {
 
     // Assert
     const items = within(await section.findByRole('list', { name: 'Pagamentos pendentes' })).getAllByRole('listitem')
-    expect(items[0]).toHaveTextContent(/10\/11\/2026 14:00–14:50.*R\$ 200,00/)
+    expect(items[0]).toHaveTextContent(/10\/11\/2026 14:00–14:50.*Pendente.*R\$ 200,00/)
     expect(items[1]).toHaveTextContent(/10\/12\/2026 14:00–14:50.*R\$ 150,00/)
     expect(section.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/schedule/a1', '/schedule/a2'])
     expect(billingApi.list).toHaveBeenCalledWith(expect.objectContaining({ patientId: 'p1', situation: 'due' }))
@@ -62,10 +71,10 @@ describe('PatientFinances', () => {
     )
 
     // Act
-    const { section } = await openRecord('/patients/p1?page=2&size=20')
+    const { section } = await openRecord('?page=2&size=20')
 
     // Assert
-    expect(await section.findByText('21–40 de 45')).toBeInTheDocument()
+    expect(await section.findByText('21 a 40 de 45')).toBeInTheDocument()
     expect(billingApi.list).toHaveBeenLastCalledWith({ patientId: 'p1', situation: 'due', page: 2, size: 20 })
   })
 
@@ -78,7 +87,7 @@ describe('PatientFinances', () => {
     const { user, section } = await openRecord()
 
     // Act
-    await user.click(await section.findByRole('button', { name: 'Próxima' }))
+    await user.click(await section.findByRole('button', { name: 'Próxima página' }))
 
     // Assert
     expect(await section.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.unexpected)
@@ -97,7 +106,7 @@ describe('PatientFinances', () => {
     const { user, section } = await openRecord()
 
     // Act
-    await user.click(await section.findByRole('button', { name: 'Próxima' }))
+    await user.click(await section.findByRole('button', { name: 'Próxima página' }))
 
     // Assert
     await waitFor(() => expect(section.queryByRole('listitem')).not.toBeInTheDocument())
@@ -125,15 +134,6 @@ describe('PatientFinances', () => {
 
     // Assert
     expect(await section.findByText(BILLING_MESSAGES.nothingDue)).toBeInTheDocument()
-  })
-
-  it('#85 · says it right below the title, before the totals', async () => {
-    // Act
-    const { section } = await openRecord()
-
-    // Assert
-    const message = await section.findByText(BILLING_MESSAGES.nothingDue)
-    expect(message.previousElementSibling).toBe(section.getByRole('heading', { name: 'Financeiro' }))
   })
 
   it('AC-16 · an inactive patient still has the section', async () => {

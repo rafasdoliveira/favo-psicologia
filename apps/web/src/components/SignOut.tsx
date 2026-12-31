@@ -60,14 +60,14 @@ export function SignOutButton({ onConfirm, className, children }: Readonly<SignO
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel asChild>
-            <button className={buttonStyles({ variant: 'outline' })}>Voltar</button>
-          </AlertDialogCancel>
           <AlertDialogAction asChild>
             <button onClick={onConfirm} className={buttonStyles({ variant: 'destructive' })}>
               Sair
             </button>
           </AlertDialogAction>
+          <AlertDialogCancel asChild>
+            <button className={buttonStyles({ variant: 'outline' })}>Voltar</button>
+          </AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

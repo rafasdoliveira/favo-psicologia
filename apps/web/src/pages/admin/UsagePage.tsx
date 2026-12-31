@@ -24,8 +24,8 @@ export function UsagePage() {
       {usage.data && (
         <>
           <dl className="grid gap-3 sm:grid-cols-2">
-            <Total label="Contas" value={usage.data.accounts} />
-            <Total label="Contas ativas" value={usage.data.activeAccounts} />
+            <Total label="Contas" value={usage.data.accounts} detail="criadas na plataforma" />
+            <Total label="Contas ativas" value={usage.data.activeAccounts} detail={deactivated(usage.data.accounts - usage.data.activeAccounts)} />
           </dl>
           <section aria-labelledby="usage-months" className="space-y-2">
             <h2 id="usage-months" className="text-sm font-semibold text-ink">
@@ -69,11 +69,17 @@ const COLUMNS = [
   column.accessor((item) => number.format(item.count), { id: 'count', header: 'Atendimentos', meta: { align: 'right' } }),
 ]
 
-function Total({ label, value }: Readonly<{ label: string; value: number }>) {
+function deactivated(count: number) {
+  if (count === 0) return 'nenhuma desativada'
+  return count === 1 ? '1 desativada' : `${number.format(count)} desativadas`
+}
+
+function Total({ label, value, detail }: Readonly<{ label: string; value: number; detail: string }>) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-ink">{number.format(value)}</dd>
+    <div className="rounded-xl bg-canvas p-5">
+      <dt className="text-base text-body">{label}</dt>
+      <dd className="mt-1 text-3xl font-bold tabular-nums tracking-[-0.02em] text-ink">{number.format(value)}</dd>
+      <dd className="mt-1 text-sm text-muted">{detail}</dd>
     </div>
   )
 }

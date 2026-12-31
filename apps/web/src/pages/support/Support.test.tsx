@@ -167,7 +167,7 @@ describe('support tickets', () => {
       ])
     })
 
-    it('#148 · on the phone each ticket is a card that opens it, named by the subject, the status and the last message', async () => {
+    it('#148 · on the phone each ticket is a row that opens it, named by the subject, the status and the last message', async () => {
       // Arrange
       vi.mocked(supportTicketsApi.list).mockResolvedValue(ticketList([summary('t1')]))
 
@@ -177,7 +177,7 @@ describe('support tickets', () => {
       // Assert
       expect(await screen.findByRole('link', { name: 'Agenda não abre, Aberto, Última mensagem em 16/12/2026 às 09:05' })).toHaveAttribute('href', '/support/t1')
       expect(screen.getByRole('listitem')).toHaveTextContent('Última mensagem em 16/12/2026 às 09:05')
-      expect(screen.getByRole('definition')).toHaveTextContent('Aberto')
+      expect(within(screen.getByRole('listitem')).getByText('Aberto')).toBeInTheDocument()
     })
 
     it('AC-6 · "Próxima" opens the next 10', async () => {
@@ -186,10 +186,10 @@ describe('support tickets', () => {
       const { user } = open('/support')
 
       // Act
-      await user.click(await screen.findByRole('button', { name: 'Próxima' }))
+      await user.click(await screen.findByRole('button', { name: 'Próxima página' }))
 
       // Assert
-      expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+      expect(await screen.findByText('2 de 2')).toBeInTheDocument()
       expect(path()).toBe('/support?page=2')
       expect(supportTicketsApi.list).toHaveBeenLastCalledWith({ page: 2, size: 10 })
     })
@@ -200,10 +200,10 @@ describe('support tickets', () => {
       const { user } = open('/support?page=2')
 
       // Act
-      await user.click(await screen.findByRole('button', { name: 'Anterior' }))
+      await user.click(await screen.findByRole('button', { name: 'Página anterior' }))
 
       // Assert
-      expect(await screen.findByText('Página 1 de 2')).toBeInTheDocument()
+      expect(await screen.findByText('1 de 2')).toBeInTheDocument()
       expect(path()).toBe('/support')
     })
 
@@ -222,7 +222,7 @@ describe('support tickets', () => {
 
       // Assert
       expect(path()).toBe('/support?page=2&size=20')
-      expect(await screen.findByText('21–40 de 45')).toBeInTheDocument()
+      expect(await screen.findByText('21 a 40 de 45')).toBeInTheDocument()
     })
 
     it('#144 · from a ticket just sent, the link back keeps the size and opens the first page, where it is', async () => {
@@ -248,7 +248,7 @@ describe('support tickets', () => {
       open('/support?page=9')
 
       // Assert
-      expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+      expect(await screen.findByText('2 de 2')).toBeInTheDocument()
       expect(path()).toBe('/support?page=2')
     })
 

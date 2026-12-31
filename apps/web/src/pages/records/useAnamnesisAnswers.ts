@@ -84,5 +84,5 @@ export function useAnamnesisAnswers(model: AnamnesisModelId, anamnesis: Anamnesi
     if (errors[id]) setErrors(Object.fromEntries(Object.entries(errors).filter(([key]) => key !== id)))
   }
 
-  return { answers, change, errors, formError, attempt, unsaved, submit }
+  return { answers, stored, change, errors, formError, attempt, unsaved, submit }
 }

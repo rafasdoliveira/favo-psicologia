@@ -35,10 +35,10 @@ export function TicketsPage() {
 const column = columnsOf<SupportTicketSummary>()
 const COLUMNS = [
   column.accessor('subject', { header: 'Assunto', meta: { card: 'title', className: 'min-w-60 [overflow-wrap:anywhere]' } }),
-  column.accessor('status', { header: 'Status', cell: (cell) => <TicketStatusLabel status={cell.getValue()} /> }),
+  column.accessor('status', { header: 'Status', meta: { card: 'beside' }, cell: (cell) => <TicketStatusLabel status={cell.getValue()} /> }),
   column.accessor(lastMessage, {
     id: 'lastMessage',
     header: 'Última mensagem',
-    meta: { card: 'subtitle', className: 'whitespace-nowrap' },
+    meta: { card: 'plain', className: 'whitespace-nowrap' },
   }),
 ]

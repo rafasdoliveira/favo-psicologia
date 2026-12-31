@@ -25,10 +25,12 @@ export class BillingService {
 
   async summary(accountId: string, query: BillingSummaryQuery): Promise<BillingSummary> {
     const where = appointmentsOf(accountId, query)
-    if (!where) return { received: '0.00', due: '0.00', upcoming: '0.00', appointments: 0, withoutFee: 0 }
+    if (!where) {
+      return { received: '0.00', due: '0.00', upcoming: '0.00', counts: { received: 0, due: 0, upcoming: 0 }, appointments: 0, withoutFee: 0 }
+    }
     const now = new Date()
     const total = (situation: Situation) =>
-      this.prisma.appointment.aggregate({ where: { AND: [where, inSituation(situation, now)] }, _sum: { fee: true } })
+      this.prisma.appointment.aggregate({ where: { AND: [where, inSituation(situation, now)] }, _sum: { fee: true }, _count: true })
     const scheduled = { ...where, status: 'scheduled' }
     const [received, due, upcoming, appointments, withoutFee] = await this.prisma.$transaction(
       [
@@ -41,7 +43,14 @@ export class BillingService {
       // One picture for the five: a payment made in between would be in two totals, or in none
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     )
-    return { received: amount(received), due: amount(due), upcoming: amount(upcoming), appointments, withoutFee }
+    return {
+      received: amount(received),
+      due: amount(due),
+      upcoming: amount(upcoming),
+      counts: { received: received._count, due: due._count, upcoming: upcoming._count },
+      appointments,
+      withoutFee,
+    }
   }
 
   async list(accountId: string, query: BillingListQuery): Promise<BillingList> {

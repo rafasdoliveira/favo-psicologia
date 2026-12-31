@@ -44,6 +44,6 @@
 @layer components {
   /* The h1 of a page: 28 px on the phone and 36 px on the computer (SPEC-020, AC-4) */
   .page-title {
-    @apply text-[1.75rem] font-bold leading-8 tracking-[-0.02em] text-ink lg:text-4xl lg:leading-10 lg:tracking-[-0.025em];
+    @apply text-[1.75rem] font-bold leading-8 tracking-[-0.02em] text-ink focus:outline-none lg:text-4xl lg:leading-10 lg:tracking-[-0.025em];
   }
 }

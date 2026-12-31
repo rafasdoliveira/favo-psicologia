@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { useLocation, useNavigationType } from 'react-router-dom'
+import { useLocation, useNavigationType, type NavigationType } from 'react-router-dom'
 
 /** What a list had in one entry of the browser's history: its address and the search that is not in it. */
 interface SeenList {
@@ -37,6 +37,9 @@ export function createListMemory(): ListMemory {
 /** Only in memory: what she searched for is the name of a patient, which stays out of the address and of the browser's history. */
 export const ListMemoryContext = createContext<ListMemory | null>(null)
 
+/** How she came to the page: inside `Routes` with a location, the router always says "POP". */
+export const CameByContext = createContext<NavigationType | null>(null)
+
 /** Goes with the navigation of the menu, which opens a list from its start. */
 export const FROM_START = { fromStart: true }
 
@@ -47,7 +50,8 @@ export const FROM_START = { fromStart: true }
 export function useRememberedSearch() {
   const memory = useContext(ListMemoryContext)
   const { key, pathname, search: query, state } = useLocation()
-  const cameBy = useNavigationType()
+  const routerCameBy = useNavigationType()
+  const cameBy = useContext(CameByContext) ?? routerCameBy
   const { list, fromStart } = (state ?? {}) as { list?: string; fromStart?: boolean }
   const remembered = () => (memory?.recall(key) ?? (list ? memory?.recall(list) : undefined))?.search ?? ''
   const [search, setSearch] = useState(remembered)

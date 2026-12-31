@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 // ── Button ──────────────────────────────────────────────────────────────────
 
-type ButtonVariant = 'default' | 'destructive' | 'outline' | 'ghost'
+type ButtonVariant = 'default' | 'destructive' | 'outline' | 'soft' | 'ghost'
 type ButtonSize = 'default' | 'sm' | 'lg' | 'icon'
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -22,6 +22,7 @@ export function buttonStyles({ variant = 'default', size = 'default' }: Pick<But
       'bg-primary text-white hover:bg-primary-strong': variant === 'default',
       'bg-danger text-white hover:bg-danger-strong': variant === 'destructive',
       'border border-field bg-surface hover:bg-canvas text-link': variant === 'outline',
+      'bg-primary-soft hover:bg-scheduled text-link': variant === 'soft',
       'hover:bg-subtle text-body': variant === 'ghost',
     },
     {
@@ -107,7 +108,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 
 /** The shade behind a dialog or a question, shared with `dialog.tsx`. */
 export const overlayStyles =
-  'fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0'
+  'fixed inset-0 z-50 bg-brand/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0'
 
 /** The centered surface of a dialog or a question, and how it appears and goes away. */
 export const popupStyles = cn(
@@ -125,7 +126,7 @@ export function AlertDialogContent({ className, children, ...props }: Readonly<R
       <AlertDialogPrimitive.Content
         className={cn(
           popupStyles,
-          'w-full max-w-sm p-6',
+          'w-[calc(100%-2rem)] max-w-[30rem] p-6',
           className
         )}
         {...props}
@@ -148,8 +149,9 @@ export function AlertDialogDescription({ className, ...props }: Readonly<React.C
   return <AlertDialogPrimitive.Description className={cn('mt-1 text-sm text-muted', className)} {...props} />
 }
 
+/** The action comes first and the way back beside it (SPEC-022, AC-27). */
 export function AlertDialogFooter({ className, ...props }: Readonly<React.HTMLAttributes<HTMLDivElement>>) {
-  return <div className={cn('mt-6 flex flex-wrap justify-end gap-2', className)} {...props} />
+  return <div className={cn('mt-6 flex flex-wrap gap-2', className)} {...props} />
 }
 
 export const AlertDialogAction = AlertDialogPrimitive.Action

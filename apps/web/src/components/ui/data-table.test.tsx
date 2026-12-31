@@ -55,7 +55,7 @@ describe('DataTable', () => {
     expect(table.getByRole('rowheader', { name: 'Sala Azul' })).toBeInTheDocument()
   })
 
-  it('#124 · below 1024 px shows a card per item, each value with its label', () => {
+  it('SPEC-022 AC-13 · below 1024 px each item is a row, with its values under its name', () => {
     // Act
     renderTable()
 
@@ -64,8 +64,7 @@ describe('DataTable', () => {
     const [first, ...others] = within(screen.getByRole('list', { name: 'Salas' })).getAllByRole('listitem')
     expect(others).toHaveLength(1)
     expect(first).toHaveTextContent('Sala Azul')
-    expect(within(first).getAllByRole('term').map((term) => term.textContent)).toEqual(['Cidade', 'Lugares'])
-    expect(within(first).getAllByRole('definition').map((value) => value.textContent)).toEqual(['São Paulo', '4'])
+    expect(first).toHaveTextContent(/Cidade: São Paulo.*Lugares: 4/)
   })
 
   it('#146 · each cell of a row opens the item by itself, with a single link for the keyboard and the screen reader', () => {
@@ -243,7 +242,7 @@ describe('DataTable', () => {
     })
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Próxima' }))
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
 
     // Assert
     expect(onPage).toHaveBeenCalledExactlyOnceWith(2)

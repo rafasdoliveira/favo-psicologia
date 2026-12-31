@@ -59,7 +59,7 @@ const COLUMNS = [
   column.accessor('subject', { header: 'Assunto', meta: { card: 'title', className: 'min-w-48 [overflow-wrap:anywhere]' } }),
   column.accessor('openedBy', {
     header: 'Aberto por',
-    meta: { className: 'min-w-40 [overflow-wrap:anywhere]' },
+    meta: { card: 'plain', className: 'min-w-40 [overflow-wrap:anywhere]' },
     cell: (cell) => (
       <>
         <span className="block">{cell.getValue().name}</span>
@@ -70,6 +70,6 @@ const COLUMNS = [
   column.accessor(lastMessage, {
     id: 'lastMessage',
     header: 'Última mensagem',
-    meta: { card: 'subtitle', className: 'whitespace-nowrap' },
+    meta: { card: 'plain', className: 'whitespace-nowrap' },
   }),
 ]

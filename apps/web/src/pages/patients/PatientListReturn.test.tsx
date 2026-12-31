@@ -9,6 +9,7 @@ import { renderApp } from '@/test/render-app'
 import { wideScreen } from '@/test/wide-screen'
 import { NOTHING } from '@/pages/home/fixtures'
 import { adult, adultSummary, page } from './fixtures'
+import { DrawerRoutes } from '@/pages/drawers'
 import { PatientRoutes } from './PatientRoutes'
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
       <Link to="/schedule">Menu Agenda</Link>
       <Link to="/patients/p1">Paciente do atendimento</Link>
       <PatientRoutes />
+      <DrawerRoutes />
     </ListMemoryProvider>
   )
 }
@@ -36,10 +38,10 @@ async function openFromSearch() {
   const { user } = renderAt('/patients', '*', <App />)
   await user.type(await searchField(), 'maria')
   await waitFor(() => expect(patientsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'maria' })))
-  await user.click(await screen.findByRole('button', { name: 'Próxima' }))
-  await screen.findByText('11–20 de 45')
+  await user.click(await screen.findByRole('button', { name: 'Próxima página' }))
+  await screen.findByText('11 a 20 de 45')
   await user.click(screen.getByRole('link', { name: /Maria Oliveira/ }))
-  await screen.findByRole('link', { name: 'Voltar para pacientes' })
+  await screen.findByRole('link', { name: 'Pacientes' })
   return user
 }
 
@@ -66,15 +68,15 @@ describe('#144 · going back to the list of patients', () => {
     await user.click(await screen.findByRole('link', { name: /Maria Oliveira/ }))
 
     // Act
-    await user.click(await screen.findByRole('link', { name: 'Voltar para pacientes' }))
+    await user.click(await screen.findByRole('link', { name: 'Pacientes' }))
 
     // Assert
-    expect(await screen.findByText('21–40 de 45')).toBeInTheDocument()
+    expect(await screen.findByText('21 a 40 de 45')).toBeInTheDocument()
     expect(path()).toBe('/patients?status=all&page=2&size=20')
   })
 
   it.each([
-    ['link', 'Voltar para pacientes'],
+    ['link', 'Pacientes'],
     ['button of the browser', 'Voltar do navegador'],
   ])('the %s brings back the search with its page', async (_, name) => {
     // Arrange
@@ -85,18 +87,19 @@ describe('#144 · going back to the list of patients', () => {
 
     // Assert
     expect(await searchField()).toHaveValue('maria')
-    expect(await screen.findByText('11–20 de 45')).toBeInTheDocument()
+    expect(await screen.findByText('11 a 20 de 45')).toBeInTheDocument()
     expect(patientsApi.list).toHaveBeenLastCalledWith({ search: 'maria', status: 'active', page: 2, size: 10 })
   })
 
   it('also after passing by another page of the patient, without the name in the address', async () => {
     // Arrange
     const user = await openFromSearch()
+    await user.click(screen.getByRole('link', { name: 'Cadastro' }))
     await user.click(screen.getByRole('link', { name: 'Editar' }))
-    await user.click(await screen.findByRole('link', { name: 'Cancelar' }))
+    await user.click(await screen.findByRole('button', { name: 'Cancelar' }))
 
     // Act
-    await user.click(await screen.findByRole('link', { name: 'Voltar para pacientes' }))
+    await user.click(await screen.findByRole('link', { name: 'Pacientes' }))
 
     // Assert
     expect(await searchField()).toHaveValue('maria')
@@ -120,10 +123,10 @@ describe('#144 · going back to the list of patients', () => {
   it('the button of the browser inside the list opens the page before with the search it had', async () => {
     // Arrange
     const { user } = renderAt('/patients', '*', <App />)
-    await user.click(await screen.findByRole('button', { name: 'Próxima' }))
-    await screen.findByText('11–20 de 45')
-    await user.click(screen.getByRole('button', { name: 'Próxima' }))
-    await screen.findByText('21–30 de 45')
+    await user.click(await screen.findByRole('button', { name: 'Próxima página' }))
+    await screen.findByText('11 a 20 de 45')
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    await screen.findByText('21 a 30 de 45')
     await user.type(await searchField(), 'maria')
     await waitFor(() => expect(patientsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'maria' })))
 
@@ -131,7 +134,7 @@ describe('#144 · going back to the list of patients', () => {
     await user.click(screen.getByText('Voltar do navegador'))
 
     // Assert
-    expect(await screen.findByText('11–20 de 45')).toBeInTheDocument()
+    expect(await screen.findByText('11 a 20 de 45')).toBeInTheDocument()
     expect(await searchField()).toHaveValue('')
     expect(path()).toBe('/patients?page=2')
   })
@@ -143,7 +146,7 @@ describe('#144 · going back to the list of patients', () => {
     await user.click(screen.getByRole('link', { name: 'Paciente do atendimento' }))
 
     // Act
-    await user.click(await screen.findByRole('link', { name: 'Voltar para pacientes' }))
+    await user.click(await screen.findByRole('link', { name: 'Pacientes' }))
 
     // Assert
     expect(await searchField()).toHaveValue('')
@@ -166,8 +169,8 @@ describe('#144 · going back to the list of patients', () => {
     const { user } = renderApp('/patients')
     await user.type(await searchField(), 'maria')
     await waitFor(() => expect(patientsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'maria' })))
-    await user.click(await screen.findByRole('button', { name: 'Próxima' }))
-    await screen.findByText('11–20 de 45')
+    await user.click(await screen.findByRole('button', { name: 'Próxima página' }))
+    await screen.findByText('11 a 20 de 45')
     await user.click(screen.getByTitle('Sair'))
     await user.click(await screen.findByRole('button', { name: 'Sair' }))
     await user.type(await screen.findByLabelText('E-mail'), 'pessoa@exemplo.com')
@@ -192,6 +195,6 @@ describe('#144 · going back to the list of patients', () => {
 
     // Assert
     expect(await searchField()).toHaveValue('')
-    expect(await screen.findByText('1–10 de 45')).toBeInTheDocument()
+    expect(await screen.findByText('1 a 10 de 45')).toBeInTheDocument()
   })
 })
