@@ -1,0 +1,62 @@
+import { useId, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { CheckField } from '@/components/ui/check-field'
+import { buttonStyles } from '@/components/ui/index'
+import { useDrawerLink } from '@/hooks/useDrawerRoute'
+import { cn } from '@/lib/utils'
+
+/** Two short fields side by side, also on the phone. */
+export const PAIR = 'grid grid-cols-2 items-start gap-3'
+
+/** What the place or the room has, or how it is shown: checkboxes under a title. */
+export function CheckGroup({ title, className, children }: Readonly<{ title: string; className?: string; children: ReactNode }>) {
+  const id = useId()
+  return (
+    <fieldset aria-labelledby={id} className="min-w-0 space-y-3">
+      <p id={id} className="text-base font-semibold text-ink">
+        {title}
+      </p>
+      <div className={cn('grid gap-3', className)}>{children}</div>
+    </fieldset>
+  )
+}
+
+interface AmenitiesProps<Value extends string> {
+  title: string
+  labels: Record<Value, string>
+  values: readonly Value[]
+  chosen: Value[]
+  onChange: (chosen: Value[]) => void
+  className?: string
+}
+
+export function Amenities<Value extends string>({ title, labels, values, chosen, onChange, className }: Readonly<AmenitiesProps<Value>>) {
+  return (
+    <CheckGroup title={title} className={className}>
+      {values.map((value) => (
+        <CheckField
+          key={value}
+          label={labels[value]}
+          checked={chosen.includes(value)}
+          // Always in the order of the list, so marking again what was unmarked is no change
+          onChange={(checked) => onChange(values.filter((other) => (other === value ? checked : chosen.includes(other))))}
+        />
+      ))}
+    </CheckGroup>
+  )
+}
+
+/** "Editar" of a row, which opens over the list. */
+export function EditLink({ to, name }: Readonly<{ to: string; name: string }>) {
+  return (
+    <Link {...useDrawerLink(to)} aria-label={`Editar ${name}`} className={buttonStyles({ variant: 'outline', size: 'sm' })}>
+      Editar
+    </Link>
+  )
+}
+
+const BADGE = 'whitespace-nowrap rounded-md px-2 py-0.5 text-sm font-medium text-muted'
+
+export function Badge({ outlined = false, children }: Readonly<{ outlined?: boolean; children: ReactNode }>) {
+  return <span className={cn(BADGE, outlined ? 'border border-field' : 'bg-subtle')}>{children}</span>
+}

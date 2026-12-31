@@ -77,7 +77,7 @@ const socialName = z
   .transform((value) => blankToNull(value))
   .refine((value) => value === null || value.length <= 200, { error: PATIENT_MESSAGES.socialName })
 
-const optionalPhone = z
+export const optionalPhone = z
   .string({ error: PATIENT_MESSAGES.phone })
   .nullish()
   .transform((value) => (value ? digitsOf(value) : null) || null)
@@ -88,7 +88,7 @@ const requiredPhone = z
   .transform(digitsOf)
   .refine(isPhone, { error: PATIENT_MESSAGES.phone })
 
-const email = z
+export const optionalEmail = z
   .string()
   .nullish()
   .transform((value) => (blankToNull(value) ? normalizeEmail(value!) : null))
@@ -106,7 +106,7 @@ const guardianSchema = z.object({
     .min(2, { error: PATIENT_MESSAGES.relationship })
     .max(50, { error: PATIENT_MESSAGES.relationship }),
   phone: requiredPhone,
-  email,
+  email: optionalEmail,
 })
 
 /** If there is an e-mail of who receives the reminders today: the patient or, for a minor, a guardian (SPEC-031, AC-3). */
@@ -130,7 +130,7 @@ export const patientSchema = z
       .refine(isValidBirthDate, { error: PATIENT_MESSAGES.birthDateInvalid }),
     // Required for an adult only: checked below, once the age is known
     phone: optionalPhone,
-    email,
+    email: optionalEmail,
     cpf: z
       .string()
       .nullish()

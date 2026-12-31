@@ -1,8 +1,8 @@
 import { digitsOf } from '@favo/shared'
 
-export type Mask = 'phone' | 'cpf' | 'date'
+export type Mask = 'phone' | 'cpf' | 'date' | 'zipCode'
 
-export const MASK_DIGITS: Record<Mask, number> = { phone: 11, cpf: 11, date: 8 }
+export const MASK_DIGITS: Record<Mask, number> = { phone: 11, cpf: 11, date: 8, zipCode: 8 }
 
 function maskPhone(digits: string) {
   if (digits.length === 0) return ''
@@ -17,6 +17,10 @@ function maskPhone(digits: string) {
 function maskCpf(digits: string) {
   const groups = [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6, 9)].filter(Boolean).join('.')
   return digits.length > 9 ? `${groups}-${digits.slice(9)}` : groups
+}
+
+function maskZipCode(digits: string) {
+  return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits
 }
 
 /** Only the country code: 55 is also an area code, so it takes a plus sign or a whole mobile number after it. */
@@ -41,5 +45,6 @@ function maskDate(text: string) {
 /** What was typed so far, with its symbols. Digits in excess are kept, for the validation to refuse the number. */
 export function applyMask(mask: Mask, text: string) {
   if (mask === 'date') return maskDate(text)
+  if (mask === 'zipCode') return maskZipCode(digitsOf(text))
   return mask === 'cpf' ? maskCpf(digitsOf(text)) : maskPhone(withoutCountryCode(text))
 }

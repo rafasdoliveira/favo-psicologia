@@ -10,7 +10,7 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string
   hint?: string
   value: string
-  /** Puts the symbols of a phone or CPF in while the person types. */
+  /** Puts the symbols of a phone, a CPF or a CEP in while the person types. */
   mask?: Mask
 }
 

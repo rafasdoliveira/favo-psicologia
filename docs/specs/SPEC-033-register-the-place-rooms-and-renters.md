@@ -28,9 +28,9 @@ These routes are created by this spec. They require the access token of an accou
 
 | Method | Path | Use |
 | ------ | ---- | --- |
-| GET | `/api/clinic/place` | The place of the account, or `null` while not registered |
+| GET | `/api/clinic/place` | `{ place }`: the place of the account, or `null` while not registered |
 | PUT | `/api/clinic/place` | Registers or corrects the place |
-| GET | `/api/clinic/rooms` | Every room of the account, in the order of the name ("Sala 2" before "Sala 10") |
+| GET | `/api/clinic/rooms` | Every room of the account and whether it has a place (`{ hasPlace, rooms }`), in the order of the name ("Sala 2" before "Sala 10") |
 | POST | `/api/clinic/rooms` | Registers a room |
 | PUT | `/api/clinic/rooms/:id` | Corrects a room |
 | GET | `/api/clinic/renters` | Every renter of the account, in the order of the name |
@@ -103,7 +103,7 @@ Interface texts in pt-BR, as they must appear.
 - **AC-15** · Given no renter, when `/clinic/renters` opens, then it says "Nenhum locatário cadastrado." with the button "Novo locatário".
 - **AC-16** · Given "Novo locatário" with a name, a CRP, a phone and an e-mail, when it is saved, then the API answers 201, and the list shows the name, "06/678901", "(11) 91234-1105", "Só registro" under "Acesso" and "Editar", with the toast "Locatário cadastrado."; nothing is sent to the person.
 - **AC-17** · Given a renter who is not a psychologist, when only the name is filled in, then it is accepted, and the list shows "—" where there is no CRP or phone.
-- **AC-18** · Given a renter with the CRP "06/000470", when another one is saved with "06/470", then the API answers 409 "Já existe um locatário com este CRP." under the field and creates nothing; in another account the same CRP is accepted.
+- **AC-18** · Given a renter with the CRP "06/004700", when another one is saved with "06/4700", then the API answers 409 "Já existe um locatário com este CRP." under the field and creates nothing; in another account the same CRP is accepted.
 - **AC-19** · Given a CRP that belongs to someone with an account in Favo, when the renter is saved, then the answer is the same as with any other: nothing tells that the person uses Favo.
 - **AC-20** · Given "Editar", when the data of a renter is corrected and saved, then the list shows it and the toast "Locatário atualizado."; invalid fields answer 400 with the messages of the table, keeping what was typed.
 
@@ -133,6 +133,7 @@ Interface texts in pt-BR, as they must appear.
 - Decided here, for the owner to confirm: from 5 people on a room is a "grupo" (AC-9), as the prototype shows the label only in a room for 10; one of the two prices is enough (AC-10), as the prototype's search shows rooms with only one; and only the name of a renter is required (AC-17), because the option in "Minha conta" says "outros profissionais", who may have no CRP.
 - "Mostrar esta sala para quem procura" comes marked, as in the prototype. Until SPEC-035 nothing shows the rooms to anyone; when it arrives, the ones marked start to appear, with the address of the place. Nothing is in production before that.
 - The lists of rooms and renters come whole, without pages: a clinic has tens of them, and the forms of SPEC-034 choose from the same list (blocks no AC).
+- Two members correcting the same room or renter at the same time: the last one to save wins, without a warning (blocks no AC).
 - How long the data of a renter who left is kept goes with the retention policy (#98); until then it is only corrected.
 
 ---
@@ -145,3 +146,45 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Tests: clinics = `apps/api/test/clinics.e2e-spec.ts`; web = `apps/web/src/pages/clinic/Clinic.test.tsx`; schema = `packages/shared/src/clinics.test.ts`.
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | clinics and web · AC-1 | ✅ |
+| AC-2 | clinics and web · AC-2 | ✅ |
+| AC-3 | clinics and web · AC-3 | ✅ |
+| AC-4 | clinics and web · AC-4 | ✅ |
+| AC-5 | clinics, schema and web · AC-5 | ✅ |
+| AC-6 | clinics and web · AC-6 | ✅ |
+| AC-7 | web · AC-7 | ✅ |
+| AC-8 | clinics and web · AC-8 | ✅ |
+| AC-9 | schema and web · AC-9 | ✅ |
+| AC-10 | clinics, schema and web · AC-10 | ✅ |
+| AC-11 | clinics and web · AC-11 | ✅ |
+| AC-12 | clinics and web · AC-12 | ✅ |
+| AC-13 | clinics and web · AC-13 | ✅ |
+| AC-14 | clinics, schema and web · AC-14 | ✅ |
+| AC-15 | web · AC-15 | ✅ |
+| AC-16 | clinics and web · AC-16 | ✅ |
+| AC-17 | clinics, schema and web · AC-17 | ✅ |
+| AC-18 | clinics and web · AC-18 | ✅ |
+| AC-19 | clinics · AC-19 | ✅ |
+| AC-20 | clinics and web · AC-20 | ✅ |
+| AC-21 | web · AC-21; the order of the menu in `apps/web/src/pages/AccountProfiles.test.tsx` · AC-9 | ✅ |
+| AC-22 | web · AC-22 | ✅ |
+| AC-23 | web · AC-23 | ✅ |
+| AC-24 | clinics and web · AC-24 | ✅ |
+| AC-25 | clinics and web · AC-25 | ✅ |
+| AC-26 | clinics · AC-26 | ✅ |
+| AC-27 | clinics · AC-27 | ✅ |
+| AC-28 | By hand, in the browser at 1440, 390 and 360 px, with a room of 60 characters and a renter of 200, both without spaces | ✅ |
+
+Decided while implementing:
+
+- `hasPlace` comes with the rooms, so the page of the rooms knows which of the two empty states to show without a second request.
+- `/clinic/place` is part of "Salas": it is marked in the menu of who only sublets, and it has no tab.
+- A price is refused under "Valor por hora" when both are missing.
+- `listed` and `outOfUse` are required by the API: a default would put a room back in use when a change leaves them out.

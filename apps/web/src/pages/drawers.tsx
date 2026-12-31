@@ -2,6 +2,8 @@ import type { ReactElement } from 'react'
 import { matchPath, Route, Routes } from 'react-router-dom'
 import { CareDrawer } from '@/pages/care/CareDrawer'
 import { carePath } from '@/pages/care/care-status'
+import { RenterDrawer } from '@/pages/clinic/RenterDrawer'
+import { RoomDrawer } from '@/pages/clinic/RoomDrawer'
 import { DeliveryDrawer } from '@/pages/documents/DeliveryDrawer'
 import { documentPath, documentsPath } from '@/pages/documents/document-paths'
 import { RecordCopyDrawer } from '@/pages/documents/RecordCopyDrawer'
@@ -34,6 +36,10 @@ const DRAWERS: DrawerRoute[] = [
     behind: ({ id = '', documentId = '' }) => documentPath(id, documentId),
     element: <DeliveryDrawer />,
   },
+  { path: '/clinic/rooms/new', behind: () => '/clinic/rooms', element: <RoomDrawer /> },
+  { path: '/clinic/rooms/:id/edit', behind: () => '/clinic/rooms', element: <RoomDrawer /> },
+  { path: '/clinic/renters/new', behind: () => '/clinic/renters', element: <RenterDrawer /> },
+  { path: '/clinic/renters/:id/edit', behind: () => '/clinic/renters', element: <RenterDrawer /> },
   { path: '/support/new', behind: () => '/support', element: <NewTicketDrawer /> },
 ]
 

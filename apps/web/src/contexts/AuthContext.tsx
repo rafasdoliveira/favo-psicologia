@@ -15,6 +15,7 @@ interface AuthContextValue {
   isAdmin: boolean
   /** The account sees patients; one that does not only sublets rooms (SPEC-032). Also only for the screens. */
   seesPatients: boolean
+  subletsRooms: boolean
   isLoading: boolean
   /** The session expired or the person signed out, which the sign-in announced in a toast. */
   sessionEnded: boolean
@@ -97,7 +98,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
   }, [])
 
   const value = useMemo(
-    () => ({ user, isAdmin: user?.platformAdmin ?? false, seesPatients: user?.account?.features.seesPatients ?? false, isLoading, sessionEnded, signIn, signOut, updateUser }),
+    () => ({ user, isAdmin: user?.platformAdmin ?? false, seesPatients: user?.account?.features.seesPatients ?? false, subletsRooms: user?.account?.features.subletsRooms ?? false, isLoading, sessionEnded, signIn, signOut, updateUser }),
     [user, isLoading, sessionEnded, signIn, signOut, updateUser],
   )
 

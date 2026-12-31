@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
 import { formatPhone, PATIENT_MESSAGES } from '@favo/shared'
 import type { Patient } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { BackLink } from '@/components/BackLink'
+import { LinkTabs } from '@/components/LinkTabs'
 import { LoadFailure } from '@/components/LoadFailure'
 import { buttonStyles } from '@/components/ui/index'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
@@ -12,7 +13,6 @@ import { useWayBack } from '@/hooks/useListMemory'
 import { useWideScreen } from '@/hooks/useMediaQuery'
 import { ApiRequestError } from '@/lib/api'
 import { initials } from '@/lib/initials'
-import { cn } from '@/lib/utils'
 import { BackToPatients } from './BackToPatients'
 import { years } from './format'
 import { isFillingAnamnesis, TABS } from './patient-paths'
@@ -37,7 +37,7 @@ export function PatientLayout() {
   }
   return (
     <>
-      {!isFillingAnamnesis(pathname, search) && <PatientTop patient={patient.data} pathname={pathname} />}
+      {!isFillingAnamnesis(pathname, search) && <PatientTop patient={patient.data} />}
       {/* In the same place with and without the top, so the anamnesis is not built again when it starts to be filled in */}
       <div>
         <Outlet />
@@ -55,7 +55,7 @@ function summaryOf({ age, phone, active, firstAppointmentAt }: Patient) {
     .join(' ')
 }
 
-function PatientTop({ patient, pathname }: Readonly<{ patient: Patient; pathname: string }>) {
+function PatientTop({ patient }: Readonly<{ patient: Patient }>) {
   const wide = useWideScreen()
   const base = `/patients/${patient.id}`
   const name = useRef<HTMLHeadingElement>(null)
@@ -94,47 +94,7 @@ function PatientTop({ patient, pathname }: Readonly<{ patient: Patient; pathname
           </Link>
         </div>
       </div>
-      <Tabs base={base} pathname={pathname} />
+      <LinkTabs label="Partes da ficha" tabs={TABS.map(({ label, path }) => ({ label, to: base + path }))} />
     </div>
-  )
-}
-
-/** Links and not a `tablist`: each tab is an address, with its own place in the history of the browser. */
-function Tabs({ base, pathname }: Readonly<{ base: string; pathname: string }>) {
-  const open = useRef<HTMLAnchorElement>(null)
-  // On the phone the row scrolls sideways: the open tab is put in sight, without moving the page
-  useLayoutEffect(() => {
-    const row = open.current?.closest('nav')
-    if (row && open.current) row.scrollLeft = open.current.offsetLeft - (row.clientWidth - open.current.offsetWidth) / 2
-  }, [pathname])
-  const before = useRef(pathname)
-  useEffect(() => {
-    // A link of a tab to another leaves the screen with its tab: the focus would be lost
-    if (before.current !== pathname && document.activeElement === document.body) open.current?.focus({ preventScroll: true })
-    before.current = pathname
-  }, [pathname])
-  return (
-    <nav aria-label="Partes da ficha" className="relative -mx-5 overflow-x-auto px-5 lg:mx-0 lg:px-0">
-      <ul className="flex w-max min-w-full gap-5 border-b border-line lg:gap-8">
-        {TABS.map(({ label, path }) => {
-          const isOpen = pathname === base + path
-          return (
-            <li key={path}>
-              <Link
-                ref={isOpen ? open : undefined}
-                to={base + path}
-                aria-current={isOpen ? 'page' : undefined}
-                className={cn(
-                  '-mb-px block whitespace-nowrap rounded-t-sm border-b-[3px] px-1 pb-3 pt-1 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary',
-                  isOpen ? 'border-primary text-link' : 'border-transparent text-muted hover:text-ink',
-                )}
-              >
-                {label}
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </nav>
   )
 }

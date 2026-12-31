@@ -66,7 +66,7 @@ export function Select<Value extends string>(props: Readonly<SelectProps<Value>>
       <SelectPrimitive.Trigger
         ref={triggerRef}
         onPointerDown={stayClosedIfDisabled}
-        className={cn(choiceFieldStyles, 'data-[placeholder]:text-muted', className)}
+        className={cn(choiceFieldStyles, 'data-[placeholder]:text-muted aria-[invalid=true]:border-danger', className)}
         {...field}
       >
         <span className={choiceTextStyles}>

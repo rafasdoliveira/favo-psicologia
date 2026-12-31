@@ -69,6 +69,10 @@ model Account {
   careRecords    CareRecord[]
   supportTickets SupportTicket[]
 
+  clinicPlace ClinicPlace?
+  rooms       Room[]
+  renters     Renter[]
+
   receipts         Receipt[]
   receiptPayers    ReceiptPayer[]
   receiptFiles     ReceiptFile[]
@@ -737,4 +741,82 @@ model Reminder {
   @@unique([appointmentId, startsAt])
   @@index([accountId])
   @@map("reminders")
+}
+
+enum PlaceAmenity {
+  accessible_entrance
+  reception
+  wifi
+  parking
+}
+
+/// Where the rooms of an account are, one per account (SPEC-033)
+model ClinicPlace {
+  accountId String         @id @map("account_id") @db.Uuid
+  name      String
+  /// Eight digits
+  zipCode   String         @map("zip_code")
+  number    String
+  street    String
+  district  String
+  city      String
+  /// The acronym, such as SP
+  state     String
+  amenities PlaceAmenity[]
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("clinic_places")
+}
+
+enum RoomAmenity {
+  soundproofing
+  children_material
+  couch
+}
+
+/// A room that can be sublet; never deleted, only out of use (SPEC-033, AC-13). The check rooms_with_a_price, in the migration,
+/// asks for at least one of the two prices.
+model Room {
+  id          String        @id @default(uuid()) @db.Uuid
+  accountId   String        @map("account_id") @db.Uuid
+  name        String
+  /// The name lowercase, without accents: no other room of the account has the same (AC-11)
+  nameKey     String        @map("name_key")
+  seats       Int
+  hourlyPrice Decimal?      @map("hourly_price") @db.Decimal(7, 2)
+  shiftPrice  Decimal?      @map("shift_price") @db.Decimal(7, 2)
+  amenities   RoomAmenity[]
+  /// Shown to who looks for a room (SPEC-035)
+  listed      Boolean
+  outOfUse    Boolean       @default(false) @map("out_of_use")
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, nameKey])
+  @@map("rooms")
+}
+
+/// Who rents a room, as a record of the account that sublets it; the person may have no account in Favo (SPEC-033)
+model Renter {
+  id        String   @id @default(uuid()) @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  name      String
+  crp       String?
+  /// The CRP without leading zeros, compared only inside the account (AC-18, AC-19)
+  crpKey    String?  @map("crp_key")
+  /// Digits only
+  phone     String?
+  email     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, crpKey])
+  @@map("renters")
 }
