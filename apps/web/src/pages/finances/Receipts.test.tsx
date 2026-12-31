@@ -76,7 +76,7 @@ describe('Receipts', () => {
       open()
 
       // Assert
-      expect(await screen.findByText('4 atendimentos')).toBeInTheDocument()
+      expect(await screen.findByText('2 atendimentos')).toBeInTheDocument()
       expect(screen.queryByRole('tab')).not.toBeInTheDocument()
       expect(receiptsApi.list).not.toHaveBeenCalled()
     })

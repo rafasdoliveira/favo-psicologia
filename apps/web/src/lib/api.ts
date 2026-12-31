@@ -18,6 +18,7 @@ import type {
   AppointmentListQuery,
   AppointmentsCreated,
   BillingList,
+  BillingListQuery,
   BillingSummary,
   Care,
   ChangeScope,
@@ -267,6 +268,8 @@ export interface BillingFilters {
 
 export interface BillingListFilters extends BillingFilters {
   situation?: Situation
+  /** By the date of the session; the oldest first when left out. */
+  order?: BillingListQuery['order']
   page: number
   size: number
 }

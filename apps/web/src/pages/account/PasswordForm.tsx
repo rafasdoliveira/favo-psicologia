@@ -52,16 +52,17 @@ export function PasswordForm() {
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
-      <p className="text-sm text-muted">Ao trocar a senha, você continua neste navegador e sai dos outros.</p>
-      <fieldset disabled={change.isPending} className="grid min-w-0 items-start gap-4 lg:grid-cols-3">
-        <TextField
-          label="Senha atual"
-          type="password"
-          value={form.currentPassword}
-          onChange={type('currentPassword')}
-          error={fields.currentPassword}
-          autoComplete="current-password"
-        />
+      <fieldset disabled={change.isPending} className="grid min-w-0 items-start gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <TextField
+            label="Senha atual"
+            type="password"
+            value={form.currentPassword}
+            onChange={type('currentPassword')}
+            error={fields.currentPassword}
+            autoComplete="current-password"
+          />
+        </div>
         <NewPasswordField label="Nova senha" value={form.password} onChange={type('password')} error={fields.password} />
         <TextField
           label="Repita a nova senha"
@@ -73,7 +74,7 @@ export function PasswordForm() {
         />
       </fieldset>
       {formError && <FormAlert>{formError}</FormAlert>}
-      <Button type="submit" disabled={change.isPending}>
+      <Button type="submit" variant="soft" disabled={change.isPending}>
         {change.isPending ? 'Salvando...' : 'Trocar senha'}
       </Button>
     </form>

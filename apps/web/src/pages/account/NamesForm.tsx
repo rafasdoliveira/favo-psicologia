@@ -1,5 +1,4 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { ACCOUNT_MESSAGES, accountUpdateSchema, AUTH_MESSAGES, formatDateBr, saoPauloParts, validate } from '@favo/shared'
 import type { AccountUpdate, MyAccount } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
@@ -68,19 +67,12 @@ export function NamesForm({ account }: Readonly<{ account: MyAccount }>) {
           />
         )}
       </fieldset>
-      <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
         {account.role !== 'owner' && <Item label="Nome da conta" value={account.accountName} />}
         <Item label="CRP" value={account.crp} />
         <Item label="E-mail" value={account.email} />
         <Item label="Conta criada em" value={formatDateBr(saoPauloParts(account.createdAt).date)} />
       </dl>
-      <p className="text-sm text-muted">
-        Para corrigir o CRP ou o e-mail, abra um chamado no{' '}
-        <Link to="/support" className="text-link underline">
-          suporte
-        </Link>
-        .
-      </p>
       {formError && <FormAlert>{formError}</FormAlert>}
       <Button type="submit" disabled={update.isPending}>
         {update.isPending ? 'Salvando...' : 'Salvar dados'}

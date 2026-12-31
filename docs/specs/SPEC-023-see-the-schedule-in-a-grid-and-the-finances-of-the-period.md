@@ -145,3 +145,59 @@ Checklist before approving (or run the `review-spec` skill):
 - [x] Every endpoint or integration cited exists in the contract, or is in "Pending on other teams"
 - [x] "Out of scope" has at least one item
 - [x] No open question blocks `AC-1`
+
+## Implementation
+
+Branch `197-schedule-grid-and-finances`. Tests: `apps/api/test/appointments.e2e-spec.ts` (appointments), `apps/api/test/billing.e2e-spec.ts` (billing) and, in `apps/web/src/pages/`, `schedule/grid.test.ts` (grid), `schedule/SchedulePage.test.tsx` (page), `schedule/ScheduleBlocks.test.tsx` (blocks), `schedule/NewAppointment.test.tsx` (form), `schedule/AppointmentChanges.test.tsx` (changes), `schedule/AppointmentPayment.test.tsx` (payment), `schedule/AppointmentPage.test.tsx` (session), `finances/FinancesPage.test.tsx` (finances) and `account/AccountPage.test.tsx` (account). "By eye": looked at in the browser, over the production build, with made-up data.
+
+| Criterion | Tests | Status |
+| --------- | ----- | ------ |
+| AC-1 | page · AC-1; grid · AC-1 | ✅ |
+| AC-2 | grid · AC-2; page · AC-2; by eye | ✅ |
+| AC-3 | grid · AC-3 | ✅ |
+| AC-4 | grid · AC-4; by eye | ✅ |
+| AC-5 | grid · AC-1, AC-5 and AC-8; page · AC-9 (the title of a day) | ✅ |
+| AC-6 | page · AC-6; by eye | ✅ |
+| AC-7 | grid · AC-7; page · AC-7 | ✅ |
+| AC-8 | page · AC-8; by eye | ✅ |
+| AC-9 | page · SPEC-005 AC-12 and AC-13, AC-9 | ✅ |
+| AC-10 | page · AC-10, SPEC-005 AC-15 | ✅ |
+| AC-11 | page · SPEC-005 AC-12 (regions, order and names) | ✅ |
+| AC-12 | form · AC-12, SPEC-005 AC-15 | ✅ |
+| AC-13 | form · SPEC-005 AC-1 and AC-3, AC-13 | ✅ |
+| AC-14 | form · SPEC-005 AC-7 to AC-10, AC-14; changes · AC-14; blocks · SPEC-030 AC-15 | ✅ |
+| AC-15 | changes · AC-15, SPEC-006 AC-1 | ✅ |
+| AC-16 | changes · AC-16, SPEC-006 AC-1 and AC-2 | ✅ |
+| AC-17 | changes · #44, SPEC-006 AC-7 | ✅ |
+| AC-18 | session · AC-18, SPEC-005 AC-20, SPEC-011 AC-4 and AC-5 | ✅ |
+| AC-19 | payment · SPEC-007 AC-1, AC-3, AC-7, AC-12 to AC-14 | ✅ |
+| AC-20 | payment · AC-20, SPEC-007 AC-4 to AC-9 | ✅ |
+| AC-21 | payment · SPEC-007 AC-10; changes · AC-21, SPEC-006 AC-5 | ✅ |
+| AC-22 | finances · AC-22, SPEC-008 AC-2 | ✅ |
+| AC-23 | finances · AC-23, SPEC-008 AC-10 and AC-18 | ✅ |
+| AC-24 | finances · AC-24; by eye | ✅ |
+| AC-25 | finances · AC-25, SPEC-008 AC-8, #85, #147 | ✅ |
+| AC-26 | billing · AC-26 | ✅ |
+| AC-27 | account · AC-27, SPEC-018; by eye | ✅ |
+| AC-28 | page · AC-28, #64; blocks · SPEC-030 AC-22 | ✅ |
+| AC-29 | appointments · AC-29 | ✅ |
+| AC-30 | page · SPEC-005 AC-16; finances · SPEC-008 AC-6; grid · AC-2 | ✅ |
+| AC-31 | By hand, in the browser at 1440, 768, 390 and 360 px, 19 screens with a name of 199 characters without spaces | ✅ |
+| AC-32 | appointments · SPEC-005 AC-24; billing · SPEC-008 AC-22 | ✅ |
+
+Decided while implementing:
+
+- A session the patient missed (SPEC-025) says "Faltou" in the grid, in the colors of "Concluído".
+- The blocks of SPEC-030 are in the grid too: the ones with hours as a dashed block at their time, the ones of whole days in a row above the hours. A day with a block of a whole day offers no free time.
+- A cancelled session still counts as taken in the free time, because its block is still drawn there.
+- "Remarcar" opens in a drawer without an address: it needs the session behind it, and the back button leaves the page of the session.
+- In the finances, "Período personalizado" says "pagamentos" in the tab "Recibos", and each title counts what is in its list.
+- For a member of the account who did not start the record, the page of the session has no card of the note, as the grid does not ask for one.
+- The answer of the patient to the reminder (SPEC-031) comes after the state, while the session is to come.
+- On the phone the filter by patient is under the days of the week, and "Bloquear horário" and "Horários" after the grid.
+- After scheduling with the filter of another patient on, the filter goes away: the new session would not be on the screen (AC-13).
+- The series refused for having sessions on blocked days (SPEC-030, AC-15) is asked in the same kind of dialog, titled "Agenda bloqueada".
+- "Paciente faltou" stays beside "Remarcar" and "Cancelar atendimento" once the session started, and "Escrever evolução" is only in its card (AC-18), so the page has it once.
+- The title of the list counts what is in the list: with a situation chosen, only the ones in it. It includes the cancelled ones, which no total adds up (AC-25).
+- The totals of the receipts (SPEC-029) follow the same look, and the month and the custom period are above the tabs, for both.
+- The focus goes back to what opened a window or, when what was done took that button away, to the title of the page; a refusal that closes the window keeps it.

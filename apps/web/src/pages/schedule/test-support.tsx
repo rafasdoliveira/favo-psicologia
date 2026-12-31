@@ -17,7 +17,7 @@ export const FAILURES = [
 /** Opens `/schedule/a1` with this appointment. */
 export async function openAppointment(data: Appointment) {
   vi.spyOn(appointmentsApi, 'get').mockResolvedValue(data)
-  const view = renderAt('/schedule/a1', '/schedule/:id', <AppointmentPage />)
+  const view = renderAt('/schedule/a1', '/schedule/:id', <main><AppointmentPage /></main>)
   await screen.findByRole('heading', { name: data.patientName })
   return view
 }

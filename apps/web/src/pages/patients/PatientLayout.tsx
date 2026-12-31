@@ -7,6 +7,7 @@ import { BackLink } from '@/components/BackLink'
 import { LoadFailure } from '@/components/LoadFailure'
 import { buttonStyles } from '@/components/ui/index'
 import { usePatientQuery } from '@/hooks/queries/usePatients'
+import { useDrawerLink } from '@/hooks/useDrawerRoute'
 import { useWayBack } from '@/hooks/useListMemory'
 import { useWideScreen } from '@/hooks/useMediaQuery'
 import { ApiRequestError } from '@/lib/api'
@@ -58,6 +59,7 @@ function PatientTop({ patient, pathname }: Readonly<{ patient: Patient; pathname
   const wide = useWideScreen()
   const base = `/patients/${patient.id}`
   const name = useRef<HTMLHeadingElement>(null)
+  const schedule = useDrawerLink(`/schedule/new?patientId=${patient.id}`)
   useEffect(() => {
     // The drawer that created the patient gave the focus to the page while it was still loading
     if (document.activeElement === document.querySelector('main')) name.current?.focus()
@@ -83,7 +85,7 @@ function PatientTop({ patient, pathname }: Readonly<{ patient: Patient; pathname
         <div className="flex flex-wrap gap-3">
           {/* The API only schedules an active patient */}
           {patient.active && (
-            <Link to={`/schedule/new?patientId=${patient.id}`} className={buttonStyles({ variant: 'outline' })}>
+            <Link {...schedule} className={buttonStyles({ variant: 'outline' })}>
               Agendar
             </Link>
           )}

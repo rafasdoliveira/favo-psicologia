@@ -4,7 +4,6 @@ import {
   formatDateBr,
   isCharged,
   PAYMENT_MESSAGES,
-  PAYMENT_STATUS_LABELS,
   REMINDER_ANSWER_LABELS,
   saoPauloParts,
 } from '@favo/shared'
@@ -50,12 +49,6 @@ export function hasStarted(appointment: Pick<AppointmentSummary, 'start' | 'stat
 
 export function typeLabel(appointment: Pick<AppointmentSummary, 'type'>) {
   return APPOINTMENT_TYPE_LABELS[appointment.type]
-}
-
-/** "Pago", "Pendente" or "Cancelado" in the schedule; nothing when there is no fee to pay (SPEC-007, AC-15). */
-export function scheduleLabel(appointment: Pick<AppointmentSummary, 'fee' | 'paymentStatus'>) {
-  if (appointment.paymentStatus !== 'cancelled' && !isCharged(appointment.fee)) return null
-  return PAYMENT_STATUS_LABELS[appointment.paymentStatus]
 }
 
 /** "Confirmou" or "Não vai", where it stands by itself. */

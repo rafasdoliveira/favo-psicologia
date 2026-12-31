@@ -20,6 +20,7 @@ export function appointment(start: string, overrides: Partial<AppointmentSummary
     paidOn: null,
     reminderAnswer: null,
     missed: null,
+    needsNote: false,
     ...overrides,
   }
 }

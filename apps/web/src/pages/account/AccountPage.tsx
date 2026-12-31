@@ -16,7 +16,7 @@ const LINK = 'text-link underline'
 export function AccountPage() {
   const account = useMyAccountQuery()
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 lg:space-y-8">
       <h1 className="page-title">Minha conta</h1>
       <Content account={account.data} failed={account.isError} onRetry={() => void account.refetch()} />
     </div>
@@ -34,17 +34,28 @@ function Content({ account, failed, onRetry }: Readonly<ContentProps>) {
   if (!account) return failed ? <LoadFailure onRetry={onRetry} /> : <p className="text-sm text-muted">Carregando...</p>
   return (
     <>
-      <Section title="Seus dados">
+      <Section
+        title="Seus dados"
+        about={
+          <>
+            Para corrigir o CRP ou o e-mail, abra um chamado no{' '}
+            <Link to="/support" className={LINK}>
+              Suporte
+            </Link>
+            .
+          </>
+        }
+      >
         <NamesForm account={account} />
       </Section>
-      <Section title="Dados fiscais" id={FISCAL_DATA_ID}>
+      <Section title="Dados fiscais" about="Usados só para gerar os recibos do Receita Saúde." id={FISCAL_DATA_ID}>
         <FiscalDataForm />
       </Section>
-      <Section title="Senha">
+      <Section title="Senha" about="Ao trocar a senha, você continua neste navegador e sai dos outros.">
         <PasswordForm />
       </Section>
       <Section title="Termos aceitos">
-        <p className="text-sm text-body">
+        <p className="text-base text-body">
           Você aceitou os{' '}
           <Link to="/terms" target="_blank" rel="noopener noreferrer" className={LINK}>
             Termos de Uso
@@ -60,8 +71,8 @@ function Content({ account, failed, onRetry }: Readonly<ContentProps>) {
   )
 }
 
-/** `id` is what an address like `/account#fiscal-data` leads to: the title takes the focus, and the page scrolls to it. */
-function Section({ title, id, children }: Readonly<{ title: string; id?: string; children: ReactNode }>) {
+/** The title and what it is about at the left, and the fields at the right (SPEC-023, AC-27). `id` is what an address like `/account#fiscal-data` leads to: the title takes the focus, and the page scrolls to it. */
+function Section({ title, about, id, children }: Readonly<{ title: string; about?: ReactNode; id?: string; children: ReactNode }>) {
   const titleId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const { hash } = useLocation()
@@ -70,11 +81,14 @@ function Section({ title, id, children }: Readonly<{ title: string; id?: string;
     if (wanted) heading.current?.focus()
   }, [wanted])
   return (
-    <section aria-labelledby={titleId} className="space-y-4 rounded-xl border border-line bg-surface p-4">
-      <h2 ref={heading} id={titleId} tabIndex={wanted ? -1 : undefined} className="text-sm font-semibold text-ink focus:outline-none">
-        {title}
-      </h2>
-      {children}
+    <section aria-labelledby={titleId} className="grid gap-5 border-t border-line pt-6 lg:grid-cols-[17rem_minmax(0,36rem)] lg:gap-12 lg:pt-8">
+      <div className="space-y-1">
+        <h2 ref={heading} id={titleId} tabIndex={wanted ? -1 : undefined} className="text-lg font-bold text-ink focus:outline-none">
+          {title}
+        </h2>
+        {about && <p className="text-sm text-muted">{about}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
     </section>
   )
 }

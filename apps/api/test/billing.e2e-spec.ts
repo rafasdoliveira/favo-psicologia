@@ -330,6 +330,34 @@ describe('billing', () => {
       expect(response.body.fields).toEqual({ [field]: message })
     })
 
+    it.each([
+      ['oldest', [0, 1, 2, 3]],
+      ['newest', [3, 2, 1, 0]],
+    ])('SPEC-023 AC-26 · with the order %s, no page repeats nor skips one of two sessions at the same time', async (order, expected) => {
+      // Arrange
+      const owner = await psychologist()
+      const [first, a, b, last] = await sessions(owner, { time: '08:00' }, { time: '09:00' }, { time: '09:00' }, { time: '10:00' })
+      const ids = [first, ...[a, b].sort(), last]
+
+      // Act
+      const pages = [await owner.billed({ ...PERIOD, order, size: '2' }), await owner.billed({ ...PERIOD, order, size: '2', page: '2' })]
+
+      // Assert
+      expect(pages.flatMap(idsOf)).toEqual(expected.map((index) => ids[index]))
+    })
+
+    it('SPEC-023 AC-26 · refuses an unknown order', async () => {
+      // Arrange
+      const owner = await psychologist()
+
+      // Act
+      const response = await owner.billed({ ...PERIOD, order: 'fee' })
+
+      // Assert
+      expect(response.status).toBe(400)
+      expect(response.body.fields).toEqual({ order: 'Escolha uma ordem válida.' })
+    })
+
     it('AC-18 · refuses an unknown situation', async () => {
       // Arrange
       const owner = await psychologist()

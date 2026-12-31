@@ -10,10 +10,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useBilledAppointmentsQuery, useBillingSummaryQuery } from '@/hooks/queries/useBilling'
 import { usePatientOptions } from '@/hooks/queries/usePatients'
 import { useFiscalDataQuery } from '@/hooks/queries/useReceipts'
+import { useFilters } from '@/hooks/useFilters'
 import { useListPosition } from '@/hooks/useListPosition'
+import { useWideScreen } from '@/hooks/useMediaQuery'
 import { useTabParam } from '@/hooks/useTabParam'
 import { BilledAppointments, Totals } from './parts'
-import { PeriodPicker, readPeriod } from './period'
+import { CustomPeriod, MonthArrows, periodTitle, readPeriod } from './period'
 import { ReceiptsTab } from './ReceiptsTab'
 
 const SITUATION_OPTIONS = [
@@ -29,12 +31,23 @@ export function FinancesPage() {
   const fiscalData = useFiscalDataQuery()
   // Not known, for a failure or because she did not say it yet: the receipts stay, and the API checks it again
   const hasReceipts = !fiscalData.isPending && fiscalData.data?.taxRegime !== 'company'
+  const wide = useWideScreen()
+  const [params] = useSearchParams()
+  const go = useFilters()
+  const period = readPeriod(params)
+  const custom = <CustomPeriod period={period} onChange={go} of={tab === 'receipts' ? 'pagamentos' : 'atendimentos'} className="w-full lg:w-auto" />
   if (tab === 'receipts' && fiscalData.isPending) return <p className="text-sm text-muted">Carregando...</p>
   return (
-    <div className="space-y-4">
-      <h1 id="finances-title" className="page-title">
-        Financeiro
-      </h1>
+    <div className="space-y-5 lg:space-y-6">
+      <div className="flex items-center justify-between gap-3">
+        <h1 id="finances-title" aria-live="polite" className="page-title min-w-0">
+          {periodTitle(period, wide)}
+        </h1>
+        <div className="flex shrink-0 items-center gap-2">
+          <MonthArrows period={period} onChange={go} />
+          {wide && custom}
+        </div>
+      </div>
       {/* The list stays in its place when the tabs appear, so what she is doing in it is not lost */}
       <Tabs value={hasReceipts ? tab : 'appointments'} onValueChange={(next) => setTab(next as (typeof TABS)[number])}>
         {hasReceipts && (
@@ -43,6 +56,7 @@ export function FinancesPage() {
             <TabsTrigger value="receipts">Recibos</TabsTrigger>
           </TabsList>
         )}
+        {!wide && <div className="mt-5">{custom}</div>}
         <TabsContent value="appointments" {...(!hasReceipts && { 'aria-labelledby': 'finances-title' })}>
           <Appointments />
         </TabsContent>
@@ -56,7 +70,8 @@ export function FinancesPage() {
 
 /** What was received, what is owed and what is still to come in a period (SPEC-008). */
 function Appointments() {
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
+  const go = useFilters()
   const period = readPeriod(params)
   const { from, to } = period
   const patientId = params.get('patientId') || null
@@ -64,22 +79,13 @@ function Appointments() {
   const { position, openPage, openSize } = useListPosition()
 
   const summary = useBillingSummaryQuery({ from, to, patientId })
-  const list = useBilledAppointmentsQuery({ from, to, patientId, situation, ...position })
+  const list = useBilledAppointmentsQuery({ from, to, patientId, situation, order: 'newest', ...position })
   const patients = usePatientOptions('all')
   // A failure of the list alone is shown in it; with another one, a single notice above tries all again
   const failedAbove = summary.isError || patients.isError
   const retry = () => [summary, list, patients].filter((query) => query.isError).forEach((query) => void query.refetch())
   const situationField = useRef<HTMLButtonElement>(null)
 
-  /** A change of filter goes back to the first page. */
-  const go = (changes: Record<string, string | null>, replace = false) => {
-    const next = new URLSearchParams(params)
-    for (const [key, value] of Object.entries({ page: null, ...changes })) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    setParams(next, { replace })
-  }
   const showEverySituation = () => {
     go({ situation: null })
     // The button goes away with the empty list
@@ -87,9 +93,7 @@ function Appointments() {
   }
 
   return (
-    <div className="space-y-4">
-      <PeriodPicker period={period} onChange={go} />
-
+    <div className="space-y-5 lg:space-y-6">
       <div className="space-y-1.5 sm:max-w-xs">
         <PatientFilter patients={patients} patientId={patientId} onChange={(chosen) => go({ patientId: chosen })} />
       </div>
@@ -97,9 +101,8 @@ function Appointments() {
       {failedAbove && <LoadFailure onRetry={retry} />}
       {summary.isPending && <p className="text-sm text-muted">Carregando...</p>}
       {summary.data && (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <Totals summary={summary.data} />
-          <p className="text-sm text-muted">{BILLING_MESSAGES.appointments(summary.data.appointments)}</p>
           {summary.data.withoutFee > 0 && (
             <p className="text-sm text-muted">{BILLING_MESSAGES.withoutFee(summary.data.withoutFee)}</p>
           )}
@@ -111,15 +114,18 @@ function Appointments() {
         billed={list}
         failureShown={failedAbove}
         filters={
-          <div className="space-y-1.5 sm:w-48">
-            <Label htmlFor="finances-situation">Situação</Label>
-            <Select
-              triggerRef={situationField}
-              id="finances-situation"
-              value={situation ?? ''}
-              options={SITUATION_OPTIONS}
-              onChange={(chosen) => go({ situation: chosen || null })}
-            />
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-lg font-bold text-ink">{list.data?.total ? BILLING_MESSAGES.inPeriod(list.data.total) : 'Atendimentos no período'}</h2>
+            <div className="w-full space-y-1.5 sm:w-56">
+              <Label htmlFor="finances-situation">Situação</Label>
+              <Select
+                triggerRef={situationField}
+                id="finances-situation"
+                value={situation ?? ''}
+                options={SITUATION_OPTIONS}
+                onChange={(chosen) => go({ situation: chosen || null })}
+              />
+            </div>
           </div>
         }
         empty={BILLING_MESSAGES.empty}

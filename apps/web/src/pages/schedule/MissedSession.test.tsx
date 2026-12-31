@@ -74,7 +74,7 @@ describe('SPEC-025 · missed session', () => {
     expect(await findToast(MISSED_MESSAGES.saved)).toBeInTheDocument()
     expect(miss).toHaveBeenCalledWith('a1', { notified: false, charge: true })
     expect(item('Situação')).toHaveTextContent('Faltou sem aviso')
-    expect(item('Pagamento')).toHaveTextContent('Pendente')
+    expect(screen.getByRole('region', { name: 'Pagamento' })).toHaveTextContent('Pagamento pendente')
     expect(screen.getByRole('button', { name: 'Desfazer falta' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Remarcar|Cancelar atendimento/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Escrever evolução' })).not.toBeInTheDocument()
@@ -87,7 +87,7 @@ describe('SPEC-025 · missed session', () => {
 
     // Assert
     expect(item('Situação')).toHaveTextContent('Faltou com aviso')
-    expect(item('Pagamento')).toHaveTextContent('Sem cobrança')
+    expect(screen.getByRole('region', { name: 'Pagamento' })).toHaveTextContent('Sem cobrança')
     expect(screen.queryByRole('button', { name: 'Marcar como pago' })).not.toBeInTheDocument()
   })
 

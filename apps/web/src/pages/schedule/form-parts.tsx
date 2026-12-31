@@ -1,15 +1,31 @@
-import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react'
-import { APPOINTMENT_MESSAGES, APPOINTMENT_TYPE_LABELS, APPOINTMENT_TYPES, AUTH_MESSAGES, formatDateBr, saoPauloParts } from '@favo/shared'
+import { useId, type ReactNode } from 'react'
+import { APPOINTMENT_TYPE_LABELS, APPOINTMENT_TYPES, AUTH_MESSAGES, formatDateBr, saoPauloParts } from '@favo/shared'
 import type { Appointment, AppointmentConflict, AppointmentType, ChangeScope } from '@favo/shared'
 import { TextField } from '@/components/auth/TextField'
 import { DatePicker } from '@/components/ui/date-picker'
-import { Button, Label, Textarea } from '@/components/ui/index'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  buttonStyles,
+  Label,
+  Textarea,
+} from '@/components/ui/index'
 import { Select } from '@/components/ui/select'
 import { ApiRequestError } from '@/lib/api'
 import { dateAndTimeRange, timeRange, typeLabel } from './format'
 
 /** Message of each field, by its name in the API. */
 export type Fields = Record<string, string>
+
+export const IN_A_SERIES = 'Este atendimento faz parte de uma série.'
+
+/** Two short fields side by side in a drawer. */
+const PAIR = 'grid grid-cols-2 items-start gap-3'
 
 const TYPE_OPTIONS = APPOINTMENT_TYPES.map((value) => ({ value, label: APPOINTMENT_TYPE_LABELS[value] }))
 
@@ -67,20 +83,17 @@ interface SessionFieldsProps {
   form: SessionForm
   fields: Fields
   onChange: (changes: Partial<SessionForm>) => void
-  /** Comes before the other fields, such as the patient of a new appointment. */
+  /** Beside the duration, such as the fee. */
   children?: ReactNode
-  /** Comes after them, such as the fee. */
-  last?: ReactNode
 }
 
-export function SessionFields({ form, fields, onChange, children, last }: Readonly<SessionFieldsProps>) {
+export function SessionFields({ form, fields, onChange, children }: Readonly<SessionFieldsProps>) {
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {children}
-        <ChoiceField label="Tipo" error={fields.type}>
-          {(props) => <Select {...props} value={form.type} options={TYPE_OPTIONS} onChange={(type) => onChange({ type })} />}
-        </ChoiceField>
+      <ChoiceField label="Tipo" error={fields.type}>
+        {(props) => <Select {...props} value={form.type} options={TYPE_OPTIONS} onChange={(type) => onChange({ type })} />}
+      </ChoiceField>
+      <div className={PAIR}>
         <ChoiceField label="Data" error={fields.date}>
           {(props) => <DatePicker {...props} label="Data" value={form.date} onChange={(date) => onChange({ date })} />}
         </ChoiceField>
@@ -92,6 +105,8 @@ export function SessionFields({ form, fields, onChange, children, last }: Readon
           error={fields.time}
           hint="Horário de Brasília."
         />
+      </div>
+      <div className={children ? PAIR : undefined}>
         <TextField
           label="Duração (minutos)"
           type="number"
@@ -101,15 +116,17 @@ export function SessionFields({ form, fields, onChange, children, last }: Readon
           onChange={(event) => onChange({ duration: event.target.value })}
           error={fields.durationMinutes}
         />
-        {last}
+        {children}
       </div>
-
-      <ChoiceField label="Observações" error={fields.notes}>
-        {(props) => (
-          <Textarea {...props} value={form.notes} onChange={(event) => onChange({ notes: event.target.value })} rows={3} />
-        )}
-      </ChoiceField>
     </>
+  )
+}
+
+export function NotesField({ form, fields, onChange }: Readonly<Pick<SessionFieldsProps, 'form' | 'fields' | 'onChange'>>) {
+  return (
+    <ChoiceField label="Observações" error={fields.notes}>
+      {(props) => <Textarea {...props} value={form.notes} onChange={(event) => onChange({ notes: event.target.value })} rows={3} />}
+    </ChoiceField>
   )
 }
 
@@ -141,102 +158,107 @@ function conflictText(conflict: AppointmentConflict, series: boolean) {
   return `A sessão de ${formatDateBr(session.date)} ${session.time} coincide com: ${other}`
 }
 
-interface WarningProps {
+interface SaveQuestionProps {
   title: string
-  /** What it warns of, below the title. */
+  description?: string
+  /** Below the description, such as the list of what it warns of. */
   children?: ReactNode
-  confirmLabel: string
-  pending: boolean
-  onConfirm: () => void
+  actions: { label: string; onChoose: () => void }[]
+  /** Closes it without sending anything. */
+  back: string
   onClose: () => void
+  /** Where she goes on after closing it; the button that saves when left out. */
+  returnsTo?: 'time'
 }
 
-/** Why it was not saved, with a way to save anyway; takes the focus, so that who does not see it hears it. */
-function Warning({ title, children, confirmLabel, pending, onConfirm, onClose }: Readonly<WarningProps>) {
+/** Asked over the drawer before saving, which stays as it was filled in (SPEC-023, AC-14 and AC-16). */
+function SaveQuestion({ title, description, children, actions, back, onClose, returnsTo }: Readonly<SaveQuestionProps>) {
   const id = useId()
-  const warning = useRef<HTMLDivElement>(null)
-  useEffect(() => warning.current?.focus(), [])
-  const chooseAnother = (event: MouseEvent<HTMLElement>) => {
-    // The button leaves with the warning: the focus goes to what she is about to change
-    event.currentTarget.closest('form')?.querySelector<HTMLElement>('input[type="time"]')?.focus()
-    onClose()
-  }
   return (
-    <div
-      ref={warning}
-      role="alertdialog"
-      tabIndex={-1}
-      aria-labelledby={`${id}-title`}
-      aria-describedby={children ? `${id}-details` : undefined}
-      className="space-y-3 rounded-lg border border-warning/40 bg-warning-soft p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    >
-      <p id={`${id}-title`} className="text-sm font-medium text-warning">
-        {title}
-      </p>
-      {children && <div id={`${id}-details`}>{children}</div>}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={onConfirm} disabled={pending}>
-          {confirmLabel}
-        </Button>
-        <Button type="button" variant="outline" onClick={chooseAnother}>
-          Escolher outro horário
-        </Button>
-      </div>
-    </div>
+    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
+      <AlertDialogContent
+        // Each part of what it says, and not only the first
+        aria-describedby={description || children ? id : undefined}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          document.querySelector<HTMLElement>(returnsTo ? '[role="dialog"] input[type="time"]' : '[role="dialog"] [type="submit"]')?.focus()
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+        </AlertDialogHeader>
+        <div id={id} className="max-h-[50dvh] space-y-2 overflow-y-auto text-base text-body empty:hidden">
+          {description && <p>{description}</p>}
+          {children}
+        </div>
+        <AlertDialogFooter className="flex-col sm:flex-row">
+          {actions.map(({ label, onChoose }) => (
+            <AlertDialogAction key={label} className={buttonStyles()} onClick={onChoose}>
+              {label}
+            </AlertDialogAction>
+          ))}
+          <AlertDialogCancel className={buttonStyles({ variant: 'outline' })}>{back}</AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 
-interface ClashWarningProps {
+interface ClashQuestionProps {
   conflicts: AppointmentConflict[]
   /** More than one session was sent: each line says which one clashes. */
   series: boolean
   confirmLabel: string
-  pending: boolean
   onConfirm: () => void
   onClose: () => void
 }
 
 /** The clash warning of SPEC-005 (AC-7 to AC-10), also of a change (SPEC-006, AC-4). */
-export function ClashWarning({ conflicts, series, ...warning }: Readonly<ClashWarningProps>) {
+export function ClashQuestion({ conflicts, series, confirmLabel, onConfirm, onClose }: Readonly<ClashQuestionProps>) {
   return (
-    <Warning title={APPOINTMENT_MESSAGES.overlap} {...warning}>
-      <ul className="space-y-1 text-sm text-warning">
+    <SaveQuestion title="Horário ocupado" actions={[{ label: confirmLabel, onChoose: onConfirm }]} back="Escolher outro horário" onClose={onClose} returnsTo="time">
+      <ul className="space-y-1 [overflow-wrap:anywhere]">
         {conflicts.map((conflict) => (
           <li key={`${conflict.start}-${conflict.appointment.id}`}>{conflictText(conflict, series)}</li>
         ))}
       </ul>
-    </Warning>
+    </SaveQuestion>
   )
 }
 
-interface BlockedWarningProps {
+interface BlockedQuestionProps {
   message: string
-  pending: boolean
   onConfirm: () => void
   onClose: () => void
 }
 
 /** The sessions of a series on blocked days, which may be left out (SPEC-030, AC-15). */
-export function BlockedWarning({ message, ...warning }: Readonly<BlockedWarningProps>) {
-  return <Warning title={message} confirmLabel="Agendar sem estas datas" {...warning} />
+export function BlockedQuestion({ message, onConfirm, onClose }: Readonly<BlockedQuestionProps>) {
+  return (
+    <SaveQuestion
+      title="Agenda bloqueada"
+      description={message}
+      actions={[{ label: 'Agendar sem estas datas', onChoose: onConfirm }]}
+      back="Escolher outro horário"
+      onClose={onClose}
+      returnsTo="time"
+    />
+  )
 }
 
-/** Asks whether a change of one of a series is also for the following ones (SPEC-006, SPEC-007). */
-export function ScopeQuestion({ onChoose }: Readonly<{ onChoose: (scope: ChangeScope) => void }>) {
+/** Whether a change of one of a series is also for the following ones (SPEC-006). */
+export function ScopeQuestion({ onChoose, onClose }: Readonly<{ onChoose: (scope: ChangeScope) => void; onClose: () => void }>) {
   return (
-    <div role="alertdialog" aria-labelledby="scope-title" className="space-y-3 rounded-xl border border-line bg-canvas p-4">
-      <p id="scope-title" className="text-sm font-medium text-ink">
-        Este atendimento faz parte de uma série. O que você quer alterar?
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => onChoose('this')}>
-          Somente este
-        </Button>
-        <Button type="button" onClick={() => onChoose('following')}>
-          Este e os seguintes
-        </Button>
-      </div>
-    </div>
+    <SaveQuestion
+      title="Remarcar atendimento"
+      description={IN_A_SERIES}
+      actions={[
+        { label: 'Somente este', onChoose: () => onChoose('this') },
+        { label: 'Este e os seguintes', onChoose: () => onChoose('following') },
+      ]}
+      back="Voltar"
+      onClose={onClose}
+    />
   )
 }
 

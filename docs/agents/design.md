@@ -49,7 +49,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | `ink`, `body`, `muted` | `#2E1428`, `#4A3044`, `#6A4A62` | Title and value; text; support and placeholder |
 | `line`, `field` | `#EFDCE5`, `#96788C` | Division and border of a card; border of a field or of an outline button |
 | `danger`, `danger-strong`, `danger-soft` | `#B42318`, `#8F1B12`, `#FEF3F2` | Error (`FormAlert`) and destructive action. Close to `primary`: the text of the action always says what it does, and a success never uses the pinks alone (its icon is `link`) |
-| `warning`, `warning-soft` | `#7A4B0A`, `#FCEFD2` | Warning: she can go on, but should know |
+| `warning`, `warning-soft` | `#7A4B0A`, `#FCEFD2` | Warning: she can go on, but should know. In the schedule, `warning-soft` is a session whose note is missing, `brand` the next one, `scheduled` the ones to come and `subtle` the ones done; `warning` is the background of "Marcar como pago", over `warning-soft` |
 
 - Color never says something alone: a status always has its text, and a link in the middle of a sentence is underlined
 - Text needs a contrast of 4.5:1 and the border of a field 3:1 (WCAG AA). `apps/web/src/test/design-tokens.test.ts` proves it for the pairs in use: a new pair enters it
@@ -64,7 +64,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 
 | Need | Use |
 | ---- | --- |
-| Button | `Button` (`default`, `outline`, `destructive`, `ghost`), 46 px high like the fields (`size="sm"`, 36 px, inside a list), in `apps/web/src/components/ui/index.tsx` |
+| Button | `Button` (`default`, `soft` for a second action or the option chosen, `outline`, `destructive`, `ghost`), 46 px high like the fields (`size="sm"`, 36 px, inside a list), in `apps/web/src/components/ui/index.tsx` |
 | The look of a button in a link or a part of a dialog | `buttonStyles({ variant })`, in the same file |
 | Choice among a few fixed options (type, situation, items per page) | `Select`, in `apps/web/src/components/ui/select.tsx` (Radix Select, ADR-028). The list opens over the page; a value that is not among the options shows the placeholder ("Escolha"). Never a native `<select>` |
 | Choice between two or three options that need an explanation | Native radios in cards, the name and the description tied to each one by `aria-labelledby` and `aria-describedby`, the chosen one on `primary-soft`, as in `apps/web/src/pages/records/AnamnesisModelChoice.tsx` |
@@ -93,9 +93,12 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 | What happened, item by item (a ticket) | `TicketHistory`, in `apps/web/src/pages/support/TicketHistory.tsx`: an ordered list on a line, with a hollow mark for an event and a full one for a message, and the day above the first item of each following one |
 | Something to print | `DocumentSheet`, in `apps/web/src/pages/documents/DocumentSheet.tsx`, with `PrintButton` and `useDocumentTitle`: a title without the name of the patient, everything around it with `print:hidden` |
 | What needs attention (start page) | `HomePage`, in `apps/web/src/pages/home/HomePage.tsx`: one highlight over `scheduled`, figures without a border over `canvas` (`warning-soft` for what is owed) and short lists of links with at most 5 items and "e mais N" |
-| Confirmation | `AlertDialog`, in `apps/web/src/components/ui/index.tsx` |
+| Confirmation | `AlertDialog`, in `apps/web/src/components/ui/index.tsx`; asked over a drawer before saving (a clash, a series), `SaveQuestion` in `apps/web/src/pages/schedule/form-parts.tsx`, which leaves the drawer as it was filled in |
+| The week or the day of the schedule | `ScheduleGrid`, in `apps/web/src/pages/schedule/ScheduleGrid.tsx`: 56 px an hour (48 px on the phone), each session as tall as it lasts and never below 24 px, the ones that would cover each other side by side, the state told by color and text |
+| Totals of a period | `Total`, in `apps/web/src/pages/finances/parts.tsx`: the amount never breaks, and what waits for her comes first and in the whole width on the phone |
+| Sections of one form page | The title and what it is about at the left and the fields at the right from 1024 px, with a line between them, as `AccountPage` (`apps/web/src/pages/account/AccountPage.tsx`) |
 | Short form or task over the page (a reply, a payment) | `Dialog`, in `apps/web/src/components/ui/dialog.tsx`: title and description, the button "Fechar janela" (never only "Fechar", which reads as closing a ticket), `DialogClose` for a "Cancelar" of the form, and `unsaved` with the texts of `useUnsavedChanges`, so every way of closing with something typed asks first. Closed, it gives the focus back to what opened it, by a `DialogTrigger` or by state, or to the title of the page |
-| Views of one page that change by a choice (statuses of a list) | `Tabs`, in `apps/web/src/components/ui/tabs.tsx`, with `useTabParam` (`apps/web/src/hooks/useTabParam.ts`) keeping the tab in `?tab=`, replacing the entry of the history; the selected tab is told by weight and color, not by the background alone |
+| Views of one page that change by a choice (statuses of a list) | `Tabs`, in `apps/web/src/components/ui/tabs.tsx`, with `useTabParam` (`apps/web/src/hooks/useTabParam.ts`) keeping the tab in `?tab=`, replacing the entry of the history; the selected tab is told by a line under it and by the color, not by the background alone |
 | Leaving with something not saved | `useUnsavedChanges`, in `apps/web/src/hooks/useUnsavedChanges.ts` |
 
 - One main button (`default`) per group of actions; the others are `outline`
@@ -110,7 +113,7 @@ The tokens are CSS variables in `apps/web/src/index.css`, read by `apps/web/tail
 - `noValidate`, with the schema of `packages/shared` on submit: each message under its field and a `FormAlert` before the button. What was typed stays after an error, except the password
 - While saving, the button is disabled and says what is happening ("Salvando...", "Enviando...")
 - After saving, she goes to what was saved, and `notifySuccess` confirms it in a toast, called before leaving the page: the toaster belongs to the whole app, so it stays across pages and a reload never shows it again. An information or a warning that needs nothing typed, such as having signed out or a session that expired, is a toast too (`notifyInfo`, `notifyWarning`). An error never goes to a toast: it stays next to the form, until she reads it. A toast stays 5 s, or 8 s for a message over six words and for every warning, which often shows as she comes back to the tab. `dismissNotices` takes it away when what it talks about leaves the screen (another page of a list, week or day), when a new action starts (it would read as its result) and when the session ends; a long text to write uses `useUnsavedChanges`
-- A save refused because the data was changed in another tab or device (409) keeps what was typed, gives the untouched fields their current value and shows the current data next to the buttons, as in `RescheduleForm` (#44). The clinical record still asks to copy the text and reload the page
+- A save refused because the data was changed in another tab or device (409) keeps what was typed, gives the untouched fields their current value and shows the current data next to the buttons, as in `RescheduleDrawer` (#44). The clinical record still asks to copy the text and reload the page
 
 ## States of a screen
 
@@ -161,6 +164,4 @@ Decided by the owner on 2026-12-17 and drawn in the prototype approved on 2026-1
 
 | Delivery | What was decided |
 | -------- | ---------------- |
-| Schedule | A time grid, with blocks as long as the session; one day at a time on the phone |
-| Forms | Scheduling and rescheduling in a drawer; a payment or a fee in a dialog (SPEC-023) |
 | Portal for parents and patients | The same brand, more welcoming: warmer background, larger texts, more space and rounder corners, by redefining the tokens |

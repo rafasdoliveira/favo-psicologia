@@ -62,6 +62,20 @@ describe('#144 · going back to the list of patients', () => {
     vi.restoreAllMocks()
   })
 
+  it('SPEC-023 AC-12 · "Agendar" opened from the patient and closed keeps the way back to the list', async () => {
+    // Arrange
+    const { user } = renderAt('/patients?status=all&page=2&size=20', '*', <App />)
+    await user.click(await screen.findByRole('link', { name: /Maria Oliveira/ }))
+    await user.click(await screen.findByRole('link', { name: 'Agendar' }))
+    await user.click(await screen.findByRole('button', { name: 'Cancelar' }))
+
+    // Act
+    await user.click(await screen.findByRole('link', { name: 'Pacientes' }))
+
+    // Assert
+    expect(path()).toBe('/patients?status=all&page=2&size=20')
+  })
+
   it('the link opens the page, the size and the filter she was on', async () => {
     // Arrange
     const { user } = renderAt('/patients?status=all&page=2&size=20', '*', <App />)

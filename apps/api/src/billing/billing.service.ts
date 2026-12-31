@@ -54,16 +54,17 @@ export class BillingService {
   }
 
   async list(accountId: string, query: BillingListQuery): Promise<BillingList> {
-    const { page, size, situation } = query
+    const { page, size, situation, order } = query
     const period = appointmentsOf(accountId, query)
     if (!period) return { appointments: [], total: 0, page, size }
     const now = new Date()
+    const direction = order === 'newest' ? 'desc' : 'asc'
     const where = situation ? { AND: [period, inSituation(situation, now)] } : period
     const [appointments, total] = await this.prisma.$transaction([
       this.prisma.appointment.findMany({
         where,
         select: LISTED,
-        orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+        orderBy: [{ startsAt: direction }, { id: direction }],
         skip: (page - 1) * size,
         take: size,
       }),

@@ -6,6 +6,7 @@ import { LoadFailure } from '@/components/LoadFailure'
 import { buttonStyles } from '@/components/ui/index'
 import { useAuth } from '@/contexts/AuthContext'
 import { useHomeQuery } from '@/hooks/queries/useHome'
+import { useDrawerLink } from '@/hooks/useDrawerRoute'
 import { nowInSaoPaulo } from '@/lib/now'
 import { cn } from '@/lib/utils'
 import { years } from '@/pages/patients/format'
@@ -24,7 +25,7 @@ export function HomePage() {
           </h1>
           <p className="mt-1 text-base text-muted">{longDateBr(now.date)}</p>
         </div>
-        <Link to="/schedule/new" className={cn(buttonStyles({ variant: 'outline' }), 'w-full sm:w-auto')}>
+        <Link {...useDrawerLink('/schedule/new')} className={cn(buttonStyles({ variant: 'outline' }), 'w-full sm:w-auto')}>
           Novo atendimento
         </Link>
       </div>

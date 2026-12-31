@@ -24,13 +24,13 @@ describe('AppointmentPage fee and payment', () => {
     vi.restoreAllMocks()
   })
 
-  it('AC-1 · shows the fee in reais and "Pendente"', async () => {
+  it('AC-1 · shows the fee in reais and "Pagamento pendente"', async () => {
     // Act
     await openAppointment({ ...PENDING, fee: '1180.00' })
 
     // Assert
     expect(screen.getByText('R$ 1.180,00')).toBeInTheDocument()
-    expect(screen.getByText('Pendente')).toBeInTheDocument()
+    expect(screen.getByText('Pagamento pendente')).toBeInTheDocument()
   })
 
   it.each([
@@ -42,7 +42,7 @@ describe('AppointmentPage fee and payment', () => {
 
     // Assert
     expect(screen.getByText(text)).toBeInTheDocument()
-    expect(screen.queryByText('Pendente')).not.toBeInTheDocument()
+    expect(screen.queryByText('Pagamento pendente')).not.toBeInTheDocument()
   })
 
   it.each([
@@ -172,10 +172,10 @@ describe('AppointmentPage fee and payment', () => {
     await click(user, 'Salvar valor')
 
     // Assert
-    expect(await screen.findByText(message)).toHaveFocus()
+    await waitFor(() => expect(screen.getByText(message)).toHaveFocus())
   })
 
-  it.each(['Salvar valor', 'Voltar sem salvar'])('#170 · "%s" closes the form and leaves the focus on the title', async (action) => {
+  it.each(['Salvar valor', 'Voltar'])('#170 · "%s" closes the window and gives the focus back to the button that opened it', async (action) => {
     // Arrange
     vi.spyOn(appointmentsApi, 'changeFee').mockResolvedValue({ appointment: PENDING, changed: 1 })
     const { user } = await openAppointment(PENDING)
@@ -185,7 +185,7 @@ describe('AppointmentPage fee and payment', () => {
     await click(user, action)
 
     // Assert
-    await waitFor(() => expect(screen.getByRole('heading', { name: PENDING.patientName })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Alterar valor' })).toHaveFocus())
   })
 
   it('AC-8 · "Marcar como pago" asks the date, with today, before sending', async () => {
@@ -209,7 +209,7 @@ describe('AppointmentPage fee and payment', () => {
     fill('Data do pagamento', '2026-12-14')
 
     // Act
-    await click(user, 'Confirmar pagamento')
+    await click(user, 'Salvar pagamento')
 
     // Assert
     expect(await findToast('Pagamento registrado.')).toBeInTheDocument()
@@ -224,12 +224,56 @@ describe('AppointmentPage fee and payment', () => {
     await click(user, 'Desfazer pagamento')
 
     // Act
-    await click(user, 'Desfazer')
+    await click(user, 'Desfazer pagamento')
 
     // Assert
     expect(await screen.findByText('Pagamento desfeito.')).toBeInTheDocument()
-    expect(screen.getByText('Pendente')).toBeInTheDocument()
+    expect(screen.getByText('Pagamento pendente')).toBeInTheDocument()
     expect(undo).toHaveBeenCalledWith('a1')
+  })
+
+  it('SPEC-023 AC-21 · undoing asks "Desfazer pagamento?"', async () => {
+    // Arrange
+    const { user } = await openAppointment(PAID)
+
+    // Act
+    await click(user, 'Desfazer pagamento')
+
+    // Assert
+    expect(screen.getByRole('alertdialog', { name: 'Desfazer pagamento?' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Marcar como pago', 'Salvar pagamento', 'pay'],
+    ['Alterar valor', 'Salvar valor', 'changeFee'],
+  ] as const)('SPEC-023 AC-20 · while "%s" saves, Esc does not close it, and the failure is told', async (open, submit, method) => {
+    // Arrange
+    let fail: (error: Error) => void = () => {}
+    vi.spyOn(appointmentsApi, method).mockImplementation(() => new Promise<never>((_, reject) => (fail = reject)))
+    const { user } = await openAppointment(PENDING)
+    await click(user, open)
+    await click(user, submit)
+    await user.keyboard('{Escape}')
+
+    // Act
+    fail(OFFLINE)
+
+    // Assert
+    expect(await within(screen.getByRole('dialog', { name: open })).findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
+  })
+
+  it('SPEC-023 AC-20 · closing with a fee typed asks first', async () => {
+    // Arrange
+    const { user } = await openAppointment(PENDING)
+    await click(user, 'Alterar valor')
+    fill('Valor (R$)', '200,00')
+
+    // Act
+    await user.keyboard('{Escape}')
+
+    // Assert
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+    expect(screen.getByLabelText('Valor (R$)')).toHaveValue('200,00')
   })
 
   it('AC-14 · a cancelled one that was paid shows "Cancelado" and no action', async () => {
@@ -266,7 +310,7 @@ describe('AppointmentPage fee and payment', () => {
     fill('Data do pagamento', date)
 
     // Act
-    await click(user, 'Confirmar pagamento')
+    await click(user, 'Salvar pagamento')
 
     // Assert
     expect(screen.getByLabelText('Data do pagamento')).toHaveAccessibleDescription(PAYMENT_MESSAGES.paidOn)
@@ -326,12 +370,12 @@ describe('AppointmentPage fee and payment', () => {
     fill('Data do pagamento', '2026-12-14')
 
     // Act
-    await click(user, 'Confirmar pagamento')
+    await click(user, 'Salvar pagamento')
 
     // Assert
     expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
     expect(screen.getByLabelText('Data do pagamento')).toHaveValue('14/12/2026')
-    expect(screen.getByText('Pendente')).toBeInTheDocument()
+    expect(screen.getByText('Pagamento pendente')).toBeInTheDocument()
   })
 
   it('AC-22 · a failure while undoing leaves the appointment paid', async () => {
@@ -341,10 +385,50 @@ describe('AppointmentPage fee and payment', () => {
     await click(user, 'Desfazer pagamento')
 
     // Act
-    await click(user, 'Desfazer')
+    await click(user, 'Desfazer pagamento')
 
     // Assert
     expect(await screen.findByText(AUTH_MESSAGES.unexpected)).toBeInTheDocument()
     expect(screen.getByText('Pago em 14/12/2026')).toBeInTheDocument()
+  })
+
+  it('SPEC-023, AC-20 · "Marcar como pago" says who, when and how much', async () => {
+    // Arrange
+    const { user } = await openAppointment(PENDING)
+
+    // Act
+    await click(user, 'Marcar como pago')
+
+    // Assert
+    expect(screen.getByRole('dialog', { name: 'Marcar como pago' })).toHaveAccessibleDescription('Maria Oliveira, 16/12/2026 às 14:00. R$ 180,00.')
+  })
+
+  it('SPEC-023, AC-20 · in a series, "Voltar" goes back to the amount typed and sends nothing', async () => {
+    // Arrange
+    const changeFee = vi.spyOn(appointmentsApi, 'changeFee')
+    const { user } = await openAppointment({ ...PENDING, seriesId: 's1' })
+    await click(user, 'Alterar valor')
+    fill('Valor (R$)', '200')
+    await click(user, 'Salvar valor')
+
+    // Act
+    await click(user, 'Voltar')
+
+    // Assert
+    expect(screen.getByLabelText('Valor (R$)')).toHaveValue('200')
+    expect(changeFee).not.toHaveBeenCalled()
+  })
+
+  it('SPEC-023, AC-20 · after the payment, whose button is gone, the focus goes to the title', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'pay').mockResolvedValue(PAID)
+    const { user } = await openAppointment(PENDING)
+    await click(user, 'Marcar como pago')
+
+    // Act
+    await click(user, 'Salvar pagamento')
+
+    // Assert
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Maria Oliveira' })).toHaveFocus())
   })
 })

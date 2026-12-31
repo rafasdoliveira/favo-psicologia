@@ -2,6 +2,7 @@ import * as React from 'react'
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox'
 import { Check } from 'lucide-react'
+import { giveFocusBack } from '@/lib/give-focus-back'
 import { cn } from '@/lib/utils'
 
 // ── Button ──────────────────────────────────────────────────────────────────
@@ -119,7 +120,9 @@ export const popupStyles = cn(
 export const AlertDialog       = AlertDialogPrimitive.Root
 export const AlertDialogTrigger = AlertDialogPrimitive.Trigger
 
-export function AlertDialogContent({ className, children, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>>) {
+export function AlertDialogContent({ className, children, onOpenAutoFocus, onCloseAutoFocus, ...props }: Readonly<React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>>) {
+  // What was confirmed may disable or take away the button that asked, where Radix would lose the focus
+  const opener = React.useRef<Element | null>(null)
   return (
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Overlay className={overlayStyles} />
@@ -130,6 +133,16 @@ export function AlertDialogContent({ className, children, ...props }: Readonly<R
           className
         )}
         {...props}
+        onOpenAutoFocus={(event) => {
+          opener.current = document.activeElement
+          onOpenAutoFocus?.(event)
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event)
+          if (event.defaultPrevented) return
+          event.preventDefault()
+          giveFocusBack(opener.current)
+        }}
       >
         {children}
       </AlertDialogPrimitive.Content>

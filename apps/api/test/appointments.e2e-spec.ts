@@ -1,6 +1,7 @@
 import { APPOINTMENT_MESSAGES, SESSION_MESSAGES } from '@favo/shared'
+import { randomUUID } from 'node:crypto'
 import request from 'supertest'
-import { type Psychologist, signedInPsychologist } from './support/psychologist'
+import { memberToken, type Psychologist, signedInPsychologist } from './support/psychologist'
 import { createTestApp, deleteUsers, TestApp } from './support/test-app'
 
 const NO_ID = '00000000-0000-4000-8000-000000000000'
@@ -235,6 +236,59 @@ describe('appointments', () => {
         ['2026-12-17T12:00:00.000Z', 'parent_guidance', 'Maria Oliveira'],
       ])
       expect(response.body.appointments[0]).not.toHaveProperty('notes')
+    })
+
+    it('SPEC-023 AC-29 · says which sessions need a note: not the cancelled, the missed nor the ones with a note', async () => {
+      // Arrange
+      const owner = await psychologist()
+      await owner.saveAnamnesis({ revision: 0, answers: {} }).expect(200)
+      const ids: string[] = []
+      for (const time of ['08:00', '09:00', '10:00', '11:00']) {
+        ids.push((await owner.schedule({ date: '2026-10-14', time }).expect(201)).body.appointments[0].id)
+      }
+      await owner.cancel(ids[1], { scope: 'this' }).expect(200)
+      await owner.as('put', `/api/appointments/${ids[2]}/missed`).send({ notified: true, charge: false }).expect(200)
+      await owner.writeNote({ id: randomUUID(), date: '2026-10-14', time: '11:00', text: 'Texto inventado', appointmentId: ids[3] }).expect(201)
+
+      // Act
+      const response = await owner.list({ from: '2026-10-14', to: '2026-10-14' })
+
+      // Assert
+      expect(response.body.appointments.map((a: { needsNote: boolean }) => a.needsNote)).toEqual([true, false, false, false])
+      expect(response.text).not.toMatch(/progressNote|Texto inventado/)
+    })
+
+    it.each(['without', 'with'])('SPEC-023 AC-29 · another member is not told about the notes of a record that is not hers (%s a note)', async (which) => {
+      // Arrange
+      const [owner, colleague] = [await psychologist(), await psychologist()]
+      await owner.saveAnamnesis({ revision: 0, answers: {} }).expect(200)
+      const appointmentId = (await owner.schedule({ date: '2026-10-14', time: '08:00' }).expect(201)).body.appointments[0].id
+      if (which === 'with') await owner.writeNote({ id: randomUUID(), date: '2026-10-14', time: '08:00', text: 'Texto inventado', appointmentId }).expect(201)
+
+      // Act
+      const response = await request(t.app.getHttpServer())
+        .get('/api/appointments')
+        .query({ from: '2026-10-14', to: '2026-10-14' })
+        .set('Authorization', `Bearer ${memberToken(t, owner, colleague)}`)
+
+      // Assert
+      expect(response.body.appointments).toMatchObject([{ id: appointmentId, needsNote: false }])
+    })
+
+    it('SPEC-023 AC-29 · nor of a care she started without an anamnesis', async () => {
+      // Arrange
+      const [owner, colleague] = [await psychologist(), await psychologist()]
+      const appointmentId = (await owner.schedule({ date: '2026-10-14', time: '08:00' }).expect(201)).body.appointments[0].id
+      await t.prisma.careRecord.create({ data: { accountId: owner.accountId, patientId: owner.patientId, psychologistId: owner.userId } })
+
+      // Act
+      const response = await request(t.app.getHttpServer())
+        .get('/api/appointments')
+        .query({ from: '2026-10-14', to: '2026-10-14' })
+        .set('Authorization', `Bearer ${memberToken(t, owner, colleague)}`)
+
+      // Assert
+      expect(response.body.appointments).toMatchObject([{ id: appointmentId, needsNote: false }])
     })
 
     it('AC-14 · filters by patient', async () => {

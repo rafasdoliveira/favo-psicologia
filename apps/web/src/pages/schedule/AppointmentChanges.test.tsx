@@ -21,6 +21,8 @@ const CLASH = new ApiRequestError(409, APPOINTMENT_MESSAGES.overlap, {
   ],
 })
 
+const item = (label: string) => screen.getByText(label).nextElementSibling
+
 /** Opens the form and moves the appointment to 2027-01-07 at 15:00, without saving. */
 async function move(user: User) {
   await click(user, 'Remarcar')
@@ -51,7 +53,7 @@ describe('AppointmentPage changes', () => {
     // Assert
     expect(await screen.findByText(message)).toBeInTheDocument()
     expect(change).toHaveBeenCalledWith('a1', { ...UNCHANGED, date: '2027-01-07', time: '15:00', scope })
-    expect(screen.getByText('07/01/2027, 15:00–15:50')).toBeInTheDocument()
+    expect(screen.getByText(/Quinta, 7 de janeiro.*, das 15:00 às 15:50/)).toBeInTheDocument()
   })
 
   it('AC-4 · shows what the change clashes with', async () => {
@@ -83,7 +85,7 @@ describe('AppointmentPage changes', () => {
     expect(change).toHaveBeenLastCalledWith('a1', { ...UNCHANGED, date: '2027-01-07', time: '15:00', allowOverlap: true })
   })
 
-  it('AC-4 · a change after the warning closes it', async () => {
+  it('SPEC-023, AC-14 · "Escolher outro horário" closes only the warning, and the time gets the focus', async () => {
     // Arrange
     vi.spyOn(appointmentsApi, 'change').mockRejectedValue(CLASH)
     const { user } = await openAppointment(ONE)
@@ -92,11 +94,12 @@ describe('AppointmentPage changes', () => {
     await screen.findByRole('alertdialog')
 
     // Act
-    fill('Horário', '16:00')
+    await click(user, 'Escolher outro horário')
 
     // Assert
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Horário')).toHaveValue('16:00')
+    expect(screen.getByLabelText('Horário')).toHaveValue('15:00')
+    await waitFor(() => expect(screen.getByLabelText('Horário')).toHaveFocus())
   })
 
   it.each([
@@ -114,7 +117,7 @@ describe('AppointmentPage changes', () => {
     // Assert
     expect(await screen.findByText(message)).toBeInTheDocument()
     expect(cancel).toHaveBeenCalledWith('a1', scope)
-    expect(screen.getByText('Cancelado')).toBeInTheDocument()
+    expect(item('Situação')).toHaveTextContent('Cancelado')
   })
 
   it('AC-5 · "Voltar" cancels nothing', async () => {
@@ -152,7 +155,7 @@ describe('AppointmentPage changes', () => {
 
     // Assert
     expect(await screen.findByText(message)).toBeInTheDocument()
-    expect(await screen.findByText('Cancelado')).toBeInTheDocument()
+    await waitFor(() => expect(item('Situação')).toHaveTextContent('Cancelado'))
   })
 
   it('AC-7 · saving one cancelled meanwhile closes the form and shows the message', async () => {
@@ -168,7 +171,7 @@ describe('AppointmentPage changes', () => {
 
     // Assert
     expect(await screen.findByText(message)).toBeInTheDocument()
-    expect(await screen.findByText('Cancelado')).toBeInTheDocument()
+    await waitFor(() => expect(item('Situação')).toHaveTextContent('Cancelado'))
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
@@ -374,7 +377,7 @@ describe('AppointmentPage changes', () => {
     // Assert
     expect(await screen.findByRole('button', { name: 'Salvando...' })).toBeDisabled()
     expect(screen.getByLabelText('Horário')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Voltar sem salvar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled()
   })
 
   it('AC-14 · a failure to load the appointment again keeps what was typed', async () => {
@@ -393,5 +396,72 @@ describe('AppointmentPage changes', () => {
     // Assert
     expect(get).toHaveBeenCalled()
     expect(screen.getByLabelText('Horário')).toHaveValue('15:00')
+  })
+
+  it('SPEC-023, AC-15 · "Remarcar" opens a drawer that says who and when it is today', async () => {
+    // Arrange
+    const { user } = await openAppointment(ONE)
+
+    // Act
+    await click(user, 'Remarcar')
+
+    // Assert
+    const drawer = within(screen.getByRole('dialog', { name: 'Remarcar atendimento' }))
+    expect(drawer.getByText('Maria Oliveira. Hoje está em 06/01/2027, às 14:00.')).toBeInTheDocument()
+    expect(drawer.getByLabelText('Observações')).toHaveValue('Trazer desenho')
+  })
+
+  it('SPEC-023, AC-15 · closing with something typed asks first', async () => {
+    // Arrange
+    const { user } = await openAppointment(ONE)
+    await move(user)
+
+    // Act
+    await click(user, 'Cancelar')
+
+    // Assert
+    expect(screen.getByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
+  })
+
+  it('SPEC-023, AC-16 · in a series, "Voltar" sends nothing and goes back to the form', async () => {
+    // Arrange
+    const change = vi.spyOn(appointmentsApi, 'change')
+    const { user } = await openAppointment(OF_SERIES)
+    await move(user)
+    await click(user, 'Salvar')
+    // Fails here without the question
+    within(screen.getByRole('alertdialog', { name: 'Remarcar atendimento' })).getByText('Este atendimento faz parte de uma série.')
+
+    // Act
+    await click(user, 'Voltar')
+
+    // Assert
+    expect(change).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Horário')).toHaveValue('15:00')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar' })).toHaveFocus())
+  })
+
+  it('SPEC-023, AC-21 · cancelling is confirmed in a red button', async () => {
+    // Arrange
+    const { user } = await openAppointment(OF_SERIES)
+
+    // Act
+    await click(user, 'Cancelar atendimento')
+
+    // Assert
+    expect(screen.getByRole('button', { name: 'Cancelar somente este' })).toHaveClass('bg-danger')
+  })
+
+  it('SPEC-023, AC-21 · after cancelling, the focus goes to the title', async () => {
+    // Arrange
+    vi.spyOn(appointmentsApi, 'cancel').mockResolvedValue({ appointment: { ...ONE, status: 'cancelled' }, changed: 1 })
+    const { user } = await openAppointment(ONE)
+    await click(user, 'Cancelar atendimento')
+
+    // Act
+    await click(user, 'Cancelar somente este')
+
+    // Assert
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Maria Oliveira' })).toHaveFocus())
   })
 })

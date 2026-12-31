@@ -1,6 +1,8 @@
+import { todayInSaoPaulo, weekDays } from '@favo/shared'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { anamnesesApi, appointmentsApi, billingApi, homeApi, myAccountApi, patientsApi, platformAccountsApi, platformTicketsApi, platformUsageApi, progressNotesApi, supportTicketsApi } from '@/lib/api'
+import { monthTitle, weekTitle } from '@/pages/schedule/grid'
 import { account, accountList, adminTicketList, OPEN_TICKET, USAGE } from '@/pages/admin/fixtures'
 import { billingList, NO_TOTALS } from '@/pages/finances/fixtures'
 import { BUSY, NOTHING } from '@/pages/home/fixtures'
@@ -36,6 +38,10 @@ function renderDashboard(path: string) {
 }
 
 // SPEC-005, "Contracts and integrations": the menu's "Agenda" leads to /schedule
+/** The title of the schedule on the computer, and of the schedule and the finances on the phone: the period shown. */
+const WEEK_TITLE = weekTitle(weekDays(todayInSaoPaulo())[0], todayInSaoPaulo())
+const PHONE_TITLE = monthTitle(todayInSaoPaulo(), todayInSaoPaulo())
+
 describe('Dashboard', () => {
   beforeEach(() => {
     vi.spyOn(appointmentsApi, 'list').mockResolvedValue({ appointments: [] })
@@ -83,7 +89,7 @@ describe('Dashboard', () => {
 
     // Assert
     await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/finances$/))
-    expect(await screen.findByRole('heading', { name: 'Financeiro' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: PHONE_TITLE })).toBeInTheDocument()
   })
 
   it('SPEC-009 AC-16 · the menu asks before losing what was typed in the anamnesis', async () => {
@@ -131,7 +137,7 @@ describe('Dashboard', () => {
       const { container } = renderDashboard('/schedule')
 
       // Assert
-      await screen.findByRole('heading', { name: 'Agenda', level: 1 })
+      await screen.findByRole('heading', { name: WEEK_TITLE })
       expect(menuItems()).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'ASAna Souza'])
       // No group to open and close: the only button is the one that signs out
       expect(menu().getAllByRole('button').map((button) => button.title)).toEqual(['Sair'])
@@ -158,7 +164,7 @@ describe('Dashboard', () => {
     it('AC-9 · Enter opens the item that has the focus', async () => {
       // Arrange
       const { user } = renderDashboard('/schedule')
-      await screen.findByRole('heading', { name: 'Agenda', level: 1 })
+      await screen.findByRole('heading', { name: WEEK_TITLE })
       await user.tab()
       await user.tab()
       await user.tab()
@@ -173,7 +179,7 @@ describe('Dashboard', () => {
     it('AC-9 · Tab goes through the whole menu in the order of the screen, each item with its outline', async () => {
       // Arrange
       const { user } = renderDashboard('/schedule')
-      await screen.findByRole('heading', { name: 'Agenda', level: 1 })
+      await screen.findByRole('heading', { name: WEEK_TITLE })
       const reached: Element[] = []
 
       // Act
@@ -296,7 +302,7 @@ describe('Dashboard', () => {
       const { container } = renderDashboard('/schedule')
 
       // Assert
-      await screen.findByRole('heading', { name: 'Agenda', level: 1 })
+      await screen.findByRole('heading', { name: PHONE_TITLE })
       expect(menuItems()).toEqual(['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Mais'])
       expect(marked()).toEqual(['Agenda'])
       expect(container.querySelector('header, aside')).toBeNull()
@@ -344,7 +350,7 @@ describe('Dashboard', () => {
     it('another page opens at its top', async () => {
       // Arrange
       const { user } = renderDashboard('/schedule')
-      await screen.findByRole('heading', { name: 'Agenda' })
+      await screen.findByRole('heading', { name: PHONE_TITLE })
       screen.getByRole('main').scrollTop = 300
 
       // Act
@@ -425,7 +431,7 @@ describe('Dashboard', () => {
       await user.click(menu().getByRole('link', { name: 'Agenda' }))
 
       // Assert
-      expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: PHONE_TITLE })).toBeInTheDocument()
       expect(screen.queryByText(SIGN_OUT_FAILED)).not.toBeInTheDocument()
     })
 

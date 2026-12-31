@@ -328,6 +328,8 @@ export interface Appointment {
   followingReceiptsIssued: number
   /** What the patient, or the guardian, answered to the reminder of this time (SPEC-031). */
   reminderAnswer: ReminderAnswer | null
+  /** Not cancelled nor missed, without a progress note, in a record that is not another psychologist's (SPEC-023, AC-29). */
+  needsNote: boolean
 }
 
 export type AppointmentSummary = Omit<Appointment, 'notes' | 'revision' | 'progressNoteId' | 'receiptIssued' | 'followingReceiptsIssued'>

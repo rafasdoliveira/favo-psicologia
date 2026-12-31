@@ -9,6 +9,7 @@ import { NOTHING } from '@/pages/home/fixtures'
 import { choose } from '@/test/choose'
 import { renderAt } from '@/test/render'
 import { findToast } from '@/test/toast'
+import { wideScreen } from '@/test/wide-screen'
 import { LUNCH, NO_SETTINGS, VACATION } from './block-fixtures'
 import { appointment, MARIA_ID, PATIENTS } from './fixtures'
 import { OFFLINE } from './test-support'
@@ -56,6 +57,7 @@ const day = (name: RegExp) => within(screen.getByRole('region', { name }))
 // SPEC-030 · Set the working hours and block the schedule
 describe('blocks of the schedule', () => {
   beforeEach(() => {
+    wideScreen()
     vi.useFakeTimers({ now: new Date('2026-12-30T15:00:00Z'), shouldAdvanceTime: true })
     vi.spyOn(homeApi, 'get').mockResolvedValue(NOTHING)
     vi.spyOn(patientsApi, 'list').mockResolvedValue(PATIENTS)
@@ -68,6 +70,7 @@ describe('blocks of the schedule', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
@@ -143,7 +146,7 @@ describe('blocks of the schedule', () => {
     await screen.findByRole('dialog', { name: 'Bloquear horário' })
     expect(screen.getByTestId('path')).toHaveTextContent('/schedule/block?date=2026-12-30')
     expect(screen.getByLabelText('De')).toHaveValue('30/12/2026')
-    expect(screen.getByRole('heading', { name: 'Agenda', hidden: true })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '28 de dezembro a 3 de janeiro', hidden: true })).toBeInTheDocument()
   })
 
   it('AC-6 · repeating every week says that it has no end and how to stop it', async () => {
@@ -364,17 +367,17 @@ describe('blocks of the schedule', () => {
       expect(screen.queryByRole('button', { name: 'Agendar sem estas datas' })).not.toBeInTheDocument()
     })
 
-    it('AC-15 · the blocked days take the focus, to be heard, and "Escolher outro horário" gives it to the time', async () => {
+    it('AC-15 · the blocked days are asked over the form, and "Escolher outro horário" gives it to the time', async () => {
       // Arrange
       vi.spyOn(appointmentsApi, 'create').mockRejectedValue(blockedOn(['2026-12-31']))
       const user = await schedule(true)
-      await waitFor(() => expect(screen.getByRole('alertdialog', { name: 'A agenda está bloqueada em 31/12/2026.' })).toHaveFocus())
+      expect(await screen.findByRole('alertdialog', { name: 'Agenda bloqueada' })).toHaveAccessibleDescription('A agenda está bloqueada em 31/12/2026.')
 
       // Act
       await user.click(screen.getByRole('button', { name: 'Escolher outro horário' }))
 
       // Assert
-      expect(screen.getByLabelText('Horário')).toHaveFocus()
+      await waitFor(() => expect(screen.getByLabelText('Horário')).toHaveFocus())
     })
 
     it('AC-15 · a series offers to leave the blocked days out', async () => {

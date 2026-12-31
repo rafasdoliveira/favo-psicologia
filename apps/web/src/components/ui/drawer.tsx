@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { Button, buttonStyles, overlayStyles } from './index'
 import { LeaveQuestion } from './leave-question'
 
-const LEAVE: LeaveTexts = { description: 'O que você digitou será perdido.', stay: 'Continuar preenchendo' }
+export const LEAVE: LeaveTexts = { description: 'O que você digitou será perdido.', stay: 'Continuar preenchendo' }
 
 interface DrawerState {
   /** Something typed would be lost: every way out asks first. */
