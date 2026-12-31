@@ -1,3 +1,4 @@
+import type { Photo } from './photos.js'
 import { z } from 'zod'
 import { isCrp } from './auth.js'
 import { amountOf } from './money.js'
@@ -140,6 +141,8 @@ export type RoomData = z.output<typeof roomSchema>
 
 export interface Room extends RoomData {
   id: string
+  /** In the order they were sent: the first is the main one (SPEC-036). */
+  photos: Photo[]
 }
 
 export interface RoomList {
@@ -200,4 +203,5 @@ export function inOrderOfName<Item extends { name: string }>(items: Item[]) {
 export interface PlaceResponse {
   /** Null while not registered. */
   place: Place | null
+  photos: Photo[]
 }

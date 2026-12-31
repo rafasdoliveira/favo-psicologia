@@ -513,6 +513,8 @@ describe('the rentals', () => {
     it('AC-12 · Enter in "Valor" saves again and does not press "Usar a Sala 3"', async () => {
       // Arrange
       const { user } = await refused({})
+      // Stored, it would close the drawer
+      vi.mocked(rentalApi.create).mockReturnValue(new Promise(() => {}))
 
       // Act
       await user.type(screen.getByLabelText('Valor'), '{Enter}')

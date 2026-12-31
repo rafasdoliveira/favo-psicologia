@@ -119,6 +119,7 @@ describe('rooms to rent', () => {
             hourlyPrice: '45.00',
             shiftPrice: '150.00',
             free: { weekday: WEEKDAY, shifts: ['morning', 'afternoon', 'evening'] },
+            photos: [],
           },
         ],
         total: 1,
@@ -285,6 +286,7 @@ describe('rooms to rent', () => {
         amenities: ['soundproofing'],
         placeAmenities: ['reception'],
         free: expect.any(Array),
+        photos: [],
         requested: false,
         phone: null,
       })

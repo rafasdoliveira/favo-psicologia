@@ -409,7 +409,8 @@ describe('platform admin and accounts', () => {
       // Arrange
       const owner = await psychologist()
       // The links of a reminder answer to who has the token, signed in or not (SPEC-031, AC-13)
-      const PUBLIC = ['read', 'answer', 'stop'].map((action) => `post /api/reminder-links/${action}`)
+      // and an image to who has its signed address (SPEC-036, AC-15)
+      const PUBLIC = [...['read', 'answer', 'stop'].map((action) => `post /api/reminder-links/${action}`), 'get /api/photos/:id/:size']
       // Read from the app itself, so a route added later is tried too
       const routes = routesOf(t).filter(([method, path]) => !/^\/(health|api\/(auth|platform-admin))\b/.test(path) && !PUBLIC.includes(`${method} ${path}`))
 

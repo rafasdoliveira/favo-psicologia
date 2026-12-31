@@ -197,14 +197,21 @@ export async function authorizedFetch(url: string, init: RequestInit = {}) {
 }
 
 /** A JSON request with the access token, failing with ApiRequestError like `request`. */
-export async function authorizedJson<T>(url: string, method: string, body?: unknown): Promise<T> {
+export function authorizedJson<T>(url: string, method: string, body?: unknown): Promise<T> {
+  return authorizedRequest<T>(url, {
+    method,
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+}
+
+/** A file and its fields; the browser writes the header with the limits of each part. */
+export const authorizedUpload = <T>(url: string, body: FormData) => authorizedRequest<T>(url, { method: 'POST', body })
+
+async function authorizedRequest<T>(url: string, init: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await authorizedFetch(url, {
-      method,
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
+    response = await authorizedFetch(url, init)
   } catch {
     throw new ApiRequestError(0, AUTH_MESSAGES.unexpected, { message: AUTH_MESSAGES.unexpected })
   }

@@ -11,6 +11,7 @@ export const found = (changes: Partial<FoundRoom> = {}): FoundRoom => ({
   hourlyPrice: '45.00',
   shiftPrice: '150.00',
   free: { weekday: 4, shifts: ['morning'] },
+  photos: [],
   ...changes,
 })
 

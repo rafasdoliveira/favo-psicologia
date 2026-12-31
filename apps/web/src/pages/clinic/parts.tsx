@@ -10,6 +10,10 @@ import { cn } from '@/lib/utils'
 /** Two short fields side by side, also on the phone. */
 export const PAIR = 'grid grid-cols-2 items-start gap-3'
 
+/** The questions when leaving with photos that would be lost (SPEC-036). */
+export const LEAVE_SENDING = { description: 'As fotos que ainda não foram enviadas serão perdidas.', stay: 'Esperar' }
+export const LEAVE_NOT_SENT = { description: 'Há fotos que não foram enviadas.', stay: 'Voltar às fotos' }
+
 /** Its link does not work any more: it has to be sent again. */
 export const isInviteOver = ({ inviteUntil }: Pick<Renter, 'inviteUntil'>) => inviteUntil !== null && new Date(inviteUntil) <= new Date()
 

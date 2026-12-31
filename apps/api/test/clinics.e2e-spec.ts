@@ -62,7 +62,7 @@ describe('clinics', () => {
 
       // Assert
       expect(response.status).toBe(200)
-      expect(response.body).toEqual({ place: null })
+      expect(response.body).toEqual({ place: null, photos: [] })
     })
 
     it('AC-2 · is stored in the account', async () => {
@@ -146,7 +146,7 @@ describe('clinics', () => {
 
       // Assert
       expect(response.status).toBe(201)
-      expect(response.body).toEqual({ ...ROOM, id: expect.any(String), hourlyPrice: '45.00', shiftPrice: '150.00', outOfUse: false })
+      expect(response.body).toEqual({ ...ROOM, id: expect.any(String), hourlyPrice: '45.00', shiftPrice: '150.00', outOfUse: false, photos: [] })
       expect((await owner.rooms()).body).toEqual({ hasPlace: true, rooms: [response.body] })
     })
 

@@ -4,6 +4,7 @@ import type { Place, PlaceAmenity, Room, RoomAmenity } from './clinics.js'
 import { PLACE_AMENITY_LABELS, ROOM_AMENITY_LABELS } from './clinics.js'
 import { formatAmount } from './money.js'
 import { digitsOf, isPhone, pageFields, searchKey, todayInSaoPaulo } from './patients.js'
+import type { RoomPhoto } from './photos.js'
 import { rentalSchema, SHIFT_TIMES, SHIFTS } from './rentals.js'
 import type { RentalInput, RentalSituation, Shift } from './rentals.js'
 import { weekdayOf, WEEKDAYS } from './schedule-settings.js'
@@ -145,6 +146,8 @@ export interface FoundRoom {
   shiftPrice: string | null
   /** Of the day asked for or, without one, of the first one with a free shift; null without any (AC-5). */
   free: FreeDay | null
+  /** The ones of the room and then of the place; in the list, only the first (SPEC-036, AC-11). */
+  photos: RoomPhoto[]
 }
 
 export interface RoomSearch {
