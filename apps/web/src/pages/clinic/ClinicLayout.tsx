@@ -13,6 +13,7 @@ const PARTS: { to: string; label: string; heading: ReactNode }[] = [
   { to: '/clinic', label: 'Ocupação', heading: <OccupationHeading /> },
   { to: '/clinic/rooms', label: 'Salas', heading: <RoomsHeading /> },
   { to: '/clinic/renters', label: 'Locatários', heading: <RentersHeading /> },
+  { to: '/clinic/requests', label: 'Pedidos', heading: <PartHeading title="Pedidos" subtitle="Psicólogos que querem alugar uma sala sua." /> },
   { to: '/clinic/payments', label: 'Recebimentos', heading: <PaymentsHeading /> },
 ]
 

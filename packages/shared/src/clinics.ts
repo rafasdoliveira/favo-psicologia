@@ -32,6 +32,9 @@ export const CLINIC_MESSAGES = {
   renterCreated: 'Locatário cadastrado.',
   renterUpdated: 'Locatário atualizado.',
   renterNotFound: 'Locatário não encontrado.',
+  inviteEmail: 'Informe o e-mail para enviar o convite.',
+  inviteSent: 'Convite enviado.',
+  inviteFailed: 'Locatário salvo, mas o convite não foi enviado. Abra o cadastro e marque o convite outra vez.',
 } as const
 
 export const STATES = [
@@ -155,13 +158,32 @@ export const renterSchema = z.object({
     .refine((value) => value === null || isCrp(value), { error: CLINIC_MESSAGES.crp }),
   phone: optionalPhone,
   email: optionalEmail,
+  /** To see the own rentals (SPEC-035); left out, it stays as it is. */
+  invite: z.boolean({ error: CLINIC_MESSAGES.choice }).optional(),
+  /** Another link, which voids the one before (SPEC-035, AC-27). */
+  resend: z.boolean({ error: CLINIC_MESSAGES.choice }).optional(),
+}).refine(({ invite, email }) => !invite || isGiven(email), {
+  error: CLINIC_MESSAGES.inviteEmail,
+  path: ['email'],
+  when: ({ value }) => typeof value === 'object' && value !== null,
 })
 export type RenterInput = z.input<typeof renterSchema>
 export type RenterData = z.output<typeof renterSchema>
 
 /** Who rents a room, as a record of the clinic: the person may have no account (AC-16, AC-17). */
-export interface Renter extends RenterData {
+export interface Renter extends Omit<RenterData, 'invite' | 'resend'> {
   id: string
+  /** Only the record, invited to see the own rentals, or already seeing them (SPEC-035, AC-26 to AC-31). */
+  access: 'record' | 'invited' | 'linked'
+  /** Since when the own rentals are seen. */
+  linkedAt: string | null
+  /** Until when the link of the invitation may be used; null without one. */
+  inviteUntil: string | null
+}
+
+/** Saved also when the invitation could not be sent (SPEC-035, AC-28). */
+export interface RenterSaved extends Renter {
+  inviteFailed?: true
 }
 
 export interface RenterList {

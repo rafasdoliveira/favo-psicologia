@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { RENTAL_MESSAGES } from '@favo/shared'
+import type { Renter } from '@favo/shared'
 import { CheckField } from '@/components/ui/check-field'
 import { buttonStyles } from '@/components/ui/index'
 import { useDrawerLink } from '@/hooks/useDrawerRoute'
@@ -9,12 +10,15 @@ import { cn } from '@/lib/utils'
 /** Two short fields side by side, also on the phone. */
 export const PAIR = 'grid grid-cols-2 items-start gap-3'
 
+/** Its link does not work any more: it has to be sent again. */
+export const isInviteOver = ({ inviteUntil }: Pick<Renter, 'inviteUntil'>) => inviteUntil !== null && new Date(inviteUntil) <= new Date()
+
 /** Who comes from the form of the place, whose button had the focus and is gone. */
 export const PLACE_SAVED = { placeSaved: true }
 const hasSavedPlace = (state: unknown) => typeof state === 'object' && state !== null && 'placeSaved' in state
 
 /** The title of a part of the clinic and what is done in it. */
-export function PartHeading({ title, live = false, children }: Readonly<{ title: string; live?: boolean; children?: ReactNode }>) {
+export function PartHeading({ title, subtitle, live = false, children }: Readonly<{ title: string; subtitle?: string; live?: boolean; children?: ReactNode }>) {
   const { state } = useLocation()
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -22,9 +26,12 @@ export function PartHeading({ title, live = false, children }: Readonly<{ title:
   }, [state])
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
-      <h1 ref={heading} tabIndex={-1} aria-live={live ? 'polite' : undefined} className="page-title focus:outline-none">
-        {title}
-      </h1>
+      <div className="min-w-0">
+        <h1 ref={heading} tabIndex={-1} aria-live={live ? 'polite' : undefined} className="page-title focus:outline-none">
+          {title}
+        </h1>
+        {subtitle && <p className="mt-1 text-base text-muted">{subtitle}</p>}
+      </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   )

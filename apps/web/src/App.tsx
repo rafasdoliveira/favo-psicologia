@@ -7,6 +7,7 @@ import { ConfirmEmailPage } from '@/pages/ConfirmEmailPage'
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage'
 import { Dashboard } from '@/pages/Dashboard'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPages'
+import { RentalInvitePage } from '@/pages/RentalInvitePage'
 import { ResendConfirmationPage } from '@/pages/ResendConfirmationPage'
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { SignInPage } from '@/pages/SignInPage'
@@ -44,6 +45,14 @@ export default function App() {
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/answer" element={<AnswerPage />} />
       <Route path="/stop-reminders" element={<StopRemindersPage />} />
+      <Route
+        path="/rental-invite"
+        element={
+          <RequireAuth>
+            <RentalInvitePage />
+          </RequireAuth>
+        }
+      />
       <Route
         path="*"
         element={

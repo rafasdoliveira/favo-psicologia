@@ -68,7 +68,7 @@ export function Drawer({ title, onClose, children }: Readonly<DrawerProps>) {
           className="fixed inset-0 z-50 flex flex-col bg-surface shadow-xl focus:outline-none lg:left-auto lg:w-[33.75rem]"
           onOpenAutoFocus={(event) => {
             event.preventDefault()
-            const first = content.current?.querySelector<HTMLElement>(`[data-drawer-body] :is(${FIELDS})`)
+            const first = firstOf(content.current, `[data-drawer-body] :is(${FIELDS})`)
             ;(first ?? content.current)?.focus()
           }}
           onCloseAutoFocus={(event) => {
@@ -100,6 +100,10 @@ export function Drawer({ title, onClose, children }: Readonly<DrawerProps>) {
     </DialogPrimitive.Root>
   )
 }
+
+/** On what comes before the fields and has to be read first: the drawer opens there, and not at the first field. */
+export const READ_FIRST = { 'data-read-first': true, tabIndex: -1 } as const
+export const firstOf = (root: ParentNode | null | undefined, fields: string) => root?.querySelector<HTMLElement>('[data-read-first]') ?? root?.querySelector<HTMLElement>(fields)
 
 /** The only part that scrolls, so the title and the buttons stay in sight. */
 export function DrawerBody({ className, ...props }: Readonly<React.HTMLAttributes<HTMLDivElement>>) {

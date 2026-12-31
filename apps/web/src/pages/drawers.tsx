@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import { matchPath, Route, Routes } from 'react-router-dom'
 import { CareDrawer } from '@/pages/care/CareDrawer'
 import { carePath } from '@/pages/care/care-status'
+import { AcceptRequestDrawer } from '@/pages/clinic/AcceptRequestDrawer'
 import { NewRentalDrawer } from '@/pages/clinic/NewRentalDrawer'
 import { RentalDrawer } from '@/pages/clinic/RentalDrawer'
 import { RenterDrawer } from '@/pages/clinic/RenterDrawer'
@@ -10,6 +11,8 @@ import { DeliveryDrawer } from '@/pages/documents/DeliveryDrawer'
 import { documentPath, documentsPath } from '@/pages/documents/document-paths'
 import { RecordCopyDrawer } from '@/pages/documents/RecordCopyDrawer'
 import { PatientDrawer } from '@/pages/patients/PatientDrawer'
+import { RequestDrawer } from '@/pages/rooms/RequestDrawer'
+import { roomPath } from '@/pages/rooms/search'
 import { BlockDrawer } from '@/pages/schedule/BlockDrawer'
 import { NewAppointmentDrawer } from '@/pages/schedule/NewAppointmentDrawer'
 import { NewTicketDrawer } from '@/pages/support/NewTicketDrawer'
@@ -44,6 +47,8 @@ const DRAWERS: DrawerRoute[] = [
   { path: '/clinic/renters/:id/edit', behind: () => '/clinic/renters', element: <RenterDrawer /> },
   { path: '/clinic/rentals/new', behind: () => '/clinic', element: <NewRentalDrawer /> },
   { path: '/clinic/rentals/:id', behind: () => '/clinic', element: <RentalDrawer /> },
+  { path: '/clinic/requests/:id', behind: () => '/clinic/requests', element: <AcceptRequestDrawer /> },
+  { path: '/rooms/:id/request', behind: ({ id = '' }) => roomPath(id), element: <RequestDrawer /> },
   { path: '/support/new', behind: () => '/support', element: <NewTicketDrawer /> },
 ]
 

@@ -18,7 +18,7 @@ export function inSituation(situation: RentalSituation, now: Date): Prisma.Renta
   return { ...charged, paidOn: null, startsAt: situation === 'due' ? { lte: now } : { gt: now } }
 }
 
-function situationOf({ status, amount, paidOn, startsAt }: StoredRental, now: Date): RentalSituation | null {
+export function situationOf({ status, amount, paidOn, startsAt }: Pick<StoredRental, 'status' | 'amount' | 'paidOn' | 'startsAt'>, now: Date): RentalSituation | null {
   if (status === 'cancelled' || !amount?.gt(0)) return null
   if (paidOn) return 'paid'
   return startsAt <= now ? 'due' : 'upcoming'

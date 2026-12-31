@@ -29,6 +29,9 @@ export const renter = (changes: Partial<Renter> = {}): Renter => ({
   crp: '06/234567',
   phone: '11912341101',
   email: 'bianca@exemplo.com',
+  access: 'record',
+  linkedAt: null,
+  inviteUntil: null,
   ...changes,
 })
 
@@ -67,5 +70,6 @@ export const clinicHome = (changes: Partial<ClinicHome> = {}): ClinicHome => ({
   rooms: 1,
   month: { received: '2860.00', paid: 21 },
   due: { amount: '420.00', rentals: 3 },
+  newRequests: 0,
   ...changes,
 })

@@ -24,6 +24,8 @@ export function SignInPage() {
 
   if (user) return <Navigate to={safeNext(params.get('next'))} replace />
 
+  const invited = safeNext(params.get('next')).startsWith('/rental-invite')
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     dismissNotices()
@@ -88,6 +90,7 @@ export function SignInPage() {
           <Link to="/sign-up" className="text-link underline">
             Criar conta
           </Link>
+          {invited && '. Depois, abra de novo o link do convite.'}
         </p>
       </form>
     </AuthLayout>

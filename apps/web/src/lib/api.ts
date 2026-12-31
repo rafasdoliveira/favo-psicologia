@@ -95,6 +95,9 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** Trying again would give the same answer; only the 429 passes. */
+export const isFinalRefusal = (error: unknown) => error instanceof ApiRequestError && error.status >= 400 && error.status < 500 && error.status !== 429
+
 /** A POST without the access token, for who has not signed in. */
 export async function request<T>(url: string, body: unknown): Promise<T> {
   let response: Response

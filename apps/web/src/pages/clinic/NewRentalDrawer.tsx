@@ -1,26 +1,7 @@
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import {
-  addMonths,
-  amountOrigin,
-  formatAmount,
-  isRealDate,
-  OWN_USE,
-  OWN_USE_LABEL,
-  parseFee,
-  RENTAL_MESSAGES,
-  rentalDates,
-  rentalSchema,
-  saoPauloParts,
-  todayInSaoPaulo,
-  totalAmount,
-  typedAmount,
-  typedFee,
-  validate,
-} from '@favo/shared'
+import { isRealDate, OWN_USE, OWN_USE_LABEL, RENTAL_MESSAGES, rentalSchema, saoPauloParts, todayInSaoPaulo, validate } from '@favo/shared'
 import type { RentalInput, RentalSummary, Renter, Room, ValidationResult } from '@favo/shared'
-import { CheckField } from '@/components/ui/check-field'
 import { Combobox } from '@/components/ui/combobox'
-import { DatePicker } from '@/components/ui/date-picker'
 import { Drawer, DrawerBody } from '@/components/ui/drawer'
 import { notifySuccess } from '@/components/ui/sonner'
 import { useCreateRental } from '@/hooks/mutations/useRentalMutations'
@@ -29,7 +10,7 @@ import { FormShell, useSaveForm } from '@/pages/care/form-shell'
 import { ChoiceField } from '@/pages/schedule/form-parts'
 import { DrawerRecord } from './DrawerRecord'
 import { NoRooms } from './parts'
-import { AmountBox, AmountField, amountTitle, minutesOfForm, priceOf, proposalOf, TakenNotice, useRentalExit, useTaken, WhenFields, whenInput, type WhenForm } from './rental-form'
+import { amountOf, BookFields, bookInput, useRentalExit, useTaken, type BookForm } from './rental-form'
 
 /** `/clinic/rentals/new`, over the page it was opened from; the room, the date and the time may come in the address (SPEC-034, AC-5 to AC-14). */
 export function NewRentalDrawer() {
@@ -55,12 +36,8 @@ export function NewRentalDrawer() {
   )
 }
 
-interface NewForm extends WhenForm {
+interface NewForm extends BookForm {
   renterId: string
-  repeats: boolean
-  until: string
-  /** Null while the one of the room is not touched (AC-9). */
-  amount: string | null
 }
 
 const isTime = (time: string | null) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time ?? '')
@@ -82,21 +59,9 @@ function startOf(params: URLSearchParams, rooms: Room[]): NewForm {
   }
 }
 
-/** Every date it is for, as far as what is typed can say. */
-function datesOf({ date, repeats, until }: NewForm) {
-  const last = repeats && isRealDate(date) && isRealDate(until) && until <= addMonths(date, 12) ? until : null
-  return rentalDates(date, last)
-}
-
 function check(form: NewForm, amount: string): ValidationResult<RentalInput> {
   const own = form.renterId === OWN_USE
-  const input = {
-    ...whenInput(form),
-    renterId: form.renterId,
-    amount: own ? null : parseFee(amount),
-    // Asked for but still empty, it is refused as a date that is not real
-    repeatUntil: form.repeats ? form.until : null,
-  }
+  const input = { ...bookInput(form, amount), renterId: form.renterId, ...(own && { amount: null }) }
   const result = validate(rentalSchema, input)
   return result.success ? { success: true, data: input } : result
 }
@@ -104,14 +69,12 @@ function check(form: NewForm, amount: string): ValidationResult<RentalInput> {
 function NewRentalForm({ rooms, renters, onSaved }: Readonly<{ rooms: Room[]; renters: Renter[]; onSaved: (first: RentalSummary) => void }>) {
   const [params] = useSearchParams()
   const { pathname, search } = useLocation()
-  const { taken, count, refused, clear } = useTaken()
-  const roomOf = ({ roomId }: WhenForm) => rooms.find(({ id }) => id === roomId)
-  const amountOf = (typed: NewForm) => typed.amount ?? typedFee(proposalOf(typed, roomOf(typed)))
+  const taken = useTaken()
   const { form, change, fields, shell } = useSaveForm({
     initial: () => startOf(params, rooms),
-    check: (typed) => check(typed, amountOf(typed)),
+    check: (typed) => check(typed, amountOf(typed, rooms)),
     mutation: useCreateRental(),
-    refused,
+    refused: taken.refused,
     onSaved: ({ rentals }) => {
       const [first] = rentals
       const dates = rentals.map(({ start }) => saoPauloParts(start).date)
@@ -119,12 +82,6 @@ function NewRentalForm({ rooms, renters, onSaved }: Readonly<{ rooms: Room[]; re
       onSaved(first)
     },
   })
-  const edit = (changes: Partial<NewForm>) => {
-    clear()
-    change(changes)
-  }
-  const own = form.renterId === OWN_USE
-  const amount = amountOf(form)
   return (
     <FormShell submitLabel="Salvar" {...shell}>
       <div className="space-y-2">
@@ -147,35 +104,7 @@ function NewRentalForm({ rooms, renters, onSaved }: Readonly<{ rooms: Room[]; re
           </Link>
         )}
       </div>
-      <WhenFields form={form} fields={fields} rooms={rooms} onChange={edit} />
-      <CheckField label="Repetir toda semana" checked={form.repeats} onChange={(repeats) => edit({ repeats })} />
-      {form.repeats && (
-        <ChoiceField label="Repetir até" error={fields.repeatUntil}>
-          {(props) => <DatePicker {...props} label="Repetir até" value={form.until} onChange={(until) => edit({ until })} />}
-        </ChoiceField>
-      )}
-      <TakenNotice taken={taken} count={count} onUse={(roomId) => edit({ roomId })} />
-      {!own && (
-        <>
-          <Price form={form} room={roomOf(form)} amount={amount} hidden={taken !== null} />
-          <AmountField value={amount} error={fields.amount} form={form} room={roomOf(form)} each={form.repeats} onChange={(typed) => change({ amount: typed })} />
-        </>
-      )}
+      <BookFields form={form} fields={fields} rooms={rooms} taken={taken} charged={form.renterId !== OWN_USE} onChange={change} />
     </FormShell>
   )
-}
-
-/** "R$ 90,00": "2 horas a R$ 45,00. Você pode mudar o valor." (AC-7, AC-8); of an amount typed by hand, what the room would cost. */
-function Price({ form, room, amount, hidden }: Readonly<{ form: NewForm; room: Room | undefined; amount: string; hidden: boolean }>) {
-  const dates = datesOf(form)
-  const proposed = proposalOf(form, room)
-  const price = priceOf(room, form.charge)
-  const minutes = minutesOfForm(form)
-  const charged = typedAmount(amount)
-  if (hidden || !minutes || !charged) return <AmountBox />
-  // Nothing to compare it with, but of a series the total still says what the amount is of
-  if (!proposed || !price) return dates.length > 1 ? <AmountBox amount={amountTitle(totalAmount(charged, dates.length), dates.length)} text={`${formatAmount(charged)} cada uma.`} /> : <AmountBox />
-  const each = dates.length > 1 ? ' cada uma' : ''
-  const text = charged === proposed ? `${amountOrigin(price, form.charge, minutes, dates)} Você pode mudar o valor.` : `Pelo valor da sala, seriam ${formatAmount(proposed)}${each}.`
-  return <AmountBox amount={amountTitle(totalAmount(charged, dates.length), dates.length)} text={text} />
 }

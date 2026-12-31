@@ -29,13 +29,14 @@ export function RoomsHome() {
   )
 }
 
-function Today({ home: { today, rooms, month, due } }: Readonly<{ home: ClinicHome }>) {
+function Today({ home: { today, rooms, month, due, newRequests } }: Readonly<{ home: ClinicHome }>) {
   return (
     <>
-      <dl className={cn(FIGURES, 'xl:grid-cols-3')}>
+      <dl className={cn(FIGURES, 'xl:grid-cols-4')}>
         <Figure label="Locações hoje" value={today.length.toLocaleString('pt-BR')} detail={RENTAL_MESSAGES.inRooms(rooms)} />
         <Figure label="Recebido no mês" value={formatAmount(month.received)} detail={RENTAL_MESSAGES.count(month.paid)} />
         <Figure label="Pendente" value={formatAmount(due.amount)} detail={RENTAL_MESSAGES.count(due.rentals)} warns={due.rentals > 0} />
+        <Figure label="Pedidos novos" value={newRequests.toLocaleString('pt-BR')} detail="esperando resposta" warns={newRequests > 0} to="/clinic/requests" />
       </dl>
       <section aria-labelledby="home-today" className="space-y-3">
         <h2 id="home-today" className="text-lg font-bold text-ink">

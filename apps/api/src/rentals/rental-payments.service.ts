@@ -67,11 +67,12 @@ export class RentalPaymentsService {
     const now = new Date()
     const today = todayInSaoPaulo(now)
     const { from, to } = monthPeriod(today.slice(0, 7))
-    const [rentals, received, due] = await this.prisma.$transaction(
+    const [rentals, received, due, newRequests] = await this.prisma.$transaction(
       [
         this.prisma.rental.findMany({ where: { ...RENTED, accountId, startsAt: inDays(today) }, include: WITH_NAMES, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }] }),
         this.total({ ...RENTED, accountId, startsAt: inDays(from, to) }, 'paid', now),
         this.total({ ...RENTED, accountId }, 'due', now),
+        this.prisma.roomRequest.count({ where: { accountId, status: 'waiting' } }),
       ],
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     )
@@ -80,6 +81,7 @@ export class RentalPaymentsService {
       rooms: new Set(rentals.map(({ roomId }) => roomId)).size,
       month: { received: amountOf(received), paid: received._count },
       due: { amount: amountOf(due), rentals: due._count },
+      newRequests,
     }
   }
 
