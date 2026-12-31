@@ -9,7 +9,7 @@
 favo-psicologia plays two roles, and the difference decides who answers to whom:
 
 - **Controller** of the data of its users (psychologists, who only sublets rooms and the platform admin): it decides why and how the account, the sign-in and the support work (LGPD, art. 5, VI)
-- **Operator** of the data of the patients and their guardians: the psychologist (or the clinic of the account) is the controller, decides what is recorded and is the one bound by professional secrecy and by the record retention of the CFP; favo processes on their behalf (LGPD, art. 5, VII, and art. 39)
+- **Operator** of the data of the renters of a clinic, which is the controller and decides what is recorded, and of the data of the patients and their guardians: the psychologist (or the clinic of the account) is the controller, decides what is recorded and is the one bound by professional secrecy and by the record retention of the CFP; favo processes on their behalf (LGPD, art. 5, VII, and art. 39)
 
 The contract with the psychologist (terms of use) has to say this split before production (#100).
 
@@ -21,6 +21,7 @@ The contract with the psychologist (terms of use) has to say this split before p
 | ----- | --------------- | ------- | ---------------------- |
 | `users` | `name`, `email`, `crp` (and `crp_key`), `password_hash`, `email_confirmed_at`, `terms_accepted_at`, `terms_version` | Create and keep the account, check that who sees patients is a registered psychologist, sign in | Contract (art. 7, V); the terms accepted, as proof of consent to the terms |
 | `accounts`, `memberships` | `name` of the account (may be the psychologist's name) and its `search_key` (the same name lowercase and without accents, SPEC-017), `document` (the CPF or CNPJ of who only sublets rooms, shown only to the account itself, SPEC-032), role in the account | Isolate the data of each account (ADR-022); know who the customer is when there is no CRP | Contract (art. 7, V) |
+| `clinic_places`, `rooms` | Address of the place, which may be the home of who sublets; the rooms have no personal data | Say where the rooms are (SPEC-033); kept with the account | Contract (art. 7, V) |
 | `sessions`, `refresh_tokens` | Who signed in, when, last use, end | Keep the session and detect a reused refresh token (SPEC-002, ADR-024) | Contract (art. 7, V); security (art. 6, VII). No IP or browser is kept today. Removed 30 days after the session ends or expires, except the last session of each account, kept without its tokens for the last access (SPEC-017) |
 | `fiscal_data` | `cpf`, `tax_regime` | Prepare the receipts for Receita Saúde (SPEC-029); erased for who attends through a company | Contract (art. 7, V) |
 | `email_confirmation_tokens`, `password_reset_tokens` | Only the hash of the token, linked to the user | Confirm the e-mail, reset the password | Contract (art. 7, V) |
@@ -58,6 +59,12 @@ Corrections keep every version, and a document issued never changes: the record 
 
 The text is free: a user may write patient data in it, against the guidance of the screen (SPEC-013, risks). What is done with it goes with the retention policy (#98).
 
+### 5. Renters of the rooms (favo is the operator)
+
+| Table | Personal fields | Sensitive? | Purpose | Legal basis of the controller (proposal) |
+| ----- | --------------- | ---------- | ------- | ---------------------------------------- |
+| `renters` | `name`, `crp` (and `crp_key`), `phone`, `email` | No | Know who rents each room and how to reach the person; nothing tells the clinic whether that person uses favo (SPEC-033). How long it is kept after the renter leaves is an open point (#98) | Contract between the clinic and the renter (art. 7, V) |
+
 ## Who reads each group
 
 | Group | Psychologist of the account | Platform admin | Operators |
@@ -66,6 +73,7 @@ The text is free: a user may write patient data in it, against the guidance of t
 | 2. Patients and guardians | Those of the account | Never; only platform-wide totals of appointments (SPEC-016) and, by account, how many patients and appointments of the month it has, without any attribute of them (SPEC-017, ADR-027) | Resend: e-mail and first name of who receives a reminder or the notice of a cancelled session, with the name of the professional and the day and time (SPEC-030, SPEC-031, ADR-030 proposed). The file for Receita Saúde is downloaded and sent by the psychologist, never by favo |
 | 3. Clinical record | Only who wrote it (SPEC-009, SPEC-011) and, in the care and the documents, who follows the patient (SPEC-025, SPEC-026) | Never (ADR-023) | None |
 | 4. Support | Their own tickets | Every ticket (SPEC-015) | None |
+| 5. Renters of the rooms | The members of the account that sublets | Never | None |
 
 Every access rule above is checked in the API, never only in the screen, and proven by an e2e test that tries the forbidden access (`AGENTS.md`, "Tests").
 

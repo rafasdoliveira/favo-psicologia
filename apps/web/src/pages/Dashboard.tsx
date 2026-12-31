@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
-import { ACCOUNT, BottomMenu, HOME, MORE, SideMenu, SUPPORT, usePlaces } from '@/components/AppMenu'
+import { ACCOUNT, BottomMenu, HOME, MORE, placeAt, SideMenu, SUPPORT, usePlaces } from '@/components/AppMenu'
 import { ListMemoryProvider } from '@/components/ListMemoryProvider'
 import { PageBehind } from '@/components/PageBehind'
 import { SignOutFailure, useSignOut } from '@/components/SignOut'
@@ -12,6 +12,7 @@ import { CameByContext } from '@/hooks/useListMemory'
 import { useWideScreen } from '@/hooks/useMediaQuery'
 import { AccountPage } from '@/pages/account/AccountPage'
 import { AdminRoutes } from '@/pages/admin/AdminRoutes'
+import { ClinicRoutes } from '@/pages/clinic/ClinicRoutes'
 import { behindDrawerAt, DrawerRoutes } from '@/pages/drawers'
 import { FinancesRoutes } from '@/pages/finances/FinancesRoutes'
 import { HomePage } from '@/pages/home/HomePage'
@@ -19,10 +20,6 @@ import { MorePage } from '@/pages/MorePage'
 import { PatientRoutes } from '@/pages/patients/PatientRoutes'
 import { ScheduleRoutes } from '@/pages/schedule/ScheduleRoutes'
 import { SupportRoutes } from '@/pages/support/SupportRoutes'
-
-function isUnder(pathname: string, path: string) {
-  return pathname === path || pathname.startsWith(`${path}/`)
-}
 
 export function Dashboard() {
   return (
@@ -65,7 +62,7 @@ function DashboardLayout() {
   const menu = usePlaces()
   // On the computer the side menu has everything of "Mais" (SPEC-020, AC-13)
   const others = wide ? [SUPPORT, ACCOUNT] : [SUPPORT, ACCOUNT, MORE]
-  const current = (isAdmin ? menu : [...menu, ...others]).find((place) => isUnder(pathname, place.path))?.path
+  const current = placeAt(isAdmin ? menu : [...menu, ...others], pathname)?.path
   // Also the screens of another role or of what the account does not do: an admin never stays at a patient's address (SPEC-014,
   // AC-11 and AC-12), nor who only sublets rooms (SPEC-032, AC-21)
   if (!current) return <Navigate to={menu[0].path} replace />
@@ -105,6 +102,7 @@ function Page({ current, onSignOut }: Readonly<{ current: string; onSignOut: () 
       {current === '/schedule' && <ScheduleRoutes />}
       {current === '/finances' && <FinancesRoutes />}
       {current === '/patients' && <PatientRoutes />}
+      {current.startsWith('/clinic') && <ClinicRoutes />}
       {current === SUPPORT.path && <SupportRoutes />}
       {current === ACCOUNT.path && <AccountPage />}
       {current === MORE.path && <MorePage onSignOut={onSignOut} />}

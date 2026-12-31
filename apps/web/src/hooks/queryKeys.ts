@@ -51,6 +51,13 @@ export const scheduleBlockKeys = {
   preview: (block: object) => [...scheduleBlockKeys.all, 'preview', block] as const,
 }
 
+/** The place, the rooms and the renters of who sublets (SPEC-033). */
+export const clinicKeys = {
+  place: ['clinic', 'place'] as const,
+  rooms: ['clinic', 'rooms'] as const,
+  renters: ['clinic', 'renters'] as const,
+}
+
 export const reminderKeys = {
   declined: ['reminders', 'declined'] as const,
   link: (token: string) => ['reminders', 'link', token] as const,

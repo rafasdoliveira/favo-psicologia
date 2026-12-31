@@ -1,6 +1,6 @@
 import { ChevronRight, LogOut } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { ACCOUNT, MORE, SUPPORT, useOwnName } from '@/components/AppMenu'
+import { ACCOUNT, MORE, SUPPORT, useOwnName, usePlaces } from '@/components/AppMenu'
 import { SignOutButton } from '@/components/SignOut'
 import { useAuth } from '@/contexts/AuthContext'
 import { cn } from '@/lib/utils'
@@ -12,6 +12,7 @@ const ROW =
 export function MorePage({ onSignOut }: Readonly<{ onSignOut: () => void }>) {
   const { seesPatients } = useAuth()
   const name = useOwnName()
+  const others = usePlaces().filter((place) => place.inMore)
   return (
     <div className="space-y-5">
       <h1 className="page-title">{MORE.label}</h1>
@@ -20,7 +21,7 @@ export function MorePage({ onSignOut }: Readonly<{ onSignOut: () => void }>) {
         {!seesPatients && <p className="text-sm">Só aluga salas</p>}
       </div>
       <ul className="divide-y divide-line border-b border-line">
-        {[SUPPORT, ACCOUNT].map((place) => (
+        {[...others, SUPPORT, ACCOUNT].map((place) => (
           <li key={place.path}>
             <Link to={place.path} className={cn(ROW, 'text-ink hover:text-link')}>
               <place.icon className="h-6 w-6" aria-hidden="true" />

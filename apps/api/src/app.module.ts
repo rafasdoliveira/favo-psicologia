@@ -6,6 +6,7 @@ import { BillingModule } from './billing/billing.module'
 import { CareModule } from './care/care.module'
 import { DocumentsModule } from './documents/documents.module'
 import { HomeModule } from './home/home.module'
+import { ClinicsModule } from './clinics/clinics.module'
 import { CommonModule } from './common/common.module'
 import { HealthModule } from './health/health.module'
 import { MailModule } from './mail/mail.module'
@@ -34,6 +35,7 @@ import { SupportModule } from './support/support.module'
     RemindersModule,
     CareModule,
     DocumentsModule,
+    ClinicsModule,
     SupportModule,
     PlatformAdminModule,
   ],

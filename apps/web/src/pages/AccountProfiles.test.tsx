@@ -36,8 +36,8 @@ describe('the profiles of the account', () => {
 
   it.each([
     ['sees patients', true, false, ['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'RMRita Moraes']],
-    ['sees patients and sublets', true, true, ['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Suporte', 'RMRita Moraes']],
-    ['only sublets', false, true, ['Início', 'Suporte', 'EIEspaço Ipê']],
+    ['sees patients and sublets', true, true, ['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Clínica', 'Suporte', 'RMRita Moraes']],
+    ['only sublets', false, true, ['Início', 'Salas', 'Locatários', 'Suporte', 'EIEspaço Ipê']],
   ])('AC-9 · the side menu of who %s', async (_, seesPatients, subletsRooms, expected) => {
     // Arrange
     wideScreen()
@@ -65,7 +65,7 @@ describe('the profiles of the account', () => {
   it.each([
     ['sees patients', true, false, ['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Mais']],
     ['sees patients and sublets', true, true, ['Início', 'Agenda', 'Pacientes', 'Financeiro', 'Mais']],
-    ['only sublets', false, true, ['Início', 'Mais']],
+    ['only sublets', false, true, ['Início', 'Salas', 'Mais']],
   ])('AC-9 · on the phone, the menu of who %s', async (_, seesPatients, subletsRooms, expected) => {
     // Arrange
     vi.mocked(authApi.refresh).mockResolvedValue(signedIn(seesPatients, subletsRooms))

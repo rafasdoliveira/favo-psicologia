@@ -33,13 +33,16 @@ export function isCharged(fee: string | null): fee is string {
 }
 
 /** From 0 to 99,999.99, with at most two decimals; always comes out with two. */
-export const amount = z
-  .string({ error: FEE_MESSAGE })
-  .regex(/^\d{1,5}(\.\d{1,2})?$/, { error: FEE_MESSAGE })
-  .transform((value) => {
-    const [whole, cents = ''] = value.split('.')
-    return `${Number(whole)}.${cents.padEnd(2, '0')}`
-  })
+export const amountOf = (error: string) =>
+  z
+    .string({ error })
+    .regex(/^\d{1,5}(\.\d{1,2})?$/, { error })
+    .transform((value) => {
+      const [whole, cents = ''] = value.split('.')
+      return `${Number(whole)}.${cents.padEnd(2, '0')}`
+    })
+
+export const amount = amountOf(FEE_MESSAGE)
 
 /** The fee of a new appointment, which may come without one (AC-3). */
 export const newFee = amount.nullish().transform((value) => value ?? null)

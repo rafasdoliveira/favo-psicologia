@@ -52,6 +52,19 @@ describe('applyMask', () => {
   })
 
   it.each([
+    ['04000', '04000'],
+    ['040000', '04000-0'],
+    ['04000000', '04000-000'],
+    ['04000-000', '04000-000'],
+  ])('zipCode · %j becomes %j', (typed, shown) => {
+    // Act
+    const result = applyMask('zipCode', typed)
+
+    // Assert
+    expect(result).toBe(shown)
+  })
+
+  it.each([
     ['', ''],
     ['0', '0'],
     ['01', '01'],

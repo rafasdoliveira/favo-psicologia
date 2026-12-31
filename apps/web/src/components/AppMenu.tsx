@@ -1,6 +1,6 @@
 import { HOME_MESSAGES, saoPauloParts } from '@favo/shared'
 import type { Home, HomeNext } from '@favo/shared'
-import { BarChart3, CalendarDays, CircleHelp, CircleUserRound, Ellipsis, House, Inbox, LogOut, Users, Wallet } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, CircleHelp, CircleUserRound, DoorClosed, Ellipsis, House, Inbox, LogOut, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { SignOutButton } from '@/components/SignOut'
@@ -13,6 +13,10 @@ export interface Place {
   path: string
   label: string
   icon: LucideIcon
+  /** The addresses it is the place of, when they are more than the ones under `path`. */
+  covers?: string
+  /** On the phone it is in "Mais", since it does not fit in the menu at the bottom. */
+  inMore?: boolean
 }
 
 export const HOME: Place = { path: '/home', label: 'Início', icon: House }
@@ -28,6 +32,13 @@ const PSYCHOLOGIST_PLACES: Place[] = [
   { path: '/patients', label: 'Pacientes', icon: Users },
   FINANCES,
 ]
+const CLINIC: Place = { path: '/clinic', label: 'Clínica', icon: Building2, inMore: true }
+/** The parts of the clinic, straight in the menu of who only sublets. */
+const ROOMS_PLACES: Place[] = [
+  HOME,
+  { path: '/clinic/rooms', covers: '/clinic', label: 'Salas', icon: DoorClosed },
+  { path: '/clinic/renters', label: 'Locatários', icon: Users, inMore: true },
+]
 const ADMIN_PLACES: Place[] = [
   { path: '/admin/accounts', label: 'Contas', icon: Users },
   { path: '/admin/tickets', label: 'Chamados', icon: Inbox },
@@ -36,9 +47,16 @@ const ADMIN_PLACES: Place[] = [
 
 /** The areas of who is signed in, by what the account does (SPEC-032); who signs in starts at the first one. */
 export function usePlaces() {
-  const { isAdmin, seesPatients } = useAuth()
+  const { isAdmin, seesPatients, subletsRooms } = useAuth()
   if (isAdmin) return ADMIN_PLACES
-  return seesPatients ? PSYCHOLOGIST_PLACES : [HOME]
+  if (!seesPatients) return ROOMS_PLACES
+  return subletsRooms ? [...PSYCHOLOGIST_PLACES, CLINIC] : PSYCHOLOGIST_PLACES
+}
+
+/** The place an address belongs to: the closest one, since a part of the clinic is under another. */
+export function placeAt(places: Place[], pathname: string) {
+  const reach = ({ path, covers = path }: Place) => (pathname === covers || pathname.startsWith(`${covers}/`) ? covers.length : 0)
+  return places.filter((place) => reach(place) > 0).sort((a, b) => reach(b) - reach(a))[0]
 }
 
 /** Who is signed in, as the menus say it: who only sublets rooms is known by the name of the place. */
@@ -170,8 +188,8 @@ const BOTTOM_ITEM =
 export function BottomMenu({ current, onSignOut }: Readonly<MenuProps>) {
   const { isAdmin } = useAuth()
   const areas = usePlaces()
-  const places = isAdmin ? areas : [...areas, MORE]
-  const marked = isAdmin || current !== SUPPORT.path && current !== ACCOUNT.path ? current : MORE.path
+  const places = isAdmin ? areas : [...areas.filter((area) => !area.inMore), MORE]
+  const marked = places.some(({ path }) => path === current) ? current : MORE.path
   return (
     <nav aria-label="Menu" className="shrink-0 border-t border-line bg-surface print:!hidden">
       <ul className="flex">
