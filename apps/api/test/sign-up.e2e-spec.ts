@@ -28,7 +28,7 @@ describe('sign-up and e-mail confirmation', () => {
       crp: fakeCrp(),
       email: fakeEmail(),
       password: 'Segura#2026',
-      acceptedTerms: true,
+      acceptedTerms: true, features: { seesPatients: true, subletsRooms: false },
       ...overrides,
     }
     created.push(String(data.email).trim().toLowerCase())

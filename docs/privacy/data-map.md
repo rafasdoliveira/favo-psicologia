@@ -8,7 +8,7 @@
 
 favo-psicologia plays two roles, and the difference decides who answers to whom:
 
-- **Controller** of the data of its users (psychologists and the platform admin): it decides why and how the account, the sign-in and the support work (LGPD, art. 5, VI)
+- **Controller** of the data of its users (psychologists, who only sublets rooms and the platform admin): it decides why and how the account, the sign-in and the support work (LGPD, art. 5, VI)
 - **Operator** of the data of the patients and their guardians: the psychologist (or the clinic of the account) is the controller, decides what is recorded and is the one bound by professional secrecy and by the record retention of the CFP; favo processes on their behalf (LGPD, art. 5, VII, and art. 39)
 
 The contract with the psychologist (terms of use) has to say this split before production (#100).
@@ -19,8 +19,8 @@ The contract with the psychologist (terms of use) has to say this split before p
 
 | Table | Personal fields | Purpose | Legal basis (proposal) |
 | ----- | --------------- | ------- | ---------------------- |
-| `users` | `name`, `email`, `crp` (and `crp_key`), `password_hash`, `email_confirmed_at`, `terms_accepted_at`, `terms_version` | Create and keep the account, check that the person is a registered psychologist, sign in | Contract (art. 7, V); the terms accepted, as proof of consent to the terms |
-| `accounts`, `memberships` | `name` of the account (may be the psychologist's name) and its `search_key` (the same name lowercase and without accents, SPEC-017), role in the account | Isolate the data of each account (ADR-022) | Contract (art. 7, V) |
+| `users` | `name`, `email`, `crp` (and `crp_key`), `password_hash`, `email_confirmed_at`, `terms_accepted_at`, `terms_version` | Create and keep the account, check that who sees patients is a registered psychologist, sign in | Contract (art. 7, V); the terms accepted, as proof of consent to the terms |
+| `accounts`, `memberships` | `name` of the account (may be the psychologist's name) and its `search_key` (the same name lowercase and without accents, SPEC-017), `document` (the CPF or CNPJ of who only sublets rooms, shown only to the account itself, SPEC-032), role in the account | Isolate the data of each account (ADR-022); know who the customer is when there is no CRP | Contract (art. 7, V) |
 | `sessions`, `refresh_tokens` | Who signed in, when, last use, end | Keep the session and detect a reused refresh token (SPEC-002, ADR-024) | Contract (art. 7, V); security (art. 6, VII). No IP or browser is kept today. Removed 30 days after the session ends or expires, except the last session of each account, kept without its tokens for the last access (SPEC-017) |
 | `fiscal_data` | `cpf`, `tax_regime` | Prepare the receipts for Receita Saúde (SPEC-029); erased for who attends through a company | Contract (art. 7, V) |
 | `email_confirmation_tokens`, `password_reset_tokens` | Only the hash of the token, linked to the user | Confirm the e-mail, reset the password | Contract (art. 7, V) |

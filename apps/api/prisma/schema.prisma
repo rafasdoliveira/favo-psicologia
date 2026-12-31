@@ -10,7 +10,8 @@ datasource db {
 
 /// A person who signs in: a psychologist, who belongs to accounts through memberships (ADR-022), or a platform admin,
 /// who has none and is created as in docs/platform-admin.md. What only an admin may lack is kept by the check
-/// users_psychologist_complete, in the migration (SPEC-014, AC-3).
+/// users_with_account_complete, in the migration (SPEC-014, AC-3). Who only sublets rooms has no CRP: the services require it of
+/// who sees patients (SPEC-032, AC-7 and AC-16).
 model User {
   id               String    @id @default(uuid()) @db.Uuid
   name             String
@@ -44,15 +45,20 @@ model User {
 
 /// The tenant: a psychologist's practice or a clinic (ADR-022).
 model Account {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
   /**
    * The name lowercase and without accents, to search it (SPEC-017, AC-5).
    */
-  searchKey String   @map("search_key")
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  searchKey    String   @map("search_key")
+  active       Boolean  @default(true)
+  /// What the account can do, at least one of the two (SPEC-032)
+  seesPatients Boolean  @default(true) @map("sees_patients")
+  subletsRooms Boolean  @default(false) @map("sublets_rooms")
+  /// CPF or CNPJ, without symbols, of who signed up without a CRP; not unique (SPEC-032, AC-8)
+  document     String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   memberships    Membership[]
   sessions       Session[]

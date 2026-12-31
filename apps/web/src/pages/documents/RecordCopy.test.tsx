@@ -11,6 +11,7 @@ import { choose } from '@/test/choose'
 import { renderAt } from '@/test/render'
 import { findToast } from '@/test/toast'
 import { ACCOUNT, NO_DOCUMENTS } from './fixtures'
+import { signerOf } from './signer'
 
 const BASE = '/patients/p1/documents'
 const ALL = ['identification', 'care', 'anamnesis', 'notes', 'documents']
@@ -29,7 +30,7 @@ const copy = (id = 'c1'): PsychologicalDocument => ({
     sections: [{ title: '1. Evoluções', blocks: [{ label: '16/12/2026, 14:00', text: 'Texto da sessão.' }] }],
     place: null,
     date: '2026-12-30',
-    signer: ACCOUNT,
+    signer: signerOf(ACCOUNT),
   },
   delivery: null,
 })

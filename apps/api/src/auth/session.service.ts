@@ -1,7 +1,7 @@
 import { ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { SESSION_MESSAGES } from '@favo/shared'
-import type { RefreshRefusal, SessionResponse, SessionUser, SignInRefusal } from '@favo/shared'
+import type { AccountFeature, AccountFeatures, RefreshRefusal, SessionResponse, SessionUser, SignInRefusal } from '@favo/shared'
 import { hash, verify } from '@node-rs/argon2'
 import type { Account } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
@@ -123,6 +123,11 @@ export class SessionService {
     return Boolean(user?.active && user.platformAdmin)
   }
 
+  async hasFeature(accountId: string, feature: AccountFeature) {
+    const account = await this.prisma.account.findUnique({ where: { id: accountId }, select: { seesPatients: true, subletsRooms: true } })
+    return Boolean(account?.[feature])
+  }
+
   private async issue(
     session: { id: string; userId: string; accountId: string | null; createdAt: Date },
     user: SessionUser,
@@ -161,12 +166,17 @@ function isActive(user: { active: boolean; platformAdmin: boolean }, account: { 
   return user.active && (user.platformAdmin ? account === null : Boolean(account?.active))
 }
 
+/** Only the two, so nothing else of the account goes along. */
+export function featuresOf({ seesPatients, subletsRooms }: AccountFeatures): AccountFeatures {
+  return { seesPatients, subletsRooms }
+}
+
 function toSessionUser(
   user: { id: string; name: string; email: string; platformAdmin: boolean },
-  account: { id: string; name: string } | null,
+  account: ({ id: string; name: string } & AccountFeatures) | null,
 ): SessionUser {
   const { id, name, email, platformAdmin } = user
-  return { id, name, email, platformAdmin, account: account && { id: account.id, name: account.name } }
+  return { id, name, email, platformAdmin, account: account && { id: account.id, name: account.name, features: featuresOf(account) } }
 }
 
 function refused(message: string, reason: SignInRefusal) {

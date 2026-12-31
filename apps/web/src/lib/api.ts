@@ -4,6 +4,7 @@ import type {
   AccountListQuery,
   AccountSummary,
   AccountUpdate,
+  FeaturesUpdate,
   Anamnesis,
   AnamnesisCorrectionInput,
   AnamnesisSaveInput,
@@ -217,6 +218,7 @@ export async function authorizedJson<T>(url: string, method: string, body?: unkn
 export const myAccountApi = {
   get: () => authorizedJson<MyAccount>('/api/account', 'GET'),
   update: (input: AccountUpdate) => authorizedJson<MyAccount>('/api/account', 'PUT', input),
+  setFeatures: (input: FeaturesUpdate) => authorizedJson<MyAccount>('/api/account/features', 'PUT', input),
   changePassword: (input: PasswordChange) => authorizedJson<unknown>('/api/account/password', 'PUT', input),
 }
 

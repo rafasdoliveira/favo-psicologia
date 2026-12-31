@@ -3,10 +3,12 @@ import { supportReplySchema, supportTicketListQuerySchema, supportTicketSchema, 
 import type { SupportReplyData, SupportTicketData, SupportTicketListQuery, TicketCloseInput } from '@favo/shared'
 import type { Response } from 'express'
 import { Auth, type AuthContext } from '../auth/access-token.guard'
+import { Needs } from '../auth/feature.decorator'
 import { SchemaValidationPipe } from '../common/schema-validation.pipe'
 import { SupportTicketsService } from './support-tickets.service'
 
 /** Not cached: a message may carry what she was asked not to write (SPEC-013, AC-17). */
+@Needs('any')
 @Controller('support-tickets')
 export class SupportTicketsController {
   constructor(private readonly tickets: SupportTicketsService) {}

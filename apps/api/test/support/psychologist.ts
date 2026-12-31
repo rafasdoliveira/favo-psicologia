@@ -14,7 +14,7 @@ export async function signedInPsychologist(t: TestApp, created: string[], patien
   const email = fakeEmail()
   const password = `Aa1#${randomUUID()}`
   created.push(email)
-  await post('/api/auth/sign-up', { name: 'Ana Souza', crp: fakeCrp(), email, password, acceptedTerms: true }).expect(201)
+  await post('/api/auth/sign-up', { name: 'Ana Souza', crp: fakeCrp(), email, password, acceptedTerms: true, features: { seesPatients: true, subletsRooms: false } }).expect(201)
   await post('/api/auth/confirm-email', { token: t.mail.lastLinkTo(email) }).expect(200)
   const signedIn = await post('/api/auth/sign-in', { email, password }).expect(200)
   const token = signedIn.body.accessToken as string

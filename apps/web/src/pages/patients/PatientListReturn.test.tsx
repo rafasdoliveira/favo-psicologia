@@ -174,7 +174,7 @@ describe('#144 · going back to the list of patients', () => {
     const signedIn = (name: string) => ({
       accessToken: 'token',
       expiresIn: 900,
-      user: { id: name, name, email: 'pessoa@exemplo.com', platformAdmin: false, account: { id: name, name } },
+      user: { id: name, name, email: 'pessoa@exemplo.com', platformAdmin: false, account: { id: name, name, features: { seesPatients: true, subletsRooms: false } } },
     })
     vi.spyOn(authApi, 'refresh').mockResolvedValue(signedIn('Ana Souza'))
     vi.spyOn(authApi, 'signOut').mockResolvedValue({})

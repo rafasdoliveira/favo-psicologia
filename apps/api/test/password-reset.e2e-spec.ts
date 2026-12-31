@@ -39,7 +39,7 @@ describe('reset a forgotten password', () => {
       crp: fakeCrp(),
       email,
       password: PASSWORD,
-      acceptedTerms: true,
+      acceptedTerms: true, features: { seesPatients: true, subletsRooms: false },
     }).expect(201)
     if (confirmed) await post('/api/auth/confirm-email', { token: t.mail.lastLinkTo(email) }).expect(200)
     return email

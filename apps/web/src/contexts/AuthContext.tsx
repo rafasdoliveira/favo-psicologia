@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { SESSION_MESSAGES } from '@favo/shared'
-import type { SessionUser, SignInInput } from '@favo/shared'
+import type { MyAccount, SessionUser, SignInInput } from '@favo/shared'
 import { ApiRequestError, authApi, refreshSession, session, SESSION_EXPIRED_EVENT } from '@/lib/api'
 import { dismissNotices, notifyInfo, notifyWarning } from '@/components/ui/sonner'
 
@@ -13,14 +13,16 @@ interface AuthContextValue {
   user: SessionUser | null
   /** Chooses the screens only: who may do what is decided by the API (SPEC-014). */
   isAdmin: boolean
+  /** The account sees patients; one that does not only sublets rooms (SPEC-032). Also only for the screens. */
+  seesPatients: boolean
   isLoading: boolean
   /** The session expired or the person signed out, which the sign-in announced in a toast. */
   sessionEnded: boolean
   signIn: (input: SignInInput) => Promise<void>
   /** Rejects, keeping the session, when the API could not end it. */
   signOut: () => Promise<void>
-  /** She corrected her data (SPEC-018): the menu shows it without signing in again. */
-  rename: (names: { name: string; accountName: string }) => void
+  /** She changed her data or what the account does (SPEC-018, SPEC-032): the menu shows it without signing in again. */
+  updateUser: (account: Pick<MyAccount, 'name' | 'accountName' | 'features'>) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -90,13 +92,13 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     forget(notifyInfo, SESSION_MESSAGES.signedOut)
   }, [forget])
 
-  const rename = useCallback(({ name, accountName }: { name: string; accountName: string }) => {
-    setUser((current) => current && { ...current, name, account: current.account && { ...current.account, name: accountName } })
+  const updateUser = useCallback(({ name, accountName, features }: Pick<MyAccount, 'name' | 'accountName' | 'features'>) => {
+    setUser((current) => current && { ...current, name, account: current.account && { ...current.account, name: accountName, features } })
   }, [])
 
   const value = useMemo(
-    () => ({ user, isAdmin: user?.platformAdmin ?? false, isLoading, sessionEnded, signIn, signOut, rename }),
-    [user, isLoading, sessionEnded, signIn, signOut, rename],
+    () => ({ user, isAdmin: user?.platformAdmin ?? false, seesPatients: user?.account?.features.seesPatients ?? false, isLoading, sessionEnded, signIn, signOut, updateUser }),
+    [user, isLoading, sessionEnded, signIn, signOut, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

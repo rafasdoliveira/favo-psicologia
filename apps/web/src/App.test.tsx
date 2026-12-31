@@ -29,7 +29,7 @@ vi.mock('@/pages/Dashboard', async () => {
 const signedIn: SessionResponse = {
   accessToken: 'token-acesso',
   expiresIn: 900,
-  user: { id: 'u1', name: 'Ana Souza', email: 'ana.souza@exemplo.com', platformAdmin: false, account: { id: 'a1', name: 'Ana Souza' } },
+  user: { id: 'u1', name: 'Ana Souza', email: 'ana.souza@exemplo.com', platformAdmin: false, account: { id: 'a1', name: 'Ana Souza', features: { seesPatients: true, subletsRooms: false } } },
 }
 
 function refused(status: number, message: string, reason?: string) {

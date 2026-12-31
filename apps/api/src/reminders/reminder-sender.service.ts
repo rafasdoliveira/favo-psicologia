@@ -94,7 +94,7 @@ export class ReminderSender implements OnApplicationBootstrap, OnModuleDestroy {
     return this.prisma.$queryRaw<Due[]>`
       SELECT a.id, a.starts_at AS "startsAt", r.id AS "reminderId", r.attempts
       FROM appointments a
-      JOIN accounts c ON c.id = a.account_id AND c.active
+      JOIN accounts c ON c.id = a.account_id AND c.active AND c.sees_patients
       JOIN schedule_settings s ON s.account_id = a.account_id AND s.reminders_enabled
       JOIN patients p ON p.id = a.patient_id AND p.reminders_accepted_at IS NOT NULL
       LEFT JOIN reminders r ON r.appointment_id = a.id AND r.starts_at = a.starts_at

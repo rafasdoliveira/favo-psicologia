@@ -64,6 +64,8 @@ describe('SignUpService.signUp', () => {
     email: EMAIL,
     password: 'Segura#2026',
     acceptedTerms: true as const,
+    features: { seesPatients: true, subletsRooms: false },
+    document: null,
   }
 
   /** The e-mail belongs to an account waiting for confirmation; issuing its new link does what `transaction` does. */

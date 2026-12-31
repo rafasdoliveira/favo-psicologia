@@ -22,18 +22,30 @@ export const ACCOUNT: Place = { path: '/account', label: 'Minha conta', icon: Ci
 /** On the phone, the page with what does not fit in the menu at the bottom. */
 export const MORE: Place = { path: '/more', label: 'Mais', icon: Ellipsis }
 
-// Who signs in starts at the first one
-export const PSYCHOLOGIST_PLACES: Place[] = [
+const PSYCHOLOGIST_PLACES: Place[] = [
   HOME,
   { path: '/schedule', label: 'Agenda', icon: CalendarDays },
   { path: '/patients', label: 'Pacientes', icon: Users },
   FINANCES,
 ]
-export const ADMIN_PLACES: Place[] = [
+const ADMIN_PLACES: Place[] = [
   { path: '/admin/accounts', label: 'Contas', icon: Users },
   { path: '/admin/tickets', label: 'Chamados', icon: Inbox },
   { path: '/admin/usage', label: 'Uso', icon: BarChart3 },
 ]
+
+/** The areas of who is signed in, by what the account does (SPEC-032); who signs in starts at the first one. */
+export function usePlaces() {
+  const { isAdmin, seesPatients } = useAuth()
+  if (isAdmin) return ADMIN_PLACES
+  return seesPatients ? PSYCHOLOGIST_PLACES : [HOME]
+}
+
+/** Who is signed in, as the menus say it: who only sublets rooms is known by the name of the place. */
+export function useOwnName() {
+  const { user, seesPatients } = useAuth()
+  return (seesPatients ? user?.name : (user?.account?.name ?? user?.name)) ?? ''
+}
 
 interface MenuProps {
   /** The path of the place that is open. */
@@ -61,8 +73,9 @@ function waitingIn(place: Place, home: Home | undefined): Waiting | null {
 
 /** The menu of the computer, always in sight (SPEC-020); `home` is what waits for her, once it is known. */
 export function SideMenu({ current, onSignOut, home }: Readonly<MenuProps & { home?: Home }>) {
-  const { user, isAdmin } = useAuth()
-  const name = user?.name ?? ''
+  const { isAdmin } = useAuth()
+  const places = usePlaces()
+  const name = useOwnName()
   const person = (
     <>
       <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-scheduled text-xs font-semibold text-brand">
@@ -78,7 +91,7 @@ export function SideMenu({ current, onSignOut, home }: Readonly<MenuProps & { ho
       </p>
       <nav aria-label="Menu" className="mt-6 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-1">
         <ul className="space-y-1">
-          {(isAdmin ? ADMIN_PLACES : PSYCHOLOGIST_PLACES).map((place) => (
+          {places.map((place) => (
             <SideItem key={place.path} place={place} current={current} waiting={waitingIn(place, home)} />
           ))}
         </ul>
@@ -156,7 +169,8 @@ const BOTTOM_ITEM =
 /** The menu of the phone, at the bottom (SPEC-020). */
 export function BottomMenu({ current, onSignOut }: Readonly<MenuProps>) {
   const { isAdmin } = useAuth()
-  const places = isAdmin ? ADMIN_PLACES : [...PSYCHOLOGIST_PLACES, MORE]
+  const areas = usePlaces()
+  const places = isAdmin ? areas : [...areas, MORE]
   const marked = isAdmin || current !== SUPPORT.path && current !== ACCOUNT.path ? current : MORE.path
   return (
     <nav aria-label="Menu" className="shrink-0 border-t border-line bg-surface print:!hidden">

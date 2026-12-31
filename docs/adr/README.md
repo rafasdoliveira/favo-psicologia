@@ -32,3 +32,4 @@ ADRs 001 to 019 are reserved for the template and apply to every project created
 | [028](ADR-028-shared-shadcn-components-in-place-of-native-fields.md) | Build the lists and fields of the web app from shared shadcn/ui components, in place of native elements | accepted |
 | [029](ADR-029-run-production-on-lightsail-in-sao-paulo.md) | Run production on Amazon Lightsail in São Paulo, with a managed PostgreSQL | proposed |
 | [030](ADR-030-send-the-reminders-from-the-api-with-a-claim-in-the-database.md) | Send the reminders from the API, with a claim in the database, and greet who receives them by name | proposed |
+| [031](ADR-031-keep-files-in-a-private-bucket-behind-the-api.md) | Keep the files people send in a private bucket in São Paulo, served by the API | proposed |

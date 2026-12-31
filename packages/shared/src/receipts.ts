@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { addDays, APPOINTMENT_MESSAGES, daysBetween, formatDateBr, isRealDate, scheduleDate } from './appointments.js'
 import { BILLING_MESSAGES, MAX_BILLING_DAYS } from './billing.js'
-import { digitsOf, isValidCpf, pageFields, PATIENT_MESSAGES } from './patients.js'
+import { digitsOf, pageFields, PATIENT_MESSAGES } from './patients.js'
+import { isValidCpf } from './tax-document.js'
 
 /** Texts of SPEC-029 (receipts for Receita Saúde), as the psychologist reads them. */
 export const RECEIPT_MESSAGES = {

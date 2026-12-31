@@ -1,11 +1,13 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Put } from '@nestjs/common'
-import { accountUpdateSchema, passwordChangeSchema, validate } from '@favo/shared'
-import type { AccountUpdate, PasswordChange } from '@favo/shared'
+import { accountUpdateSchema, featuresUpdateSchema, passwordChangeSchema, validate } from '@favo/shared'
+import type { AccountUpdate, FeaturesUpdate, PasswordChange } from '@favo/shared'
 import { Auth, type AuthContext } from '../auth/access-token.guard'
 import { PasswordChangeService } from '../auth/password-change.service'
+import { Needs } from '../auth/feature.decorator'
 import { SchemaValidationPipe } from '../common/schema-validation.pipe'
 import { MyAccountService } from './my-account.service'
 
+@Needs('any')
 @Controller('account')
 export class MyAccountController {
   constructor(
@@ -21,6 +23,11 @@ export class MyAccountController {
   @Put()
   update(@Auth() auth: AuthContext, @Body(new SchemaValidationPipe((body) => validate(accountUpdateSchema, body))) body: AccountUpdate) {
     return this.myAccount.update(auth, body)
+  }
+
+  @Put('features')
+  setFeatures(@Auth() auth: AuthContext, @Body(new SchemaValidationPipe((body) => validate(featuresUpdateSchema, body))) body: FeaturesUpdate) {
+    return this.myAccount.setFeatures(auth, body)
   }
 
   @Put('password')

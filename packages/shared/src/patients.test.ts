@@ -3,9 +3,7 @@ import { validate } from './auth.js'
 import {
   ageOn,
   DEFAULT_PAGE_SIZE,
-  formatCpf,
   formatPhone,
-  isValidCpf,
   PAGE_SIZES,
   patientListQuerySchema,
   patientSchema,
@@ -13,6 +11,7 @@ import {
   searchKey,
   todayInSaoPaulo,
 } from './patients.js'
+import { formatCpf, isValidCpf } from './tax-document.js'
 
 const ADULT = {
   name: 'Maria Oliveira',

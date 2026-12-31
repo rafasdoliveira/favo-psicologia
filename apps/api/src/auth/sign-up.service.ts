@@ -41,7 +41,7 @@ export class SignUpService implements OnModuleDestroy {
     const passwordHash = await hash(data.password)
     // The CRP comes first: checked after the e-mail, a taken CRP would answer 409 only for e-mails
     // without an account, telling which e-mails are registered (AC-8)
-    await this.rejectTakenCrp(data.crp)
+    if (data.crp) await this.rejectTakenCrp(data.crp)
     if (await this.warnIfRegistered(data.email)) return sent
 
     const { token, tokenHash } = newToken()
@@ -51,18 +51,23 @@ export class SignUpService implements OnModuleDestroy {
           name: data.name,
           email: data.email,
           crp: data.crp,
-          crpKey: crpKey(data.crp),
+          crpKey: data.crp && crpKey(data.crp),
           passwordHash,
           termsAcceptedAt: new Date(),
           termsVersion: TERMS_VERSION,
-          memberships: { create: { role: 'owner', account: { create: { name: data.name, searchKey: searchKey(data.name) } } } },
+          memberships: {
+            create: {
+              role: 'owner',
+              account: { create: { name: data.name, searchKey: searchKey(data.name), document: data.document, ...data.features } },
+            },
+          },
           confirmationTokens: { create: { tokenHash, expiresAt: this.linkExpiry() } },
         },
       })
     } catch (error) {
       if (!isUniqueViolation(error)) throw error
       // Another sign-up with the same e-mail or CRP was stored between the checks and the insert
-      await this.rejectTakenCrp(data.crp)
+      if (data.crp) await this.rejectTakenCrp(data.crp)
       if (await this.warnIfRegistered(data.email)) return sent
       throw error
     }
@@ -127,10 +132,7 @@ export class SignUpService implements OnModuleDestroy {
   }
 
   private async rejectTakenCrp(crp: string) {
-    const taken = await this.prisma.user.count({ where: { crpKey: crpKey(crp) } })
-    if (taken) {
-      throw new ConflictException({ message: SIGN_UP_MESSAGES.crpTaken, fields: { crp: SIGN_UP_MESSAGES.crpTaken } })
-    }
+    if (await this.prisma.user.count({ where: { crpKey: crpKey(crp) } })) throw crpTaken()
   }
 
   /** A new link voids every earlier one of the user (AC-7). */
@@ -165,6 +167,10 @@ function invalidLink() {
   return new BadRequestException({ result: 'invalid', message: AUTH_MESSAGES.linkInvalid })
 }
 
-function isUniqueViolation(error: unknown) {
+export function crpTaken() {
+  return new ConflictException({ message: SIGN_UP_MESSAGES.crpTaken, fields: { crp: SIGN_UP_MESSAGES.crpTaken } })
+}
+
+export function isUniqueViolation(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { AccountFeatures } from './account-features.js'
 import { personName } from './auth.js'
 import { newPassword, PASSWORD_RESET_MESSAGES, whenPasswordValid } from './password-reset.js'
 
@@ -10,6 +11,7 @@ export const ACCOUNT_MESSAGES = {
   wrongPassword: 'A senha atual está incorreta.',
   samePassword: 'A nova senha deve ser diferente da atual.',
   leave: 'O que você alterou nos seus dados ainda não foi salvo.',
+  leaveFeatures: 'O que você mudou em Como você usa o Favo ainda não foi salvo.',
 } as const
 
 const accountName = z
@@ -48,8 +50,11 @@ export type PasswordChange = z.output<typeof passwordChangeSchema>
 export interface MyAccount {
   name: string
   email: string
-  /** As typed on sign-up. */
-  crp: string
+  /** As typed; null for who only sublets rooms and never gave one. */
+  crp: string | null
+  /** The CPF or CNPJ without symbols, only of an account created without a CRP. */
+  document: string | null
+  features: AccountFeatures
   accountName: string
   /** Only the owner renames the account. */
   role: 'owner' | 'member'

@@ -45,7 +45,7 @@ describe('my account', () => {
     const email = fakeEmail()
     const crp = fakeCrp()
     created.push(email)
-    await post(t, '/api/auth/sign-up', { name, crp, email, password: PASSWORD, acceptedTerms: true }).expect(201)
+    await post(t, '/api/auth/sign-up', { name, crp, email, password: PASSWORD, acceptedTerms: true, features: { seesPatients: true, subletsRooms: false } }).expect(201)
     await post(t, '/api/auth/confirm-email', { token: t.mail.lastLinkTo(email) }).expect(200)
     const session = await signIn(t, email, PASSWORD)
     const { accountId } = await t.prisma.membership.findFirstOrThrow({ where: { userId: session.userId } })
@@ -86,6 +86,8 @@ describe('my account', () => {
         createdAt: memberships[0].account.createdAt.toISOString(),
         termsAcceptedAt: expect.any(String),
         termsVersion: expect.any(String),
+        document: null,
+        features: { seesPatients: true, subletsRooms: false },
       })
     })
 

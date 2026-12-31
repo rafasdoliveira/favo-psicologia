@@ -1,4 +1,6 @@
 export type { HealthResponse } from './health.js'
+export * from './tax-document.js'
+export * from './account-features.js'
 export * from './auth.js'
 export * from './session.js'
 export * from './password-reset.js'

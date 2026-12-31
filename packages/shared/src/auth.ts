@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { accountFeatures } from './account-features.js'
+import { isValidTaxDocument, taxDocumentKey } from './tax-document.js'
 
 /** Version of the terms of use and privacy policy a sign-up accepts (SPEC-001, AC-2). */
 export const TERMS_VERSION = '2026-12-14'
@@ -6,6 +8,7 @@ export const TERMS_VERSION = '2026-12-14'
 export const SIGN_UP_MESSAGES = {
   name: 'Informe seu nome completo.',
   crp: 'Informe o CRP no formato 00/000000.',
+  document: 'Informe um CPF ou CNPJ válido.',
   email: 'Informe um e-mail válido.',
   password:
     'A senha deve ter de 8 a 128 caracteres, com letra maiúscula, letra minúscula, número e caractere especial.',
@@ -17,6 +20,10 @@ export const TOO_MANY_ATTEMPTS = 'Muitas tentativas. Tente novamente em alguns m
 
 // Regional councils 01 to 24, a slash and 4 to 6 digits (SPEC-001, AC-11)
 const CRP_PATTERN = /^(0[1-9]|1\d|2[0-4])\/\d{4,6}$/
+
+export function isCrp(crp: string) {
+  return CRP_PATTERN.test(crp)
+}
 
 export function normalizeEmail(email: string) {
   return email.trim().toLowerCase()
@@ -56,15 +63,41 @@ export const personName = z
   .min(3, { error: SIGN_UP_MESSAGES.name })
   .max(200, { error: SIGN_UP_MESSAGES.name })
 
-export const signUpSchema = z.object({
-  name: personName,
-  crp: z.string({ error: SIGN_UP_MESSAGES.crp }).trim().regex(CRP_PATTERN, { error: SIGN_UP_MESSAGES.crp }),
-  email,
-  password: z
-    .string({ error: SIGN_UP_MESSAGES.password })
-    .refine(isStrongPassword, { error: SIGN_UP_MESSAGES.password }),
-  acceptedTerms: z.literal(true, { error: SIGN_UP_MESSAGES.acceptedTerms }),
-})
+/** Whether the features of a sign-up ask for the CRP; undefined while they are not valid themselves. */
+function asksCrp(value: unknown) {
+  const features = accountFeatures.safeParse((value as { features?: unknown } | undefined)?.features)
+  return features.success ? features.data.seesPatients : undefined
+}
+
+export const signUpSchema = z
+  .object({
+    features: accountFeatures,
+    name: personName,
+    crp: z.string({ error: SIGN_UP_MESSAGES.crp }).trim().nullish(),
+    document: z.string({ error: SIGN_UP_MESSAGES.document }).transform(taxDocumentKey).nullish(),
+    email,
+    password: z
+      .string({ error: SIGN_UP_MESSAGES.password })
+      .refine(isStrongPassword, { error: SIGN_UP_MESSAGES.password }),
+    acceptedTerms: z.literal(true, { error: SIGN_UP_MESSAGES.acceptedTerms }),
+  })
+  // With `when`, or these two would only be said after every other field is right
+  .refine(({ crp }) => typeof crp === 'string' && isCrp(crp.trim()), {
+    error: SIGN_UP_MESSAGES.crp,
+    path: ['crp'],
+    when: ({ value }) => asksCrp(value) === true,
+  })
+  .refine(({ document }) => typeof document === 'string' && isValidTaxDocument(taxDocumentKey(document)), {
+    error: SIGN_UP_MESSAGES.document,
+    path: ['document'],
+    when: ({ value }) => asksCrp(value) === false,
+  })
+  // Only the one that identifies this account is kept
+  .transform(({ crp, document, ...data }) => ({
+    ...data,
+    crp: data.features.seesPatients ? (crp ?? null) : null,
+    document: data.features.seesPatients ? null : (document ?? null),
+  }))
 
 export type SignUpInput = z.input<typeof signUpSchema>
 export type SignUpData = z.output<typeof signUpSchema>

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { AccountFeatures } from './account-features.js'
 import { normalizeEmail } from './auth.js'
 
 /** Texts of SPEC-002 (sign in and out), as the screens show them. */
@@ -40,7 +41,7 @@ export interface SessionUser {
   email: string
   platformAdmin: boolean
   /** Null for a platform admin, who has none (SPEC-014). */
-  account: { id: string; name: string } | null
+  account: { id: string; name: string; features: AccountFeatures } | null
 }
 
 /** Answer of the sign-in and of the refresh; the refresh token goes only in the HttpOnly cookie. */

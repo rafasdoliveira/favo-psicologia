@@ -6,7 +6,7 @@ import { renderAt } from '@/test/render'
 import { BUSY, NOTHING, NOW } from './fixtures'
 import { HomePage } from './HomePage'
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1', name: 'Helena Prado' } }) }))
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1', name: 'Helena Prado' }, seesPatients: true }) }))
 
 const region = (name: string | RegExp) => screen.findByRole('region', { name })
 const linksOf = (element: HTMLElement) =>

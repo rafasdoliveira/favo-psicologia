@@ -36,3 +36,8 @@ New spec: the next free number in the table, never reusing numbers; every spec c
 | [SPEC-029](SPEC-029-prepare-the-receipts-for-receita-saude.md) | Prepare the receipts for Receita Saúde | US-019 (#199) | in review | #205 |
 | [SPEC-030](SPEC-030-set-the-working-hours-and-block-the-schedule.md) | Set the working hours and block the schedule | US-019 (#199) | in review | #206 |
 | [SPEC-031](SPEC-031-remind-the-patients-by-email.md) | Remind the patients by e-mail | US-019 (#199) | in review | #207 |
+| [SPEC-032](SPEC-032-choose-how-the-account-uses-favo.md) | Choose how the account uses Favo | US-020 (#190) | in review | #200 |
+| [SPEC-033](SPEC-033-register-the-place-rooms-and-renters.md) | Register the place, the rooms and the renters | US-020 (#190) | in review | #201 |
+| [SPEC-034](SPEC-034-rent-the-rooms-and-record-what-is-paid.md) | Rent the rooms and record what is paid | US-020 (#190) | in review | #202 |
+| [SPEC-035](SPEC-035-find-a-room-and-follow-my-rentals.md) | Find a room and follow my rentals | US-021 (#191) | in review | #203 |
+| [SPEC-036](SPEC-036-show-photos-of-the-place-and-the-rooms.md) | Show photos of the place and of the rooms | US-020 (#190) | in review | #204 |

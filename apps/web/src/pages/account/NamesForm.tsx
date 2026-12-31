@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { ACCOUNT_MESSAGES, accountUpdateSchema, AUTH_MESSAGES, formatDateBr, saoPauloParts, validate } from '@favo/shared'
+import { ACCOUNT_MESSAGES, accountUpdateSchema, AUTH_MESSAGES, formatDateBr, formatTaxDocument, saoPauloParts, validate } from '@favo/shared'
 import type { AccountUpdate, MyAccount } from '@favo/shared'
 import { FormAlert } from '@/components/auth/AuthLayout'
 import { TextField } from '@/components/auth/TextField'
@@ -69,7 +69,8 @@ export function NamesForm({ account }: Readonly<{ account: MyAccount }>) {
       </fieldset>
       <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
         {account.role !== 'owner' && <Item label="Nome da conta" value={account.accountName} />}
-        <Item label="CRP" value={account.crp} />
+        {account.crp && <Item label="CRP" value={account.crp} />}
+        {!account.crp && account.document && <Item label="CPF ou CNPJ" value={formatTaxDocument(account.document)} />}
         <Item label="E-mail" value={account.email} />
         <Item label="Conta criada em" value={formatDateBr(saoPauloParts(account.createdAt).date)} />
       </dl>

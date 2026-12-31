@@ -1,5 +1,6 @@
 import { documentPage, startContent } from '@favo/shared'
 import type { DocumentContent, DocumentDefaults, DocumentList, DocumentSummary, DocumentType, MyAccount, PsychologicalDocument } from '@favo/shared'
+import { signerOf } from './signer'
 
 export const ACCOUNT: MyAccount = {
   name: 'Helena Prado',
@@ -10,6 +11,8 @@ export const ACCOUNT: MyAccount = {
   createdAt: '2026-03-01T12:00:00.000Z',
   termsAcceptedAt: '2026-03-01T12:00:00.000Z',
   termsVersion: '2026-03-01',
+  document: null,
+  features: { seesPatients: true, subletsRooms: false },
 }
 
 export const DEFAULTS: DocumentDefaults = {
@@ -43,7 +46,7 @@ export function draftOf(type: DocumentType, content: DocumentContent = {}, revis
 
 export function issuedOf(type: DocumentType, content: DocumentContent = {}): PsychologicalDocument {
   const draft = draftOf(type, content)
-  return { ...draft, status: 'issued', issuedOn: '2026-12-30', page: documentPage(type, draft.content, { signer: ACCOUNT, date: '2026-12-30' }) }
+  return { ...draft, status: 'issued', issuedOn: '2026-12-30', page: documentPage(type, draft.content, { signer: signerOf(ACCOUNT), date: '2026-12-30' }) }
 }
 
 export function summary(changes: Partial<DocumentSummary> = {}): DocumentSummary {
